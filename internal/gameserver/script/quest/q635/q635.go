@@ -219,13 +219,17 @@ func enterRift(s *script.Script, e script.Event) string {
 		return e.Name
 	}
 	page := e.Name
-	if st.Status() == questlog.StatusStarted {
+	switch st.Status() {
+	case questlog.StatusStarted:
 		page = "dimension_keeper_07a.htm"
-	} else {
+	case questlog.StatusCreated:
 		e.Player.SetMemo("rift", strconv.Itoa(int(e.NPC.NpcID()-lastPost)*10000))
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		s.PlaySound(e.Player, script.SoundAccept)
+	default:
+		// #5492: the accept runs only on the created state it is offered in.
+		return ""
 	}
 	e.Player.TeleportTo(teleInLoc(), 0)
 	return page

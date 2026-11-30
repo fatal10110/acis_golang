@@ -299,6 +299,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Nameless Spirit
 	case strings.EqualFold(e.Name, "31453-13.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		if p.HasItem(antiqueBrooch) {
 			st.SetCond(2)

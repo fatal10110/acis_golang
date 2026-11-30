@@ -190,6 +190,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	case is("32046-04.htm") || is("32046-05.htm"):
 		st.Exit(true)
 	case is("32046-06.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if p.Level() >= 50 {
 			st.SetStatus(questlog.StatusStarted)
 			st.SetCond(1)

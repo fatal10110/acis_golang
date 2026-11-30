@@ -336,6 +336,10 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 	switch e.Name {
 	// Galatea.
 	case "30634-08.htm":
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		for _, memo := range []string{"Belthus", "Brynthea", "Celestiel", "Camoniell", "Basilla", "Almors"} {

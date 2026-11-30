@@ -112,6 +112,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Benedict.
 	case strings.EqualFold(e.Name, "31349-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		setInt(st, "state", 1)
 		st.SetCond(1)

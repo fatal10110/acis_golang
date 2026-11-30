@@ -103,6 +103,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	p := e.Player
 	switch {
 	case strings.EqualFold(e.Name, "task"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		race := int32(p.Race())
 		htmltext = "30731-0" + strconv.Itoa(int(race)+4) + ".htm"
 		st.SetStatus(questlog.StatusStarted)

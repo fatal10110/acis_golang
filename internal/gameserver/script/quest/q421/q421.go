@@ -169,6 +169,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Cronos
 	case strings.EqualFold(e.Name, "30610-06.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if dragonfluteCount(p) == 1 {
 			if obj, ok := strongFlute(p); ok {
 				st.SetStatus(questlog.StatusStarted)

@@ -97,6 +97,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Pippi
 	case strings.EqualFold(e.Name, "30524-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		switch {
 		case p.ClassID() != classDwarvenFighter:
 			if p.ClassID() == classScavenger {
