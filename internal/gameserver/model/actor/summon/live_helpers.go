@@ -68,13 +68,16 @@ func SpawnBesideOwner(state *world.State, actor *Actor, owner Owner, offset loca
 // SpawnAt places actor in state at at, facing heading, and registers it as
 // owner's active summon. A living summon starts its lifetime task (a
 // servitor's countdown, a pet's feeding), and a living baby pet starts
-// healing its owner.
+// healing its owner. Its movement starts from at: a movement set up before
+// the spawn holds no position yet, and its first walk would otherwise set
+// out from the world's origin.
 func SpawnAt(state *world.State, actor *Actor, owner Owner, at location.Location, heading int) {
 	if state == nil || actor == nil || owner == nil {
 		return
 	}
 	actor.bindOwner(owner, actor.ownerInv())
 	actor.world = state
+	actor.movement.SetPosition(at)
 	state.Spawn(actor, at.X, at.Y, at.Z, heading)
 	state.AddSummon(owner.ObjectID(), actor)
 	actor.EnterZones()

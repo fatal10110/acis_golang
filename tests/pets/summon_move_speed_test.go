@@ -48,6 +48,7 @@ func TestRunSpeedDebuffSlowsPetMovement(t *testing.T) {
 	t.Parallel()
 	const run = 132.0
 	h, petActor, hostile := bootWolfStriker(t)
+	stepOffMonsterLine(t, petActor)
 	observer := h.joinSecondPlayer(t, "Watcher")
 	landPetFear(t, petActor, hostile, 1092, 6, 2)
 	if !petActor.IsMoving() {
