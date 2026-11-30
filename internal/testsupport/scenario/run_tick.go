@@ -22,6 +22,11 @@ const holdLimit = 10 * time.Second
 // queued are dropped. So on the pool the character's queue is held while
 // the live NPCs' queues drain, then released: what a cycle asks of the
 // character runs after the cycle, as it does inline.
+//
+// This pins the order the design has today, not one the pool guarantees in
+// production, and it is not the reference behavior: there the teleport
+// happens inside the hook, so the same cycle prunes the desires. Remove the
+// hold when #5602 makes the caller's view of the teleport deterministic.
 func (r *run) tickAI(t *testing.T) error {
 	t.Helper()
 	release := func() {}
