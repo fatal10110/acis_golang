@@ -100,7 +100,7 @@ func readyTradeSession(t *testing.T, ctx context.Context, link *GameClientLink, 
 	link.handleTradeRequest(first, clientpackets.TradeRequest{ObjectID: second.ObjectID()})
 	link.handleAnswerTradeRequest(second, clientpackets.AnswerTradeRequest{Response: 1})
 	link.handleTradeDone(ctx, second, clientpackets.TradeDone{Response: 1})
-	ready := link.trades.Confirm(first.ObjectID())
+	ready := link.trades.Confirm(first.ObjectID(), first.accessLevel())
 	if ready.Status != request.DoneReady {
 		t.Fatalf("Confirm status = %v, want ready", ready.Status)
 	}
@@ -123,7 +123,7 @@ func TestSettleConfirmedTradeCancelsWhenOfferedScrollBecameSelected(t *testing.T
 	link.handleAnswerTradeRequest(second, clientpackets.AnswerTradeRequest{Response: 1})
 	link.handleAddTradeItem(first, clientpackets.AddTradeItem{ObjectID: scrollID, Count: 3})
 	link.handleTradeDone(context.Background(), second, clientpackets.TradeDone{Response: 1})
-	ready := link.trades.Confirm(first.ObjectID())
+	ready := link.trades.Confirm(first.ObjectID(), first.accessLevel())
 	if ready.Status != request.DoneReady {
 		t.Fatalf("Confirm status = %v, want ready", ready.Status)
 	}

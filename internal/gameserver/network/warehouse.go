@@ -304,8 +304,10 @@ func (l *GameClientLink) warehouseRequestGate(live *livePlayer) (activeStore, bo
 	if f == nil || !f.Warehouse() || !l.playerCanDoInteract(live, f) {
 		return activeStore{}, false
 	}
-	if !active.private && !live.accessLevel().AllowTransaction {
-		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+	// The access refusal answers after the keeper check and before the
+	// silent karma check; Deposit and Withdraw refuse the same rights again.
+	if !invops.MayUseStore(live.accessLevel(), active.private) {
+		sendStoreOutcome(live, invops.StoreNotAuthorized)
 		return activeStore{}, false
 	}
 	if !l.playerConfig().KarmaPlayerCanUseWareHouse && live.Karma() > 0 {
@@ -332,7 +334,7 @@ func (l *GameClientLink) requestWarehouseDeposit(live *livePlayer, req clientpac
 		return
 	}
 	res, outcome, err := l.inventory.Deposit(live.Inventory(), active.store, storeMoves(req.Items), l.itemHolder(live),
-		active.private, len(req.Items)*depositFeePerItem, active.fits)
+		active.private, len(req.Items)*depositFeePerItem, active.fits, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("warehouse deposit")
 	}
@@ -356,7 +358,7 @@ func (l *GameClientLink) requestWarehouseWithdraw(live *livePlayer, req clientpa
 	if !l.storeStillOpen(live, active) {
 		return
 	}
-	res, outcome, err := l.inventory.Withdraw(active.store, live.Inventory(), storeMoves(req.Items))
+	res, outcome, err := l.inventory.Withdraw(active.store, live.Inventory(), storeMoves(req.Items), active.private, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("warehouse withdraw")
 	}
@@ -388,8 +390,10 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	if (!keeper || !interactInRange(live, f, interactionDistance)) && !live.accessLevel().IsGM {
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
-		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+	// The access refusal answers after the keeper check and before the
+	// silent karma check; SendPackage refuses the same rights again.
+	if !invops.MayUseStore(live.accessLevel(), false) {
+		sendStoreOutcome(live, invops.StoreNotAuthorized)
 		return
 	}
 	if !l.playerConfig().KarmaPlayerCanUseWareHouse && live.Karma() > 0 {
@@ -408,7 +412,7 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	end := l.belongings.itemInstances.BeginOperation(live.ObjectID(), active.store.OwnerID())
 	defer end()
 	res, outcome, err := l.inventory.SendPackage(inv, active.store, storeMoves(req.Items), l.itemHolder(live),
-		len(req.Items)*freight.Price, active.fits)
+		len(req.Items)*freight.Price, active.fits, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("package send")
 	}
@@ -434,6 +438,8 @@ func sendStoreOutcome(live *livePlayer, outcome invops.StoreOutcome) {
 		msg = serverpackets.SystemMessageSlotsFull
 	case invops.StoreWeightExceeded:
 		msg = serverpackets.SystemMessageWeightLimitExceeded
+	case invops.StoreNotAuthorized:
+		msg = serverpackets.SystemMessageNotAuthorizedToDoThat
 	default:
 		return
 	}

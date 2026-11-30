@@ -13,10 +13,10 @@ func TestBookRequestAnswerCreatesActiveSession(t *testing.T) {
 	now := time.Unix(10, 0)
 	book := NewBook(func() time.Time { return now })
 
-	if res := book.Request(1, 2); res.Status != RequestStarted {
+	if res := book.Request(1, 2, trader); res.Status != RequestStarted {
 		t.Fatalf("Request status = %v, want started", res.Status)
 	}
-	answer := book.Answer(2, true)
+	answer := book.Answer(2, true, trader)
 	if answer.Status != AnswerAccepted || answer.RequesterID != 1 || answer.TargetID != 2 {
 		t.Fatalf("Answer = %+v, want accepted session for 1 and 2", answer)
 	}
@@ -30,27 +30,27 @@ func TestBookRequestAnswerCreatesActiveSession(t *testing.T) {
 
 func TestBookRejectsBusyParticipants(t *testing.T) {
 	book := NewBook(time.Now)
-	book.Request(1, 2)
+	book.Request(1, 2, trader)
 
-	if res := book.Request(1, 3); res.Status != RequestRequesterBusy {
+	if res := book.Request(1, 3, trader); res.Status != RequestRequesterBusy {
 		t.Fatalf("requester busy status = %v, want requester busy", res.Status)
 	}
-	if res := book.Request(3, 2); res.Status != RequestTargetBusy {
+	if res := book.Request(3, 2, trader); res.Status != RequestTargetBusy {
 		t.Fatalf("target busy status = %v, want target busy", res.Status)
 	}
 }
 
 func TestBookRejectsAddAfterSelfConfirm(t *testing.T) {
 	book := NewBook(time.Now)
-	book.Request(1, 2)
-	book.Answer(2, true)
-	if res := book.Confirm(1); res.Status != DoneConfirmed {
+	book.Request(1, 2, trader)
+	book.Answer(2, true, trader)
+	if res := book.Confirm(1, trader); res.Status != DoneConfirmed {
 		t.Fatalf("Confirm status = %v, want confirmed", res.Status)
 	}
 	inv := newTradeInventory(1)
 	inst := inv.AddNew(item.AdenaID, 100, 500)
 
-	res := book.AddItem(1, inv, nil, inst.ObjectID, 10)
+	res := book.AddItem(1, inv, nil, inst.ObjectID, 10, trader)
 	if res.Status != AddSelfConfirmed {
 		t.Fatalf("Add status = %v, want self confirmed", res.Status)
 	}
@@ -83,15 +83,15 @@ func TestBookConfirmReturnsCommitSnapshot(t *testing.T) {
 	first.DrainUpdates()
 	second.DrainUpdates()
 
-	book.Request(1, 2)
-	book.Answer(2, true)
-	if res := book.AddItem(1, first, nil, stack.ObjectID, 40); res.Status != AddAccepted {
+	book.Request(1, 2, trader)
+	book.Answer(2, true, trader)
+	if res := book.AddItem(1, first, nil, stack.ObjectID, 40, trader); res.Status != AddAccepted {
 		t.Fatalf("Add status = %v, want accepted", res.Status)
 	}
-	if res := book.Confirm(1); res.Status != DoneConfirmed {
+	if res := book.Confirm(1, trader); res.Status != DoneConfirmed {
 		t.Fatalf("first Confirm status = %v, want confirmed", res.Status)
 	}
-	res := book.Confirm(2)
+	res := book.Confirm(2, trader)
 	if res.Status != DoneReady {
 		t.Fatalf("second Confirm status = %v, want ready", res.Status)
 	}
@@ -109,10 +109,10 @@ func TestBookConfirmReturnsCommitSnapshot(t *testing.T) {
 
 func openBookSession(t *testing.T, book *Book, requesterID, targetID int32) {
 	t.Helper()
-	if res := book.Request(requesterID, targetID); res.Status != RequestStarted {
+	if res := book.Request(requesterID, targetID, trader); res.Status != RequestStarted {
 		t.Fatalf("Request(%d, %d) status = %v, want started", requesterID, targetID, res.Status)
 	}
-	if res := book.Answer(targetID, true); res.Status != AnswerAccepted {
+	if res := book.Answer(targetID, true, trader); res.Status != AnswerAccepted {
 		t.Fatalf("Answer(%d) status = %v, want accepted", targetID, res.Status)
 	}
 }
@@ -120,13 +120,13 @@ func openBookSession(t *testing.T, book *Book, requesterID, targetID int32) {
 func TestBookConfirmAfterOwnConfirmIgnoresPartnerLeave(t *testing.T) {
 	book := NewBook(time.Now)
 	openBookSession(t, book, 1, 2)
-	if res := book.Confirm(1); res.Status != DoneConfirmed {
+	if res := book.Confirm(1, trader); res.Status != DoneConfirmed {
 		t.Fatalf("first Confirm status = %v, want confirmed", res.Status)
 	}
 	book.Leave(2)
 
 	// A repeat confirm is silent before any partner check runs.
-	if res := book.Confirm(1); res.Status != DoneAlreadyConfirmed || res.PartnerID != 2 {
+	if res := book.Confirm(1, trader); res.Status != DoneAlreadyConfirmed || res.PartnerID != 2 {
 		t.Fatalf("repeat Confirm = %+v, want already confirmed with partner 2", res)
 	}
 	if !book.HasActive(1) {
@@ -147,12 +147,12 @@ func TestBookConfirmAfterPartnerLeaveReportsPartnerLeft(t *testing.T) {
 		t.Fatal("departed trader still reaches the session")
 	}
 
-	if res := book.Confirm(1); res.Status != DonePartnerLeft || res.PartnerID != 2 {
+	if res := book.Confirm(1, trader); res.Status != DonePartnerLeft || res.PartnerID != 2 {
 		t.Fatalf("Confirm = %+v, want partner left with partner 2", res)
 	}
 	// Confirm must not record a confirmation that could pair with the
 	// departed side; the session stays for the caller to cancel.
-	if res := book.Confirm(1); res.Status != DonePartnerLeft {
+	if res := book.Confirm(1, trader); res.Status != DonePartnerLeft {
 		t.Fatalf("second Confirm status = %v, want partner left", res.Status)
 	}
 	if res := book.Cancel(1); res.Status != CancelDone {
@@ -173,14 +173,14 @@ func TestBookBothLeaveDropsSession(t *testing.T) {
 		if book.HasActive(id) || book.ProcessingTransaction(id) {
 			t.Fatalf("player %d still tied to a trade after both left", id)
 		}
-		if res := book.Confirm(id); res.Status != DoneNoSession {
+		if res := book.Confirm(id, trader); res.Status != DoneNoSession {
 			t.Fatalf("Confirm(%d) status = %v, want no session", id, res.Status)
 		}
 		if res := book.Cancel(id); res.Status != CancelMissing {
 			t.Fatalf("Cancel(%d) status = %v, want missing", id, res.Status)
 		}
 	}
-	if res := book.Request(1, 2); res.Status != RequestStarted {
+	if res := book.Request(1, 2, trader); res.Status != RequestStarted {
 		t.Fatalf("new Request status = %v, want started", res.Status)
 	}
 }
@@ -230,7 +230,7 @@ func TestBookLeaveDropsPendingRequest(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			now := time.Unix(10, 0)
 			book := NewBook(func() time.Time { return now })
-			book.Request(1, 2)
+			book.Request(1, 2, trader)
 			book.Leave(tc.leaver)
 
 			if book.ProcessingTransaction(tc.leaver) {
@@ -253,18 +253,18 @@ func TestBookLeaveDropsPendingRequest(t *testing.T) {
 // from it, leaving a later login under the requester's id outside it.
 func TestBookAnswerAfterRequesterLeft(t *testing.T) {
 	book := NewBook(time.Now)
-	book.Request(1, 2)
+	book.Request(1, 2, trader)
 	book.Leave(1)
-	if res := book.Answer(2, false); res.Status != AnswerDenied || !res.RequesterLeft {
+	if res := book.Answer(2, false, trader); res.Status != AnswerDenied || !res.RequesterLeft {
 		t.Fatalf("denial = %+v, want denied with the requester left", res)
 	}
 
-	book.Request(3, 2)
+	book.Request(3, 2, trader)
 	book.Leave(3)
-	if res := book.Request(3, 4); res.Status != RequestStarted {
+	if res := book.Request(3, 4, trader); res.Status != RequestStarted {
 		t.Fatalf("a later login's own request = %v, want started", res.Status)
 	}
-	res := book.Answer(2, true)
+	res := book.Answer(2, true, trader)
 	if res.Status != AnswerAccepted || !res.RequesterLeft || res.RequesterID != 3 {
 		t.Fatalf("acceptance = %+v, want accepted from requester 3 with the requester left", res)
 	}

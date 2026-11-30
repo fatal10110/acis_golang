@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
@@ -144,16 +145,26 @@ func NewBook(now func() time.Time) *Book {
 	}
 }
 
-// Request records a pending direct-trade request.
-func (b *Book) Request(requesterID, targetID int32) RequestResult {
-	return b.RequestUnless(requesterID, targetID, false)
+// MayTrade reports whether a player under rights may trade with another
+// player at all: an access level without the transaction right may not
+// request, answer, offer or confirm.
+func MayTrade(rights admin.AccessLevel) bool { return rights.AllowTransaction }
+
+// Request records a pending direct-trade request. rights is the
+// requester's access level.
+func (b *Book) Request(requesterID, targetID int32, rights admin.AccessLevel) RequestResult {
+	return b.RequestUnless(requesterID, targetID, false, rights)
 }
 
 // RequestUnless is Request for a request a check outside the book may
 // refuse, such as the target's block list. refused is that check's verdict;
 // it counts only once neither side is busy, so a busy side is reported
-// first, and a refused request records nothing.
-func (b *Book) RequestUnless(requesterID, targetID int32, refused bool) RequestResult {
+// first, and a refused request records nothing. A requester whose rights
+// forbid trading is refused before anything else.
+func (b *Book) RequestUnless(requesterID, targetID int32, refused bool, rights admin.AccessLevel) RequestResult {
+	if !MayTrade(rights) {
+		return RequestResult{Status: RequestNotAuthorized}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -283,7 +294,14 @@ func (b *Book) HoldsRequest(playerID int32) bool {
 // target's side only, with the requester already marked as left: the target
 // trades against the login that asked, which is gone, and a later login under
 // the same id can neither reach the session nor be reached by it.
-func (b *Book) Answer(targetID int32, accept bool) AnswerResult {
+//
+// rights is the target's access level: a target whose rights forbid
+// trading is refused before the request is looked up, and the request
+// stays pending.
+func (b *Book) Answer(targetID int32, accept bool, rights admin.AccessLevel) AnswerResult {
+	if !MayTrade(rights) {
+		return AnswerResult{Status: AnswerNotAuthorized, TargetID: targetID}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -370,9 +388,13 @@ func (b *Book) processingRequestLocked(playerID int32) bool {
 // exchange. A nil BoundItems binds nothing.
 type BoundItems func(objectID int32) bool
 
-// AddItem adds an item to a player's active direct-trade offer. bound is
-// that player's.
-func (b *Book) AddItem(playerID int32, inv *itemcontainer.Inventory, bound BoundItems, objectID int32, count int) AddResult {
+// AddItem adds an item to a player's active direct-trade offer. bound and
+// rights are that player's; rights that forbid trading refuse the add
+// before the session is looked up.
+func (b *Book) AddItem(playerID int32, inv *itemcontainer.Inventory, bound BoundItems, objectID int32, count int, rights admin.AccessLevel) AddResult {
+	if !MayTrade(rights) {
+		return AddResult{Status: AddNotAuthorized}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -413,8 +435,14 @@ func (b *Book) AddItem(playerID int32, inv *itemcontainer.Inventory, bound Bound
 	}
 }
 
-// Confirm records a player's confirmation and returns a session snapshot when both sides confirmed.
-func (b *Book) Confirm(playerID int32) DoneResult {
+// Confirm records a player's confirmation and returns a session snapshot
+// when both sides confirmed. rights is the player's access level; rights
+// that forbid trading refuse the confirm before the session is looked up
+// and leave it open.
+func (b *Book) Confirm(playerID int32, rights admin.AccessLevel) DoneResult {
+	if !MayTrade(rights) {
+		return DoneResult{Status: DoneNotAuthorized}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 

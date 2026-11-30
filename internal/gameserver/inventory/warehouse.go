@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
@@ -119,7 +120,17 @@ const (
 	StoreWeightExceeded
 	// StoreDone ran every move.
 	StoreDone
+	// StoreNotAuthorized refused the request because the holder's access
+	// level forbids moving items through a shared store; nothing moved.
+	StoreNotAuthorized
 )
+
+// MayUseStore reports whether a holder under rights may move items through
+// a store: a private warehouse is open to every access level, a shared one
+// (a clan warehouse or a freight) needs the transaction right.
+func MayUseStore(rights admin.AccessLevel, private bool) bool {
+	return private || rights.AllowTransaction
+}
 
 // Deposit moves rows from inv into store for fee adena: a private
 // warehouse when private, otherwise a public one (freight). Every row must
@@ -130,8 +141,11 @@ const (
 // stops the moves there.
 //
 // The adena left after the rows is counted in 32 bits and wraps on
-// overflow.
-func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, private bool, fee int, fits func(slots int) bool) (Result, StoreOutcome, error) {
+// overflow. rights is the holder's access level, checked first.
+func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, private bool, fee int, fits func(slots int) bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+	if !MayUseStore(rights, private) {
+		return Result{}, StoreNotAuthorized, nil
+	}
 	if inv == nil || store == nil {
 		return Result{}, StoreDropped, nil
 	}
@@ -174,8 +188,12 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 // not let go of is left out, its fee still charged; a row naming a
 // non-tradable or quest item refuses the whole package. fits reports
 // whether the slots the rows need fit in store. A hero item is never sent,
-// its fee kept, and a worn item is taken off first.
-func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool) (Result, StoreOutcome, error) {
+// its fee kept, and a worn item is taken off first. rights is the holder's
+// access level, checked first: a freight is a shared store.
+func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+	if !MayUseStore(rights, false) {
+		return Result{}, StoreNotAuthorized, nil
+	}
 	if inv == nil || store == nil {
 		return Result{}, StoreDropped, nil
 	}
@@ -233,8 +251,13 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 // must fit in inv's free slots and weight limit. A row store no longer
 // holds as checked is skipped.
 //
-// The weight is summed in 32 bits and wraps on overflow.
-func (s *Service) Withdraw(store Store, inv *itemcontainer.Inventory, rows []Move) (Result, StoreOutcome, error) {
+// The weight is summed in 32 bits and wraps on overflow. store is a
+// private warehouse when private; rights is the holder's access level,
+// checked first.
+func (s *Service) Withdraw(store Store, inv *itemcontainer.Inventory, rows []Move, private bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+	if !MayUseStore(rights, private) {
+		return Result{}, StoreNotAuthorized, nil
+	}
 	if inv == nil || store == nil {
 		return Result{}, StoreDropped, nil
 	}

@@ -13,6 +13,9 @@ const (
 	// RequestRefused means neither side was busy but a check outside the
 	// book refused the request (RequestUnless); nothing was recorded.
 	RequestRefused
+	// RequestNotAuthorized means the requester's access level forbids
+	// trading; nothing was recorded.
+	RequestNotAuthorized
 )
 
 // RequestResult is returned after a direct-trade request attempt.
@@ -31,6 +34,9 @@ const (
 	AnswerDenied
 	// AnswerAccepted means an active trade session was created.
 	AnswerAccepted
+	// AnswerNotAuthorized means the answering target's access level forbids
+	// trading; the request stays pending, as if no answer came.
+	AnswerNotAuthorized
 )
 
 // AnswerResult is returned after a direct-trade answer.
@@ -64,6 +70,9 @@ const (
 	// item that does not stack, or an item that cannot change hands. The
 	// add is dropped without an answer.
 	AddNotOffered
+	// AddNotAuthorized means the player's access level forbids trading;
+	// nothing was added.
+	AddNotAuthorized
 )
 
 // AddResult is returned after adding an item to a direct-trade offer.
@@ -91,6 +100,9 @@ const (
 	// DonePartnerLeft means the partner left the world with the window
 	// still open; nothing was confirmed.
 	DonePartnerLeft
+	// DoneNotAuthorized means the player's access level forbids trading;
+	// nothing was confirmed and the session stays open.
+	DoneNotAuthorized
 )
 
 // DoneResult is returned after a player confirms a trade.

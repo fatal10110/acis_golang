@@ -60,7 +60,9 @@ func (l *GameClientLink) handleTradeRequest(live *livePlayer, req clientpackets.
 	if live == nil || l.world == nil {
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
+	// The access refusal answers before the target is even looked up;
+	// RequestUnless refuses the same rights again.
+	if !request.MayTrade(live.accessLevel()) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
@@ -92,7 +94,10 @@ func (l *GameClientLink) handleTradeRequest(live *livePlayer, req clientpackets.
 
 	// The target's block settings refuse only once neither side is busy.
 	blocked := l.blockRefusal(live, target)
-	switch l.tradeBook().RequestUnless(live.ObjectID(), target.ObjectID(), blocked != 0).Status {
+	switch l.tradeBook().RequestUnless(live.ObjectID(), target.ObjectID(), blocked != 0, live.accessLevel()).Status {
+	case request.RequestNotAuthorized:
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+		return
 	case request.RequestRequesterBusy:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageAlreadyTrading))
 		return
@@ -126,14 +131,14 @@ func (l *GameClientLink) handleAnswerTradeRequest(live *livePlayer, req clientpa
 	if live == nil {
 		return
 	}
-	// A refused answer leaves the request pending: the requester stays busy
-	// until the request expires, exactly as when the answer never came.
-	if !live.accessLevel().AllowTransaction {
+	result := l.tradeBook().Answer(live.ObjectID(), req.Response == 1, live.accessLevel())
+	if result.Status == request.AnswerNotAuthorized {
+		// A refused answer leaves the request pending: the requester stays
+		// busy until the request expires, exactly as when the answer never
+		// came.
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
-
-	result := l.tradeBook().Answer(live.ObjectID(), req.Response == 1)
 	if result.Status == request.AnswerMissing {
 		live.SendFrame(serverpackets.FrameSendTradeDone(false))
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetNotFound))
@@ -221,14 +226,14 @@ func (l *GameClientLink) handleAddTradeItem(live *livePlayer, req clientpackets.
 		l.cancelTradeByID(live.ObjectID())
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
+	result := l.tradeBook().AddItem(live.ObjectID(), live.Inventory(), l.boundItems(live, live.Inventory()), req.ObjectID, int(req.Count), live.accessLevel())
+	switch result.Status {
+	case request.AddNotAuthorized:
+		// The access refusal follows the presence check and cancels the
+		// whole trade.
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		l.cancelTradeByID(live.ObjectID())
 		return
-	}
-
-	result := l.tradeBook().AddItem(live.ObjectID(), live.Inventory(), l.boundItems(live, live.Inventory()), req.ObjectID, int(req.Count))
-	switch result.Status {
 	case request.AddNoSession:
 		return
 	case request.AddSelfConfirmed:
@@ -319,8 +324,10 @@ func (l *GameClientLink) handleTradeDone(ctx context.Context, live *livePlayer, 
 		return
 	}
 	// The access check follows the presence check on both paths, the
-	// departed-partner one included, and keeps the trade open.
-	if !live.accessLevel().AllowTransaction {
+	// departed-partner one included, comes before the first-confirm range
+	// check, and keeps the trade open; Confirm refuses the same rights
+	// again.
+	if !request.MayTrade(live.accessLevel()) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
@@ -343,8 +350,11 @@ func (l *GameClientLink) handleTradeDone(ctx context.Context, live *livePlayer, 
 		l.cancelActiveEnchant(partner)
 	}
 
-	result := l.tradeBook().Confirm(live.ObjectID())
+	result := l.tradeBook().Confirm(live.ObjectID(), live.accessLevel())
 	switch result.Status {
+	case request.DoneNotAuthorized:
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+		return
 	case request.DoneNoSession, request.DoneAlreadyConfirmed:
 		return
 	case request.DonePartnerLeft:
