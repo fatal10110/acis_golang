@@ -14,17 +14,17 @@ func TestBookFriendInvitationSharesTheSlot(t *testing.T) {
 	if res := book.Invite(KindFriend, 1, 2, false); res.Status != RequestStarted {
 		t.Fatalf("friend Invite = %+v, want started", res)
 	}
-	if res := book.Request(3, 2); res.Status != RequestTargetBusy {
+	if res := book.Request(3, 2, trader); res.Status != RequestTargetBusy {
 		t.Fatalf("trade request to the invited target = %v, want target busy", res.Status)
 	}
-	if res := book.Request(1, 3); res.Status != RequestRequesterBusy {
+	if res := book.Request(1, 3, trader); res.Status != RequestRequesterBusy {
 		t.Fatalf("trade request from the inviter = %v, want requester busy", res.Status)
 	}
 	if !book.HoldsRequest(2) || !book.ProcessingTransaction(1) {
 		t.Fatal("the friend invitation holds neither side")
 	}
 
-	book.Request(3, 4)
+	book.Request(3, 4, trader)
 	if res := book.Invite(KindFriend, 5, 4, false); res.Status != RequestTargetBusy {
 		t.Fatalf("friend Invite to a target holding a trade request = %+v, want target busy", res)
 	}
@@ -41,16 +41,16 @@ func TestBookFriendInvitationSharesTheSlot(t *testing.T) {
 // answer of another kind neither consumes nor reaches the request held.
 func TestBookAnswerKindStaysInItsSlot(t *testing.T) {
 	book := NewBook(time.Now)
-	book.Request(1, 2)
+	book.Request(1, 2, trader)
 	if _, ok := book.TakeRequest(KindFriend, 2); ok {
 		t.Fatal("a friend answer took a trade request")
 	}
-	if res := book.Answer(2, true); res.Status != AnswerAccepted || res.RequesterID != 1 {
+	if res := book.Answer(2, true, trader); res.Status != AnswerAccepted || res.RequesterID != 1 {
 		t.Fatalf("trade Answer after a stray friend answer = %+v, want accepted from 1", res)
 	}
 
 	book.Invite(KindFriend, 3, 4, false)
-	if res := book.Answer(4, true); res.Status != AnswerMissing {
+	if res := book.Answer(4, true, trader); res.Status != AnswerMissing {
 		t.Fatalf("a trade answer found a friend invitation: %+v", res)
 	}
 	if taken, ok := book.TakeRequest(KindFriend, 4); !ok || taken.RequesterID != 3 || taken.RequesterLeft {
@@ -131,18 +131,18 @@ func TestBookLeftRequesterClockOutlivesTradeAndRoomAnswers(t *testing.T) {
 		answer func(book *Book)
 	}{
 		{"trade accept", func(book *Book) {
-			book.Request(1, 2)
+			book.Request(1, 2, trader)
 			book.Invite(KindFriend, 1, 3, false)
 			book.Leave(1)
-			if res := book.Answer(2, true); res.Status != AnswerAccepted || !res.RequesterLeft {
+			if res := book.Answer(2, true, trader); res.Status != AnswerAccepted || !res.RequesterLeft {
 				t.Fatalf("trade Answer = %+v, want accepted from a left requester", res)
 			}
 		}},
 		{"trade deny", func(book *Book) {
-			book.Request(1, 2)
+			book.Request(1, 2, trader)
 			book.Invite(KindFriend, 1, 3, false)
 			book.Leave(1)
-			if res := book.Answer(2, false); res.Status != AnswerDenied || !res.RequesterLeft {
+			if res := book.Answer(2, false, trader); res.Status != AnswerDenied || !res.RequesterLeft {
 				t.Fatalf("trade Answer = %+v, want denied from a left requester", res)
 			}
 		}},
@@ -174,10 +174,10 @@ func TestBookLeftRequesterClockOutlivesTradeAndRoomAnswers(t *testing.T) {
 func TestBookLeftRequesterOtherRequestsStillExpire(t *testing.T) {
 	now := time.Unix(10, 0)
 	book := NewBook(func() time.Time { return now })
-	book.Request(1, 2)
+	book.Request(1, 2, trader)
 	book.Invite(KindFriend, 1, 3, false)
 	book.Leave(1)
-	book.Answer(2, false)
+	book.Answer(2, false, trader)
 	now = now.Add(RequestTimeout)
 	if _, ok := book.TakeRequest(KindFriend, 3); ok {
 		t.Fatal("a left requester's invitation outlived its clock")

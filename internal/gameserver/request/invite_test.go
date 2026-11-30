@@ -30,7 +30,7 @@ func TestBookTakeInvite(t *testing.T) {
 		if _, ok := book.TakeInvite(KindCommandChannel, 2); ok {
 			t.Fatal("a command channel answer took a party invitation")
 		}
-		if res := book.Answer(2, true); res.Status != AnswerMissing {
+		if res := book.Answer(2, true, trader); res.Status != AnswerMissing {
 			t.Fatalf("a trade answer found a party invitation: %+v", res)
 		}
 		if !book.HoldsRequest(2) {

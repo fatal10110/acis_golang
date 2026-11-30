@@ -23,13 +23,13 @@ func TestBookAnswerAfterExpiryFindsNothing(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			now := time.Unix(10, 0)
 			book := NewBook(func() time.Time { return now })
-			book.Request(1, 2)
+			book.Request(1, 2, trader)
 			if tc.requesterLeft {
 				book.Leave(1)
 			}
 			now = now.Add(RequestTimeout)
 
-			res := book.Answer(2, tc.accept)
+			res := book.Answer(2, tc.accept, trader)
 			if res.Status != AnswerMissing || res.TargetID != 2 || res.RequesterID != 0 {
 				t.Fatalf("Answer = %+v, want missing for target 2 with no requester", res)
 			}
@@ -41,7 +41,7 @@ func TestBookAnswerAfterExpiryFindsNothing(t *testing.T) {
 					t.Fatalf("ProcessingTransaction(%d) = true after the request expired", id)
 				}
 			}
-			if again := book.Answer(2, tc.accept); again.Status != AnswerMissing {
+			if again := book.Answer(2, tc.accept, trader); again.Status != AnswerMissing {
 				t.Fatalf("second Answer = %+v, want missing", again)
 			}
 		})
@@ -60,9 +60,9 @@ func TestBookAnswerJustBeforeExpiry(t *testing.T) {
 	} {
 		now := time.Unix(10, 0)
 		book := NewBook(func() time.Time { return now })
-		book.Request(1, 2)
+		book.Request(1, 2, trader)
 		now = now.Add(RequestTimeout - time.Nanosecond)
-		if res := book.Answer(2, tc.accept); res.Status != tc.want || res.RequesterID != 1 {
+		if res := book.Answer(2, tc.accept, trader); res.Status != tc.want || res.RequesterID != 1 {
 			t.Fatalf("Answer(accept=%v) = %+v, want %v from requester 1", tc.accept, res, tc.want)
 		}
 	}

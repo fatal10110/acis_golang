@@ -15,7 +15,7 @@ func TestBookHoldsRequestIsActiveRequester(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	book := NewBook(func() time.Time { return now })
 
-	book.Request(1, 2)
+	book.Request(1, 2, trader)
 	if !book.HoldsRequest(2) {
 		t.Fatal("target of a pending trade request is not held")
 	}
@@ -29,8 +29,8 @@ func TestBookHoldsRequestIsActiveRequester(t *testing.T) {
 
 	// An answered request no longer holds its target, even inside the
 	// window it opened.
-	book.Request(1, 2)
-	if res := book.Answer(2, true); res.Status != AnswerAccepted {
+	book.Request(1, 2, trader)
+	if res := book.Answer(2, true, trader); res.Status != AnswerAccepted {
 		t.Fatalf("Answer = %+v, want accepted", res)
 	}
 	if book.HoldsRequest(2) || book.HoldsRequest(1) {

@@ -127,7 +127,7 @@ func TestSettleConfirmedTradeHoldsOperationFromExchangeToWrite(t *testing.T) {
 	link.handleAnswerTradeRequest(second, clientpackets.AnswerTradeRequest{Response: 1})
 	link.handleAddTradeItem(first, clientpackets.AddTradeItem{ObjectID: giverStack, Count: 10})
 	link.handleTradeDone(context.Background(), second, clientpackets.TradeDone{Response: 1})
-	ready := link.trades.Confirm(first.ObjectID())
+	ready := link.trades.Confirm(first.ObjectID(), first.accessLevel())
 	if ready.Status != request.DoneReady {
 		t.Fatalf("Confirm status = %v, want ready", ready.Status)
 	}
