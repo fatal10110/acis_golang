@@ -293,6 +293,27 @@ func TestSiegeRestartSides(t *testing.T) {
 	}
 }
 
+// waitOutAttackerRestart is the rest of the attacker's wait after its second
+// request, siegeRespawn/2 into a delay that ends siegeRespawn after the
+// first: it checks the restart is still refused, then lets the delay end.
+// The driven clock pins the boundary, the refusal holding up to 100ms before
+// the delay ends. The delay starts when the server handles the first request
+// and the real pool measures it on the wall clock, so a slow handling would
+// put such a late check past the end: there the check is made a quarter of
+// the delay after the second request, well inside the wait.
+func waitOutAttackerRestart(t *testing.T, srv *gameservertest.Server, objID int32) {
+	t.Helper()
+	if srv.DrivesClock() {
+		srv.Advance(t, siegeRespawn/2-100*time.Millisecond)
+		assertRestartRefused(t, srv, objID)
+		srv.Advance(t, 100*time.Millisecond)
+		return
+	}
+	srv.Advance(t, siegeRespawn/4)
+	assertRestartRefused(t, srv, objID)
+	srv.Advance(t, siegeRespawn/2)
+}
+
 // TestSiegeAttackerRestartWaits pins the attacker respawn delay of
 // RequestRestartPoint.runImpl: a dead attacker inside the siege stays dead
 // with nothing sent until the delay has passed, then restarts to town. A
@@ -304,10 +325,7 @@ func TestSiegeAttackerRestartWaits(t *testing.T) {
 	c.Send(encodeRequestRestartPoint(0))
 	srv.Advance(t, siegeRespawn/2)
 	c.Send(encodeRequestRestartPoint(0))
-	srv.Advance(t, siegeRespawn/2-100*time.Millisecond)
-	assertRestartRefused(t, srv, objID)
-
-	srv.Advance(t, 100*time.Millisecond)
+	waitOutAttackerRestart(t, srv, objID)
 	if at := readRestartTeleport(t, c, objID); !nearAny(at, []location.Location{townRestartPoint}) {
 		t.Fatalf("restart destination = %+v, want within scatter of %+v", at, townRestartPoint)
 	}

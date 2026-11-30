@@ -309,7 +309,7 @@ func TestAdminSetAccess(t *testing.T) {
 	// kept.
 	exchange(t, gm, encodeBuildCmd("set access Player 0"))
 	expectKicked(t, user)
-	srv.FlushPersistence(t)
+	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach save is queued
 	storedAccessLevel(t, srv, userID, userLevel)
 	if got := storedNow(t, srv, userID, "title"); got != "Admin" {
 		t.Fatalf("stored title = %q, want Admin", got)
@@ -384,6 +384,7 @@ func TestAdminSetAccessBans(t *testing.T) {
 
 	exchange(t, gm, encodeBuildCmd("set access Player -1"))
 	expectKicked(t, user)
+	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach save is queued
 	storedAccessLevel(t, srv, userID, bannedCharLevel)
 }
 
@@ -478,8 +479,8 @@ func TestAdminBanPlayer(t *testing.T) {
 	// Player's leaving may reach gm before the barrier does.
 	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban player Player"))), "Player has been banned.")
 	expectKicked(t, user)
+	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach save is queued
 	storedAccessLevel(t, srv, userID, bannedCharLevel)
-	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach
 	leftWorld(t, srv, "Player")
 	drain(t, gm)
 
