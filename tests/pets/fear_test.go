@@ -61,12 +61,21 @@ func landFearPetEffect(t *testing.T, petActor *summon.Actor, effector effect.Act
 	return e
 }
 
+// stepOffMonsterLine moves the striker's wolf 100 off the monster's Y: a
+// flee straight along X stays where it is.
+func stepOffMonsterLine(t *testing.T, petActor *summon.Actor) {
+	t.Helper()
+	x, y, z := petActor.Position()
+	runOnPetQueue(t, petActor, func() { petActor.SetXYZ(x, y+100, z) })
+}
+
 // TestFearedPetFleesOnceThenStaysPut pins fear on a pet. Fear (1092) runs at
 // half its count on a playable. The landing walks the pet 500 units away from
 // the monster; later ticks find it already afraid and leave it in place.
 func TestFearedPetFleesOnceThenStaysPut(t *testing.T) {
 	t.Parallel()
 	h, petActor, hostile := bootWolfStriker(t)
+	stepOffMonsterLine(t, petActor)
 	origin := petActor.Move().Position()
 	fear := landPetFear(t, petActor, hostile, 1092, 6, 2)
 
@@ -101,6 +110,7 @@ func TestFearedPetFleesOnceThenStaysPut(t *testing.T) {
 func TestPetFollowsOwnerOnceFleeEndsAfterFear(t *testing.T) {
 	t.Parallel()
 	h, petActor, hostile := bootWolfStriker(t)
+	stepOffMonsterLine(t, petActor)
 	landPetFear(t, petActor, hostile, 101, 1, 1)
 	if _, ok := petMoveDest(drainFrames(t, h.client), petActor.ObjectID()); !ok {
 		t.Fatal("fear landing sent no flee MoveToLocation for the pet")
@@ -142,6 +152,7 @@ func petMovesTo(frames [][]byte, objectID int32) bool {
 func TestRootedPetFearedStaysPutAndStaysAfraid(t *testing.T) {
 	t.Parallel()
 	h, petActor, hostile := bootWolfStriker(t)
+	stepOffMonsterLine(t, petActor)
 	landFearPetEffect(t, petActor, petActor, "Root", 102, 30, 1)
 	if !petActor.MovementDisabled() {
 		t.Fatal("MovementDisabled() = false after Root landed, want true")
