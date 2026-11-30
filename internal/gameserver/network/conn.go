@@ -47,6 +47,21 @@ const retainedQueueCap = 1024
 // deadline is what frees it.
 const connWriteTimeout = time.Minute
 
+// flushDelay is how long the writer holds the first frame of a batch before
+// writing it, so the frames queued right behind it (the rest of a broadcast
+// burst, another object's update in the same tick) share one vectored write
+// instead of one tiny segment each. It is well inside the up-to-20 ms a
+// client already waits for a reply to leave a selector pass that sleeps
+// between writes. A reply to the client's own request does not wait it out:
+// the reading goroutine flushes as it starts waiting for the next request
+// (flushQueued).
+const flushDelay = 5 * time.Millisecond
+
+// flushBytes is how many unwritten wire bytes end the flush window early: a
+// backlog that large is a burst already filling segments, and holding it
+// longer only adds latency.
+const flushBytes = 32 << 10
+
 // abortTopOpcodes is how many of the most frequent queued opcodes the
 // backlog abort log names.
 const abortTopOpcodes = 5
@@ -106,8 +121,17 @@ type Conn struct {
 	sealed  bool // sendLast queued the final frame; later sends are dropped
 	closed  bool
 	aborted bool // the backlog limit closed the connection
+	// flushReq ends the flush window for the frames queued so far: set by
+	// sendLast, by a backlog reaching flushBytes, and by flushQueued; the
+	// writer clears it when it takes the queue.
+	flushReq bool
 
-	wake     chan struct{} // capacity 1: queue gained frames or closed was set
+	wake chan struct{} // capacity 1: queue gained frames or closed was set
+	// flush (capacity 1) wakes a writer holding a batch once flushReq or
+	// closed is set.
+	flush chan struct{}
+	// delay is the flush window; only writeLoop reads it.
+	delay    time.Duration
 	stopping chan struct{}
 	stopOnce sync.Once
 	stopped  chan struct{}
@@ -128,11 +152,18 @@ type Conn struct {
 }
 
 func newConn(c net.Conn, log zerolog.Logger, rejects *frameRejectReporter) *Conn {
+	return newConnDelay(c, log, rejects, flushDelay)
+}
+
+// newConnDelay is newConn with a flush window of delay instead of flushDelay.
+func newConnDelay(c net.Conn, log zerolog.Logger, rejects *frameRejectReporter, delay time.Duration) *Conn {
 	conn := &Conn{
 		Conn:     c,
 		log:      log,
 		rejects:  rejects,
+		delay:    delay,
 		wake:     make(chan struct{}, 1),
+		flush:    make(chan struct{}, 1),
 		stopping: make(chan struct{}),
 		stopped:  make(chan struct{}),
 	}
@@ -150,7 +181,10 @@ func newConn(c net.Conn, log zerolog.Logger, rejects *frameRejectReporter) *Conn
 // without queueing because closed is set.
 //
 // Each iteration takes the whole backlog at once so a burst coalesces into
-// one vectored net.Buffers write instead of one Write syscall per frame.
+// one vectored net.Buffers write instead of one Write syscall per frame, after
+// holding it for the flush window (awaitBatch) so frames queued just behind
+// the first one join it. Holding never reorders frames: they stay in the
+// queue in the order they were (encrypted and) queued.
 // batch and the queue swap backing arrays, so steady state allocates
 // nothing; once a burst grew them past retainedQueueCap, they and bufs are
 // dropped after it drains.
@@ -172,7 +206,13 @@ func (c *Conn) writeLoop() {
 	// owner, so no other goroutine ever sees them.
 	var batch []wire.Frame
 	var bufs net.Buffers
+	window := time.NewTimer(time.Hour)
+	window.Stop()
+	defer window.Stop()
 	for {
+		if !c.awaitBatch(window) {
+			return
+		}
 		c.mu.Lock()
 		batch, c.queue = c.queue, batch[:0]
 		if cap(c.queueOps) > retainedQueueCap {
@@ -180,19 +220,8 @@ func (c *Conn) writeLoop() {
 		} else {
 			c.queueOps = c.queueOps[:0]
 		}
-		closed := c.closed
+		c.flushReq = false
 		c.mu.Unlock()
-		if len(batch) == 0 {
-			if closed {
-				return
-			}
-			select {
-			case <-c.stopping:
-				return
-			case <-c.wake:
-			}
-			continue
-		}
 		var written backlog
 		var err error
 		bufs, written, err = c.writeBatch(batch, bufs)
@@ -217,6 +246,48 @@ func (c *Conn) writeLoop() {
 		if cap(batch) > retainedQueueCap {
 			batch, bufs = nil, nil
 		}
+	}
+}
+
+// awaitBatch blocks until the queue holds frames to write and their flush
+// window has passed, using window as its timer. The window ends early once
+// flushReq or closed is set. It reports false when the writer should exit:
+// the connection is closed with nothing left to write, or it was stopped.
+func (c *Conn) awaitBatch(window *time.Timer) bool {
+	for {
+		// A flush signal left over from an earlier batch is dropped before
+		// the state is read; one sent after this read is for this batch.
+		select {
+		case <-c.flush:
+		default:
+		}
+		c.mu.Lock()
+		queued, closed := len(c.queue), c.closed
+		hold := !closed && !c.flushReq
+		c.mu.Unlock()
+		if queued == 0 {
+			if closed {
+				return false
+			}
+			select {
+			case <-c.stopping:
+				return false
+			case <-c.wake:
+			}
+			continue
+		}
+		if !hold || c.delay <= 0 {
+			return true
+		}
+		window.Reset(c.delay)
+		select {
+		case <-c.stopping:
+			return false
+		case <-c.flush:
+			window.Stop()
+		case <-window.C:
+		}
+		return true
 	}
 }
 
@@ -307,9 +378,28 @@ func (c *Conn) enqueue(frame wire.Frame, op byte, last bool) bool {
 	c.queueOps = append(c.queueOps, op)
 	c.pending.add(frame)
 	c.sealed = last
+	urgent := last || c.pending.wire >= flushBytes
+	c.flushReq = c.flushReq || urgent
 	c.mu.Unlock()
 	c.signal()
+	if urgent {
+		c.signalFlush()
+	}
 	return true
+}
+
+// flushQueued ends the flush window for every frame queued so far, so they
+// are written as soon as the writer is free. The reading goroutine calls it
+// as it starts waiting for the client's next request, which sends the replies
+// to the last one without delay.
+func (c *Conn) flushQueued() {
+	c.mu.Lock()
+	queued := len(c.queue) > 0
+	c.flushReq = c.flushReq || queued
+	c.mu.Unlock()
+	if queued {
+		c.signalFlush()
+	}
 }
 
 // abort closes a connection whose peer stopped reading its ordered packet
@@ -418,6 +508,13 @@ func (c *Conn) signal() {
 	}
 }
 
+func (c *Conn) signalFlush() {
+	select {
+	case c.flush <- struct{}{}:
+	default:
+	}
+}
+
 func (c *Conn) stop() {
 	c.stopOnce.Do(func() { close(c.stopping) })
 }
@@ -439,4 +536,5 @@ func (c *Conn) closeLater() {
 	c.closed = true
 	c.mu.Unlock()
 	c.signal()
+	c.signalFlush()
 }

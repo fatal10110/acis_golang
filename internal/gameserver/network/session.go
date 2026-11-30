@@ -128,6 +128,9 @@ func (s *Session) ReadFrame() ([]byte, error) {
 	if observe := s.conn.observeRead; observe != nil {
 		observe(s.armedTimeout)
 	}
+	// Everything queued so far answers frames already handled; send it now
+	// rather than after the flush window.
+	s.conn.flushQueued()
 	payload, err := s.frames.ReadFrame()
 	if errors.Is(err, wire.ErrFrameTooShort) {
 		// A length below the header's own size is a frame with no body:
