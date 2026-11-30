@@ -206,93 +206,11 @@ func onTalk(s *script.Script, e script.Talk) string {
 		cond := st.Cond()
 		switch e.NPC.NpcID() {
 		case kaira:
-			switch {
-			case cond == 1:
-				htmltext = "30476-06.htm"
-			case cond == 2 || cond == 3:
-				htmltext = "30476-07.htm"
-			case cond > 3 && cond < 9:
-				htmltext = "30476-08.htm"
-			case cond == 9:
-				htmltext = "30476-09.htm"
-				st.SetCond(10)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, alderSkull1, 1)
-				s.Spawner().AddSpawn(alderSpirit, p, false, 0)
-			case cond > 9 && cond < 13:
-				htmltext = "30476-10.htm"
-			case cond == 13:
-				htmltext = "30476-11.htm"
-			case cond == 14:
-				if p.Level() < 38 {
-					htmltext = "30476-14.htm"
-				} else {
-					htmltext = "30476-12.htm"
-					st.SetCond(15)
-					s.PlaySound(p, script.SoundMiddle)
-					s.TakeItems(p, kairaInstructions, 1)
-					s.TakeItems(p, revelationsManuscript, 1)
-					s.GiveItems(p, kairaRecommendation, 1)
-				}
-			case cond == 15:
-				htmltext = "30476-16.htm"
-			case cond > 15:
-				htmltext = "30476-17.htm"
-			}
+			htmltext = talkKaira(s, st, p, cond, htmltext)
 		case metheus:
-			switch {
-			case cond == 1:
-				htmltext = "30614-01.htm"
-				st.SetCond(2)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, kairaLetter, 1)
-				s.GiveItems(p, metheusFuneralJar, 1)
-			case cond == 2:
-				htmltext = "30614-02.htm"
-			case cond == 3:
-				htmltext = "30614-03.htm"
-				st.SetCond(4)
-				st.SetCond(5)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, kasandraRemains, 1)
-				s.GiveItems(p, herbalismTextbook, 1)
-			case cond > 3 && cond < 8:
-				htmltext = "30614-04.htm"
-			case cond == 8:
-				htmltext = "30614-05.htm"
-				st.SetCond(9)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, belladonna, 1)
-				s.GiveItems(p, alderSkull1, 1)
-			case cond > 8:
-				htmltext = "30614-06.htm"
-			}
+			htmltext = talkMetheus(s, st, p, cond, htmltext)
 		case ixia:
-			switch {
-			case cond == 5:
-				htmltext = "30463-01.htm"
-				st.SetCond(6)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, herbalismTextbook, 1)
-				s.GiveItems(p, ixiaList, 1)
-			case cond == 6:
-				htmltext = "30463-02.htm"
-			case cond == 7:
-				htmltext = "30463-03.htm"
-				st.SetCond(8)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, ixiaList, 1)
-				s.TakeItems(p, deadSeekerDung, -1)
-				s.TakeItems(p, marshSpiderFluids, -1)
-				s.TakeItems(p, medusaIchor, -1)
-				s.TakeItems(p, nightshadeRoot, -1)
-				s.TakeItems(p, tyrantBlood, -1)
-				s.GiveItems(p, belladonna, 1)
-			case cond == 8:
-				htmltext = "30463-04.htm"
-			case cond > 8:
-				htmltext = "30463-05.htm"
-			}
+			htmltext = talkIxia(s, st, p, cond, htmltext)
 		case alderSpirit:
 			if cond == 10 {
 				htmltext = "30613-01.htm"
@@ -302,112 +220,257 @@ func onTalk(s *script.Script, e script.Talk) string {
 				e.NPC.DeleteMe()
 			}
 		case roa:
-			switch {
-			case cond == 11:
-				htmltext = "30114-01.htm"
-			case cond == 12:
-				htmltext = "30114-05.htm"
-			case cond > 12:
-				htmltext = "30114-06.htm"
-			}
+			htmltext = talkRoa(cond, htmltext)
 		case norman:
-			switch {
-			case cond == 12:
-				htmltext = "30210-01.htm"
-				st.SetCond(13)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, alderReceipt, 1)
-				s.GiveItems(p, revelationsManuscript, 1)
-			case cond > 12:
-				htmltext = "30210-02.htm"
-			}
+			htmltext = talkNorman(s, st, p, cond, htmltext)
 		case thifiell:
-			switch cond {
-			case 15:
-				htmltext = "30358-01.htm"
-				st.SetCond(16)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, kairaRecommendation, 1)
-				s.GiveItems(p, palusCharm, 1)
-				s.GiveItems(p, thifiellLetter, 1)
-			case 16:
-				htmltext = "30358-02.htm"
-			case 17:
-				htmltext = "30358-03.htm"
-			case 18:
-				htmltext = "30358-04.htm"
-				s.TakeItems(p, palusCharm, 1)
-				s.TakeItems(p, arkeniaLetter, 1)
-				s.GiveItems(p, markOfFate, 1)
-				s.RewardExpAndSp(p, 68183, 1750)
-				p.SocialAction(3)
-				s.PlaySound(p, script.SoundFinish)
-				st.Exit(false)
-			}
+			htmltext = talkThifiell(s, st, p, cond, htmltext)
 		case arkenia:
-			switch cond {
-			case 16:
-				htmltext = "30419-01.htm"
-			case 17:
-				if p.HasItem(blightTreantSap) && p.HasItem(redFairyDust) {
-					htmltext = "30419-04.htm"
-				} else {
-					htmltext = "30419-03.htm"
-				}
-			case 18:
-				htmltext = "30419-06.htm"
-			}
+			htmltext = talkArkenia(p, cond, htmltext)
 		case bloodyPixy:
-			switch cond {
-			case 17:
-				switch {
-				case p.HasItem(pixyGarnet):
-					if p.ItemCount(grandisSkull) >= 10 && p.ItemCount(karulBugbearSkull) >= 10 &&
-						p.ItemCount(brekaOverlordSkull) >= 10 && p.ItemCount(letoOverlordSkull) >= 10 {
-						htmltext = "31845-04.htm"
-						s.PlaySound(p, script.SoundItemGet)
-						s.TakeItems(p, brekaOverlordSkull, -1)
-						s.TakeItems(p, grandisSkull, -1)
-						s.TakeItems(p, karulBugbearSkull, -1)
-						s.TakeItems(p, letoOverlordSkull, -1)
-						s.TakeItems(p, pixyGarnet, 1)
-						s.GiveItems(p, redFairyDust, 1)
-					} else {
-						htmltext = "31845-03.htm"
-					}
-				case p.HasItem(redFairyDust):
-					htmltext = "31845-05.htm"
-				default:
-					htmltext = "31845-01.htm"
-				}
-			case 18:
-				htmltext = "31845-05.htm"
-			}
+			htmltext = talkBloodyPixy(s, p, cond, htmltext)
 		case blightTreant:
-			switch cond {
-			case 17:
-				switch {
-				case p.HasItem(blightTreantSeed):
-					if p.HasItem(blackWillowLeaf) {
-						htmltext = "31850-04.htm"
-						s.PlaySound(p, script.SoundItemGet)
-						s.TakeItems(p, blackWillowLeaf, 1)
-						s.TakeItems(p, blightTreantSeed, 1)
-						s.GiveItems(p, blightTreantSap, 1)
-					} else {
-						htmltext = "31850-03.htm"
-					}
-				case p.HasItem(blightTreantSap):
-					htmltext = "31850-05.htm"
-				default:
-					htmltext = "31850-01.htm"
-				}
-			case 18:
-				htmltext = "31850-05.htm"
-			}
+			htmltext = talkBlightTreant(s, p, cond, htmltext)
 		}
 	case questlog.StatusCompleted:
 		htmltext = script.AlreadyCompletedMsg()
+	}
+	return htmltext
+}
+
+// talkKaira handles a talk to Kaira on the started quest: the page it
+// shows, htmltext when it has none.
+func talkKaira(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1:
+		htmltext = "30476-06.htm"
+	case cond == 2 || cond == 3:
+		htmltext = "30476-07.htm"
+	case cond > 3 && cond < 9:
+		htmltext = "30476-08.htm"
+	case cond == 9:
+		htmltext = "30476-09.htm"
+		st.SetCond(10)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, alderSkull1, 1)
+		s.Spawner().AddSpawn(alderSpirit, p, false, 0)
+	case cond > 9 && cond < 13:
+		htmltext = "30476-10.htm"
+	case cond == 13:
+		htmltext = "30476-11.htm"
+	case cond == 14:
+		if p.Level() < 38 {
+			htmltext = "30476-14.htm"
+		} else {
+			htmltext = "30476-12.htm"
+			st.SetCond(15)
+			s.PlaySound(p, script.SoundMiddle)
+			s.TakeItems(p, kairaInstructions, 1)
+			s.TakeItems(p, revelationsManuscript, 1)
+			s.GiveItems(p, kairaRecommendation, 1)
+		}
+	case cond == 15:
+		htmltext = "30476-16.htm"
+	case cond > 15:
+		htmltext = "30476-17.htm"
+	}
+	return htmltext
+}
+
+// talkMetheus handles a talk to Metheus on the started quest: the page it
+// shows, htmltext when it has none.
+func talkMetheus(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1:
+		htmltext = "30614-01.htm"
+		st.SetCond(2)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, kairaLetter, 1)
+		s.GiveItems(p, metheusFuneralJar, 1)
+	case cond == 2:
+		htmltext = "30614-02.htm"
+	case cond == 3:
+		htmltext = "30614-03.htm"
+		st.SetCond(4)
+		st.SetCond(5)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, kasandraRemains, 1)
+		s.GiveItems(p, herbalismTextbook, 1)
+	case cond > 3 && cond < 8:
+		htmltext = "30614-04.htm"
+	case cond == 8:
+		htmltext = "30614-05.htm"
+		st.SetCond(9)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, belladonna, 1)
+		s.GiveItems(p, alderSkull1, 1)
+	case cond > 8:
+		htmltext = "30614-06.htm"
+	}
+	return htmltext
+}
+
+// talkIxia handles a talk to Ixia on the started quest: the page it
+// shows, htmltext when it has none.
+func talkIxia(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 5:
+		htmltext = "30463-01.htm"
+		st.SetCond(6)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, herbalismTextbook, 1)
+		s.GiveItems(p, ixiaList, 1)
+	case cond == 6:
+		htmltext = "30463-02.htm"
+	case cond == 7:
+		htmltext = "30463-03.htm"
+		st.SetCond(8)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, ixiaList, 1)
+		s.TakeItems(p, deadSeekerDung, -1)
+		s.TakeItems(p, marshSpiderFluids, -1)
+		s.TakeItems(p, medusaIchor, -1)
+		s.TakeItems(p, nightshadeRoot, -1)
+		s.TakeItems(p, tyrantBlood, -1)
+		s.GiveItems(p, belladonna, 1)
+	case cond == 8:
+		htmltext = "30463-04.htm"
+	case cond > 8:
+		htmltext = "30463-05.htm"
+	}
+	return htmltext
+}
+
+// talkRoa handles a talk to Roa on the started quest: the page it
+// shows, htmltext when it has none.
+func talkRoa(cond int32, htmltext string) string {
+	switch {
+	case cond == 11:
+		htmltext = "30114-01.htm"
+	case cond == 12:
+		htmltext = "30114-05.htm"
+	case cond > 12:
+		htmltext = "30114-06.htm"
+	}
+	return htmltext
+}
+
+// talkNorman handles a talk to Norman on the started quest: the page it
+// shows, htmltext when it has none.
+func talkNorman(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 12:
+		htmltext = "30210-01.htm"
+		st.SetCond(13)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, alderReceipt, 1)
+		s.GiveItems(p, revelationsManuscript, 1)
+	case cond > 12:
+		htmltext = "30210-02.htm"
+	}
+	return htmltext
+}
+
+// talkThifiell handles a talk to Thifiell on the started quest: the page it
+// shows, htmltext when it has none.
+func talkThifiell(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 15:
+		htmltext = "30358-01.htm"
+		st.SetCond(16)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, kairaRecommendation, 1)
+		s.GiveItems(p, palusCharm, 1)
+		s.GiveItems(p, thifiellLetter, 1)
+	case 16:
+		htmltext = "30358-02.htm"
+	case 17:
+		htmltext = "30358-03.htm"
+	case 18:
+		htmltext = "30358-04.htm"
+		s.TakeItems(p, palusCharm, 1)
+		s.TakeItems(p, arkeniaLetter, 1)
+		s.GiveItems(p, markOfFate, 1)
+		s.RewardExpAndSp(p, 68183, 1750)
+		p.SocialAction(3)
+		s.PlaySound(p, script.SoundFinish)
+		st.Exit(false)
+	}
+	return htmltext
+}
+
+// talkArkenia handles a talk to Arkenia on the started quest: the page it
+// shows, htmltext when it has none.
+func talkArkenia(p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 16:
+		htmltext = "30419-01.htm"
+	case 17:
+		if p.HasItem(blightTreantSap) && p.HasItem(redFairyDust) {
+			htmltext = "30419-04.htm"
+		} else {
+			htmltext = "30419-03.htm"
+		}
+	case 18:
+		htmltext = "30419-06.htm"
+	}
+	return htmltext
+}
+
+// talkBloodyPixy handles a talk to Bloody Pixy on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBloodyPixy(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 17:
+		switch {
+		case p.HasItem(pixyGarnet):
+			if p.ItemCount(grandisSkull) >= 10 && p.ItemCount(karulBugbearSkull) >= 10 &&
+				p.ItemCount(brekaOverlordSkull) >= 10 && p.ItemCount(letoOverlordSkull) >= 10 {
+				htmltext = "31845-04.htm"
+				s.PlaySound(p, script.SoundItemGet)
+				s.TakeItems(p, brekaOverlordSkull, -1)
+				s.TakeItems(p, grandisSkull, -1)
+				s.TakeItems(p, karulBugbearSkull, -1)
+				s.TakeItems(p, letoOverlordSkull, -1)
+				s.TakeItems(p, pixyGarnet, 1)
+				s.GiveItems(p, redFairyDust, 1)
+			} else {
+				htmltext = "31845-03.htm"
+			}
+		case p.HasItem(redFairyDust):
+			htmltext = "31845-05.htm"
+		default:
+			htmltext = "31845-01.htm"
+		}
+	case 18:
+		htmltext = "31845-05.htm"
+	}
+	return htmltext
+}
+
+// talkBlightTreant handles a talk to Blight Treant on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBlightTreant(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 17:
+		switch {
+		case p.HasItem(blightTreantSeed):
+			if p.HasItem(blackWillowLeaf) {
+				htmltext = "31850-04.htm"
+				s.PlaySound(p, script.SoundItemGet)
+				s.TakeItems(p, blackWillowLeaf, 1)
+				s.TakeItems(p, blightTreantSeed, 1)
+				s.GiveItems(p, blightTreantSap, 1)
+			} else {
+				htmltext = "31850-03.htm"
+			}
+		case p.HasItem(blightTreantSap):
+			htmltext = "31850-05.htm"
+		default:
+			htmltext = "31850-01.htm"
+		}
+	case 18:
+		htmltext = "31850-05.htm"
 	}
 	return htmltext
 }
