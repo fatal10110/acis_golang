@@ -381,10 +381,9 @@ func (r *run) away(t *testing.T) {
 			t.Fatalf("%s: away: NPC %s still sees the character", r.sc.Name, role)
 		}
 	}
-	if err := r.srv.AI.Tick(); err != nil {
+	if err := r.tickAI(t); err != nil {
 		t.Fatalf("AI tick: %v", err)
 	}
-	r.srv.Settle(t)
 }
 
 // fightCheck runs one hate, desires or at line, describing the first

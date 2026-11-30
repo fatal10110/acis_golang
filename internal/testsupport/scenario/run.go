@@ -1028,10 +1028,9 @@ func (r *run) step(t *testing.T, i int, st Step) {
 			n, _ = killCount(st.Args[0])
 		}
 		for range n {
-			if err := r.srv.AI.Tick(); err != nil {
+			if err := r.tickAI(t); err != nil {
 				fail("AI tick: %v", err)
 			}
-			r.srv.Settle(t)
 		}
 	case "pickup":
 		r.pickup(t, st.Args[0])
@@ -1254,10 +1253,9 @@ func (r *run) approach(t *testing.T, role string, distance int) {
 	if err := r.srv.State.Move(obj, x-distance, y, z); err != nil {
 		t.Fatalf("approach %s: %v", role, err)
 	}
-	if err := r.srv.AI.Tick(); err != nil {
+	if err := r.tickAI(t); err != nil {
 		t.Fatalf("AI tick: %v", err)
 	}
-	r.srv.Settle(t)
 }
 
 // onPlayer runs fn on the character's queue, where its hits land, and
