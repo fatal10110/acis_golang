@@ -20,12 +20,12 @@ import (
 // loadLotteryConfig reads the server.properties AllowLottery switch and the
 // events.properties Lottery* settings, each defaulting to its shipped value
 // when a key is missing. A malformed value fails boot.
-func loadLotteryConfig(paths gameServerPaths) (lottery.Config, error) {
-	serverProps, err := config.LoadFile(paths.ConfigPath)
+func loadLotteryConfig(paths gameServerPaths, log zerolog.Logger) (lottery.Config, error) {
+	serverProps, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return lottery.Config{}, err
 	}
-	events, err := config.LoadFile(paths.EventsConfigPath)
+	events, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return lottery.Config{}, err
 	}
@@ -62,7 +62,7 @@ func int32Setting(f *config.Fields, key string, def int32) int32 {
 // gameserver database on worker's lanes, announcing to every player in
 // state and running its calendar on pool.
 func provideLottery(paths gameServerPaths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, state *world.State, log zerolog.Logger) (*lottery.Lottery, error) {
-	cfg, err := loadLotteryConfig(paths)
+	cfg, err := loadLotteryConfig(paths, log)
 	if err != nil {
 		return nil, err
 	}

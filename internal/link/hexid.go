@@ -136,7 +136,7 @@ func ReadHexIDFile(path string) (int, []byte, error) {
 	if _, err := os.Stat(path); err != nil {
 		return 0, nil, err
 	}
-	props, err := config.LoadFile(path)
+	props, err := config.LoadFile(path, config.StderrLogger())
 	if err != nil {
 		return 0, nil, err
 	}

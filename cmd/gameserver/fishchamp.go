@@ -17,8 +17,8 @@ import (
 // AllowFishChampionship switch and FishChampionship* prizes, each
 // defaulting to its shipped value when a key is missing. A malformed value
 // fails boot.
-func loadFishingChampionshipConfig(paths gameServerPaths) (fishchamp.Config, error) {
-	events, err := config.LoadFile(paths.EventsConfigPath)
+func loadFishingChampionshipConfig(paths gameServerPaths, log zerolog.Logger) (fishchamp.Config, error) {
+	events, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return fishchamp.Config{}, err
 	}
@@ -38,7 +38,7 @@ func loadFishingChampionshipConfig(paths gameServerPaths) (fishchamp.Config, err
 // through the gameserver database on worker's lanes and running its
 // calendar on pool.
 func provideFishingChampionship(paths gameServerPaths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, log zerolog.Logger) (*fishchamp.Championship, error) {
-	cfg, err := loadFishingChampionshipConfig(paths)
+	cfg, err := loadFishingChampionshipConfig(paths, log)
 	if err != nil {
 		return nil, err
 	}

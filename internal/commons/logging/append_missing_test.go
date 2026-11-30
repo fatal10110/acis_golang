@@ -58,8 +58,7 @@ func configFromText(t *testing.T, text string) (Config, []string) {
 		t.Fatalf("ParseString(): %v", err)
 	}
 	var output bytes.Buffer
-	config.SetLogger(zerolog.New(&output))
-	t.Cleanup(func() { config.SetLogger(zerolog.Nop()) })
+	props = props.WithLogger(zerolog.New(&output))
 
 	cfg, err := ConfigFromProperties(props)
 	if err != nil {

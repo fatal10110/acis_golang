@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
+	"github.com/rs/zerolog"
 )
 
 // TestLoadBoardConfig pins the community board keys of server.properties
@@ -24,7 +25,7 @@ func TestLoadBoardConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, news, err := loadBoardConfig(gameServerPaths{ConfigPath: path})
+		got, news, err := loadBoardConfig(gameServerPaths{ConfigPath: path}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadBoardConfig(%q) error = %v", tc.body, err)
 		}

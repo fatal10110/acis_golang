@@ -9,13 +9,16 @@ import (
 	"github.com/rs/zerolog"
 )
 
-func captureConfigLog(t *testing.T) *bytes.Buffer {
+// parseLogged parses text into properties whose warnings go to the
+// returned buffer.
+func parseLogged(t *testing.T, text string) (*Properties, *bytes.Buffer) {
 	t.Helper()
+	p, err := ParseString(text)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var output bytes.Buffer
-	previous := warnLog.Load()
-	SetLogger(zerolog.New(&output))
-	t.Cleanup(func() { warnLog.Store(previous) })
-	return &output
+	return p.WithLogger(zerolog.New(&output)), &output
 }
 
 // TestIntPairsTakesEntriesAsWritten: the ';' list reads each entry and
@@ -35,20 +38,13 @@ func TestIntPairsTakesEntriesAsWritten(t *testing.T) {
 		{"6651-50;", []IntPair{{6651, 50}}},
 		{";6651-50", nil},
 	} {
-		p, err := ParseString("items=" + tc.value + "\n")
-		if err != nil {
-			t.Fatal(err)
-		}
+		p, _ := parseLogged(t, "items="+tc.value+"\n")
 		if got := p.IntPairs("items", "57-1"); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("IntPairs(%q) = %v, want %v", tc.value, got, tc.want)
 		}
 	}
 
-	output := captureConfigLog(t)
-	p, err := ParseString("")
-	if err != nil {
-		t.Fatal(err)
-	}
+	p, output := parseLogged(t, "")
 	if got := p.IntPairs("OlyClassedReward", "6651-50"); !reflect.DeepEqual(got, []IntPair{{6651, 50}}) {
 		t.Errorf("IntPairs(absent) = %v, want the default pair", got)
 	}

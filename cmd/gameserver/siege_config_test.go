@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	"github.com/rs/zerolog"
 )
 
 // shippedSiege is the reference's shipped config/siege.properties, values
@@ -38,24 +39,24 @@ func TestLoadSiegeConfig(t *testing.T) {
 	shipped := siege.Config{Length: 2 * time.Hour, MinClanLevel: 4, MaxAttackers: 10, MaxDefenders: 10, AttackerRespawn: 10 * time.Second}
 	shippedHall := clanhall.SiegeConfig{MinClanLevel: 4, MaxAttackers: 10}
 	for _, content := range []string{shippedSiege, ""} {
-		if got, err := loadSiegeConfig(paths(content)); err != nil || got != shipped {
+		if got, err := loadSiegeConfig(paths(content), zerolog.Nop()); err != nil || got != shipped {
 			t.Fatalf("loadSiegeConfig(%q) = %+v, %v; want %+v", content, got, err, shipped)
 		}
-		if got, err := loadHallSiegeConfig(paths(content)); err != nil || got != shippedHall {
+		if got, err := loadHallSiegeConfig(paths(content), zerolog.Nop()); err != nil || got != shippedHall {
 			t.Fatalf("loadHallSiegeConfig(%q) = %+v, %v; want %+v", content, got, err, shippedHall)
 		}
 	}
 	custom := paths("SiegeLength = 90\nSiegeClanMinLevel = 5\nAttackerMaxClans = 3\nDefenderMaxClans = 2\nAttackerRespawn = 2500\nChSiegeClanMinLevel = 6\nChAttackerMaxClans = 7\n")
-	if got, err := loadSiegeConfig(custom); err != nil || got != (siege.Config{Length: 90 * time.Minute, MinClanLevel: 5, MaxAttackers: 3, MaxDefenders: 2, AttackerRespawn: 2500 * time.Millisecond}) {
+	if got, err := loadSiegeConfig(custom, zerolog.Nop()); err != nil || got != (siege.Config{Length: 90 * time.Minute, MinClanLevel: 5, MaxAttackers: 3, MaxDefenders: 2, AttackerRespawn: 2500 * time.Millisecond}) {
 		t.Fatalf("loadSiegeConfig(custom) = %+v, %v", got, err)
 	}
-	if got, err := loadHallSiegeConfig(custom); err != nil || got != (clanhall.SiegeConfig{MinClanLevel: 6, MaxAttackers: 7}) {
+	if got, err := loadHallSiegeConfig(custom, zerolog.Nop()); err != nil || got != (clanhall.SiegeConfig{MinClanLevel: 6, MaxAttackers: 7}) {
 		t.Fatalf("loadHallSiegeConfig(custom) = %+v, %v", got, err)
 	}
-	if _, err := loadSiegeConfig(paths("SiegeLength = two hours\n")); err == nil {
+	if _, err := loadSiegeConfig(paths("SiegeLength = two hours\n"), zerolog.Nop()); err == nil {
 		t.Fatal("a malformed SiegeLength loaded")
 	}
-	if _, err := loadHallSiegeConfig(paths("ChAttackerMaxClans = ten\n")); err == nil {
+	if _, err := loadHallSiegeConfig(paths("ChAttackerMaxClans = ten\n"), zerolog.Nop()); err == nil {
 		t.Fatal("a malformed ChAttackerMaxClans loaded")
 	}
 }

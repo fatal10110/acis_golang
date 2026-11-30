@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
+	"github.com/rs/zerolog"
 )
 
 // TestLoadFishingChampionshipConfig pins the events.properties
@@ -34,7 +35,7 @@ func TestLoadFishingChampionshipConfig(t *testing.T) {
 			if err := os.WriteFile(paths.EventsConfigPath, []byte(tc.events), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadFishingChampionshipConfig(paths)
+			got, err := loadFishingChampionshipConfig(paths, zerolog.Nop())
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("loadFishingChampionshipConfig() = %+v, want an error", got)

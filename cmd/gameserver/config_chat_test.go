@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadChatConfig pins the chat settings to server.properties with their
@@ -26,7 +28,7 @@ func TestLoadChatConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadChatConfig(gameServerPaths{ConfigPath: path})
+		got, err := loadChatConfig(gameServerPaths{ConfigPath: path}, zerolog.Nop())
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadChatConfig = %+v, %v; want %+v", tt.name, got, err, tt.want)
 		}

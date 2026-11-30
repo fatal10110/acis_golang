@@ -14,8 +14,8 @@ import (
 // session, read from server.properties.
 type dropItemDelay time.Duration
 
-func loadDropItemDelay(paths gameServerPaths) (dropItemDelay, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadDropItemDelay(paths gameServerPaths, log zerolog.Logger) (dropItemDelay, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
 	}
@@ -34,8 +34,8 @@ func loadDropItemDelay(paths gameServerPaths) (dropItemDelay, error) {
 // warehouse deposit request is ignored.
 type warehouseAllowed bool
 
-func loadWarehouseAllowed(paths gameServerPaths) (warehouseAllowed, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadWarehouseAllowed(paths gameServerPaths, log zerolog.Logger) (warehouseAllowed, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
@@ -46,8 +46,8 @@ func loadWarehouseAllowed(paths gameServerPaths) (warehouseAllowed, error) {
 // and on //respawnall spawns nothing.
 type noSpawns bool
 
-func loadNoSpawns(paths gameServerPaths) (noSpawns, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadNoSpawns(paths gameServerPaths, log zerolog.Logger) (noSpawns, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
@@ -58,8 +58,8 @@ func loadNoSpawns(paths gameServerPaths) (noSpawns, error) {
 // do not aggro the player: players.properties PlayerFakeDeathUpProtection.
 type fakeDeathUpProtection time.Duration
 
-func loadFakeDeathUpProtection(paths gameServerPaths) (fakeDeathUpProtection, error) {
-	props, err := config.LoadFile(paths.PlayersConfigPath)
+func loadFakeDeathUpProtection(paths gameServerPaths, log zerolog.Logger) (fakeDeathUpProtection, error) {
+	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
 	}
@@ -88,8 +88,8 @@ func fakeDeathUpProtectionFromSeconds(seconds int) (fakeDeathUpProtection, error
 // is sent that NpcInfo too when the summon spawns or lands from a teleport.
 type summonCrestShown bool
 
-func loadShowSummonCrest(paths gameServerPaths) (summonCrestShown, error) {
-	props, err := config.LoadFile(paths.NpcsConfigPath)
+func loadShowSummonCrest(paths gameServerPaths, log zerolog.Logger) (summonCrestShown, error) {
+	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
@@ -108,7 +108,7 @@ func reportConfigKeys(paths gameServerPaths, log zerolog.Logger) error {
 		{"server.properties", paths.ConfigPath},
 		{"siege.properties", paths.SiegeConfigPath},
 	} {
-		props, err := config.LoadFile(f.path)
+		props, err := config.LoadFile(f.path, log)
 		if err != nil {
 			return err
 		}

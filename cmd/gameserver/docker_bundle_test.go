@@ -77,7 +77,7 @@ func runAcisInit(t *testing.T, home string, env ...string) (string, error) {
 
 func loadProps(t *testing.T, path string) *config.Properties {
 	t.Helper()
-	props, err := config.LoadFile(path)
+	props, err := config.LoadFile(path, config.StderrLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -17,8 +17,8 @@ import (
 // loadSchemeBufferConfig reads the npcs.properties BufferMaxSchemesPerChar
 // (default 4) and BufferStaticCostPerBuff (default -1) keys. A malformed
 // value fails boot.
-func loadSchemeBufferConfig(paths gameServerPaths) (schemebuffer.Config, error) {
-	props, err := config.LoadFile(paths.NpcsConfigPath)
+func loadSchemeBufferConfig(paths gameServerPaths, log zerolog.Logger) (schemebuffer.Config, error) {
+	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return schemebuffer.Config{}, err
 	}
@@ -39,7 +39,7 @@ func loadSchemeBufferConfig(paths gameServerPaths) (schemebuffer.Config, error) 
 // player's persistence lane as they change (#4699). The players' schemes
 // are restored by startSchemeBuffer.
 func provideSchemeBuffer(paths gameServerPaths, data *gameData, db *sql.DB, worker *persist.Worker, log zerolog.Logger) (*schemebuffer.Manager, error) {
-	cfg, err := loadSchemeBufferConfig(paths)
+	cfg, err := loadSchemeBufferConfig(paths, log)
 	if err != nil {
 		return nil, err
 	}

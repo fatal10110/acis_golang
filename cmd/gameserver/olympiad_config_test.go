@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
+	"github.com/rs/zerolog"
 )
 
 // shippedOlympiadEvents is lines copied verbatim from the head of the
@@ -125,7 +126,7 @@ func TestLoadOlympiadConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadOlympiadConfig(gameServerPaths{EventsConfigPath: path})
+		got, err := loadOlympiadConfig(gameServerPaths{EventsConfigPath: path}, zerolog.Nop())
 		if tt.wantErr {
 			if err == nil {
 				t.Errorf("%s: loadOlympiadConfig = %+v, nil; want an error", tt.name, got)

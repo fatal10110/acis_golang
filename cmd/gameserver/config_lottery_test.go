@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
+	"github.com/rs/zerolog"
 )
 
 // TestLoadLotteryConfig pins the server.properties AllowLottery switch
@@ -39,7 +40,7 @@ func TestLoadLotteryConfig(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			got, err := loadLotteryConfig(paths)
+			got, err := loadLotteryConfig(paths, zerolog.Nop())
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("loadLotteryConfig() = %+v, want an error", got)

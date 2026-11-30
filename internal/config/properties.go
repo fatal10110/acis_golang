@@ -8,33 +8,23 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/rs/zerolog"
 )
 
-// warnLog receives the missing-key and malformed-value warnings raised while
-// reading properties. It starts as an unconfigured stderr logger so tools
-// that never build one still report, and SetLogger swaps in the process
-// logger so the warnings reach its configured sinks and levels.
-var warnLog atomic.Pointer[zerolog.Logger]
-
-// SetLogger routes config warnings to l. A composition root calls it once,
-// as soon as its logger exists and before it reads any property value.
-func SetLogger(l zerolog.Logger) {
-	warnLog.Store(&l)
-}
-
-func logger() *zerolog.Logger {
-	if l := warnLog.Load(); l != nil {
-		return l
-	}
-	return &defaultWarnLog
-}
-
+// defaultWarnLog receives the warnings of properties loaded without a
+// logger: an unconfigured stderr logger, so tools that never build one and
+// loads that run before the process logger exists still report.
 var defaultWarnLog = zerolog.New(os.Stderr).With().Timestamp().Logger()
+
+// StderrLogger returns the unconfigured stderr logger that properties built
+// without one report to. Loads that run before the process logger exists,
+// such as the logging configuration itself, pass it to LoadFile.
+func StderrLogger() zerolog.Logger {
+	return defaultWarnLog
+}
 
 // DefaultDelimiters is the split pattern used by the legacy typed array
 // getters. Its whitespace class includes the vertical tab, which RE2's \s
@@ -46,6 +36,9 @@ var defaultDelimitersRE = regexp.MustCompile(DefaultDelimiters)
 // Properties holds one parsed .properties file.
 type Properties struct {
 	values map[string]string
+	// log receives the missing-key and malformed-value warnings raised while
+	// values are read; nil reports to the stderr default.
+	log *zerolog.Logger
 }
 
 // IntPair is a pair parsed from values shaped like "57-100;6651-3". Both
@@ -83,10 +76,11 @@ func ParseString(s string) (*Properties, error) {
 	return Parse(strings.NewReader(s))
 }
 
-// LoadFile reads one .properties file. A missing or malformed file is an
-// error, and the servers stop booting on it rather than carrying on with
-// defaults: strict loading is kept as a parity exception (#4772).
-func LoadFile(name string) (*Properties, error) {
+// LoadFile reads one .properties file whose missing-key and malformed-value
+// warnings go to log. A missing or malformed file is an error, and the
+// servers stop booting on it rather than carrying on with defaults: strict
+// loading is kept as a parity exception (#4772).
+func LoadFile(name string, log zerolog.Logger) (*Properties, error) {
 	f, err := os.Open(name)
 	if err != nil {
 		return nil, fmt.Errorf("open config %s: %w", name, err)
@@ -97,7 +91,20 @@ func LoadFile(name string) (*Properties, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load config %s: %w", name, err)
 	}
-	return p, nil
+	return p.WithLogger(log), nil
+}
+
+// WithLogger returns properties holding p's values whose missing-key and
+// malformed-value warnings go to log.
+func (p *Properties) WithLogger(log zerolog.Logger) *Properties {
+	return &Properties{values: p.values, log: &log}
+}
+
+func (p *Properties) logger() *zerolog.Logger {
+	if p.log != nil {
+		return p.log
+	}
+	return &defaultWarnLog
 }
 
 // Len returns the number of loaded properties.
@@ -121,8 +128,8 @@ func (p *Properties) Lookup(key string) (string, bool) {
 	return value, ok
 }
 
-func warnMissing(key string, def any) {
-	logger().Warn().Str("key", key).Interface("default", def).Msg("config property missing; using default value")
+func (p *Properties) warnMissing(key string, def any) {
+	p.logger().Warn().Str("key", key).Interface("default", def).Msg("config property missing; using default value")
 }
 
 // String returns a string property or def when key is missing.
@@ -130,7 +137,7 @@ func (p *Properties) String(key, def string) string {
 	if value, ok := p.Lookup(key); ok {
 		return value
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def
 }
 
@@ -139,7 +146,7 @@ func (p *Properties) Bool(key string, def bool) bool {
 	if value, ok := p.Lookup(key); ok {
 		return strings.EqualFold(value, "true")
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def
 }
 
@@ -160,7 +167,7 @@ func (p *Properties) Int(key string, def int) (int, error) {
 		}
 		return n, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -189,7 +196,7 @@ func (p *Properties) Int64(key string, def int64) (int64, error) {
 		}
 		return n, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -203,7 +210,7 @@ func (p *Properties) Float64(key string, def float64) (float64, error) {
 		}
 		return n, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -212,7 +219,7 @@ func (p *Properties) Strings(key string, def []string) []string {
 	if value, ok := p.Lookup(key); ok {
 		return splitTrimTrailingEmpty(defaultDelimitersRE, value)
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def
 }
 
@@ -226,7 +233,7 @@ func (p *Properties) Bools(key string, def []bool) []bool {
 		}
 		return out
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def
 }
 
@@ -244,7 +251,7 @@ func (p *Properties) Ints(key string, def []int) ([]int, error) {
 		}
 		return out, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -262,7 +269,7 @@ func (p *Properties) Int64s(key string, def []int64) ([]int64, error) {
 		}
 		return out, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -281,7 +288,7 @@ func (p *Properties) Float64s(key string, def []float64) ([]float64, error) {
 		}
 		return out, nil
 	}
-	warnMissing(key, def)
+	p.warnMissing(key, def)
 	return def, nil
 }
 
@@ -303,12 +310,12 @@ func (p *Properties) IntPairs(key, def string) []IntPair {
 	for i, entry := range entries {
 		bounds := splitLiteralTrimTrailingEmpty(entry, "-")
 		if len(bounds) != 2 {
-			logger().Warn().Str("key", key).Str("entry", entry).Msg("config item pair malformed, want first-second; using empty list")
+			p.logger().Warn().Str("key", key).Str("entry", entry).Msg("config item pair malformed, want first-second; using empty list")
 			return nil
 		}
 		pair, err := parseIntPair(bounds)
 		if err != nil {
-			logger().Error().Err(err).Str("key", key).Msg("config item pair has non-numeric value; using empty list")
+			p.logger().Error().Err(err).Str("key", key).Msg("config item pair has non-numeric value; using empty list")
 			return nil
 		}
 		out[i] = pair
@@ -325,7 +332,7 @@ func (p *Properties) IntPairs(key, def string) []IntPair {
 func (p *Properties) IntPairsComma(key, def string) ([]IntPair, error) {
 	value, ok := p.Lookup(key)
 	if !ok {
-		warnMissing(key, def)
+		p.warnMissing(key, def)
 		value = def
 	}
 	entries := splitLiteralTrimTrailingEmpty(value, ",")

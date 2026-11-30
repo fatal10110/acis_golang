@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadShowNPCCrestUsesNpcsProperties pins npcs.properties ShowNpcCrest:
@@ -22,7 +24,7 @@ func TestLoadShowNPCCrestUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadShowNPCCrest(gameServerPaths{NpcsConfigPath: configPath})
+			got, err := loadShowNPCCrest(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadShowNPCCrest() error = %v", err)
 			}

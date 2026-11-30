@@ -48,8 +48,8 @@ type manorSettings struct {
 	CropRate int
 }
 
-func loadManorSettings(paths gameServerPaths) (manorSettings, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadManorSettings(paths gameServerPaths, log zerolog.Logger) (manorSettings, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return manorSettings{}, err
 	}

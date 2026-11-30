@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
+	"github.com/rs/zerolog"
 )
 
 // TestLoadClassMasterConfigUsesNpcsProperties pins the npcs.properties
@@ -19,7 +20,7 @@ func TestLoadClassMasterConfigUsesNpcsProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		return loadClassMasterConfig(gameServerPaths{NpcsConfigPath: configPath})
+		return loadClassMasterConfig(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	}
 	t.Run("absent", func(t *testing.T) {
 		got, err := load(t, "")

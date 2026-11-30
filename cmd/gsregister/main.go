@@ -41,7 +41,7 @@ func main() {
 	outPath := flag.String("out", "config/hexid.txt", "hexid file -register writes or checks")
 	flag.Parse()
 
-	props, err := config.LoadFile(*configPath)
+	props, err := config.LoadFile(*configPath, config.StderrLogger())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
