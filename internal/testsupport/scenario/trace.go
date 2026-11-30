@@ -654,6 +654,10 @@ func isPlayerTeleport(line string) bool {
 	return strings.HasPrefix(line, "TeleportToLocation obj=player ")
 }
 
+func isDeleteObject(line string) bool {
+	return strings.HasPrefix(line, "DeleteObject ")
+}
+
 func isPlayerCast(line string) bool {
 	return strings.HasPrefix(line, "MagicSkillUse caster=player ")
 }
@@ -661,7 +665,8 @@ func isPlayerCast(line string) bool {
 // deferPlayerActions moves each teleport of the player among task, the
 // rendered packets of a task whose hook ran on another queue than the
 // player's, to the end of task, with the ActionFailed lines right before it
-// (its aborts'), and each cast with the player as caster with what the Go run
+// (its aborts') and the DeleteObject lines right after it (the view it
+// empties), and each cast with the player as caster with what the Go run
 // sends right after it, in their order. That is the teleport that follows it
 // (the skill's, after its aborts) or, when effects is above 0, exactly the
 // effects lines after the cast: the cast's effect packets, which the trace
@@ -680,6 +685,10 @@ func deferPlayerActions(task []string, effects int) ([]string, error) {
 			moved = append(moved, rest[start:]...)
 			moved = append(moved, line)
 			rest = rest[:start]
+			for i+1 < len(task) && isDeleteObject(task[i+1]) {
+				i++
+				moved = append(moved, task[i])
+			}
 		case isPlayerCast(line):
 			var end int
 			if effects > 0 {
@@ -693,6 +702,9 @@ func deferPlayerActions(task []string, effects int) ([]string, error) {
 				}
 				if end == len(task) || !isPlayerTeleport(task[end]) {
 					end = i
+				}
+				for end > i && end+1 < len(task) && isDeleteObject(task[end+1]) {
+					end++
 				}
 			}
 			moved = append(moved, task[i:end+1]...)

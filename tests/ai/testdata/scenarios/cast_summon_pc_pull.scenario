@@ -1,0 +1,34 @@
+# WarriorCastSummonPC (20213, its shipped skills, no soulshot draws), every draw 0, 400 away from the
+# character. Its first hit wants its summon magic (4161) on the character, which the hit's desire
+# selection casts. The cast finishing well pulls the character onto the NPC (its aborts, a
+# TeleportToLocation, not fast, and its view emptied) and clears i_ai1. The pull takes the character
+# out of the NPC's surroundings inside the hook, so the NPC hates it no more: the hook finds it is not
+# the one it hates most, draws nothing and wants no physical special skill (4073) on it. Its attack
+# desire stays. Neither before nor after the character lands (Appearing) does the NPC strike.
+trace internal/gameserver/script/testdata/oracle/scenarios/cast_summon_pc_pull.golden
+character Hunter 20
+random always 0
+script script.ai.individual.DefaultNpc
+script script.ai.individual.Monster.MonsterAI
+script script.ai.individual.Monster.WarriorBase.WarriorBase
+script script.ai.individual.Monster.WarriorBase.Warrior.Warrior
+script script.ai.individual.Monster.WarriorBase.Warrior.WarriorCastSummonPC.WarriorCastSummonPC
+npc summoner 20213 Monster 400 0 0 skill SUMMON_MAGIC 4161 1 skill PHYSICAL_SPECIAL 4073 4 ai SoulShotRate=0
+
+hit summoner 22
+  S MagicSkillUse caster=summoner target=player skill=4161-1 hit=2642 reuse=0 success=0
+advance 3s
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S TeleportToLocation obj=player loc=410,20,30 fast=0
+  S DeleteObject obj=summoner
+  mem summoner i_ai0=1 i_ai1=0
+  hate summoner 0
+  desires summoner attack(player)=275
+tick x2
+appear
+tick x2
+advance 3s
