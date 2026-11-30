@@ -62,6 +62,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	hall := s.SiegableHall(beastFarm)
 	switch {
 	case strings.EqualFold(e.Name, "35627-06.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if p.InClan() && p.ClanLevel() >= requiredClanLevel && p.ClanHallID() == 0 && p.IsClanLeader() && hall.WaitingBattle() {
 			st.SetStatus(questlog.StatusStarted)
 			st.SetCond(1)

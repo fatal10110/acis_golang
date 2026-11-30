@@ -61,6 +61,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	}
 	switch {
 	case strings.EqualFold(e.Name, "31683-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if e.Player.Level() < 71 {
 			htmltext = "31683-02.htm"
 		} else {

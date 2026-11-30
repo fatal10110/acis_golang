@@ -59,6 +59,10 @@ func (q q609) onAdvEvent(s *script.Script, e script.Event) string {
 	}
 	switch {
 	case strings.EqualFold(e.Name, "31371-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		q.start(s, e.Player, st)
 	case strings.EqualFold(e.Name, "31561-03.htm"):
 		htmltext = q.steal(s, e.Player, st, "31561-04.htm", "31561-02.htm", htmltext)

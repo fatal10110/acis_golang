@@ -74,6 +74,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	p := e.Player
 	switch {
 	case strings.EqualFold(e.Name, "30328-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		switch {
 		case p.ClassID() != classElvenFighter:
 			if p.ClassID() == classElvenScout {

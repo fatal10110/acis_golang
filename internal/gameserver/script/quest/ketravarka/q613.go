@@ -3,6 +3,7 @@ package ketravarka
 import (
 	"strings"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
@@ -43,6 +44,10 @@ func (q q613) onAdvEvent(s *script.Script, e script.Event) string {
 	}
 	switch {
 	case strings.EqualFold(e.Name, "31377-04.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		q.start(s, e.Player, st)
 	case strings.EqualFold(e.Name, "31377-07.htm"):
 		if !q.trade(s, e.Player, st) {

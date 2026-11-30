@@ -70,6 +70,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Karukia
 	case strings.EqualFold(e.Name, "30570-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		switch {
 		case p.ClassID() != classOrcFighter:
 			if p.ClassID() == classOrcRaider {

@@ -202,6 +202,10 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "0-05.htm"
 		}
 	case strings.EqualFold(e.Name, "accept"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		htmltext = "0-03.htm"
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)

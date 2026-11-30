@@ -61,6 +61,10 @@ func (q q604) onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Eye of Argos.
 	case strings.EqualFold(e.Name, "31683-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if p.HasItem(unfinishedSummonCrystal) {
 			st.SetStatus(questlog.StatusStarted)
 			st.SetCond(1)

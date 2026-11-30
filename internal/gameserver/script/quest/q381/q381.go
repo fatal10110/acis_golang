@@ -55,6 +55,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	case strings.EqualFold(e.Name, "30090-02.htm"):
 		st.Set("aCond", strconv.Itoa(1)) // Alternative cond used for Sandra.
 	case strings.EqualFold(e.Name, "30232-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		s.PlaySound(e.Player, script.SoundAccept)

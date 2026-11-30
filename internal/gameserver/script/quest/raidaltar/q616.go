@@ -56,6 +56,10 @@ func (q q616) onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Udan Mardui.
 	case strings.EqualFold(e.Name, "31379-04.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if p.HasItem(redTotem) {
 			st.SetStatus(questlog.StatusStarted)
 			st.SetCond(1)

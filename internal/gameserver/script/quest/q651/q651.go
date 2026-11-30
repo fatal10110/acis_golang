@@ -58,6 +58,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		return htmltext
 	}
 	if strings.EqualFold(e.Name, "32014-04.htm") {
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if e.Player.HasItem(scrollOfEscape) {
 			htmltext = "32014-03.htm"
 			st.SetStatus(questlog.StatusStarted)

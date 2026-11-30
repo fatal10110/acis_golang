@@ -85,6 +85,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	p := e.Player
 	switch {
 	case strings.EqualFold(e.Name, "Start"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetCond(1)
 		switch level := p.Level(); {
 		case level <= 20:

@@ -121,6 +121,10 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Luther.
 	case strings.EqualFold(e.Name, "30690-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		s.PlaySound(p, script.SoundAccept)

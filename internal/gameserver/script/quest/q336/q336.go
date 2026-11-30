@@ -389,6 +389,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	event := e.Name
 	switch {
 	case strings.EqualFold(event, "30232-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if !p.HasItem(coinDiagram) {
 			s.GiveItems(p, coinDiagram, 1)
 		}
