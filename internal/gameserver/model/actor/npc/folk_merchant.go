@@ -6,22 +6,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 )
 
-// merchantKinds are the civilian types built on the merchant: a buylist
-// purchase or try-on may target any of them.
-var merchantKinds = map[InstanceKind]struct{}{
-	KindMerchant:           {},
-	KindFisherman:          {},
-	KindCastleChamberlain:  {},
-	KindClanHallManagerNpc: {},
-	KindManorManagerNpc:    {},
-	KindWyvernManagerNpc:   {},
-}
-
 // Merchant reports whether f is a merchant type, one a buylist purchase or
 // try-on may target.
 func (f *Folk) Merchant() bool {
-	_, ok := merchantKinds[hostileKind(f.Instance)]
-	return ok
+	return hostileKind(f.Instance).in(familyMerchant)
 }
 
 // BuyRefused reports whether f's dialog, the one opening its buy lists,

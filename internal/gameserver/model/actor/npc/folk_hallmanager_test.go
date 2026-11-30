@@ -48,7 +48,9 @@ func newHallManagerRigOf(t *testing.T, mp float64, dist int, support func(int) (
 	buffs := HallBuffs{
 		SupportMagic: support,
 		Skills:       skill.NewTable([]skill.Definition{{ID: 4366, Level: 1}, {ID: 4367, Level: 1}, {ID: 4368, Level: 1}}),
-		Land:         func(_ *Folk, def skill.Definition) { r.hallBuffs = append(r.hallBuffs, skill.Ref{ID: def.ID, Level: def.Level}) },
+		Land: func(_ *Folk, def skill.Definition) {
+			r.hallBuffs = append(r.hallBuffs, skill.Ref{ID: def.ID, Level: def.Level})
+		},
 	}
 	if err := f.Attach(FolkRuntime{World: w, Queue: r.in.NewQueue("folk"), Sink: r.events, AI: r.aiTask, LOS: r.los, HallBuffs: buffs}); err != nil {
 		t.Fatal(err)

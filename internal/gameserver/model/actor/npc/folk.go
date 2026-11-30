@@ -15,64 +15,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
-// folkInstanceKinds are the civilian service NPC types: shopkeepers,
-// trainers, gatekeepers, warehouse keepers, village masters, the castle
-// holy artifacts and control towers, and the like. A Christmas tree is left
-// out and skipped at spawn: its click only releases the client (no
-// selection, no talk), and it spawns only from event makers or as a
-// summoned Decoration.
-var folkInstanceKinds = map[InstanceKind]struct{}{
-	KindAdventurer:            {},
-	KindAuctioneer:            {},
-	KindCastleBlacksmith:      {},
-	KindCastleChamberlain:     {},
-	KindCastleDoorman:         {},
-	KindCastleGatekeeper:      {},
-	KindCastleMagician:        {},
-	KindCastleWarehouseKeeper: {},
-	KindClanHallDoorman:       {},
-	KindClanHallManagerNpc:    {},
-	KindClassMaster:           {},
-	KindDawnPriest:            {},
-	KindDerbyTrackManagerNpc:  {},
-	KindDoorman:               {},
-	KindDungeonGatekeeper:     {},
-	KindDuskPriest:            {},
-	KindFestivalGuide:         {},
-	KindFisherman:             {},
-	KindFlameTower:            {},
-	KindFolk:                  {},
-	KindGatekeeper:            {},
-	KindHolyThing:             {},
-	KindLifeTower:             {},
-	KindManorManagerNpc:       {},
-	KindMercenaryManagerNpc:   {},
-	KindMerchant:              {},
-	KindMutedFolk:             {},
-	KindOlympiadManagerNpc:    {},
-	KindSchemeBuffer:          {},
-	KindSiegeFlag:             {},
-	KindSiegeNpc:              {},
-	KindSignsPriest:           {},
-	KindSymbolMaker:           {},
-	KindTrainer:               {},
-	KindVillageMaster:         {},
-	KindVillageMasterDElf:     {},
-	KindVillageMasterDwarf:    {},
-	KindVillageMasterFighter:  {},
-	KindVillageMasterMystic:   {},
-	KindVillageMasterOrc:      {},
-	KindVillageMasterPriest:   {},
-	KindWarehouseKeeper:       {},
-	KindWeddingManagerNpc:     {},
-	KindWyvernManagerNpc:      {},
-}
-
 // FolkKind reports whether inst's instance type is a civilian service NPC
 // NewFolk accepts.
 func FolkKind(inst *Instance) bool {
-	_, ok := folkInstanceKinds[hostileKind(inst)]
-	return ok
+	return hostileKind(inst).in(familyFolk)
 }
 
 // socialInterval is the least time between two talk animations of one NPC.
