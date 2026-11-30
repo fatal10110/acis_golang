@@ -1,6 +1,7 @@
 package manager
 
 import (
+	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
@@ -8,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -70,6 +72,10 @@ type FolkSpawner struct {
 	// Regen answers the NPC's base regeneration multipliers; nil gives the
 	// shipped ones.
 	Regen npc.RegenSettings
+	// HallSupportMagic gives a clan hall manager the support magic function
+	// of its hall, which picks the buff it lands on itself; nil, or no
+	// Skills, lands none.
+	HallSupportMagic func(npcID int) (level int, rented, ok bool)
 }
 
 // Spawn builds a civilian NPC from inst, places it at (loc, heading) and
@@ -103,6 +109,11 @@ func (s FolkSpawner) spawn(inst *npc.Instance, loc location.Location, heading in
 		SeeRange: s.SeeRange,
 		Tower:    tower,
 		Regen:    s.Regen,
+		HallBuffs: npc.HallBuffs{
+			SupportMagic: s.HallSupportMagic,
+			Skills:       s.Skills,
+			Land:         landOnSelf,
+		},
 	}
 	if s.NewSink != nil {
 		rt.Sink = s.NewSink(f)
@@ -241,3 +252,6 @@ func waterSurface(zones *zone.Index) func(location.Location) (int, bool) {
 		return water.WaterLevel(), true
 	}
 }
+
+// landOnSelf lands def's effects on f from f itself, outside any cast.
+func landOnSelf(f *npc.Folk, def modelskill.Definition) { handlerskill.LandEffects(f, f, def) }

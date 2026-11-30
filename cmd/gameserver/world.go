@@ -144,6 +144,7 @@ func provideNpcs(spawns *manager.Spawns, data *gameData, state *world.State, ids
 		GroundTaker:         link,
 		GuardedSieges:       link.GuardedSiege,
 		ResidenceOwners:     link.NPCResidenceOwner,
+		HallSupportMagic:    link.HallSupportMagic,
 		Regen:               link.PlayerRules(),
 		Zones:               data.Zones,
 	})

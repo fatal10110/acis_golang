@@ -1211,6 +1211,9 @@ type Server struct {
 	// folkSinks builds the sinks fixture civilian NPCs report to, carrying
 	// out a clan hall manager's AI requests through the link.
 	folkSinks func(*npc.Folk) event.Sink
+	// hallSupportMagic gives fixture clan hall managers their hall's support
+	// magic function through the link.
+	hallSupportMagic func(npcID int) (level int, rented, ok bool)
 	// hostileSinks builds the sinks fixture hostile NPCs report to, showing
 	// their views with the link's crests.
 	hostileSinks func(*npc.Hostile) event.Sink
@@ -2967,6 +2970,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		folkSinks:           gcl.FolkSinks(state, gclConfig.Combat.AttackStance),
 		hostileSinks:        gcl.HostileSinks(state, gclConfig.Combat.AttackStance),
 		guardedSiege:        gcl.GuardedSiege,
+		hallSupportMagic:    gcl.HallSupportMagic,
 		groundTaker:         gcl,
 		playerRules:         gcl.PlayerRules(),
 		rewardParties:       o.rewardParties(gcl),

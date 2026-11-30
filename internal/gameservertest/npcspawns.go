@@ -297,6 +297,7 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 		GroundTaker:         link,
 		GuardedSieges:       link.GuardedSiege,
 		ResidenceOwners:     link.NPCResidenceOwner,
+		HallSupportMagic:    link.HallSupportMagic,
 		Regen:               link.PlayerRules(),
 		Zones:               deps.zones,
 	})

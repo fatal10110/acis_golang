@@ -7,7 +7,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
@@ -30,13 +29,6 @@ const supportCastWeight = 1_000_000
 const (
 	supportCursedMessage  = "The wielder of a cursed weapon cannot receive outside heals or buffs"
 	supportInvalidMessage = "Invalid skill, contact your server support."
-)
-
-// The skill a clan hall manager buffs itself with: 4367 without a support
-// magic function, 4366 plus the function's level with one.
-const (
-	hallManagerBuffBase    = 4366
-	hallManagerBuffDefault = 4367
 )
 
 // The change links of the function pages, by hall grade; the _SCH forms are
@@ -765,24 +757,17 @@ func (d hallDialog) decoPage() {
 	d.send(file, fillPage(page, "%objectId%", objID(d.f)))
 }
 
-// hallManagerSelfBuff lands on manager f the buff its idle AI checks once
-// every five minutes: 4366 plus the level of its hall's support magic
-// function, 4367 without one. A manager of no hall, or a buff with no
-// skill data, lands nothing.
-func (l *GameClientLink) hallManagerSelfBuff(f *npc.Folk) {
-	hall, ok := l.hallOfManager(f.NpcID())
-	if !ok || l.skills == nil {
-		return
-	}
-	id := hallManagerBuffDefault
-	if fn, ok := l.hallFunctions.Get(int32(hall.ID), hallmodel.FuncSupportMagic); ok {
-		id = hallManagerBuffBase + fn.Level
-	}
-	def, ok := l.skills.Definition(modelskill.Ref{ID: modelskill.ID(id), Level: 1})
+// HallSupportMagic reports the level of the support magic function of the
+// clan hall whose NPCs include npcID, whether the hall rents one, and false
+// when npcID manages no hall: what a clan hall manager's own support buff
+// follows.
+func (l *GameClientLink) HallSupportMagic(npcID int) (level int, rented, ok bool) {
+	hall, ok := l.hallOfManager(npcID)
 	if !ok {
-		return
+		return 0, false, false
 	}
-	skillhandler.LandEffects(f, f, *def)
+	fn, rented := l.hallFunctions.Get(int32(hall.ID), hallmodel.FuncSupportMagic)
+	return fn.Level, rented, true
 }
 
 // hallSupportAnswer tells the player a clan hall manager cast support magic

@@ -62,74 +62,6 @@ type Instance struct {
 	form atomic.Pointer[Template]
 }
 
-var supportedInstanceKinds = map[InstanceKind]struct{}{
-	KindAdventurer:            {},
-	KindAuctioneer:            {},
-	KindBabyPet:               {},
-	KindCastleBlacksmith:      {},
-	KindCastleChamberlain:     {},
-	KindCastleDoorman:         {},
-	KindCastleGatekeeper:      {},
-	KindCastleMagician:        {},
-	KindCastleWarehouseKeeper: {},
-	KindChest:                 {},
-	KindChristmasTree:         {},
-	KindClanHallDoorman:       {},
-	KindClanHallManagerNpc:    {},
-	KindClassMaster:           {},
-	KindCubic:                 {},
-	KindDawnPriest:            {},
-	KindDerbyTrackManagerNpc:  {},
-	KindDoor:                  {},
-	KindDoorman:               {},
-	KindDungeonGatekeeper:     {},
-	KindDuskPriest:            {},
-	KindEffectPoint:           {},
-	KindFeedableBeast:         {},
-	KindFence:                 {},
-	KindFestivalGuide:         {},
-	KindFestivalMonster:       {},
-	KindFisherman:             {},
-	KindFlameTower:            {},
-	KindFolk:                  {},
-	KindFriendlyMonster:       {},
-	KindGatekeeper:            {},
-	KindGrandBoss:             {},
-	KindGuard:                 {},
-	KindHalishaChest:          {},
-	KindHolyThing:             {},
-	KindLifeTower:             {},
-	KindManorManagerNpc:       {},
-	KindMercenaryManagerNpc:   {},
-	KindMerchant:              {},
-	KindMonster:               {},
-	KindMutedFolk:             {},
-	KindOlympiadManagerNpc:    {},
-	KindPet:                   {},
-	KindRaidBoss:              {},
-	KindSchemeBuffer:          {},
-	KindServitor:              {},
-	KindSiegeFlag:             {},
-	KindSiegeGuard:            {},
-	KindSiegeNpc:              {},
-	KindSiegeSummon:           {},
-	KindSignsPriest:           {},
-	KindStaticObject:          {},
-	KindSymbolMaker:           {},
-	KindTamedBeast:            {},
-	KindTrainer:               {},
-	KindVillageMaster:         {},
-	KindVillageMasterDElf:     {},
-	KindVillageMasterDwarf:    {},
-	KindVillageMasterFighter:  {},
-	KindVillageMasterMystic:   {},
-	KindVillageMasterOrc:      {},
-	KindVillageMasterPriest:   {},
-	KindWarehouseKeeper:       {},
-	KindWeddingManagerNpc:     {},
-	KindWyvernManagerNpc:      {},
-}
-
 // Kind returns the instance kind t's type names, known or not.
 func (t *Template) Kind() InstanceKind { return InstanceKind(t.Type) }
 
@@ -140,7 +72,7 @@ func NewInstance(objectID int32, template *Template) (*Instance, error) {
 	}
 
 	kind := template.Kind()
-	if _, ok := supportedInstanceKinds[kind]; !ok {
+	if !kind.supported() {
 		return nil, fmt.Errorf("npc %d: unsupported instance type %q", template.ID, template.Type)
 	}
 

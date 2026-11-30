@@ -26,8 +26,11 @@ func (*withoutForceCaster) Position() (int, int, int) { return 0, 0, 0 }
 func TestHostileAttackableWithoutForceOnlyMonsterFamily(t *testing.T) {
 	t.Parallel()
 	caster := &withoutForceCaster{}
-	for kind := range hostileInstanceKinds {
-		_, monster := monsterInstanceKinds[kind]
+	for kind, family := range kindFamilies {
+		if family&familyHostile == 0 {
+			continue
+		}
+		monster := family&familyMonster != 0
 		h, err := NewHostile(&Instance{ObjectID: 101, Template: &Template{ID: 9001, Type: string(kind)}, Kind: kind}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 		if err != nil {
 			t.Fatal(err)

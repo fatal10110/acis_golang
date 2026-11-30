@@ -128,8 +128,8 @@ func FolkSinks(state *world.State, stance AttackStanceTracker) func(*npc.Folk) e
 }
 
 // FolkSinks is the package FolkSinks whose sinks also carry out what a
-// clan hall manager's AI asks of l: the check of its own support buff and
-// its answers to the players it casts support magic on.
+// clan hall manager's AI asks of l: its answers to the players it casts
+// support magic on.
 func (l *GameClientLink) FolkSinks(state *world.State, stance AttackStanceTracker) func(*npc.Folk) event.Sink {
 	return func(f *npc.Folk) event.Sink { return &folkSink{world: state, stance: stance, f: f, link: l} }
 }
@@ -205,10 +205,6 @@ func (s *folkSink) Emit(ev event.Event) {
 		s.broadcast(func() wire.Frame { return frames.ChangeMoveType(f.ObjectID(), e.Running, f.InsideZone(zone.FlagWater)) })
 	case event.AbnormalEffectChanged:
 		broadcastNPCView(s.link, s.world, f, f.ServerObjectView())
-	case event.HallManagerBuffCheck:
-		if s.link != nil {
-			s.link.hallManagerSelfBuff(f)
-		}
 	case event.HallSupportCast:
 		if s.link != nil {
 			s.link.hallSupportAnswer(f, e)
