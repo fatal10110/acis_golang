@@ -777,6 +777,7 @@ func (s *Server) folkSpawner(walker *task.Walker, geo move.Geo) gamemanager.Folk
 		Scripts:             s.quests.registry,
 		Ground:              s.groundTaker,
 		Regen:               s.playerRules,
+		HallSupportMagic:    s.hallSupportMagic,
 	}
 }
 

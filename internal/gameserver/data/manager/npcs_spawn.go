@@ -140,24 +140,11 @@ func (n *Npcs) place(key task.SlotID, entry spawn.Entry, tmpl *npc.Template, loc
 		return nil
 	}
 
-	inst, err := npc.NewInstance(id, tmpl)
+	inst, info, err := n.slotInstance(key, id, tmpl, loc, heading)
 	if err != nil {
 		n.log.Warn().Err(err).Int32("npc_id", entry.NPCID).Msg("spawn: cannot build npc instance")
 		return nil
 	}
-	inst.Home = loc
-	inst.HasHome = true
-	inst.Limits = n.limits
-	inst.SpawnHeading = heading
-	n.mu.Lock()
-	info := n.slot[key]
-	n.mu.Unlock()
-	inst.Maker = info.maker
-	inst.Summoner = info.summoner
-	inst.CastleID = info.castleID
-	inst.ClanID = info.clanID
-	inst.ResidenceOwner = n.owners
-	inst.SetPolymorph(info.form)
 	// The NPC comes back heading for the route node its last life headed
 	// for, the same way, until its route takes it on from the node nearest
 	// to it.
@@ -189,12 +176,51 @@ func (n *Npcs) place(key task.SlotID, entry spawn.Entry, tmpl *npc.Template, loc
 		return nil
 	}
 
-	speed := tmpl.RunSpeed
-	queue := n.queues.NewQueue("npc").Serial(inst.ObjectID)
-	hostile, _, err := newLiveHostile(inst, speed, n.geo, n.positions, &n.log, n.castDefs, &n.castEffects, n.walker, n.maxGeoPathFailCount, n.zones, n.effectOpts, queue)
+	hostile, err := n.buildHostile(inst, hp, mp, master)
 	if err != nil {
 		n.log.Warn().Err(err).Int32("npc_id", entry.NPCID).Msg("spawn: cannot build live npc")
 		return nil
+	}
+	if !n.publishHostile(key, hostile, loc, heading) {
+		return nil
+	}
+	return hostile
+}
+
+// slotInstance builds NPC id from tmpl for the spawn slot key, at home at
+// (loc, heading) with the slot's maker, summoner, residence and form, and
+// returns it with the slot as it reads now.
+func (n *Npcs) slotInstance(key task.SlotID, id int32, tmpl *npc.Template, loc location.Location, heading int) (*npc.Instance, slotInfo, error) {
+	inst, err := npc.NewInstance(id, tmpl)
+	if err != nil {
+		return nil, slotInfo{}, err
+	}
+	inst.Home = loc
+	inst.HasHome = true
+	inst.Limits = n.limits
+	inst.SpawnHeading = heading
+	n.mu.Lock()
+	info := n.slot[key]
+	n.mu.Unlock()
+	inst.Maker = info.maker
+	inst.Summoner = info.summoner
+	inst.CastleID = info.castleID
+	inst.ClanID = info.clanID
+	inst.ResidenceOwner = n.owners
+	inst.SetPolymorph(info.form)
+	return inst, info, nil
+}
+
+// buildHostile builds the live hostile NPC of inst, fully wired but not yet
+// in the world: its AI settings, mp current MP and then hp current HP (or
+// fullMP/fullHP), its runtime, and, for a non-nil master, its place among
+// master's privates.
+func (n *Npcs) buildHostile(inst *npc.Instance, hp, mp int, master npc.PartyMember) (*npc.Hostile, error) {
+	tmpl := inst.Template
+	queue := n.queues.NewQueue("npc").Serial(inst.ObjectID)
+	hostile, _, err := newLiveHostile(inst, tmpl.RunSpeed, n.geo, n.positions, &n.log, n.castDefs, &n.castEffects, n.walker, n.maxGeoPathFailCount, n.zones, n.effectOpts, queue)
+	if err != nil {
+		return nil, err
 	}
 	hostile.AI().SetRandomWalkRate(n.randomWalkRate)
 	hostile.UseSettings(n.settings)
@@ -209,6 +235,26 @@ func (n *Npcs) place(key task.SlotID, entry spawn.Entry, tmpl *npc.Template, loc
 		hp = hostile.MaxHP()
 	}
 	hostile.SetCurrentHP(hp)
+	hostile.Attach(n.hostileRuntime(hostile, inst, tmpl))
+	if master != nil {
+		// A respawned private is still the private it was: its slot kept
+		// its master link and its place among master's privates.
+		if hostile.SpawnMaster() == nil {
+			hostile.SetMaster(master)
+			master.AddMinion(hostile)
+		}
+		// A Monster-family private of a raid boss joins the raid (no
+		// lethal strikes, raid curse, see-through).
+		if boss, ok := master.(*npc.Hostile); ok && boss.RaidBoss() && hostile.MonsterKind() {
+			hostile.SetRaidRelated(true)
+		}
+	}
+	return hostile, nil
+}
+
+// hostileRuntime is the runtime hostile, built from inst and tmpl, takes
+// part in the world with.
+func (n *Npcs) hostileRuntime(hostile *npc.Hostile, inst *npc.Instance, tmpl *npc.Template) npc.Runtime {
 	rt := npc.Runtime{
 		World: n.state, Log: &n.log, Items: n.items, Remover: n, Spawns: n, Scripts: n.scripts, Ground: n.pickUps, Regen: n.regen,
 		Drops: groundDrops{config: n.rewards, ids: n.ids, items: n.items, ground: n.ground, geo: n.geo}, Decay: n.decay,
@@ -236,21 +282,13 @@ func (n *Npcs) place(key task.SlotID, entry spawn.Entry, tmpl *npc.Template, loc
 	if n.guarded != nil && hostile.SiegeGuard() {
 		rt.Guarded = n.guarded(inst)
 	}
-	hostile.Attach(rt)
-	if master != nil {
-		// A respawned private is still the private it was: its slot kept
-		// its master link and its place among master's privates.
-		if hostile.SpawnMaster() == nil {
-			hostile.SetMaster(master)
-			master.AddMinion(hostile)
-		}
-		// A Monster-family private of a raid boss joins the raid (no
-		// lethal strikes, raid curse, see-through).
-		if boss, ok := master.(*npc.Hostile); ok && boss.RaidBoss() && hostile.MonsterKind() {
-			hostile.SetRaidRelated(true)
-		}
-	}
+	return rt
+}
 
+// publishHostile puts the built hostile in the world at (loc, heading), on
+// the AI task, and records it as the live NPC of the slot key. It reports
+// false, the NPC deleted again, when the slot was dropped meanwhile.
+func (n *Npcs) publishHostile(key task.SlotID, hostile *npc.Hostile, loc location.Location, heading int) bool {
 	// An NPC enters the world walking, so the players who see it appear
 	// are shown it so, then enters the zones at its position (water shows
 	// it swimming), and then takes its run stance (ChangeMoveType, then its
@@ -263,11 +301,11 @@ func (n *Npcs) place(key task.SlotID, entry spawn.Entry, tmpl *npc.Template, loc
 	hostile.SettleRegen()
 	n.ai.Add(hostile)
 
-	if !n.trackLive(key, id) {
+	if !n.trackLive(key, hostile.ObjectID()) {
 		n.deleteNpc(hostile)
-		return nil
+		return false
 	}
-	return hostile
+	return true
 }
 
 // spawnFolk places a civilian NPC built from inst in the world at (loc,

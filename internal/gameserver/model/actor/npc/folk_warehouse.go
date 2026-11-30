@@ -2,19 +2,10 @@ package npc
 
 import "strings"
 
-// warehouseKinds are the NPCs a warehouse deposit or withdrawal may be made
-// at.
-var warehouseKinds = map[InstanceKind]struct{}{
-	KindWarehouseKeeper:       {},
-	KindCastleWarehouseKeeper: {},
-	KindClanHallManagerNpc:    {},
-}
-
 // Warehouse reports whether f keeps warehouses: a deposit or withdrawal
 // needs one selected and in reach.
 func (f *Folk) Warehouse() bool {
-	_, ok := warehouseKinds[hostileKind(f.Instance)]
-	return ok
+	return hostileKind(f.Instance).in(familyWarehouse)
 }
 
 // WarehouseCommand is a warehouse keeper's storage command.

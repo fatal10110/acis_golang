@@ -37,19 +37,6 @@ const siegeGuardHomeMoveWeight = 1_000_000
 // hostile attached without party settings gates RandomizeHate by.
 const partyRangeDefault = 1500
 
-var hostileInstanceKinds = map[InstanceKind]struct{}{
-	KindChest:           {},
-	KindFeedableBeast:   {},
-	KindFestivalMonster: {},
-	KindFriendlyMonster: {},
-	KindGrandBoss:       {},
-	KindGuard:           {},
-	KindHalishaChest:    {},
-	KindMonster:         {},
-	KindRaidBoss:        {},
-	KindSiegeGuard:      {},
-}
-
 // Hostile is a live attackable NPC with world presence and an AI loop.
 type Hostile struct {
 	world.Presence
@@ -249,8 +236,7 @@ func (h *Hostile) CharacterName() string { return h.Instance.Name() }
 // build a live Hostile at all (rather than handling NewHostile's error)
 // should check this first.
 func Attackable(inst *Instance) bool {
-	_, ok := hostileInstanceKinds[hostileKind(inst)]
-	return ok
+	return hostileKind(inst).in(familyHostile)
 }
 
 // skillDefinitions resolves loaded skill definitions for template passives.
@@ -288,7 +274,7 @@ func newHostile(inst *Instance, live *creature.Live, movement ai.AttackableMoveC
 		return nil, errors.New("npc: hostile instance has nil template")
 	}
 	kind := hostileKind(inst)
-	if _, ok := hostileInstanceKinds[kind]; !ok {
+	if !kind.in(familyHostile) {
 		return nil, fmt.Errorf("npc %d: instance type %q is not attackable", inst.Template.ID, kind)
 	}
 	if live == nil {
@@ -682,25 +668,11 @@ func (h *Hostile) clearAttackers() {
 	h.attackedByMu.Unlock()
 }
 
-// monsterInstanceKinds is the subset of hostileInstanceKinds whose
-// counterpart type is Monster-family, consulted by hostility-redirect
-// effects that only accept a Monster-family actor as their target.
-var monsterInstanceKinds = map[InstanceKind]struct{}{
-	KindChest:           {},
-	KindFeedableBeast:   {},
-	KindFestivalMonster: {},
-	KindGrandBoss:       {},
-	KindHalishaChest:    {},
-	KindMonster:         {},
-	KindRaidBoss:        {},
-}
-
 // MonsterKind reports whether this NPC's instance type is Monster-family
-// (see monsterInstanceKinds) — as opposed to a Guard, SiegeGuard, or
+// (see familyMonster) — as opposed to a Guard, SiegeGuard, or
 // FriendlyMonster, which are hostile but not Monster-family.
 func (h *Hostile) MonsterKind() bool {
-	_, ok := monsterInstanceKinds[hostileKind(h.Instance)]
-	return ok
+	return hostileKind(h.Instance).in(familyMonster)
 }
 
 // FolkOrGuard reports whether this NPC is a town Guard. Folk-family NPCs

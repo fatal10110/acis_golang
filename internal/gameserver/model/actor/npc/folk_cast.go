@@ -84,6 +84,9 @@ type folkCast struct {
 	// buff, in Unix milliseconds: read and set by the AI under brain, reset
 	// from a dialog command.
 	buffCheckAt atomic.Int64
+	// hallBuffs is what a clan hall manager lands its own support buff
+	// with, set once by Attach.
+	hallBuffs HallBuffs
 
 	// currentMu guards current, the desire the AI last acted on (nil when
 	// idle): a cast break from another actor's queue closes it.

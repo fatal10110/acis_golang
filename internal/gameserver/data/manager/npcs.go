@@ -426,6 +426,9 @@ type NpcsConfig struct {
 	// Regen answers the base regeneration multipliers of every NPC; nil
 	// gives the shipped ones.
 	Regen npc.RegenSettings
+	// HallSupportMagic gives a clan hall manager its hall's support magic
+	// function; nil lands no manager buff.
+	HallSupportMagic func(npcID int) (level int, rented, ok bool)
 }
 
 // Queues creates the queue one live NPC's work runs on; id names it in logs.
@@ -560,6 +563,7 @@ func NewNpcs(cfg NpcsConfig) (*Npcs, error) {
 		Remover:             n,
 		Spawns:              n,
 		SeeRange:            cfg.AIConfig.SeeRange,
+		HallSupportMagic:    cfg.HallSupportMagic,
 	}
 	return n, nil
 }

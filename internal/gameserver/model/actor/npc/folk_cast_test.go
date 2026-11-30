@@ -25,6 +25,8 @@ type folkCastRig struct {
 	events  *recordingSink
 	los     *switchLOS
 	target  *hostileTarget
+	// hallBuffs are the skills a clan hall manager rig landed on itself.
+	hallBuffs []modelskill.Ref
 }
 
 // scriptedFolkControl is a cast controller whose cast lasts until the test
