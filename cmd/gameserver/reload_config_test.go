@@ -35,7 +35,7 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		GeoConfigPath:     write("geoengine.properties", ""),
 		EventsConfigPath:  write("events.properties", ""),
 	}
-	reloads := provideDataReloads(paths, gameServerConfig{}, &gameData{}, nil, nil, nil, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(paths, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
 
 	settings, err := reloads.Config()
 	if err != nil {

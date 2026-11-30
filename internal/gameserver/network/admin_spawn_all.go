@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
@@ -58,25 +59,18 @@ func (l *GameClientLink) respawnAll(ctx context.Context) {
 	if npcs != nil {
 		npcs.DespawnAll()
 	}
-	if l.reloads.NPCs != nil {
-		if err := l.reloads.NPCs(); err != nil {
-			l.log.Error().Err(err).Msg("admin: //respawnall could not reload the npc templates")
-			return
-		}
+	if err := l.reloads["npc"].reload(ctx); err != nil && !errors.Is(err, errNoReloadHook) {
+		l.log.Error().Err(err).Msg("admin: //respawnall could not reload the npc templates")
+		return
 	}
-	if npcs != nil {
-		spawns := npcs.Spawns()
-		if l.reloads.SpawnList != nil {
-			ctx, cancel := context.WithTimeout(ctx, respawnAllTimeout)
-			defer cancel()
-			fresh, err := l.reloads.SpawnList(ctx, spawns)
-			if err != nil {
-				l.log.Error().Err(err).Msg("admin: //respawnall could not reload the spawn list")
-				return
-			}
-			spawns = fresh
+	switch err := l.reloads[spawnListReload].reload(ctx); {
+	case errors.Is(err, errNoReloadHook):
+		if npcs != nil {
+			npcs.RespawnAll(npcs.Spawns())
 		}
-		npcs.RespawnAll(spawns)
+	case err != nil:
+		l.log.Error().Err(err).Msg("admin: //respawnall could not reload the spawn list")
+		return
 	}
 	l.messageGMs("NPCs' respawn is now complete.")
 }
@@ -87,7 +81,7 @@ func (l *GameClientLink) messageGMs(text string) {
 		return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, text)
 	}, func(send func(frameReceiver)) {
 		for _, entry := range l.gms.Entries(true) {
-			send(entry.Player)
+			send(gmPlayer(entry))
 		}
 	})
 }

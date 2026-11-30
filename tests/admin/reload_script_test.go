@@ -31,16 +31,14 @@ func bootJudgeReload(t *testing.T) (*gameservertest.Server, *npc.Folk) {
 	templates := judge("Judge")
 	var flip sync.Mutex
 	renamed := false
-	reloads := network.DataReloads{NPCs: func() error {
+	reloads := network.DataReloads{NPCs: func() (*npc.Table, error) {
 		flip.Lock()
 		defer flip.Unlock()
 		renamed = !renamed
 		if renamed {
-			templates.Replace(judge("Renamed Judge"))
-		} else {
-			templates.Replace(judge("Judge"))
+			return judge("Renamed Judge"), nil
 		}
-		return nil
+		return judge("Judge"), nil
 	}}
 	path := "script.feature.Judge"
 	scripts := gameservertest.WithNPCScripts(map[int32]script.NPCKind{judgeID: script.KindFolk}, []script.Listing{{Path: path}}, script.Catalog{

@@ -23,7 +23,7 @@ func TestDataReloadsReadDoors(t *testing.T) {
 		<stats hp="253200" pDef="644" mDef="518" height="320"/>
 	</door>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, nil, nil, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
 
 	doors, err := reloads.Doors()
 	if err != nil {

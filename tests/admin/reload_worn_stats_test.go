@@ -45,9 +45,8 @@ func bootWornSword(t *testing.T, id int32, reloaded func() *item.Table) (*gamese
 	items := wornSwordTable(true)
 	srv, objID := bootAdmin(t, adminLevel,
 		gameservertest.WithItemTemplates(items),
-		gameservertest.WithDataReloads(network.DataReloads{Items: func() error {
-			items.Replace(reloaded())
-			return nil
+		gameservertest.WithDataReloads(network.DataReloads{Items: func() (*item.Table, error) {
+			return reloaded(), nil
 		}}),
 	)
 	sword := srv.GiveItem(t, objID, id, 1)
@@ -113,9 +112,8 @@ func TestReloadedAwayShadowItemStopsDecayingOnUnequip(t *testing.T) {
 	items := table(true)
 	srv, objID := bootAdmin(t, adminLevel,
 		gameservertest.WithItemTemplates(items),
-		gameservertest.WithDataReloads(network.DataReloads{Items: func() error {
-			items.Replace(table(false))
-			return nil
+		gameservertest.WithDataReloads(network.DataReloads{Items: func() (*item.Table, error) {
+			return table(false), nil
 		}}),
 	)
 	gm := srv.Client

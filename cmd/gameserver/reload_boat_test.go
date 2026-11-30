@@ -25,7 +25,7 @@ func TestDataReloadsReadBoatRoutes(t *testing.T) {
 		</route>
 	</itinerary>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, nil, nil, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
 
 	itineraries, err := reloads.BoatRoutes()
 	if err != nil {

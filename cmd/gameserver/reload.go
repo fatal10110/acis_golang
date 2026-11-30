@@ -8,31 +8,29 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/rs/zerolog"
 )
 
 // provideDataReloads builds the //reload and //respawnall hooks: each reads
-// the same files the boot read, and swaps the loaded table into the one the
-// server already holds, so every holder sees the new data at once. A file
-// that cannot be read leaves the table as it was.
-func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameData, html *datacache.HTML, crests *datacache.Crests, walker *task.Walker, spawnStore *gamesql.SpawnStore, gameplay gameplayConfig, log zerolog.Logger) network.DataReloads {
+// the same files the boot read and returns what they hold now; the game
+// client link puts it in force.
+func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameData, spawnStore *gamesql.SpawnStore, gameplay gameplayConfig, log zerolog.Logger) network.DataReloads {
 	xmlRoot := filepath.Join(paths.DataRoot, "data", "xml")
 	return network.DataReloads{
-		Admin: func() error {
-			fresh, err := gamexml.LoadAdminData(xmlRoot)
-			if err != nil {
-				return err
-			}
-			data.Admin.Replace(fresh)
-			return nil
+		Admin: func() (*admin.Data, error) {
+			return gamexml.LoadAdminData(xmlRoot)
 		},
 		Config: func() (network.PlayerConfig, error) {
 			return reloadPlayerConfig(paths, data, log)
@@ -43,12 +41,10 @@ func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameD
 		BuyLists: func() (*buylist.Table, error) {
 			return gamexml.LoadBuyLists(filepath.Join(xmlRoot, "buyLists.xml"), data.Items)
 		},
-		// A crest reload fails only on an unreadable crest directory: a bad
+		// A crest read fails only on an unreadable crest directory: a bad
 		// crest file is skipped, as at boot.
-		Crests: func() error {
-			return crests.Reload(func(dir string) (*datacache.Crests, error) {
-				return loadCrestDir(dir, log)
-			})
+		Crests: func(dir string) (*datacache.Crests, error) {
+			return loadCrestDir(dir, log)
 		},
 		CursedWeapons: func() (*entity.CursedWeaponTable, error) {
 			return gamexml.LoadCursedWeapons(filepath.Join(xmlRoot, "cursedWeapons.xml"), data.Skills)
@@ -56,53 +52,23 @@ func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameD
 		Doors: func() (*door.Table, error) {
 			return gamexml.LoadDoors(filepath.Join(xmlRoot, "doors.xml"), log)
 		},
-		HTML: func() error {
-			fresh, err := loadHTMLCache(paths, log)
-			if err != nil {
-				return err
-			}
-			html.Replace(fresh)
-			return nil
+		HTML: func() (*datacache.HTML, error) {
+			return loadHTMLCache(paths, log)
 		},
-		Items: func() error {
-			fresh, err := gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), log)
-			if err != nil {
-				return err
-			}
-			data.Items.Replace(fresh)
-			return nil
+		Items: func() (*item.Table, error) {
+			return gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), log)
 		},
-		Multisells: func() error {
-			fresh, err := gamexml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), data.Items)
-			if err != nil {
-				return err
-			}
-			data.Multisells.Replace(fresh)
-			return nil
+		Multisells: func() (*multisell.Table, error) {
+			return gamexml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), data.Items)
 		},
-		NPCs: func() error {
-			fresh, err := gamexml.LoadNPCTemplates(filepath.Join(xmlRoot, "npcs"), data.Items, data.Skills, log)
-			if err != nil {
-				return err
-			}
-			data.NPCs.Replace(fresh)
-			return nil
+		NPCs: func() (*npc.Table, error) {
+			return gamexml.LoadNPCTemplates(filepath.Join(xmlRoot, "npcs"), data.Items, data.Skills, log)
 		},
-		Skills: func() error {
-			fresh, err := gamexml.LoadSkillDefinitions(filepath.Join(xmlRoot, "skills"), log)
-			if err != nil {
-				return err
-			}
-			data.Skills.Replace(fresh)
-			return nil
+		Skills: func() (*skill.Table, error) {
+			return gamexml.LoadSkillDefinitions(filepath.Join(xmlRoot, "skills"), log)
 		},
-		WalkerRoutes: func() error {
-			fresh, loaded, err := gamexml.LoadWalkerRoutes(filepath.Join(xmlRoot, "walkerRoutes.xml"))
-			if err != nil {
-				return err
-			}
-			walker.SetRoutes(fresh, loaded)
-			return nil
+		WalkerRoutes: func() (route.WalkerRoutes, []route.WalkerKey, error) {
+			return gamexml.LoadWalkerRoutes(filepath.Join(xmlRoot, "walkerRoutes.xml"))
 		},
 		Teleports: func() (travel.TeleportTable, travel.InstantTable, error) {
 			teleports, err := gamexml.LoadTeleports(filepath.Join(xmlRoot, "teleports.xml"))

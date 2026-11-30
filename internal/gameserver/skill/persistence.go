@@ -81,6 +81,9 @@ func NewPersistenceWithClock(store skillSaveStore, skills *modelskill.Table, now
 	return p
 }
 
+// Table returns the skill definitions p reads.
+func (p *Persistence) Table() *modelskill.Table { return p.skills }
+
 // SetPersistWorker routes character_skills writes onto w, keyed by the
 // character, and logs a failed write to log. Without it the writes run on the
 // calling goroutine.
