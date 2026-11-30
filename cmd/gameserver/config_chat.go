@@ -3,6 +3,8 @@ package main
 import (
 	"time"
 
+	"github.com/rs/zerolog"
+
 	"github.com/fatal10110/acis_golang/internal/config"
 )
 
@@ -19,8 +21,8 @@ type chatConfig struct {
 	HeroVoiceDelay   time.Duration
 }
 
-func loadChatConfig(paths gameServerPaths) (chatConfig, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadChatConfig(paths gameServerPaths, log zerolog.Logger) (chatConfig, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return chatConfig{}, err
 	}

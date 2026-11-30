@@ -78,9 +78,7 @@ func TestMissingPropertyLogsWarning(t *testing.T) {
 	}
 
 	var output bytes.Buffer
-	previous := warnLog.Load()
-	SetLogger(zerolog.New(&output))
-	t.Cleanup(func() { warnLog.Store(previous) })
+	p = p.WithLogger(zerolog.New(&output))
 
 	if got := p.String("missing", "fallback"); got != "fallback" {
 		t.Fatalf("String() = %q, want fallback", got)
@@ -100,9 +98,7 @@ func TestOptionalInt(t *testing.T) {
 	}
 
 	var output bytes.Buffer
-	previous := warnLog.Load()
-	SetLogger(zerolog.New(&output))
-	t.Cleanup(func() { warnLog.Store(previous) })
+	p = p.WithLogger(zerolog.New(&output))
 
 	if n, ok, err := p.OptionalInt("Absent"); n != 0 || ok || err != nil {
 		t.Errorf("OptionalInt(absent) = (%d, %v, %v), want (0, false, nil)", n, ok, err)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/link"
+	"github.com/rs/zerolog"
 )
 
 func TestGameServerConfigFromProperties(t *testing.T) {
@@ -175,7 +176,7 @@ func TestLoadAllowDiscardItemUsesServerProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadAllowDiscardItem(gameServerPaths{ConfigPath: configPath})
+		got, err := loadAllowDiscardItem(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadAllowDiscardItem(%q) error = %v", tc.body, err)
 		}
@@ -191,7 +192,7 @@ func TestLoadCharacterSelectDelayUsesServerProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadCharacterSelectDelay(gameServerPaths{ConfigPath: configPath})
+	got, err := loadCharacterSelectDelay(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCharacterSelectDelay() error = %v", err)
 	}
@@ -206,7 +207,7 @@ func TestLoadCharacterSelectDelayDefaultsToThreeSeconds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadCharacterSelectDelay(gameServerPaths{ConfigPath: configPath})
+	got, err := loadCharacterSelectDelay(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCharacterSelectDelay() error = %v", err)
 	}
@@ -221,7 +222,7 @@ func TestLoadServerBypassDelayUsesServerProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadServerBypassDelay(gameServerPaths{ConfigPath: configPath})
+	got, err := loadServerBypassDelay(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadServerBypassDelay() error = %v", err)
 	}
@@ -244,16 +245,16 @@ func TestLoadCraftConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, err := loadManufactureDelay(gameServerPaths{ConfigPath: empty}); err != nil || got != manufactureDelay(300*time.Millisecond) {
+	if got, err := loadManufactureDelay(gameServerPaths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != manufactureDelay(300*time.Millisecond) {
 		t.Fatalf("loadManufactureDelay(default) = %v, %v; want 300ms", got, err)
 	}
-	if got, err := loadManufactureDelay(gameServerPaths{ConfigPath: set}); err != nil || got != manufactureDelay(1200*time.Millisecond) {
+	if got, err := loadManufactureDelay(gameServerPaths{ConfigPath: set}, zerolog.Nop()); err != nil || got != manufactureDelay(1200*time.Millisecond) {
 		t.Fatalf("loadManufactureDelay(set) = %v, %v; want 1.2s", got, err)
 	}
-	if got, err := loadCraftingEnabled(gameServerPaths{PlayersConfigPath: empty}); err != nil || !bool(got) {
+	if got, err := loadCraftingEnabled(gameServerPaths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !bool(got) {
 		t.Fatalf("loadCraftingEnabled(default) = %v, %v; want true", got, err)
 	}
-	if got, err := loadCraftingEnabled(gameServerPaths{PlayersConfigPath: set}); err != nil || bool(got) {
+	if got, err := loadCraftingEnabled(gameServerPaths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || bool(got) {
 		t.Fatalf("loadCraftingEnabled(set) = %v, %v; want false", got, err)
 	}
 }
@@ -272,16 +273,16 @@ func TestLoadMultisellConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, err := loadMultisellDelay(gameServerPaths{ConfigPath: empty}); err != nil || got != multisellDelay(100*time.Millisecond) {
+	if got, err := loadMultisellDelay(gameServerPaths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != multisellDelay(100*time.Millisecond) {
 		t.Fatalf("loadMultisellDelay(default) = %v, %v; want 100ms", got, err)
 	}
-	if got, err := loadMultisellDelay(gameServerPaths{ConfigPath: set}); err != nil || got != multisellDelay(750*time.Millisecond) {
+	if got, err := loadMultisellDelay(gameServerPaths{ConfigPath: set}, zerolog.Nop()); err != nil || got != multisellDelay(750*time.Millisecond) {
 		t.Fatalf("loadMultisellDelay(set) = %v, %v; want 750ms", got, err)
 	}
-	if got, err := loadBlacksmithUseRecipes(gameServerPaths{PlayersConfigPath: empty}); err != nil || !bool(got) {
+	if got, err := loadBlacksmithUseRecipes(gameServerPaths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !bool(got) {
 		t.Fatalf("loadBlacksmithUseRecipes(default) = %v, %v; want true", got, err)
 	}
-	if got, err := loadBlacksmithUseRecipes(gameServerPaths{PlayersConfigPath: set}); err != nil || bool(got) {
+	if got, err := loadBlacksmithUseRecipes(gameServerPaths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || bool(got) {
 		t.Fatalf("loadBlacksmithUseRecipes(set) = %v, %v; want false", got, err)
 	}
 }
@@ -292,7 +293,7 @@ func TestLoadServerBypassDelayDefaultsToHundredMilliseconds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadServerBypassDelay(gameServerPaths{ConfigPath: configPath})
+	got, err := loadServerBypassDelay(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadServerBypassDelay() error = %v", err)
 	}
@@ -319,7 +320,7 @@ RequestServerID = 9
 }
 
 func TestLoadHexIDPropertiesRejectsMissingFile(t *testing.T) {
-	if _, err := loadHexIDProperties(gameServerPaths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}); err == nil {
+	if _, err := loadHexIDProperties(gameServerPaths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}, zerolog.Nop()); err == nil {
 		t.Fatal("loadHexIDProperties() error = nil, want missing-file error")
 	}
 }

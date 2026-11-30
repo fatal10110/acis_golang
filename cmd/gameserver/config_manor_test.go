@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadManorSettingsUsesServerProperties pins the manor switches:
@@ -23,7 +25,7 @@ func TestLoadManorSettingsUsesServerProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadManorSettings(gameServerPaths{ConfigPath: configPath})
+		got, err := loadManorSettings(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 		if (err != nil) != tc.wantErr {
 			t.Fatalf("loadManorSettings(%q) error = %v, want error %v", tc.body, err, tc.wantErr)
 		}

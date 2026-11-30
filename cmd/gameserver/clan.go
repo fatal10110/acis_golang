@@ -23,12 +23,12 @@ import (
 // dissolution delay, alliance size and clan warehouse withdrawal right the
 // clan core uses and the players.properties clan skill item switch,
 // with the shipped defaults for a missing key.
-func loadClanConfig(paths gameServerPaths, _ zerolog.Logger) (clan.Config, error) {
-	props, err := config.LoadFile(paths.ClansConfigPath)
+func loadClanConfig(paths gameServerPaths, log zerolog.Logger) (clan.Config, error) {
+	props, err := config.LoadFile(paths.ClansConfigPath, log)
 	if err != nil {
 		return clan.Config{}, err
 	}
-	players, err := config.LoadFile(paths.PlayersConfigPath)
+	players, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return clan.Config{}, err
 	}

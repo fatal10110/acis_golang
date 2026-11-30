@@ -22,8 +22,8 @@ import (
 
 // loadSiegeConfig reads the siege.properties castle siege settings, with
 // the shipped defaults for a missing key.
-func loadSiegeConfig(paths gameServerPaths) (siege.Config, error) {
-	props, err := config.LoadFile(paths.SiegeConfigPath)
+func loadSiegeConfig(paths gameServerPaths, log zerolog.Logger) (siege.Config, error) {
+	props, err := config.LoadFile(paths.SiegeConfigPath, log)
 	if err != nil {
 		return siege.Config{}, err
 	}
@@ -41,8 +41,8 @@ func loadSiegeConfig(paths gameServerPaths) (siege.Config, error) {
 
 // loadHallSiegeConfig reads the siege.properties siegable clan hall
 // settings, with the shipped defaults for a missing key.
-func loadHallSiegeConfig(paths gameServerPaths) (clanhall.SiegeConfig, error) {
-	props, err := config.LoadFile(paths.SiegeConfigPath)
+func loadHallSiegeConfig(paths gameServerPaths, log zerolog.Logger) (clanhall.SiegeConfig, error) {
+	props, err := config.LoadFile(paths.SiegeConfigPath, log)
 	if err != nil {
 		return clanhall.SiegeConfig{}, err
 	}
@@ -59,7 +59,7 @@ func loadHallSiegeConfig(paths gameServerPaths) (clanhall.SiegeConfig, error) {
 // castles have their owners, writing through the persistence worker. Each
 // siege turns on the siege zone of its castle.
 func provideSieges(ctx bootContext, paths gameServerPaths, pool *sql.DB, worker *persist.Worker, data *gameData, clans *clan.Service, castles *castle.Manager, log zerolog.Logger) (*siege.Engine, error) {
-	cfg, err := loadSiegeConfig(paths)
+	cfg, err := loadSiegeConfig(paths, log)
 	if err != nil {
 		return nil, err
 	}

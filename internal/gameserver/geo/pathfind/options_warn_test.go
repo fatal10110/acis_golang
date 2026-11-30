@@ -16,8 +16,7 @@ func optionsWithWarnings(t *testing.T, text string) (Options, string) {
 		t.Fatalf("ParseString(): %v", err)
 	}
 	var output bytes.Buffer
-	config.SetLogger(zerolog.New(&output))
-	t.Cleanup(func() { config.SetLogger(zerolog.Nop()) })
+	props = props.WithLogger(zerolog.New(&output))
 
 	got, err := OptionsFromProperties(props)
 	if err != nil {

@@ -22,8 +22,6 @@ import (
 // lines; a getter that fails is "ERROR", and an item-pair list the reference
 // reads as empty on a malformed entry is "<>".
 func TestGettersMatchJavaGrammar(t *testing.T) {
-	// The getters log the malformed values through one process-wide logger.
-	captureConfigLog(t)
 	dir := filepath.Join("testdata", "grammar")
 	raw, err := os.ReadFile(filepath.Join(dir, "cases.txt"))
 	if err != nil {
@@ -55,10 +53,8 @@ func TestGettersMatchJavaGrammar(t *testing.T) {
 // grammarDump reads value through every getter, in the probe's format.
 func grammarDump(t *testing.T, value string) string {
 	t.Helper()
-	p, err := ParseString("k=" + value + "\n")
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The getters log the malformed values; keep them off stderr.
+	p, _ := parseLogged(t, "k="+value+"\n")
 	var b strings.Builder
 	line := func(name string, v string, err error) {
 		if err != nil {

@@ -23,8 +23,8 @@ import (
 // switch and crop rate settings carries, and the clans.properties
 // Manor* times, each defaulting to its shipped value when a key is
 // missing. A malformed value fails boot.
-func loadCastleManorConfig(paths gameServerPaths, settings manorSettings) (castlemanor.Config, error) {
-	props, err := config.LoadFile(paths.ClansConfigPath)
+func loadCastleManorConfig(paths gameServerPaths, settings manorSettings, log zerolog.Logger) (castlemanor.Config, error) {
+	props, err := config.LoadFile(paths.ClansConfigPath, log)
 	if err != nil {
 		return castlemanor.Config{}, err
 	}
@@ -49,7 +49,7 @@ func loadCastleManorConfig(paths gameServerPaths, settings manorSettings) (castl
 // provideCastleManor restores the castles' manor lists, once the castles
 // are restored, saving through the persistence worker.
 func provideCastleManor(ctx bootContext, paths gameServerPaths, gameplay gameplayConfig, pool *sql.DB, worker *persist.Worker, castles *castle.Manager, clans *clan.Service, data *gameData, log zerolog.Logger) (*castlemanor.Manager, error) {
-	cfg, err := loadCastleManorConfig(paths, gameplay.Manor)
+	cfg, err := loadCastleManorConfig(paths, gameplay.Manor, log)
 	if err != nil {
 		return nil, err
 	}

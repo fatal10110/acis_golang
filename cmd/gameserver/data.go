@@ -288,7 +288,7 @@ func loadCrestDir(dir string, log zerolog.Logger) (*datacache.Crests, error) {
 // fails to load fails boot: the server does not run on partial geodata.
 // With a cache path the regions are served from that packed cache file.
 func loadGeodata(paths gameServerPaths, log zerolog.Logger) (*loadedGeodata, error) {
-	props, err := config.LoadFile(paths.GeoConfigPath)
+	props, err := config.LoadFile(paths.GeoConfigPath, log)
 	if err != nil {
 		return nil, err
 	}

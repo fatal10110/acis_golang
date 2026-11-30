@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/rs/zerolog"
 )
 
 func TestLoadSpawnMultiplierUsesNpcsProperties(t *testing.T) {
@@ -14,7 +15,7 @@ func TestLoadSpawnMultiplierUsesNpcsProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadSpawnMultiplier(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadSpawnMultiplier(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadSpawnMultiplier() error = %v", err)
 	}
@@ -29,7 +30,7 @@ func TestLoadSpawnMultiplierDefaultsToOne(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadSpawnMultiplier(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadSpawnMultiplier(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadSpawnMultiplier() error = %v", err)
 	}
@@ -61,7 +62,7 @@ func TestLoadRaidMultipliersUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadRaidMultipliers(gameServerPaths{NpcsConfigPath: configPath})
+			got, err := loadRaidMultipliers(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("loadRaidMultipliers() = %+v, want an error", got)
@@ -84,7 +85,7 @@ func TestLoadDisableRaidCurseUsesNpcsProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadDisableRaidCurse(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadDisableRaidCurse(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDisableRaidCurse() error = %v", err)
 	}
@@ -99,7 +100,7 @@ func TestLoadDisableRaidCurseDefaultsToFalse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadDisableRaidCurse(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadDisableRaidCurse(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDisableRaidCurse() error = %v", err)
 	}
@@ -126,7 +127,7 @@ func TestLoadFreeTeleport(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadFreeTeleport(gameServerPaths{NpcsConfigPath: configPath})
+			got, err := loadFreeTeleport(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if (err != nil) != tc.wantErr || got != tc.want {
 				t.Fatalf("loadFreeTeleport() = %v, %v; want %v, error %v", got, err, tc.want, tc.wantErr)
 			}
@@ -140,7 +141,7 @@ func TestLoadMaxGeoPathFailCountUsesGeoengineProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath})
+	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMaxGeoPathFailCount() error = %v", err)
 	}
@@ -155,7 +156,7 @@ func TestLoadMaxGeoPathFailCountDefaultsToFifty(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath})
+	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMaxGeoPathFailCount() error = %v", err)
 	}
@@ -170,7 +171,7 @@ func TestLoadMaxGeoPathFailCountFloorsAtFifteen(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath})
+	got, err := loadMaxGeoPathFailCount(gameServerPaths{GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMaxGeoPathFailCount() error = %v", err)
 	}
@@ -185,7 +186,7 @@ func TestLoadRandomWalkRateUsesNpcsProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadRandomWalkRate(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadRandomWalkRate(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadRandomWalkRate() error = %v", err)
 	}
@@ -200,7 +201,7 @@ func TestLoadRandomWalkRateDefaultsToThirty(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadRandomWalkRate(gameServerPaths{NpcsConfigPath: configPath})
+	got, err := loadRandomWalkRate(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadRandomWalkRate() error = %v", err)
 	}

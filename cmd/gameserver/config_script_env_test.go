@@ -30,7 +30,7 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 		if err := os.WriteFile(server, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		props, err := config.LoadFile(server)
+		props, err := config.LoadFile(server, config.StderrLogger())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -46,7 +46,7 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "server.properties"), []byte("RateQuestDrop = fast\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	props, err := config.LoadFile(filepath.Join(dir, "server.properties"))
+	props, err := config.LoadFile(filepath.Join(dir, "server.properties"), config.StderrLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -30,7 +30,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	props, err := config.LoadFile(*configPath)
+	props, err := config.LoadFile(*configPath, config.StderrLogger())
 	if err != nil {
 		fmt.Fprintf(stderr, "geopack: %v\n", err)
 		return 1

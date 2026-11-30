@@ -53,7 +53,7 @@ func (i itemLogger) enabled(on bool) zerolog.Logger {
 }
 
 func provideGameServerLogger(lc fx.Lifecycle, paths gameServerPaths) (zerolog.Logger, gmAuditLogger, chatLogger, itemLogger, error) {
-	props, err := config.LoadFile(paths.LoggingPath)
+	props, err := config.LoadFile(paths.LoggingPath, config.StderrLogger())
 	if err != nil {
 		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
 	}
@@ -66,9 +66,6 @@ func provideGameServerLogger(lc fx.Lifecycle, paths gameServerPaths) (zerolog.Lo
 		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
 	}
 	lc.Append(fx.Hook{OnStop: func(context.Context) error { return rt.Close() }})
-	// Config warnings are raised lazily while properties are read, so route
-	// them here rather than leaving them on the unconfigured stderr logger.
-	config.SetLogger(rt.Logger)
 	return rt.Logger, gmAuditLogger(rt.GMAudit), chatLogger(rt.Chat), itemLogger(rt.Item), nil
 }
 

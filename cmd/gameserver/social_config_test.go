@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadSocialDelay pins the emote reuse delay to server.properties
@@ -23,7 +25,7 @@ func TestLoadSocialDelay(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadSocialDelay(gameServerPaths{ConfigPath: path})
+		got, err := loadSocialDelay(gameServerPaths{ConfigPath: path}, zerolog.Nop())
 		if err != nil || time.Duration(got) != tt.want {
 			t.Errorf("%s: loadSocialDelay = %v, %v; want %v", tt.name, time.Duration(got), err, tt.want)
 		}

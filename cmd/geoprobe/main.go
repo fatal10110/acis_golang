@@ -63,7 +63,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	var props *config.Properties
 	if *configPath != "" {
-		p, err := config.LoadFile(*configPath)
+		p, err := config.LoadFile(*configPath, config.StderrLogger())
 		if err != nil {
 			fmt.Fprintf(stderr, "geoprobe: load config: %v\n", err)
 			return exitError

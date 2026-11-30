@@ -40,7 +40,7 @@ func TestParseMatchesJavaProperties(t *testing.T) {
 	for _, name := range names {
 		base := filepath.Base(name)
 		var got strings.Builder
-		if p, err := LoadFile(name); err != nil {
+		if p, err := LoadFile(name, StderrLogger()); err != nil {
 			got.WriteString("ERROR\n")
 		} else {
 			keys := p.Keys()

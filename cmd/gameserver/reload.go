@@ -150,7 +150,7 @@ func reloadPlayerConfig(paths gameServerPaths, data *gameData, log zerolog.Logge
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	hexProps, err := loadHexIDProperties(paths)
+	hexProps, err := loadHexIDProperties(paths, log)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
@@ -166,11 +166,11 @@ func reloadPlayerConfig(paths gameServerPaths, data *gameData, log zerolog.Logge
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	rewards, err := loadKillRewardSettings(paths, serverProps)
+	rewards, err := loadKillRewardSettings(paths, serverProps, log)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	events, err := loadEventRules(paths)
+	events, err := loadEventRules(paths, log)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}

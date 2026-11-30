@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadAdminConfigGMStartup pins the GM startup modes to
@@ -30,7 +32,7 @@ func TestLoadAdminConfigGMStartup(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadAdminConfig(gameServerPaths{ConfigPath: server, PlayersConfigPath: path})
+		got, err := loadAdminConfig(gameServerPaths{ConfigPath: server, PlayersConfigPath: path}, zerolog.Nop())
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadAdminConfig = %+v, %v; want %+v", tt.name, got, err, tt.want)
 		}
@@ -60,7 +62,7 @@ func TestLoadAdminConfigDefaultAccessLevel(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadAdminConfig(gameServerPaths{ConfigPath: server, PlayersConfigPath: path})
+		got, err := loadAdminConfig(gameServerPaths{ConfigPath: server, PlayersConfigPath: path}, zerolog.Nop())
 		if (err != nil) != tt.wantErr {
 			t.Fatalf("%s: loadAdminConfig err = %v, want error %v", tt.name, err, tt.wantErr)
 		}

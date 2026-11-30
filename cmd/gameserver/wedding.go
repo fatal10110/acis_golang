@@ -14,8 +14,8 @@ import (
 // loadWeddingConfig reads the npcs.properties WeddingPrice (default
 // 1000000), WeddingAllowSameSex (default false) and WeddingFormalWear
 // (default true) keys. A malformed price fails boot.
-func loadWeddingConfig(paths gameServerPaths) (wedding.Config, error) {
-	props, err := config.LoadFile(paths.NpcsConfigPath)
+func loadWeddingConfig(paths gameServerPaths, log zerolog.Logger) (wedding.Config, error) {
+	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return wedding.Config{}, err
 	}
@@ -37,7 +37,7 @@ func loadWeddingConfig(paths gameServerPaths) (wedding.Config, error) {
 // couple ids as used. A load that fails stops boot, so that the shutdown
 // save cannot replace couples it never read.
 func provideWedding(ctx bootContext, paths gameServerPaths, store *gamesql.CoupleStore, ids *idfactory.Allocator, log zerolog.Logger) (*wedding.Manager, error) {
-	cfg, err := loadWeddingConfig(paths)
+	cfg, err := loadWeddingConfig(paths, log)
 	if err != nil {
 		return nil, err
 	}

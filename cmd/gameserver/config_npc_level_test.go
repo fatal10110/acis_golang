@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadShowNPCLevelUsesNpcsProperties pins npcs.properties ShowNpcLevel:
@@ -22,7 +24,7 @@ func TestLoadShowNPCLevelUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadShowNPCLevel(gameServerPaths{NpcsConfigPath: configPath})
+			got, err := loadShowNPCLevel(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadShowNPCLevel() error = %v", err)
 			}
