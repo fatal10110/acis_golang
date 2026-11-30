@@ -290,195 +290,25 @@ func talkStarted(s *script.Script, e script.Talk, st *script.QuestState, npcID, 
 	htmltext := script.NoQuestMsg()
 	switch npcID {
 	case parman:
-		switch {
-		case cond == 1:
-			htmltext = "30104-05.htm"
-		case cond == 2:
-			htmltext = "30104-06.htm"
-		case cond == 3:
-			if p.Level() < 38 {
-				htmltext = "30104-09.htm"
-			} else {
-				htmltext = "30104-10.htm"
-				st.SetCond(4)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, parmanInstructions, 1)
-				s.GiveItems(p, parmanLetter, 1)
-				s.GiveItems(p, ringOfTestimony2, 1)
-			}
-		case cond > 3 && cond < 7:
-			htmltext = "30104-11.htm"
-		case cond == 7 || cond == 8:
-			htmltext = "30104-12.htm"
-		case cond == 9:
-			htmltext = "30104-13.htm"
-			s.TakeItems(p, maphrTabletFragment, 1)
-			s.TakeItems(p, ringOfTestimony2, 1)
-			s.GiveItems(p, markOfProsperity, 1)
-			s.RewardExpAndSp(p, 12969, 1000)
-			p.SocialAction(3)
-			s.PlaySound(p, script.SoundFinish)
-			st.Exit(false)
-		}
+		htmltext = talkParman(s, st, p, cond, htmltext)
 	case lockirin:
-		switch {
-		case cond == 1 || cond == 2:
-			if p.HasItem(collectionLicense) {
-				if p.HasItems(receiptOfContribution1, receiptOfContribution2, receiptOfContribution3, receiptOfContribution4, receiptOfContribution5) {
-					htmltext = "30531-05.htm"
-					s.TakeItems(p, collectionLicense, 1)
-					s.TakeItems(p, receiptOfContribution1, 1)
-					s.TakeItems(p, receiptOfContribution2, 1)
-					s.TakeItems(p, receiptOfContribution3, 1)
-					s.TakeItems(p, receiptOfContribution4, 1)
-					s.TakeItems(p, receiptOfContribution5, 1)
-					s.GiveItems(p, oldAccountBook, 1)
-					if p.HasItems(blessedSeed, emilyRecipe, lilithElvenWafer) {
-						st.SetCond(2)
-						s.PlaySound(p, script.SoundMiddle)
-					} else {
-						s.PlaySound(p, script.SoundItemGet)
-					}
-				} else {
-					htmltext = "30531-04.htm"
-				}
-			} else if p.HasItem(oldAccountBook) {
-				htmltext = "30531-06.htm"
-			} else {
-				htmltext = "30531-01.htm"
-			}
-		case cond >= 4:
-			htmltext = "30531-07.htm"
-		}
+		htmltext = talkLockirin(s, st, p, cond, htmltext)
 	case spiron:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(lockirinNotice1):
-				htmltext = "30532-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, lockirinNotice1, 1)
-			case p.HasItem(contributionOfShari):
-				htmltext = "30532-03.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, contributionOfShari, 1)
-				s.GiveItems(p, receiptOfContribution1, 1)
-			case p.HasItem(receiptOfContribution1):
-				htmltext = "30532-04.htm"
-			default:
-				htmltext = "30532-02.htm"
-			}
-		}
+		htmltext = talkSpiron(s, p, cond, htmltext)
 	case balanki:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(lockirinNotice2):
-				htmltext = "30533-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, lockirinNotice2, 1)
-			case p.HasItems(contributionOfMaryse, contributionOfMion):
-				htmltext = "30533-03.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, contributionOfMaryse, 1)
-				s.TakeItems(p, contributionOfMion, 1)
-				s.GiveItems(p, receiptOfContribution2, 1)
-			case p.HasItem(receiptOfContribution2):
-				htmltext = "30533-04.htm"
-			default:
-				htmltext = "30533-02.htm"
-			}
-		}
+		htmltext = talkBalanki(s, p, cond, htmltext)
 	case keef:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(lockirinNotice3):
-				htmltext = "30534-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, lockirinNotice3, 1)
-			case p.HasItem(procurationOfTorocco):
-				htmltext = "30534-03.htm"
-			case p.HasItem(receiptOfContribution3):
-				htmltext = "30534-04.htm"
-			default:
-				htmltext = "30534-02.htm"
-			}
-		}
+		htmltext = talkKeef(s, p, cond, htmltext)
 	case filaur:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(lockirinNotice4):
-				htmltext = "30535-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, lockirinNotice4, 1)
-			case p.HasItem(receiptOfBolter):
-				htmltext = "30535-03.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, receiptOfBolter, 1)
-				s.GiveItems(p, receiptOfContribution4, 1)
-			case p.HasItem(receiptOfContribution4):
-				htmltext = "30535-04.htm"
-			default:
-				htmltext = "30535-02.htm"
-			}
-		}
+		htmltext = talkFilaur(s, p, cond, htmltext)
 	case arin:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(lockirinNotice5):
-				htmltext = "30536-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, lockirinNotice5, 1)
-			case p.HasItem(contributionOfToma):
-				htmltext = "30536-03.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.TakeItems(p, contributionOfToma, 1)
-				s.GiveItems(p, receiptOfContribution5, 1)
-			case p.HasItem(receiptOfContribution5):
-				htmltext = "30536-04.htm"
-			default:
-				htmltext = "30536-02.htm"
-			}
-		}
+		htmltext = talkArin(s, p, cond, htmltext)
 	case shari:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			if p.HasItem(contributionOfShari) {
-				htmltext = "30517-02.htm"
-			} else if !p.HasAtLeastOneItem(lockirinNotice1, receiptOfContribution1) {
-				htmltext = "30517-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, contributionOfShari, 1)
-			}
-		}
+		htmltext = talkShari(s, p, cond, htmltext)
 	case mion:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			if p.HasItem(contributionOfMion) {
-				htmltext = "30519-02.htm"
-			} else if !p.HasAtLeastOneItem(lockirinNotice2, receiptOfContribution2) {
-				htmltext = "30519-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, contributionOfMion, 1)
-			}
-		}
+		htmltext = talkMion(s, p, cond, htmltext)
 	case maryseRedbonnet:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			switch {
-			case p.HasItem(maryseRequest):
-				if p.ItemCount(animalSkin) < 100 {
-					htmltext = "30553-02.htm"
-				} else {
-					htmltext = "30553-03.htm"
-					s.PlaySound(p, script.SoundItemGet)
-					s.TakeItems(p, animalSkin, 100)
-					s.TakeItems(p, maryseRequest, 1)
-					s.GiveItems(p, contributionOfMaryse, 1)
-				}
-			case p.HasItem(contributionOfMaryse):
-				htmltext = "30553-04.htm"
-			case !p.HasAtLeastOneItem(lockirinNotice2, receiptOfContribution2):
-				htmltext = "30553-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, maryseRequest, 1)
-			}
-		}
+		htmltext = talkMaryseRedbonnet(s, p, cond, htmltext)
 	case torocco:
 		if cond == 1 && p.HasItem(collectionLicense) {
 			if p.HasItem(procurationOfTorocco) {
@@ -488,130 +318,434 @@ func talkStarted(s *script.Script, e script.Talk, st *script.QuestState, npcID, 
 			}
 		}
 	case bolter:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			if p.HasItem(receiptOfBolter) {
-				htmltext = "30554-02.htm"
-			} else if !p.HasAtLeastOneItem(lockirinNotice4, receiptOfContribution4) {
-				htmltext = "30554-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, receiptOfBolter, 1)
-			}
-		}
+		htmltext = talkBolter(s, p, cond, htmltext)
 	case toma:
-		if cond == 1 && p.HasItem(collectionLicense) {
-			if p.HasItem(contributionOfToma) {
-				htmltext = "30556-02.htm"
-			} else if !p.HasAtLeastOneItem(lockirinNotice5, receiptOfContribution5) {
-				htmltext = "30556-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, contributionOfToma, 1)
-			}
-		}
+		htmltext = talkToma(s, p, cond, htmltext)
 	case piotur:
-		switch {
-		case cond == 1 || cond == 2:
-			if p.HasItem(blessedSeed) {
-				htmltext = "30597-03.htm"
-			} else {
-				htmltext = "30597-01.htm"
-			}
-		case cond >= 4:
-			htmltext = "30597-04.htm"
-		}
+		htmltext = talkPiotur(p, cond, htmltext)
 	case wilford:
-		switch {
-		case cond == 1 || cond == 2:
-			switch {
-			case p.HasItem(lilithElvenWafer):
-				htmltext = "30005-06.htm"
-			case p.HasItem(crystalBrooch):
-				htmltext = "30005-05.htm"
-			default:
-				htmltext = "30005-01.htm"
-			}
-		case cond >= 4:
-			htmltext = "30005-07.htm"
-		}
+		htmltext = talkWilford(p, cond, htmltext)
 	case lilith:
-		switch {
-		case cond == 1 || cond == 2:
-			if p.HasItem(crystalBrooch) {
-				htmltext = "30368-01.htm"
-			} else if p.HasItem(lilithElvenWafer) {
-				htmltext = "30368-04.htm"
-			}
-		case cond >= 4:
-			htmltext = "30368-05.htm"
-		}
+		htmltext = talkLilith(p, cond, htmltext)
 	case bright:
-		switch {
-		case cond == 1 || cond == 2:
-			switch {
-			case p.HasItem(emilyRecipe):
-				htmltext = "30466-07.htm"
-			case p.HasItem(mandragoraBouquet):
-				htmltext = "30466-06.htm"
-			case p.HasItem(brightList):
-				if p.ItemCount(crimsonMoss)+p.ItemCount(mandragoraPetal) < 30 {
-					htmltext = "30466-04.htm"
-				} else {
-					htmltext = "30466-05.htm"
-					s.PlaySound(p, script.SoundItemGet)
-					s.TakeItems(p, brightList, 1)
-					s.TakeItems(p, crimsonMoss, 10)
-					s.TakeItems(p, mandragoraPetal, 20)
-					s.GiveItems(p, mandragoraBouquet, 1)
-				}
-			default:
-				htmltext = "30466-01.htm"
-			}
-		case cond >= 4:
-			htmltext = "30466-08.htm"
-		}
+		htmltext = talkBright(s, p, cond, htmltext)
 	case emily:
-		switch {
-		case cond == 1 || cond == 2:
-			if p.HasItem(emilyRecipe) {
-				htmltext = "30620-04.htm"
-			} else if p.HasItem(mandragoraBouquet) {
-				htmltext = "30620-01.htm"
-			}
-		case cond >= 4:
-			htmltext = "30620-05.htm"
-		}
+		htmltext = talkEmily(p, cond, htmltext)
 	case nikola:
-		switch {
-		case cond == 4:
-			htmltext = "30621-01.htm"
-			s.PlaySound(p, script.SoundItemGet)
-			s.TakeItems(p, parmanLetter, 1)
-		case cond == 5:
-			htmltext = "30621-05.htm"
-		case cond == 6:
-			htmltext = "30621-06.htm"
-			st.SetCond(7)
-			s.PlaySound(p, script.SoundMiddle)
-			s.TakeItems(p, patternOfKeyhole, 1)
-			s.GiveItems(p, nikolasList, 1)
-			s.GiveItems(p, recipeTitanKey, 1)
-		case cond == 7 || cond == 8:
-			if p.HasItem(keyOfTitan) {
-				htmltext = "30621-08.htm"
-			} else {
-				htmltext = "30621-07.htm"
-			}
-		case cond == 9:
-			htmltext = "30621-09.htm"
-		}
+		htmltext = talkNikola(s, st, p, cond, htmltext)
 	case boxOfTitan:
-		switch {
-		case cond == 5:
-			htmltext = "30622-01.htm"
-		case cond == 8 && p.HasItem(keyOfTitan):
-			htmltext = "30622-03.htm"
-		default:
-			htmltext = "30622-05.htm"
+		htmltext = talkBoxOfTitan(p, cond)
+	}
+	return htmltext
+}
+
+// talkParman handles a talk to Parman on the started quest: the page it
+// shows, htmltext when it has none.
+func talkParman(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1:
+		htmltext = "30104-05.htm"
+	case cond == 2:
+		htmltext = "30104-06.htm"
+	case cond == 3:
+		if p.Level() < 38 {
+			htmltext = "30104-09.htm"
+		} else {
+			htmltext = "30104-10.htm"
+			st.SetCond(4)
+			s.PlaySound(p, script.SoundMiddle)
+			s.TakeItems(p, parmanInstructions, 1)
+			s.GiveItems(p, parmanLetter, 1)
+			s.GiveItems(p, ringOfTestimony2, 1)
 		}
+	case cond > 3 && cond < 7:
+		htmltext = "30104-11.htm"
+	case cond == 7 || cond == 8:
+		htmltext = "30104-12.htm"
+	case cond == 9:
+		htmltext = "30104-13.htm"
+		s.TakeItems(p, maphrTabletFragment, 1)
+		s.TakeItems(p, ringOfTestimony2, 1)
+		s.GiveItems(p, markOfProsperity, 1)
+		s.RewardExpAndSp(p, 12969, 1000)
+		p.SocialAction(3)
+		s.PlaySound(p, script.SoundFinish)
+		st.Exit(false)
+	}
+	return htmltext
+}
+
+// talkLockirin handles a talk to Lockirin on the started quest: the page it
+// shows, htmltext when it has none.
+func talkLockirin(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		if p.HasItem(collectionLicense) {
+			if p.HasItems(receiptOfContribution1, receiptOfContribution2, receiptOfContribution3, receiptOfContribution4, receiptOfContribution5) {
+				htmltext = "30531-05.htm"
+				s.TakeItems(p, collectionLicense, 1)
+				s.TakeItems(p, receiptOfContribution1, 1)
+				s.TakeItems(p, receiptOfContribution2, 1)
+				s.TakeItems(p, receiptOfContribution3, 1)
+				s.TakeItems(p, receiptOfContribution4, 1)
+				s.TakeItems(p, receiptOfContribution5, 1)
+				s.GiveItems(p, oldAccountBook, 1)
+				if p.HasItems(blessedSeed, emilyRecipe, lilithElvenWafer) {
+					st.SetCond(2)
+					s.PlaySound(p, script.SoundMiddle)
+				} else {
+					s.PlaySound(p, script.SoundItemGet)
+				}
+			} else {
+				htmltext = "30531-04.htm"
+			}
+		} else if p.HasItem(oldAccountBook) {
+			htmltext = "30531-06.htm"
+		} else {
+			htmltext = "30531-01.htm"
+		}
+	case cond >= 4:
+		htmltext = "30531-07.htm"
+	}
+	return htmltext
+}
+
+// talkSpiron handles a talk to Spiron on the started quest: the page it
+// shows, htmltext when it has none.
+func talkSpiron(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(lockirinNotice1):
+			htmltext = "30532-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, lockirinNotice1, 1)
+		case p.HasItem(contributionOfShari):
+			htmltext = "30532-03.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, contributionOfShari, 1)
+			s.GiveItems(p, receiptOfContribution1, 1)
+		case p.HasItem(receiptOfContribution1):
+			htmltext = "30532-04.htm"
+		default:
+			htmltext = "30532-02.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkBalanki handles a talk to Balanki on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBalanki(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(lockirinNotice2):
+			htmltext = "30533-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, lockirinNotice2, 1)
+		case p.HasItems(contributionOfMaryse, contributionOfMion):
+			htmltext = "30533-03.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, contributionOfMaryse, 1)
+			s.TakeItems(p, contributionOfMion, 1)
+			s.GiveItems(p, receiptOfContribution2, 1)
+		case p.HasItem(receiptOfContribution2):
+			htmltext = "30533-04.htm"
+		default:
+			htmltext = "30533-02.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkKeef handles a talk to Keef on the started quest: the page it
+// shows, htmltext when it has none.
+func talkKeef(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(lockirinNotice3):
+			htmltext = "30534-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, lockirinNotice3, 1)
+		case p.HasItem(procurationOfTorocco):
+			htmltext = "30534-03.htm"
+		case p.HasItem(receiptOfContribution3):
+			htmltext = "30534-04.htm"
+		default:
+			htmltext = "30534-02.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkFilaur handles a talk to Filaur on the started quest: the page it
+// shows, htmltext when it has none.
+func talkFilaur(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(lockirinNotice4):
+			htmltext = "30535-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, lockirinNotice4, 1)
+		case p.HasItem(receiptOfBolter):
+			htmltext = "30535-03.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, receiptOfBolter, 1)
+			s.GiveItems(p, receiptOfContribution4, 1)
+		case p.HasItem(receiptOfContribution4):
+			htmltext = "30535-04.htm"
+		default:
+			htmltext = "30535-02.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkArin handles a talk to Arin on the started quest: the page it
+// shows, htmltext when it has none.
+func talkArin(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(lockirinNotice5):
+			htmltext = "30536-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, lockirinNotice5, 1)
+		case p.HasItem(contributionOfToma):
+			htmltext = "30536-03.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.TakeItems(p, contributionOfToma, 1)
+			s.GiveItems(p, receiptOfContribution5, 1)
+		case p.HasItem(receiptOfContribution5):
+			htmltext = "30536-04.htm"
+		default:
+			htmltext = "30536-02.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkShari handles a talk to Shari on the started quest: the page it
+// shows, htmltext when it has none.
+func talkShari(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		if p.HasItem(contributionOfShari) {
+			htmltext = "30517-02.htm"
+		} else if !p.HasAtLeastOneItem(lockirinNotice1, receiptOfContribution1) {
+			htmltext = "30517-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, contributionOfShari, 1)
+		}
+	}
+	return htmltext
+}
+
+// talkMion handles a talk to Mion on the started quest: the page it
+// shows, htmltext when it has none.
+func talkMion(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		if p.HasItem(contributionOfMion) {
+			htmltext = "30519-02.htm"
+		} else if !p.HasAtLeastOneItem(lockirinNotice2, receiptOfContribution2) {
+			htmltext = "30519-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, contributionOfMion, 1)
+		}
+	}
+	return htmltext
+}
+
+// talkMaryseRedbonnet handles a talk to Maryse Redbonnet on the started quest: the page it
+// shows, htmltext when it has none.
+func talkMaryseRedbonnet(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		switch {
+		case p.HasItem(maryseRequest):
+			if p.ItemCount(animalSkin) < 100 {
+				htmltext = "30553-02.htm"
+			} else {
+				htmltext = "30553-03.htm"
+				s.PlaySound(p, script.SoundItemGet)
+				s.TakeItems(p, animalSkin, 100)
+				s.TakeItems(p, maryseRequest, 1)
+				s.GiveItems(p, contributionOfMaryse, 1)
+			}
+		case p.HasItem(contributionOfMaryse):
+			htmltext = "30553-04.htm"
+		case !p.HasAtLeastOneItem(lockirinNotice2, receiptOfContribution2):
+			htmltext = "30553-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, maryseRequest, 1)
+		}
+	}
+	return htmltext
+}
+
+// talkBolter handles a talk to Bolter on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBolter(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		if p.HasItem(receiptOfBolter) {
+			htmltext = "30554-02.htm"
+		} else if !p.HasAtLeastOneItem(lockirinNotice4, receiptOfContribution4) {
+			htmltext = "30554-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, receiptOfBolter, 1)
+		}
+	}
+	return htmltext
+}
+
+// talkToma handles a talk to Toma on the started quest: the page it
+// shows, htmltext when it has none.
+func talkToma(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	if cond == 1 && p.HasItem(collectionLicense) {
+		if p.HasItem(contributionOfToma) {
+			htmltext = "30556-02.htm"
+		} else if !p.HasAtLeastOneItem(lockirinNotice5, receiptOfContribution5) {
+			htmltext = "30556-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, contributionOfToma, 1)
+		}
+	}
+	return htmltext
+}
+
+// talkPiotur handles a talk to Piotur on the started quest: the page it
+// shows, htmltext when it has none.
+func talkPiotur(p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		if p.HasItem(blessedSeed) {
+			htmltext = "30597-03.htm"
+		} else {
+			htmltext = "30597-01.htm"
+		}
+	case cond >= 4:
+		htmltext = "30597-04.htm"
+	}
+	return htmltext
+}
+
+// talkWilford handles a talk to Wilford on the started quest: the page it
+// shows, htmltext when it has none.
+func talkWilford(p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		switch {
+		case p.HasItem(lilithElvenWafer):
+			htmltext = "30005-06.htm"
+		case p.HasItem(crystalBrooch):
+			htmltext = "30005-05.htm"
+		default:
+			htmltext = "30005-01.htm"
+		}
+	case cond >= 4:
+		htmltext = "30005-07.htm"
+	}
+	return htmltext
+}
+
+// talkLilith handles a talk to Lilith on the started quest: the page it
+// shows, htmltext when it has none.
+func talkLilith(p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		if p.HasItem(crystalBrooch) {
+			htmltext = "30368-01.htm"
+		} else if p.HasItem(lilithElvenWafer) {
+			htmltext = "30368-04.htm"
+		}
+	case cond >= 4:
+		htmltext = "30368-05.htm"
+	}
+	return htmltext
+}
+
+// talkBright handles a talk to Bright on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBright(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		switch {
+		case p.HasItem(emilyRecipe):
+			htmltext = "30466-07.htm"
+		case p.HasItem(mandragoraBouquet):
+			htmltext = "30466-06.htm"
+		case p.HasItem(brightList):
+			if p.ItemCount(crimsonMoss)+p.ItemCount(mandragoraPetal) < 30 {
+				htmltext = "30466-04.htm"
+			} else {
+				htmltext = "30466-05.htm"
+				s.PlaySound(p, script.SoundItemGet)
+				s.TakeItems(p, brightList, 1)
+				s.TakeItems(p, crimsonMoss, 10)
+				s.TakeItems(p, mandragoraPetal, 20)
+				s.GiveItems(p, mandragoraBouquet, 1)
+			}
+		default:
+			htmltext = "30466-01.htm"
+		}
+	case cond >= 4:
+		htmltext = "30466-08.htm"
+	}
+	return htmltext
+}
+
+// talkEmily handles a talk to Emily on the started quest: the page it
+// shows, htmltext when it has none.
+func talkEmily(p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1 || cond == 2:
+		if p.HasItem(emilyRecipe) {
+			htmltext = "30620-04.htm"
+		} else if p.HasItem(mandragoraBouquet) {
+			htmltext = "30620-01.htm"
+		}
+	case cond >= 4:
+		htmltext = "30620-05.htm"
+	}
+	return htmltext
+}
+
+// talkNikola handles a talk to Nikola on the started quest: the page it
+// shows, htmltext when it has none.
+func talkNikola(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 4:
+		htmltext = "30621-01.htm"
+		s.PlaySound(p, script.SoundItemGet)
+		s.TakeItems(p, parmanLetter, 1)
+	case cond == 5:
+		htmltext = "30621-05.htm"
+	case cond == 6:
+		htmltext = "30621-06.htm"
+		st.SetCond(7)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, patternOfKeyhole, 1)
+		s.GiveItems(p, nikolasList, 1)
+		s.GiveItems(p, recipeTitanKey, 1)
+	case cond == 7 || cond == 8:
+		if p.HasItem(keyOfTitan) {
+			htmltext = "30621-08.htm"
+		} else {
+			htmltext = "30621-07.htm"
+		}
+	case cond == 9:
+		htmltext = "30621-09.htm"
+	}
+	return htmltext
+}
+
+// talkBoxOfTitan handles a talk to the box of Titan on the started quest: the
+// page it shows.
+func talkBoxOfTitan(p *script.Player, cond int32) string {
+	var htmltext string
+	switch {
+	case cond == 5:
+		htmltext = "30622-01.htm"
+	case cond == 8 && p.HasItem(keyOfTitan):
+		htmltext = "30622-03.htm"
+	default:
+		htmltext = "30622-05.htm"
 	}
 	return htmltext
 }

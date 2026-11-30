@@ -322,172 +322,25 @@ func talkStarted(s *script.Script, npcID int32, p *script.Player, st *script.Que
 	cond := st.Cond()
 	switch npcID {
 	case mirien:
-		switch {
-		case cond < 14:
-			htmltext = "30461-05.htm"
-		case cond == 14:
-			htmltext = "30461-06.htm"
-			st.SetCond(15)
-			s.PlaySound(p, script.SoundMiddle)
-			s.TakeItems(p, mirienSigil1, 1)
-			s.TakeItems(p, symbolOfSylvain, 1)
-			s.GiveItems(p, mirienSigil2, 1)
-		case cond > 14 && cond < 18:
-			htmltext = "30461-07.htm"
-		case cond == 18:
-			switch {
-			case !p.HasItem(mirienInstruction):
-				htmltext = "30461-08.htm"
-			case p.Level() < 36:
-				htmltext = "30461-11.htm"
-			default:
-				htmltext = "30461-12.htm"
-				st.SetCond(19)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, mirienInstruction, 1)
-				s.TakeItems(p, mirienSigil2, 1)
-				s.TakeItems(p, symbolOfJurek, 1)
-				s.GiveItems(p, mirienSigil3, 1)
-			}
-		case cond > 18 && cond < 31:
-			htmltext = "30461-13.htm"
-		case cond == 31:
-			htmltext = "30461-14.htm"
-			s.TakeItems(p, mirienSigil3, 1)
-			s.TakeItems(p, symbolOfCronos, 1)
-			s.GiveItems(p, markOfScholar, 1)
-			s.RewardExpAndSp(p, 80265, 30000)
-			p.SocialAction(3)
-			s.PlaySound(p, script.SoundFinish)
-			st.Exit(false)
-		}
+		htmltext = talkMirien(s, st, p, cond, htmltext)
 	case sylvain:
-		switch {
-		case cond == 1:
-			htmltext = "30070-01.htm"
-		case cond < 13:
-			htmltext = "30070-03.htm"
-		case cond == 13:
-			htmltext = "30070-04.htm"
-			st.SetCond(14)
-			s.PlaySound(p, script.SoundMiddle)
-			s.TakeItems(p, crystalOfPurity1, 1)
-			s.TakeItems(p, highPriestSigil, 1)
-			s.GiveItems(p, symbolOfSylvain, 1)
-		case cond == 14:
-			htmltext = "30070-05.htm"
-		case cond > 14:
-			htmltext = "30070-06.htm"
-		}
+		htmltext = talkSylvain(s, st, p, cond, htmltext)
 	case maria:
 		htmltext = talkMaria(s, p, st, cond)
 	case jurek:
-		switch {
-		case cond == 15:
-			htmltext = "30115-01.htm"
-		case cond == 16:
-			htmltext = "30115-04.htm"
-		case cond == 17:
-			htmltext = "30115-05.htm"
-			st.SetCond(18)
-			s.PlaySound(p, script.SoundMiddle)
-			s.TakeItems(p, grandMagisterSigil, 1)
-			s.TakeItems(p, jurekList, 1)
-			s.TakeItems(p, monsterEyeDestroyerSkin, -1)
-			s.TakeItems(p, shackleScalp, -1)
-			s.TakeItems(p, shamanNecklace, -1)
-			s.GiveItems(p, symbolOfJurek, 1)
-		case cond == 18:
-			htmltext = "30115-06.htm"
-		case cond > 18:
-			htmltext = "30115-07.htm"
-		}
+		htmltext = talkJurek(s, st, p, cond, htmltext)
 	case lucas:
-		switch {
-		case cond == 3:
-			htmltext = "30071-01.htm"
-			st.SetCond(4)
-			s.PlaySound(p, script.SoundMiddle)
-			s.TakeItems(p, mariaLetter1, 1)
-			s.GiveItems(p, lucasLetter, 1)
-		case cond > 3 && cond < 9:
-			htmltext = "30071-02.htm"
-		case cond == 9:
-			htmltext = "30071-03.htm"
-		case cond == 10 || cond == 11:
-			htmltext = "30071-05.htm"
-		case cond == 12:
-			htmltext = "30071-06.htm"
-		case cond > 12:
-			htmltext = "30071-07.htm"
-		}
+		htmltext = talkLucas(s, st, p, cond, htmltext)
 	case creta:
-		switch {
-		case cond == 5:
-			htmltext = "30609-01.htm"
-		case cond == 6:
-			htmltext = "30609-06.htm"
-		case cond == 7:
-			htmltext = "30609-07.htm"
-		case cond > 7 && cond < 13:
-			htmltext = "30609-10.htm"
-		case cond >= 13 && cond < 19:
-			htmltext = "30609-11.htm"
-		case cond == 21:
-			htmltext = "30609-12.htm"
-		case cond > 21:
-			htmltext = "30609-15.htm"
-		}
+		htmltext = talkCreta(cond, htmltext)
 	case cronos:
-		switch {
-		case cond == 19:
-			htmltext = "30610-01.htm"
-		case cond > 19 && cond < 30:
-			htmltext = "30610-11.htm"
-		case cond == 30:
-			htmltext = "30610-12.htm"
-		case cond == 31:
-			htmltext = "30610-15.htm"
-		}
+		htmltext = talkCronos(cond, htmltext)
 	case dieter:
-		switch {
-		case cond == 20:
-			htmltext = "30111-01.htm"
-		case cond == 21:
-			htmltext = "30111-06.htm"
-		case cond == 22:
-			htmltext = "30111-07.htm"
-		case cond == 23:
-			htmltext = "30111-10.htm"
-		case cond == 24:
-			htmltext = "30111-11.htm"
-		case cond > 24 && cond < 31:
-			if !p.HasItems(scriptureChapter1, scriptureChapter2, scriptureChapter3, scriptureChapter4) {
-				htmltext = "30111-12.htm"
-			} else {
-				htmltext = "30111-13.htm"
-			}
-		case cond == 31:
-			htmltext = "30111-15.htm"
-		}
+		htmltext = talkDieter(p, cond, htmltext)
 	case edroc:
-		switch {
-		case cond == 23:
-			htmltext = "30230-01.htm"
-		case cond == 24:
-			htmltext = "30230-03.htm"
-		case cond > 24:
-			htmltext = "30230-04.htm"
-		}
+		htmltext = talkEdroc(cond, htmltext)
 	case raut:
-		switch {
-		case cond == 24:
-			htmltext = "30316-01.htm"
-		case cond == 25:
-			htmltext = "30316-04.htm"
-		case cond > 25:
-			htmltext = "30316-05.htm"
-		}
+		htmltext = talkRaut(cond, htmltext)
 	case triff:
 		switch {
 		case cond == 25:
@@ -498,39 +351,263 @@ func talkStarted(s *script.Script, npcID int32, p *script.Player, st *script.Que
 	case valkon:
 		htmltext = talkValkon(s, p, htmltext)
 	case poitan:
-		switch {
-		case cond == 26 || cond == 27:
-			if !p.HasItem(poitanNotes) {
-				htmltext = "30458-01.htm"
-				s.PlaySound(p, script.SoundItemGet)
-				s.GiveItems(p, poitanNotes, 1)
-			} else {
-				htmltext = "30458-02.htm"
-			}
-		case cond == 28 || cond == 29:
-			htmltext = "30458-03.htm"
-		case cond == 30:
-			htmltext = "30458-04.htm"
-		}
+		htmltext = talkPoitan(s, p, cond, htmltext)
 	case casian:
+		htmltext = talkCasian(s, st, p, cond, htmltext)
+	}
+	return htmltext
+}
+
+// talkMirien handles a talk to Mirien on the started quest: the page it
+// shows, htmltext when it has none.
+func talkMirien(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond < 14:
+		htmltext = "30461-05.htm"
+	case cond == 14:
+		htmltext = "30461-06.htm"
+		st.SetCond(15)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, mirienSigil1, 1)
+		s.TakeItems(p, symbolOfSylvain, 1)
+		s.GiveItems(p, mirienSigil2, 1)
+	case cond > 14 && cond < 18:
+		htmltext = "30461-07.htm"
+	case cond == 18:
 		switch {
-		case (cond == 26 || cond == 27) && p.HasItem(poitanNotes):
-			if p.HasItems(scriptureChapter1, scriptureChapter2, scriptureChapter3) {
-				htmltext = "30612-02.htm"
-			} else {
-				htmltext = "30612-01.htm"
-				if cond == 26 {
-					st.SetCond(27)
-					s.PlaySound(p, script.SoundMiddle)
-				}
-			}
-		case cond == 28:
-			htmltext = "30612-05.htm"
-		case cond == 29:
-			htmltext = "30612-06.htm"
-		case cond == 30:
-			htmltext = "30612-08.htm"
+		case !p.HasItem(mirienInstruction):
+			htmltext = "30461-08.htm"
+		case p.Level() < 36:
+			htmltext = "30461-11.htm"
+		default:
+			htmltext = "30461-12.htm"
+			st.SetCond(19)
+			s.PlaySound(p, script.SoundMiddle)
+			s.TakeItems(p, mirienInstruction, 1)
+			s.TakeItems(p, mirienSigil2, 1)
+			s.TakeItems(p, symbolOfJurek, 1)
+			s.GiveItems(p, mirienSigil3, 1)
 		}
+	case cond > 18 && cond < 31:
+		htmltext = "30461-13.htm"
+	case cond == 31:
+		htmltext = "30461-14.htm"
+		s.TakeItems(p, mirienSigil3, 1)
+		s.TakeItems(p, symbolOfCronos, 1)
+		s.GiveItems(p, markOfScholar, 1)
+		s.RewardExpAndSp(p, 80265, 30000)
+		p.SocialAction(3)
+		s.PlaySound(p, script.SoundFinish)
+		st.Exit(false)
+	}
+	return htmltext
+}
+
+// talkSylvain handles a talk to Sylvain on the started quest: the page it
+// shows, htmltext when it has none.
+func talkSylvain(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 1:
+		htmltext = "30070-01.htm"
+	case cond < 13:
+		htmltext = "30070-03.htm"
+	case cond == 13:
+		htmltext = "30070-04.htm"
+		st.SetCond(14)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, crystalOfPurity1, 1)
+		s.TakeItems(p, highPriestSigil, 1)
+		s.GiveItems(p, symbolOfSylvain, 1)
+	case cond == 14:
+		htmltext = "30070-05.htm"
+	case cond > 14:
+		htmltext = "30070-06.htm"
+	}
+	return htmltext
+}
+
+// talkJurek handles a talk to Jurek on the started quest: the page it
+// shows, htmltext when it has none.
+func talkJurek(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 15:
+		htmltext = "30115-01.htm"
+	case cond == 16:
+		htmltext = "30115-04.htm"
+	case cond == 17:
+		htmltext = "30115-05.htm"
+		st.SetCond(18)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, grandMagisterSigil, 1)
+		s.TakeItems(p, jurekList, 1)
+		s.TakeItems(p, monsterEyeDestroyerSkin, -1)
+		s.TakeItems(p, shackleScalp, -1)
+		s.TakeItems(p, shamanNecklace, -1)
+		s.GiveItems(p, symbolOfJurek, 1)
+	case cond == 18:
+		htmltext = "30115-06.htm"
+	case cond > 18:
+		htmltext = "30115-07.htm"
+	}
+	return htmltext
+}
+
+// talkLucas handles a talk to Lucas on the started quest: the page it
+// shows, htmltext when it has none.
+func talkLucas(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 3:
+		htmltext = "30071-01.htm"
+		st.SetCond(4)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, mariaLetter1, 1)
+		s.GiveItems(p, lucasLetter, 1)
+	case cond > 3 && cond < 9:
+		htmltext = "30071-02.htm"
+	case cond == 9:
+		htmltext = "30071-03.htm"
+	case cond == 10 || cond == 11:
+		htmltext = "30071-05.htm"
+	case cond == 12:
+		htmltext = "30071-06.htm"
+	case cond > 12:
+		htmltext = "30071-07.htm"
+	}
+	return htmltext
+}
+
+// talkCreta handles a talk to Creta on the started quest: the page it
+// shows, htmltext when it has none.
+func talkCreta(cond int32, htmltext string) string {
+	switch {
+	case cond == 5:
+		htmltext = "30609-01.htm"
+	case cond == 6:
+		htmltext = "30609-06.htm"
+	case cond == 7:
+		htmltext = "30609-07.htm"
+	case cond > 7 && cond < 13:
+		htmltext = "30609-10.htm"
+	case cond >= 13 && cond < 19:
+		htmltext = "30609-11.htm"
+	case cond == 21:
+		htmltext = "30609-12.htm"
+	case cond > 21:
+		htmltext = "30609-15.htm"
+	}
+	return htmltext
+}
+
+// talkCronos handles a talk to Cronos on the started quest: the page it
+// shows, htmltext when it has none.
+func talkCronos(cond int32, htmltext string) string {
+	switch {
+	case cond == 19:
+		htmltext = "30610-01.htm"
+	case cond > 19 && cond < 30:
+		htmltext = "30610-11.htm"
+	case cond == 30:
+		htmltext = "30610-12.htm"
+	case cond == 31:
+		htmltext = "30610-15.htm"
+	}
+	return htmltext
+}
+
+// talkDieter handles a talk to Dieter on the started quest: the page it
+// shows, htmltext when it has none.
+func talkDieter(p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 20:
+		htmltext = "30111-01.htm"
+	case cond == 21:
+		htmltext = "30111-06.htm"
+	case cond == 22:
+		htmltext = "30111-07.htm"
+	case cond == 23:
+		htmltext = "30111-10.htm"
+	case cond == 24:
+		htmltext = "30111-11.htm"
+	case cond > 24 && cond < 31:
+		if !p.HasItems(scriptureChapter1, scriptureChapter2, scriptureChapter3, scriptureChapter4) {
+			htmltext = "30111-12.htm"
+		} else {
+			htmltext = "30111-13.htm"
+		}
+	case cond == 31:
+		htmltext = "30111-15.htm"
+	}
+	return htmltext
+}
+
+// talkEdroc handles a talk to Edroc on the started quest: the page it
+// shows, htmltext when it has none.
+func talkEdroc(cond int32, htmltext string) string {
+	switch {
+	case cond == 23:
+		htmltext = "30230-01.htm"
+	case cond == 24:
+		htmltext = "30230-03.htm"
+	case cond > 24:
+		htmltext = "30230-04.htm"
+	}
+	return htmltext
+}
+
+// talkRaut handles a talk to Raut on the started quest: the page it
+// shows, htmltext when it has none.
+func talkRaut(cond int32, htmltext string) string {
+	switch {
+	case cond == 24:
+		htmltext = "30316-01.htm"
+	case cond == 25:
+		htmltext = "30316-04.htm"
+	case cond > 25:
+		htmltext = "30316-05.htm"
+	}
+	return htmltext
+}
+
+// talkPoitan handles a talk to Poitan on the started quest: the page it
+// shows, htmltext when it has none.
+func talkPoitan(s *script.Script, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 26 || cond == 27:
+		if !p.HasItem(poitanNotes) {
+			htmltext = "30458-01.htm"
+			s.PlaySound(p, script.SoundItemGet)
+			s.GiveItems(p, poitanNotes, 1)
+		} else {
+			htmltext = "30458-02.htm"
+		}
+	case cond == 28 || cond == 29:
+		htmltext = "30458-03.htm"
+	case cond == 30:
+		htmltext = "30458-04.htm"
+	}
+	return htmltext
+}
+
+// talkCasian handles a talk to Casian on the started quest: the page it
+// shows, htmltext when it has none.
+func talkCasian(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case (cond == 26 || cond == 27) && p.HasItem(poitanNotes):
+		if p.HasItems(scriptureChapter1, scriptureChapter2, scriptureChapter3) {
+			htmltext = "30612-02.htm"
+		} else {
+			htmltext = "30612-01.htm"
+			if cond == 26 {
+				st.SetCond(27)
+				s.PlaySound(p, script.SoundMiddle)
+			}
+		}
+	case cond == 28:
+		htmltext = "30612-05.htm"
+	case cond == 29:
+		htmltext = "30612-06.htm"
+	case cond == 30:
+		htmltext = "30612-08.htm"
 	}
 	return htmltext
 }

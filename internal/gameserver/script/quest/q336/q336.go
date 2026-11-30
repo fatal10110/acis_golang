@@ -258,27 +258,33 @@ func dialogues() map[int32]int32 {
 	}
 }
 
+// trade is one collector trade: the coins taken and the coin given.
+type trade struct {
+	taken []int32
+	given int32
+}
+
 // exchange1st is the grade 1 collectors' trades, by NPC and trade: two
 // coins taken, one given.
-func exchange1st() map[int32]map[int32][]int32 {
-	return map[int32]map[int32][]int32{
+func exchange1st() map[int32]map[int32]trade {
+	return map[int32]map[int32]trade{
 		collob: {
-			1: {bloodBasilisk, bloodSuccubus, bloodDragon},
-			2: {silverDryad, silverUndine, silverDragon},
-			3: {goldGiant, goldWyrm, goldDragon},
-			4: {goldGiant, goldWyrm, belethGoldDragon},
+			1: {[]int32{bloodBasilisk, bloodSuccubus}, bloodDragon},
+			2: {[]int32{silverDryad, silverUndine}, silverDragon},
+			3: {[]int32{goldGiant, goldWyrm}, goldDragon},
+			4: {[]int32{goldGiant, goldWyrm}, belethGoldDragon},
 		},
 		ferris: {
-			1: {bloodBasilisk, bloodSuccubus, bloodDragon},
-			2: {silverDryad, silverUndine, silverDragon},
-			3: {goldGiant, goldWyrm, goldDragon},
-			4: {bloodBasilisk, bloodSuccubus, belethBloodDragon},
+			1: {[]int32{bloodBasilisk, bloodSuccubus}, bloodDragon},
+			2: {[]int32{silverDryad, silverUndine}, silverDragon},
+			3: {[]int32{goldGiant, goldWyrm}, goldDragon},
+			4: {[]int32{bloodBasilisk, bloodSuccubus}, belethBloodDragon},
 		},
 		pano: {
-			1: {bloodBasilisk, bloodSuccubus, bloodDragon},
-			2: {silverUndine, silverDryad, silverDragon},
-			3: {goldGiant, goldWyrm, goldDragon},
-			4: {silverDryad, silverUndine, belethSilverDragon},
+			1: {[]int32{bloodBasilisk, bloodSuccubus}, bloodDragon},
+			2: {[]int32{silverUndine, silverDryad}, silverDragon},
+			3: {[]int32{goldGiant, goldWyrm}, goldDragon},
+			4: {[]int32{silverDryad, silverUndine}, belethSilverDragon},
 		},
 	}
 }
@@ -294,25 +300,25 @@ func request1st() map[int32]map[int32][]int32 {
 
 // exchange2nd is the grade 2 collectors' trades, by NPC and trade: two
 // coins taken, one given.
-func exchange2nd() map[int32]map[int32][]int32 {
-	return map[int32]map[int32][]int32{
+func exchange2nd() map[int32]map[int32]trade {
+	return map[int32]map[int32]trade{
 		ralford: {
-			1: {goldDrake, goldKnight, goldWyrm},
-			2: {silverGolem, silverFairy, silverDryad},
-			3: {silverGolem, silverFairy, silverUndine},
-			4: {bloodWerewolf, bloodDrevanul, manakBloodWerewolf},
+			1: {[]int32{goldDrake, goldKnight}, goldWyrm},
+			2: {[]int32{silverGolem, silverFairy}, silverDryad},
+			3: {[]int32{silverGolem, silverFairy}, silverUndine},
+			4: {[]int32{bloodWerewolf, bloodDrevanul}, manakBloodWerewolf},
 		},
 		stan: {
-			1: {goldKnight, goldDrake, goldGiant},
-			2: {bloodWerewolf, bloodDrevanul, bloodBasilisk},
-			3: {silverFairy, silverGolem, silverDryad},
-			4: {silverFairy, silverGolem, manakSilverDryad},
+			1: {[]int32{goldKnight, goldDrake}, goldGiant},
+			2: {[]int32{bloodWerewolf, bloodDrevanul}, bloodBasilisk},
+			3: {[]int32{silverFairy, silverGolem}, silverDryad},
+			4: {[]int32{silverFairy, silverGolem}, manakSilverDryad},
 		},
 		duning: {
-			1: {goldDrake, goldKnight, goldGiant},
-			2: {bloodDrevanul, bloodWerewolf, bloodSuccubus},
-			3: {silverGolem, silverFairy, silverUndine},
-			4: {goldKnight, goldDrake, manakGoldGiant},
+			1: {[]int32{goldDrake, goldKnight}, goldGiant},
+			2: {[]int32{bloodDrevanul, bloodWerewolf}, bloodSuccubus},
+			3: {[]int32{silverGolem, silverFairy}, silverUndine},
+			4: {[]int32{goldKnight, goldDrake}, manakGoldGiant},
 		},
 	}
 }
@@ -328,37 +334,59 @@ func request2nd() map[int32]map[int32][]int32 {
 
 // exchange3rd is the grade 3 collectors' trades, by NPC and trade: the
 // coin taken, the coin given.
-func exchange3rd() map[int32]map[int32][]int32 {
-	return map[int32]map[int32][]int32{
+func exchange3rd() map[int32]map[int32]trade {
+	return map[int32]map[int32]trade{
 		lorain: {
-			1: {goldWyvern, goldKnight},
-			2: {silverUnicorn, silverGolem},
-			3: {bloodMedusa, bloodDrevanul},
-			4: {goldWyvern, niaGoldWyvern},
+			1: {[]int32{goldWyvern}, goldKnight},
+			2: {[]int32{silverUnicorn}, silverGolem},
+			3: {[]int32{bloodMedusa}, bloodDrevanul},
+			4: {[]int32{goldWyvern}, niaGoldWyvern},
 		},
 		pageNPC: {
-			1: {goldWyvern, goldKnight},
-			2: {silverUnicorn, silverFairy},
-			3: {bloodMedusa, bloodWerewolf},
-			4: {bloodMedusa, niaBloodMedusa},
+			1: {[]int32{goldWyvern}, goldKnight},
+			2: {[]int32{silverUnicorn}, silverFairy},
+			3: {[]int32{bloodMedusa}, bloodWerewolf},
+			4: {[]int32{bloodMedusa}, niaBloodMedusa},
 		},
 		hagger: {
-			1: {goldWyvern, goldDrake},
-			2: {silverUnicorn, silverGolem},
-			3: {bloodMedusa, bloodWerewolf},
-			4: {silverUnicorn, niaSilverFairy},
+			1: {[]int32{goldWyvern}, goldDrake},
+			2: {[]int32{silverUnicorn}, silverGolem},
+			3: {[]int32{bloodMedusa}, bloodWerewolf},
+			4: {[]int32{silverUnicorn}, niaSilverFairy},
 		},
 	}
 }
 
-// request3rd is the grade 3 collectors' game stake, by NPC, for a trade
-// parameter above 40, 30, 20 and the rest.
-func request3rd() map[int32][]int32 {
-	return map[int32][]int32{
+// stake3rd is a grade 3 collector's game stake for a trade parameter above
+// 40, above 30, above 20 and the rest.
+type stake3rd struct{ over40, over30, over20, rest int32 }
+
+// request3rd is the grade 3 collectors' game stake, by NPC.
+func request3rd() map[int32]stake3rd {
+	return map[int32]stake3rd{
 		lorain:  {goldWyvern, bloodMedusa, silverUnicorn, goldWyvern},
 		pageNPC: {bloodMedusa, bloodMedusa, silverUnicorn, goldWyvern},
 		hagger:  {silverUnicorn, bloodMedusa, silverUnicorn, goldWyvern},
 	}
+}
+
+// exchangeTrade returns the trade of a grade level collector picked by
+// trigger, panicking when the collector has no such trade.
+func exchangeTrade(level, npcID, trigger int32) trade {
+	var table map[int32]map[int32]trade
+	switch level {
+	case 3:
+		table = exchange3rd()
+	case 2:
+		table = exchange2nd()
+	case 1:
+		table = exchange1st()
+	}
+	t, ok := table[npcID][trigger]
+	if !ok {
+		panic("q336: no trade for the reply")
+	}
+	return t
 }
 
 // New returns the quest.
@@ -633,17 +661,20 @@ func startGame(s *script.Script, st *script.QuestState, p *script.Player, npcID,
 				page = 13
 			}
 		}
-		request := request3rd()[npcID]
+		request, ok := request3rd()[npcID]
+		if !ok {
+			panic("q336: no stake for the collector")
+		}
 		var itemID int32
 		switch {
 		case param2 > 40:
-			itemID = request[0]
+			itemID = request.over40
 		case param2 > 30:
-			itemID = request[1]
+			itemID = request.over30
 		case param2 > 20:
-			itemID = request[2]
+			itemID = request.over20
 		default:
-			itemID = request[3]
+			itemID = request.rest
 		}
 		requere := multiplier * (param2 % 10)
 		if p.ItemCount(itemID) >= requere {
@@ -707,35 +738,18 @@ func exchangeCoins(s *script.Script, st *script.QuestState, p *script.Player, np
 		return htmltext
 	}
 	neededAmount := multiplier * (param2 % 10)
-	switch level {
-	case 3:
-		data := exchange3rd()[npcID][trigger]
-		if p.ItemCount(data[0]) >= neededAmount {
-			htmltext = itoa(npcID) + "-07.htm"
-			s.TakeItems(p, data[0], neededAmount)
-			s.GiveItems(p, data[1], count)
-			s.PlaySound(p, script.SoundMiddle)
-		} else {
-			htmltext = itoa(npcID) + "-10.htm"
-		}
-	case 2, 1:
-		var data []int32
-		if level == 2 {
-			data = exchange2nd()[npcID][trigger]
-		} else {
-			data = exchange1st()[npcID][trigger]
-		}
-		if p.ItemCount(data[0]) >= neededAmount && p.ItemCount(data[1]) >= neededAmount {
-			htmltext = itoa(npcID) + "-07.htm"
-			s.TakeItems(p, data[0], neededAmount)
-			s.TakeItems(p, data[1], neededAmount)
-			s.GiveItems(p, data[2], count)
-			s.PlaySound(p, script.SoundMiddle)
-		} else {
-			htmltext = itoa(npcID) + "-10.htm"
+	t := exchangeTrade(level, npcID, trigger)
+	for _, id := range t.taken {
+		if p.ItemCount(id) < neededAmount {
+			return itoa(npcID) + "-10.htm"
 		}
 	}
-	return htmltext
+	for _, id := range t.taken {
+		s.TakeItems(p, id, neededAmount)
+	}
+	s.GiveItems(p, t.given, count)
+	s.PlaySound(p, script.SoundMiddle)
+	return itoa(npcID) + "-07.htm"
 }
 
 // guessLastCoin adds the last coin's guess to the game's guesses and
@@ -754,12 +768,8 @@ func guessLastCoin(s *script.Script, st *script.QuestState, p *script.Player, np
 		point = 0
 		param1 = 0
 		switch level {
-		case 3:
-			s.GiveItems(p, exchange3rd()[npcID][param2/10][1], 1)
-		case 2:
-			s.GiveItems(p, exchange2nd()[npcID][param2/10][2], 1)
-		case 1:
-			s.GiveItems(p, exchange1st()[npcID][param2/10][2], 1)
+		case 1, 2, 3:
+			s.GiveItems(p, exchangeTrade(level, npcID, param2/10).given, 1)
 		}
 		htmltext = itoa(npcID) + "-20.htm"
 	case point == 0:

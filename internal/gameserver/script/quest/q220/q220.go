@@ -306,60 +306,9 @@ func onTalk(s *script.Script, e script.Talk) string {
 		cond := st.Cond()
 		switch e.NPC.NpcID() {
 		case vokian:
-			switch cond {
-			case 1:
-				htmltext = "30514-06.htm"
-			case 2:
-				htmltext = "30514-08.htm"
-				st.SetCond(3)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, guardianBasiliskFang, 10)
-				s.TakeItems(p, manashenShard, 10)
-				s.TakeItems(p, tyrantTalon, 10)
-				s.TakeItems(p, vokianOrder1, 1)
-				s.GiveItems(p, necklaceOfAuthority, 1)
-				s.GiveItems(p, vokianOrder2, 1)
-			case 3:
-				htmltext = "30514-09.htm"
-			case 8:
-				htmltext = "30514-10.htm"
-			}
+			htmltext = talkVokian(s, st, p, cond, htmltext)
 		case chianta:
-			switch {
-			case cond == 3:
-				htmltext = "30642-01.htm"
-			case cond == 4:
-				htmltext = "30642-04.htm"
-			case cond == 5:
-				if p.HasItem(chiantaOrder2) {
-					if p.Level() >= 37 {
-						htmltext = "30642-09.htm"
-						st.SetCond(6)
-						s.PlaySound(p, script.SoundMiddle)
-						s.TakeItems(p, chiantaOrder2, 1)
-						s.GiveItems(p, chiantaOrder3, 1)
-					} else {
-						htmltext = "30642-08.htm"
-					}
-				} else {
-					htmltext = "30642-05.htm"
-				}
-			case cond == 6:
-				htmltext = "30642-10.htm"
-			case cond == 7:
-				htmltext = "30642-11.htm"
-				st.SetCond(8)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, chiantaOrder3, 1)
-				s.TakeItems(p, necklaceOfAuthority, 1)
-				s.TakeItems(p, tamlinOrcSkull, 20)
-				s.TakeItems(p, timakOrcHead, 20)
-				s.GiveItems(p, scepterBox, 1)
-			case cond == 8:
-				htmltext = "30642-12.htm"
-			case cond > 8:
-				htmltext = "30642-13.htm"
-			}
+			htmltext = talkChianta(s, st, p, cond, htmltext)
 		case kasman:
 			if p.HasItem(chiantaOrder1) {
 				htmltext = "30501-01.htm"
@@ -373,142 +322,256 @@ func onTalk(s *script.Script, e script.Talk) string {
 				htmltext = "30515-08.htm"
 			}
 		case voltar:
-			if cond > 3 {
-				switch {
-				case p.HasItem(manakiaLetter1):
-					htmltext = "30615-02.htm"
-					p.RemoveRadarMarker(brekaChiefVoltar())
-				case p.HasItem(gloveOfVoltar):
-					htmltext = "30615-05.htm"
-					callPrivates(s, e.NPC, pashikaSonOfVoltar, vultusSonOfVoltar)
-				case p.HasItems(pashikaHead, vultusHead):
-					htmltext = "30615-06.htm"
-					s.TakeItems(p, pashikaHead, 1)
-					s.TakeItems(p, vultusHead, 1)
-					s.GiveItems(p, scepterOfBreka, 1)
-					scepterEarned(s, st, p, scepterOfEnku, scepterOfVuku, scepterOfTurek, scepterOfTunath)
-				case p.HasItem(scepterOfBreka):
-					htmltext = "30615-07.htm"
-				case p.HasItem(chiantaOrder1):
-					htmltext = "30615-01.htm"
-				case cond < 9:
-					htmltext = "30615-08.htm"
-				}
-			}
+			htmltext = talkVoltar(s, e, st, p, cond, htmltext)
 		case kepra:
-			if cond > 3 {
-				switch {
-				case p.HasItem(manakiaLetter2):
-					htmltext = "30616-02.htm"
-					p.RemoveRadarMarker(enkuChiefKepra())
-				case p.HasItem(gloveOfKepra):
-					htmltext = "30616-05.htm"
-					callPrivates(s, e.NPC, enkuOrcOverlord, enkuOrcOverlord, enkuOrcOverlord, enkuOrcOverlord)
-				case p.ItemCount(enkuOverlordHead) == 4:
-					htmltext = "30616-06.htm"
-					s.TakeItems(p, enkuOverlordHead, 4)
-					s.GiveItems(p, scepterOfEnku, 1)
-					scepterEarned(s, st, p, scepterOfBreka, scepterOfVuku, scepterOfTurek, scepterOfTunath)
-				case p.HasItem(scepterOfEnku):
-					htmltext = "30616-07.htm"
-				case p.HasItem(chiantaOrder1):
-					htmltext = "30616-01.htm"
-				case cond < 9:
-					htmltext = "30616-08.htm"
-				}
-			}
+			htmltext = talkKepra(s, e, st, p, cond, htmltext)
 		case burai:
-			if cond > 3 {
-				switch {
-				case p.HasItem(kasmanLetter2):
-					htmltext = "30617-02.htm"
-					p.RemoveRadarMarker(turekChiefBurai())
-				case p.HasItem(gloveOfBurai):
-					htmltext = "30617-04.htm"
-					callPrivates(s, e.NPC, makumBugbearThug, makumBugbearThug)
-				case p.ItemCount(makumBugbearHead) == 2:
-					htmltext = "30617-05.htm"
-					s.TakeItems(p, makumBugbearHead, 2)
-					s.GiveItems(p, scepterOfTurek, 1)
-					scepterEarned(s, st, p, scepterOfBreka, scepterOfVuku, scepterOfEnku, scepterOfTunath)
-				case p.HasItem(scepterOfTurek):
-					htmltext = "30617-06.htm"
-				case p.HasItem(chiantaOrder1):
-					htmltext = "30617-01.htm"
-				case cond < 8:
-					htmltext = "30617-07.htm"
-				}
-			}
+			htmltext = talkBurai(s, e, st, p, cond, htmltext)
 		case harak:
-			if cond > 3 {
-				switch {
-				case p.HasItem(kasmanLetter3):
-					htmltext = "30618-02.htm"
-					p.RemoveRadarMarker(leuntChiefHarak())
-				case p.HasItem(scepterOfTunath):
-					htmltext = "30618-04.htm"
-				case p.HasItem(chiantaOrder1):
-					htmltext = "30618-01.htm"
-				case cond < 9:
-					htmltext = "30618-05.htm"
-				}
-			}
+			htmltext = talkHarak(p, cond, htmltext)
 		case driko:
-			if cond > 3 {
-				switch {
-				case p.HasItem(kasmanLetter1):
-					htmltext = "30619-02.htm"
-					p.RemoveRadarMarker(vukuChiefDriko())
-				case p.HasItem(drikoContract):
-					if p.ItemCount(stakatoDroneHusk) == 30 {
-						htmltext = "30619-05.htm"
-						s.TakeItems(p, drikoContract, 1)
-						s.TakeItems(p, stakatoDroneHusk, 30)
-						s.GiveItems(p, scepterOfVuku, 1)
-						scepterEarned(s, st, p, scepterOfBreka, scepterOfTurek, scepterOfEnku, scepterOfTunath)
-					} else {
-						htmltext = "30619-04.htm"
-					}
-				case p.HasItem(scepterOfVuku):
-					htmltext = "30619-06.htm"
-				case p.HasItem(chiantaOrder1):
-					htmltext = "30619-01.htm"
-				case cond < 8:
-					htmltext = "30619-07.htm"
-				}
-			}
+			htmltext = talkDriko(s, st, p, cond, htmltext)
 		case tanapi:
-			switch cond {
-			case 8:
-				htmltext = "30571-01.htm"
-			case 9:
-				htmltext = "30571-04.htm"
-			case 10:
-				htmltext = "30571-05.htm"
-				st.SetCond(11)
-				s.PlaySound(p, script.SoundMiddle)
-				s.TakeItems(p, scepterOfTantos, 1)
-				s.TakeItems(p, tanapiOrder, 1)
-				s.GiveItems(p, ritualBox, 1)
-			case 11:
-				htmltext = "30571-06.htm"
-			}
+			htmltext = talkTanapi(s, st, p, cond, htmltext)
 		case kakai:
-			switch {
-			case cond > 7 && cond < 11:
-				htmltext = "30565-01.htm"
-			case cond == 11:
-				htmltext = "30565-02.htm"
-				s.TakeItems(p, ritualBox, 1)
-				s.GiveItems(p, markOfGlory, 1)
-				s.RewardExpAndSp(p, 91457, 2500)
-				p.SocialAction(3)
-				s.PlaySound(p, script.SoundFinish)
-				st.Exit(false)
-			}
+			htmltext = talkKakai(s, st, p, cond, htmltext)
 		}
 	case questlog.StatusCompleted:
 		htmltext = script.AlreadyCompletedMsg()
+	}
+	return htmltext
+}
+
+// talkVokian handles a talk to Vokian on the started quest: the page it
+// shows, htmltext when it has none.
+func talkVokian(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 1:
+		htmltext = "30514-06.htm"
+	case 2:
+		htmltext = "30514-08.htm"
+		st.SetCond(3)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, guardianBasiliskFang, 10)
+		s.TakeItems(p, manashenShard, 10)
+		s.TakeItems(p, tyrantTalon, 10)
+		s.TakeItems(p, vokianOrder1, 1)
+		s.GiveItems(p, necklaceOfAuthority, 1)
+		s.GiveItems(p, vokianOrder2, 1)
+	case 3:
+		htmltext = "30514-09.htm"
+	case 8:
+		htmltext = "30514-10.htm"
+	}
+	return htmltext
+}
+
+// talkChianta handles a talk to Chianta on the started quest: the page it
+// shows, htmltext when it has none.
+func talkChianta(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond == 3:
+		htmltext = "30642-01.htm"
+	case cond == 4:
+		htmltext = "30642-04.htm"
+	case cond == 5:
+		if p.HasItem(chiantaOrder2) {
+			if p.Level() >= 37 {
+				htmltext = "30642-09.htm"
+				st.SetCond(6)
+				s.PlaySound(p, script.SoundMiddle)
+				s.TakeItems(p, chiantaOrder2, 1)
+				s.GiveItems(p, chiantaOrder3, 1)
+			} else {
+				htmltext = "30642-08.htm"
+			}
+		} else {
+			htmltext = "30642-05.htm"
+		}
+	case cond == 6:
+		htmltext = "30642-10.htm"
+	case cond == 7:
+		htmltext = "30642-11.htm"
+		st.SetCond(8)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, chiantaOrder3, 1)
+		s.TakeItems(p, necklaceOfAuthority, 1)
+		s.TakeItems(p, tamlinOrcSkull, 20)
+		s.TakeItems(p, timakOrcHead, 20)
+		s.GiveItems(p, scepterBox, 1)
+	case cond == 8:
+		htmltext = "30642-12.htm"
+	case cond > 8:
+		htmltext = "30642-13.htm"
+	}
+	return htmltext
+}
+
+// talkVoltar handles a talk to Voltar on the started quest: the page it
+// shows, htmltext when it has none.
+func talkVoltar(s *script.Script, e script.Talk, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	if cond > 3 {
+		switch {
+		case p.HasItem(manakiaLetter1):
+			htmltext = "30615-02.htm"
+			p.RemoveRadarMarker(brekaChiefVoltar())
+		case p.HasItem(gloveOfVoltar):
+			htmltext = "30615-05.htm"
+			callPrivates(s, e.NPC, pashikaSonOfVoltar, vultusSonOfVoltar)
+		case p.HasItems(pashikaHead, vultusHead):
+			htmltext = "30615-06.htm"
+			s.TakeItems(p, pashikaHead, 1)
+			s.TakeItems(p, vultusHead, 1)
+			s.GiveItems(p, scepterOfBreka, 1)
+			scepterEarned(s, st, p, scepterOfEnku, scepterOfVuku, scepterOfTurek, scepterOfTunath)
+		case p.HasItem(scepterOfBreka):
+			htmltext = "30615-07.htm"
+		case p.HasItem(chiantaOrder1):
+			htmltext = "30615-01.htm"
+		case cond < 9:
+			htmltext = "30615-08.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkKepra handles a talk to Kepra on the started quest: the page it
+// shows, htmltext when it has none.
+func talkKepra(s *script.Script, e script.Talk, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	if cond > 3 {
+		switch {
+		case p.HasItem(manakiaLetter2):
+			htmltext = "30616-02.htm"
+			p.RemoveRadarMarker(enkuChiefKepra())
+		case p.HasItem(gloveOfKepra):
+			htmltext = "30616-05.htm"
+			callPrivates(s, e.NPC, enkuOrcOverlord, enkuOrcOverlord, enkuOrcOverlord, enkuOrcOverlord)
+		case p.ItemCount(enkuOverlordHead) == 4:
+			htmltext = "30616-06.htm"
+			s.TakeItems(p, enkuOverlordHead, 4)
+			s.GiveItems(p, scepterOfEnku, 1)
+			scepterEarned(s, st, p, scepterOfBreka, scepterOfVuku, scepterOfTurek, scepterOfTunath)
+		case p.HasItem(scepterOfEnku):
+			htmltext = "30616-07.htm"
+		case p.HasItem(chiantaOrder1):
+			htmltext = "30616-01.htm"
+		case cond < 9:
+			htmltext = "30616-08.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkBurai handles a talk to Burai on the started quest: the page it
+// shows, htmltext when it has none.
+func talkBurai(s *script.Script, e script.Talk, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	if cond > 3 {
+		switch {
+		case p.HasItem(kasmanLetter2):
+			htmltext = "30617-02.htm"
+			p.RemoveRadarMarker(turekChiefBurai())
+		case p.HasItem(gloveOfBurai):
+			htmltext = "30617-04.htm"
+			callPrivates(s, e.NPC, makumBugbearThug, makumBugbearThug)
+		case p.ItemCount(makumBugbearHead) == 2:
+			htmltext = "30617-05.htm"
+			s.TakeItems(p, makumBugbearHead, 2)
+			s.GiveItems(p, scepterOfTurek, 1)
+			scepterEarned(s, st, p, scepterOfBreka, scepterOfVuku, scepterOfEnku, scepterOfTunath)
+		case p.HasItem(scepterOfTurek):
+			htmltext = "30617-06.htm"
+		case p.HasItem(chiantaOrder1):
+			htmltext = "30617-01.htm"
+		case cond < 8:
+			htmltext = "30617-07.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkHarak handles a talk to Harak on the started quest: the page it
+// shows, htmltext when it has none.
+func talkHarak(p *script.Player, cond int32, htmltext string) string {
+	if cond > 3 {
+		switch {
+		case p.HasItem(kasmanLetter3):
+			htmltext = "30618-02.htm"
+			p.RemoveRadarMarker(leuntChiefHarak())
+		case p.HasItem(scepterOfTunath):
+			htmltext = "30618-04.htm"
+		case p.HasItem(chiantaOrder1):
+			htmltext = "30618-01.htm"
+		case cond < 9:
+			htmltext = "30618-05.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkDriko handles a talk to Driko on the started quest: the page it
+// shows, htmltext when it has none.
+func talkDriko(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	if cond > 3 {
+		switch {
+		case p.HasItem(kasmanLetter1):
+			htmltext = "30619-02.htm"
+			p.RemoveRadarMarker(vukuChiefDriko())
+		case p.HasItem(drikoContract):
+			if p.ItemCount(stakatoDroneHusk) == 30 {
+				htmltext = "30619-05.htm"
+				s.TakeItems(p, drikoContract, 1)
+				s.TakeItems(p, stakatoDroneHusk, 30)
+				s.GiveItems(p, scepterOfVuku, 1)
+				scepterEarned(s, st, p, scepterOfBreka, scepterOfTurek, scepterOfEnku, scepterOfTunath)
+			} else {
+				htmltext = "30619-04.htm"
+			}
+		case p.HasItem(scepterOfVuku):
+			htmltext = "30619-06.htm"
+		case p.HasItem(chiantaOrder1):
+			htmltext = "30619-01.htm"
+		case cond < 8:
+			htmltext = "30619-07.htm"
+		}
+	}
+	return htmltext
+}
+
+// talkTanapi handles a talk to Tanapi on the started quest: the page it
+// shows, htmltext when it has none.
+func talkTanapi(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch cond {
+	case 8:
+		htmltext = "30571-01.htm"
+	case 9:
+		htmltext = "30571-04.htm"
+	case 10:
+		htmltext = "30571-05.htm"
+		st.SetCond(11)
+		s.PlaySound(p, script.SoundMiddle)
+		s.TakeItems(p, scepterOfTantos, 1)
+		s.TakeItems(p, tanapiOrder, 1)
+		s.GiveItems(p, ritualBox, 1)
+	case 11:
+		htmltext = "30571-06.htm"
+	}
+	return htmltext
+}
+
+// talkKakai handles a talk to Kakai on the started quest: the page it
+// shows, htmltext when it has none.
+func talkKakai(s *script.Script, st *script.QuestState, p *script.Player, cond int32, htmltext string) string {
+	switch {
+	case cond > 7 && cond < 11:
+		htmltext = "30565-01.htm"
+	case cond == 11:
+		htmltext = "30565-02.htm"
+		s.TakeItems(p, ritualBox, 1)
+		s.GiveItems(p, markOfGlory, 1)
+		s.RewardExpAndSp(p, 91457, 2500)
+		p.SocialAction(3)
+		s.PlaySound(p, script.SoundFinish)
+		st.Exit(false)
 	}
 	return htmltext
 }
