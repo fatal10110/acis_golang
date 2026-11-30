@@ -1,10 +1,12 @@
 package npc
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
@@ -18,8 +20,14 @@ import (
 // support-done.htm follows, each with the NPC's MP.
 
 // newHallManagerRig is newFolkCastRig for a clan hall manager holding mp
-// MP, its target dist units away.
+// MP, its target dist units away, of a hall renting no support magic.
 func newHallManagerRig(t *testing.T, mp float64, dist int) *folkCastRig {
+	return newHallManagerRigOf(t, mp, dist, func(int) (int, bool, bool) { return 0, false, true })
+}
+
+// newHallManagerRigOf is newHallManagerRig with support as its hall's
+// support magic function.
+func newHallManagerRigOf(t *testing.T, mp float64, dist int, support func(int) (int, bool, bool)) *folkCastRig {
 	t.Helper()
 	inst, err := NewInstance(1, &Template{ID: 35384, TemplateID: 35384, Type: "ClanHallManagerNpc", Level: 70, HPMax: 2444, MPMax: mp, RunSpeed: 120, WalkSpeed: 50})
 	if err != nil {
@@ -37,7 +45,12 @@ func newHallManagerRig(t *testing.T, mp float64, dist int) *folkCastRig {
 	r.control = &scriptedFolkControl{f: f}
 	r.castAI = &scriptedFolkCastAI{control: r.control, canDesire: true, canCast: true, castRange: 100}
 	w := world.New()
-	if err := f.Attach(FolkRuntime{World: w, Queue: r.in.NewQueue("folk"), Sink: r.events, AI: r.aiTask, LOS: r.los}); err != nil {
+	buffs := HallBuffs{
+		SupportMagic: support,
+		Skills:       skill.NewTable([]skill.Definition{{ID: 4366, Level: 1}, {ID: 4367, Level: 1}, {ID: 4368, Level: 1}}),
+		Land:         func(_ *Folk, def skill.Definition) { r.hallBuffs = append(r.hallBuffs, skill.Ref{ID: def.ID, Level: def.Level}) },
+	}
+	if err := f.Attach(FolkRuntime{World: w, Queue: r.in.NewQueue("folk"), Sink: r.events, AI: r.aiTask, LOS: r.los, HallBuffs: buffs}); err != nil {
 		t.Fatal(err)
 	}
 	f.SetCaster(r.control, r.castAI)
@@ -47,15 +60,7 @@ func newHallManagerRig(t *testing.T, mp float64, dist int) *folkCastRig {
 	return r
 }
 
-func (r *folkCastRig) buffChecks() int {
-	n := 0
-	for _, ev := range r.events.events {
-		if _, ok := ev.(event.HallManagerBuffCheck); ok {
-			n++
-		}
-	}
-	return n
-}
+func (r *folkCastRig) buffChecks() int { return len(r.hallBuffs) }
 
 func (r *folkCastRig) supportAnswers() []event.HallSupportCast {
 	var out []event.HallSupportCast
@@ -97,6 +102,39 @@ func TestHallManagerBuffCheckEveryFiveMinutes(t *testing.T) {
 		if m, ok := ev.(event.MoveTypeChanged); ok && !m.Running {
 			t.Fatal("idle clan hall manager switched to its walk stance")
 		}
+	}
+}
+
+// TestHallManagerBuffBySupportMagic: the manager lands 4367 without a
+// support magic function, 4366 plus its level with one (level 0 included),
+// and nothing when it manages no hall.
+func TestHallManagerBuffBySupportMagic(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name           string
+		level          int
+		rented, inHall bool
+		want           []skill.Ref
+	}{
+		{name: "none rented", inHall: true, want: []skill.Ref{{ID: 4367, Level: 1}}},
+		{name: "level 0", rented: true, inHall: true, want: []skill.Ref{{ID: 4366, Level: 1}}},
+		{name: "level 2", level: 2, rented: true, inHall: true, want: []skill.Ref{{ID: 4368, Level: 1}}},
+		{name: "no hall"},
+		{name: "no skill data", level: 5, rented: true, inHall: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := newHallManagerRigOf(t, 1000, 50, func(id int) (int, bool, bool) {
+				if id != 35384 {
+					t.Errorf("support magic asked for npc %d, want 35384", id)
+				}
+				return tc.level, tc.rented, tc.inHall
+			})
+			r.tick(t)
+			if !slices.Equal(r.hallBuffs, tc.want) {
+				t.Fatalf("landed %v, want %v", r.hallBuffs, tc.want)
+			}
+		})
 	}
 }
 

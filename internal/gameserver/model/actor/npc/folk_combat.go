@@ -139,6 +139,9 @@ type FolkRuntime struct {
 	// Regen answers the base regeneration multipliers in force; nil takes
 	// the shipped ones.
 	Regen RegenSettings
+	// HallBuffs is what a clan hall manager lands its own support buff
+	// with; a zero one lands none. Any other NPC ignores it.
+	HallBuffs HallBuffs
 }
 
 // FolkRemover takes a civilian NPC out of the world at once, with no
@@ -179,6 +182,7 @@ func (f *Folk) Attach(rt FolkRuntime) error {
 	}
 	f.zones.ix = rt.Zones
 	f.cast.ai = rt.AI
+	f.cast.hallBuffs = rt.HallBuffs
 	f.Scratch().setLife(f)
 	f.heldMask = templateHeldMask(f.Instance.Template, rt.Items)
 	f.resolveWeapon(rt.Items)
