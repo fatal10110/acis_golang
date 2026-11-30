@@ -125,6 +125,10 @@ func (q q611) onAdvEvent(s *script.Script, e script.Event) string {
 	p := e.Player
 	switch {
 	case strings.EqualFold(e.Name, "31378-03a.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		if p.AlliedWithKetra() {
 			htmltext = "31378-02a.htm"
 			break

@@ -53,6 +53,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "30890-06.htm"
 		}
 	case strings.EqualFold(e.Name, "30890-07.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		// Listen the story.
 		if p.HasItem(pirateTreasureMap) {
 			st.SetStatus(questlog.StatusStarted)

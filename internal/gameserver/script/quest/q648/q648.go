@@ -119,10 +119,18 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	switch {
 	// Rafforty.
 	case strings.EqualFold(e.Name, "32020-04.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "32020-05.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(2)
 		s.PlaySound(p, script.SoundAccept)

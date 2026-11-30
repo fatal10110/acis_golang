@@ -73,6 +73,10 @@ func (q q508) onAdvEvent(s *script.Script, e script.Event) string {
 	}
 	switch {
 	case script.IsDigit(e.Name):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		htmltext = "30868-" + e.Name + ".htm"
 		q.start(s, e.Player, st, e.Name)
 	case strings.EqualFold(e.Name, "30868-7.htm"):
