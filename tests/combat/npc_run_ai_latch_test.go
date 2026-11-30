@@ -44,7 +44,7 @@ func readUntilWithout(t *testing.T, srv *gameservertest.Server, objectID int32, 
 		case frame == nil:
 			t.Fatalf("%s never arrived", what)
 		case frame[0] == forbidden:
-			t.Fatalf("opcode %#x before %s", forbidden, what)
+			t.Fatalf("opcode %#x before %s: % x", forbidden, what, frame)
 		case isOwnFrame(frame, want, objectID):
 			return frame
 		}
@@ -58,6 +58,20 @@ func readUntilWithout(t *testing.T, srv *gameservertest.Server, objectID int32, 
 func readAttackWithout(t *testing.T, srv *gameservertest.Server, hostile *npc.Hostile, forbidden byte, what string) {
 	t.Helper()
 	readUntilWithout(t, srv, hostile.ObjectID(), serverpackets.OpcodeAttack, forbidden, what)
+}
+
+// readLatchedSwing reads the latched second swing's Attack, failing if a
+// frame with the forbidden opcode comes first. Only a driven clock holds
+// that order: on the wall clock the swing's finish can run late enough for
+// the first swing's hit animation end to run first, and the idle or the
+// queued move that brings goes out before a swing its stop then cancels.
+// The wall-clock run reads nothing here and leaves the frames to the checks
+// after it; the driven-clock run pins the swing and its order.
+func readLatchedSwing(t *testing.T, srv *gameservertest.Server, hostile *npc.Hostile, forbidden byte) {
+	t.Helper()
+	if srv.DrivesClock() {
+		readAttackWithout(t, srv, hostile, forbidden, "latched second swing")
+	}
 }
 
 // attackingAfterLatchedRunAI checks the monster still attacks once its
@@ -84,15 +98,16 @@ func attackingAfterLatchedRunAI(t *testing.T, srv *gameservertest.Server, hostil
 func assertLatchedSwingThenIdle(t *testing.T, srv *gameservertest.Server, hostile *npc.Hostile, attackTime time.Duration) {
 	t.Helper()
 	srv.Advance(t, attackTime+10*time.Millisecond)
-	readAttackWithout(t, srv, hostile, serverpackets.OpcodeChangeMoveType, "latched second swing")
+	if !srv.DrivesClock() {
+		idleOnWallClock(t, srv, hostile)
+		assertNoSwingFor(t, srv, attackTime)
+		return
+	}
+	readLatchedSwing(t, srv, hostile, serverpackets.OpcodeChangeMoveType)
 	attackingAfterLatchedRunAI(t, srv, hostile)
 
 	srv.Advance(t, attackTime)
-	if srv.DrivesClock() {
-		idleThenWanderOnDrivenClock(t, srv, hostile)
-	} else {
-		idleOnWallClock(t, srv, hostile)
-	}
+	idleThenWanderOnDrivenClock(t, srv, hostile)
 	assertNoSwingFor(t, srv, attackTime)
 }
 
@@ -112,24 +127,30 @@ func idleThenWanderOnDrivenClock(t *testing.T, srv *gameservertest.Server, hosti
 }
 
 // idleOnWallClock waits until the monster has left the attack for the idle
-// or for the idle wander only an idle queues, then fails on any Attack sent
-// before that. The wall clock decides neither which of the two the check
-// sees nor whether the wander is taken up: the idle comes from the first
-// swing's hit animation end, timed from that swing's hit, and the latched
-// swing's hit is timed from the first swing's finish. A late finish puts
-// that hit behind the idle, whose stop cancels it, and with it the hit
-// animation end that would take up the wander; the next periodic AI pass,
-// which this suite does not run, takes it up instead.
+// or for the idle wander only an idle queues, then fails on a second Attack
+// among the frames sent by then: the latched swing is the one the monster
+// may have sent, and none when its finish ran late (see below). The wall
+// clock decides neither which of the two the check sees nor whether the
+// wander is taken up: the idle comes from the first swing's hit animation
+// end, timed from that swing's hit, and the latched swing's hit is timed
+// from the first swing's finish. A late finish puts that hit behind the
+// idle, whose stop cancels it, and with it the hit animation end that would
+// take up the wander; the next periodic AI pass, which this suite does not
+// run, takes it up instead.
 func idleOnWallClock(t *testing.T, srv *gameservertest.Server, hostile *npc.Hostile) {
 	t.Helper()
 	srv.AdvanceUntil(t, "idle after the latched swing", func() bool {
 		got := hostile.AI().CurrentIntention()
 		return got == ai.IntentionIdle || got == ai.IntentionWander
 	})
+	swings := 0
 	for _, frame := range srv.ReadQueued(t, srv.Client) {
-		if frame[0] == serverpackets.OpcodeAttack {
-			t.Fatal("Attack before the idle after the latched swing, want none")
+		if isOwnFrame(frame, serverpackets.OpcodeAttack, hostile.ObjectID()) {
+			swings++
 		}
+	}
+	if swings > 1 {
+		t.Fatalf("%d Attacks before the idle after the latched swing, want at most the latched one", swings)
 	}
 }
 
@@ -173,7 +194,7 @@ func TestHeavierDesireWaitsOneRunAIBehindLatchedAttack(t *testing.T) {
 	}
 
 	srv.Advance(t, attackTime+10*time.Millisecond)
-	readAttackWithout(t, srv, hostile, serverpackets.OpcodeMoveToLocation, "latched second swing")
+	readLatchedSwing(t, srv, hostile, serverpackets.OpcodeMoveToLocation)
 	attackingAfterLatchedRunAI(t, srv, hostile)
 
 	intentionAfter(t, srv, hostile, attackTime, "once the latched swing finished, want move_to", intentionIs(ai.IntentionMoveTo))

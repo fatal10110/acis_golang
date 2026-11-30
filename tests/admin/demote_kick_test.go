@@ -70,7 +70,7 @@ func TestAdminSetAccessDemoteKicks(t *testing.T) {
 	assertTexts(t, withoutDeletes(rest),
 		"Player's access level is now set to 0.",
 		"Player lost GM status and was disconnected.")
-	srv.FlushPersistence(t)
+	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach save is queued
 	storedAccessLevel(t, srv, userID, userLevel)
 	if got := storedNow(t, srv, userID, "title"); got != "Master" {
 		t.Fatalf("stored title = %q, want the Master title kept", got)
@@ -98,6 +98,6 @@ func TestAdminSetAccessSelfDemoteKicks(t *testing.T) {
 	assertTexts(t, frames[1:],
 		"Admin's access level is now set to 6.",
 		"Admin lost GM status and was disconnected.")
-	srv.FlushPersistence(t)
+	srv.AwaitConnectionEnded(t, gm) // a kick closes the socket before the detach save is queued
 	storedAccessLevel(t, srv, gmID, 6)
 }
