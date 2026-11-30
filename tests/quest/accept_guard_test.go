@@ -36,6 +36,8 @@ var acceptSites = []acceptSite{
 	{family: "theft", path: "quest.Q609_MagicalPowerOfWater_Part1", npc: 31371, event: "31371-03.htm", vars: []string{"<state>=STARTED", "<cond>=2", "spawned=1"}, fresh: true},
 	{family: "raid list", path: "quest.Q508_AClansReputation", npc: 30868, event: "1", vars: []string{"<state>=STARTED", "<cond>=1", "raid=2"}, pages: []string{"30868-1.htm"}, fresh: true},
 	{family: "saga", path: "quest.Q070_SagaOfThePhoenixKnight", npc: 30849, event: "accept", vars: []string{"<state>=COMPLETED"}, pays: 7093, pages: []string{"0-03.htm"}, fresh: true},
+	{family: "second start NPC", path: "quest.Q327_RecoverTheFarmland", npc: 30382, event: "30382-03.htm", vars: []string{"<state>=STARTED", "<cond>=3"}, pays: 5012, fresh: true},
+	{family: "second start NPC level gate", path: "quest.Q660_AidingTheFloranVillage", npc: 30291, event: "30291-02.htm", vars: []string{"<state>=STARTED", "<cond>=1"}, fresh: true},
 	{family: "rift", path: "quest.Q635_InTheDimensionalRift", npc: 31494, event: "dimension_keeper_07.htm", vars: []string{"<state>=COMPLETED"}},
 }
 

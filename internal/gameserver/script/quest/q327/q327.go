@@ -128,6 +128,10 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		st.Exit(true)
 	// Leikan
 	case is("30382-03.htm"):
+		// #5492: the accept runs only on the created state it is offered in.
+		if st.Status() != questlog.StatusCreated {
+			return ""
+		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(2)
 		s.PlaySound(p, script.SoundAccept)
