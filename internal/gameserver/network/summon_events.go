@@ -116,13 +116,17 @@ func (s *summonSink) runCleanup(fn func()) {
 }
 
 // Emit maps ev to its packets. Each arm keeps the send order its packets
-// reach clients in.
+// reach clients in; every event type belongs to exactly one group.
 func (s *summonSink) Emit(ev event.Event) {
+	_ = s.emitMotion(ev) || s.emitCombat(ev) || s.emitStatus(ev) || s.emitLifecycle(ev)
+}
+
+// emitMotion maps the summon's movement, turning, teleport and social
+// animation events. It reports whether ev was one of them.
+func (s *summonSink) emitMotion(ev event.Event) bool {
 	l, actor := s.link, s.actor
 	frames := serverpackets.NpcFrameBuilder{}
 	switch e := ev.(type) {
-	case event.Attack:
-		l.broadcastSummon(actor, func() wire.Frame { return frames.Attack(e) })
 	case event.Move:
 		l.broadcastSummon(actor, func() wire.Frame { return frames.Move(actor.ObjectID(), e) })
 	case event.MoveDebugStart, event.MoveDebugStep, event.PathDebug:
@@ -148,6 +152,52 @@ func (s *summonSink) Emit(ev event.Event) {
 		start, stop := forcedTurnFrames(actor.ObjectID(), e)
 		l.broadcastSummon(actor, start)
 		l.broadcastSummon(actor, stop)
+	case event.SocialAction:
+		l.broadcastSummon(actor, func() wire.Frame { return frames.SocialAction(actor.ObjectID(), e.ID) })
+	case event.MoveTypeChanged:
+		swimming := actor.InsideZone(zone.FlagWater)
+		l.broadcastSummon(actor, func() wire.Frame {
+			return serverpackets.FrameChangeMoveType(actor.ObjectID(), e.Running, swimming)
+		})
+	case event.Arrived:
+		actor.SyncPosition(s.move.Position())
+		// A move's end revalidates the zones at once.
+		actor.SettleZones()
+		if s.brain.Arrived() {
+			actor.TryToIdle()
+			return true
+		}
+		s.brain.Think()
+	case event.MoveBlocked:
+		s.move.BroadcastBlockedCorrection()
+	case event.InstantTeleportRequested:
+		// A script asks it from any queue: the jump runs on the summon's
+		// own queue, as a player's does.
+		j := e.Jump
+		if q := actor.Queue(); q != nil {
+			q.Post(func() { l.instantTeleportSummon(actor, j) })
+		}
+	case event.SummonTeleportRequested:
+		// A script asks it from any queue: the teleport runs on the
+		// summon's own queue.
+		j := e.Jump
+		if q := actor.Queue(); q != nil {
+			q.Post(func() { l.teleportSummon(actor, j) })
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// emitCombat maps the summon's attack and cast events and the combat
+// messages its owner reads. It reports whether ev was one of them.
+func (s *summonSink) emitCombat(ev event.Event) bool {
+	l, actor := s.link, s.actor
+	frames := serverpackets.NpcFrameBuilder{}
+	switch e := ev.(type) {
+	case event.Attack:
+		l.broadcastSummon(actor, func() wire.Frame { return frames.Attack(e) })
 	case event.MagicSkillUse:
 		l.broadcastSummon(actor, func() wire.Frame {
 			return frames.SkillUse(e.CasterID, e.CasterAt, e.TargetID, e.TargetAt, e.SkillID, e.Level, e.HitTime, e.ReuseDelay, false)
@@ -177,8 +227,66 @@ func (s *summonSink) Emit(ev event.Event) {
 		l.broadcastSummon(actor, func() wire.Frame { return frames.SkillCanceled(actor.ObjectID()) })
 	case event.AutoAttackStopped:
 		l.broadcastSummonFrame(actor, serverpackets.FrameAutoAttackStop(actor.ObjectID()))
-	case event.SocialAction:
-		l.broadcastSummon(actor, func() wire.Frame { return frames.SocialAction(actor.ObjectID(), e.ID) })
+	case event.AttackTargetRefused:
+		if owner, ok := l.currentSummonOwner(actor); ok {
+			owner.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetIncorrect))
+		}
+	case event.AttackRefused:
+		if owner, ok := l.currentSummonOwner(actor); ok {
+			owner.SendFrame(serverpackets.FrameSystemMessage(attackRefusalMessage(e.Reason)))
+		}
+	case event.Damaged:
+		owner, ok := l.currentSummonOwner(actor)
+		if !ok {
+			return true
+		}
+		messageID := serverpackets.SystemMessageSummonReceivedS2ByS1
+		if actor.IsPet() {
+			messageID = serverpackets.SystemMessagePetReceivedS2DamageByS1
+		}
+		owner.SendFrame(serverpackets.FrameSystemMessageStringNumber(messageID, e.AttackerName, e.Damage))
+	case event.HitDealt:
+		owner, ok := l.currentSummonOwner(actor)
+		if !ok {
+			return true
+		}
+		source := skillhandler.DamageByServitor
+		if actor.IsPet() {
+			source = skillhandler.DamageByPet
+		}
+		sendDamageMessage(owner, hitDamage(e, source))
+		l.notifyCompetitorDamage(owner, e.TargetID, e.Damage)
+	case event.AttackFinished:
+		actor.FinishedAttack()
+	case event.AttackAborted:
+		// A swing stopped at its hit sends the summon idle; its owner is
+		// told nothing.
+		actor.TryToIdle()
+	case event.CastFinished:
+		if !e.Interrupted {
+			actor.FinishedCasting()
+			return true
+		}
+		// A stopped cast moves the AI on and sends the summon idle; an
+		// interrupt then tells the owner, since a summon's own messages
+		// reach its owner.
+		actor.CastStopped()
+		if e.Broken {
+			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
+				owner.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCastingInterrupted))
+			}
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// emitStatus maps the summon's status, effect, experience, upkeep and
+// feeding events. It reports whether ev was one of them.
+func (s *summonSink) emitStatus(ev event.Event) bool {
+	l, actor := s.link, s.actor
+	switch e := ev.(type) {
 	case event.StatusChanged:
 		l.broadcastSummonStatus(actor)
 	case event.HPChanged:
@@ -199,14 +307,6 @@ func (s *summonSink) Emit(ev event.Event) {
 		l.refreshSummonAbnormalEffect(actor)
 	case event.EffectIconsChanged:
 		sendSummonPartySpelled(actor)
-	case event.AttackTargetRefused:
-		if owner, ok := l.currentSummonOwner(actor); ok {
-			owner.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetIncorrect))
-		}
-	case event.AttackRefused:
-		if owner, ok := l.currentSummonOwner(actor); ok {
-			owner.SendFrame(serverpackets.FrameSystemMessage(attackRefusalMessage(e.Reason)))
-		}
 	case event.ExpGained:
 		if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
 			owner.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessagePetEarnedS1Exp, int32(e.Exp)))
@@ -215,46 +315,6 @@ func (s *summonSink) Emit(ev event.Event) {
 		if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
 			owner.SendFrame(serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessagePetUsesS1, e.SkillID, e.Level))
 		}
-	case event.Damaged:
-		owner, ok := l.currentSummonOwner(actor)
-		if !ok {
-			return
-		}
-		messageID := serverpackets.SystemMessageSummonReceivedS2ByS1
-		if actor.IsPet() {
-			messageID = serverpackets.SystemMessagePetReceivedS2DamageByS1
-		}
-		owner.SendFrame(serverpackets.FrameSystemMessageStringNumber(messageID, e.AttackerName, e.Damage))
-	case event.HitDealt:
-		owner, ok := l.currentSummonOwner(actor)
-		if !ok {
-			return
-		}
-		source := skillhandler.DamageByServitor
-		if actor.IsPet() {
-			source = skillhandler.DamageByPet
-		}
-		sendDamageMessage(owner, hitDamage(e, source))
-		l.notifyCompetitorDamage(owner, e.TargetID, e.Damage)
-	case event.Died:
-		// Observers see the summon fall, then its own combat stance end. The
-		// stance is its owner's: the owner stays in combat and keeps its own
-		// stance icon.
-		l.broadcastSummon(actor, func() wire.Frame { return frames.Die(actor.ObjectID(), false) })
-		l.broadcastSummonFrame(actor, serverpackets.FrameAutoAttackStop(actor.ObjectID()))
-	case event.DeathSettled:
-		l.notifyOwnerOfSummonDeath(actor)
-		if l.summoning.decay != nil {
-			actor.SetCorpseDeadline(l.summoning.decay.Add(actor, actor.DecayDelay()))
-		}
-	case event.Revived:
-		l.broadcastSummon(actor, func() wire.Frame { return serverpackets.FrameRevive(actor.ObjectID()) })
-	case event.DecayCanceled:
-		if l.summoning.decay != nil {
-			l.summoning.decay.Cancel(actor)
-		}
-	case event.PetCorpseDecayed, event.PetDeserted:
-		l.destroyDecayedPet(actor)
 	case event.LifetimeShown:
 		if owner, ok := l.currentSummonOwner(actor); ok {
 			owner.SendFrame(serverpackets.FrameSetSummonRemainTime(int32(e.Total), int32(e.Remaining)))
@@ -275,60 +335,41 @@ func (s *summonSink) Emit(ev event.Event) {
 		l.sendSummonOwnerMessage(actor, message)
 	case event.PetLeavingHungry:
 		l.sendSummonOwnerMessage(actor, serverpackets.SystemMessageStarvingPetHasLeft)
-	case event.MoveTypeChanged:
-		swimming := actor.InsideZone(zone.FlagWater)
-		l.broadcastSummon(actor, func() wire.Frame {
-			return serverpackets.FrameChangeMoveType(actor.ObjectID(), e.Running, swimming)
-		})
+	default:
+		return false
+	}
+	return true
+}
+
+// emitLifecycle maps the summon's death, revival, decay and departure
+// events. It reports whether ev was one of them.
+func (s *summonSink) emitLifecycle(ev event.Event) bool {
+	l, actor := s.link, s.actor
+	frames := serverpackets.NpcFrameBuilder{}
+	switch ev.(type) {
+	case event.Died:
+		// Observers see the summon fall, then its own combat stance end. The
+		// stance is its owner's: the owner stays in combat and keeps its own
+		// stance icon.
+		l.broadcastSummon(actor, func() wire.Frame { return frames.Die(actor.ObjectID(), false) })
+		l.broadcastSummonFrame(actor, serverpackets.FrameAutoAttackStop(actor.ObjectID()))
+	case event.DeathSettled:
+		l.notifyOwnerOfSummonDeath(actor)
+		if l.summoning.decay != nil {
+			actor.SetCorpseDeadline(l.summoning.decay.Add(actor, actor.DecayDelay()))
+		}
+	case event.Revived:
+		l.broadcastSummon(actor, func() wire.Frame { return serverpackets.FrameRevive(actor.ObjectID()) })
+	case event.DecayCanceled:
+		if l.summoning.decay != nil {
+			l.summoning.decay.Cancel(actor)
+		}
+	case event.PetCorpseDecayed, event.PetDeserted:
+		l.destroyDecayedPet(actor)
 	case event.CorpseLeftBehind:
 		s.leaveCorpseBehind()
 	case event.OwnerRelinked:
 		s.relinkToOwner()
-	case event.AttackFinished:
-		actor.FinishedAttack()
-	case event.AttackAborted:
-		// A swing stopped at its hit sends the summon idle; its owner is
-		// told nothing.
-		actor.TryToIdle()
-	case event.CastFinished:
-		if !e.Interrupted {
-			actor.FinishedCasting()
-			return
-		}
-		// A stopped cast moves the AI on and sends the summon idle; an
-		// interrupt then tells the owner, since a summon's own messages
-		// reach its owner.
-		actor.CastStopped()
-		if e.Broken {
-			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
-				owner.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCastingInterrupted))
-			}
-		}
-	case event.Arrived:
-		actor.SyncPosition(s.move.Position())
-		// A move's end revalidates the zones at once.
-		actor.SettleZones()
-		if s.brain.Arrived() {
-			actor.TryToIdle()
-			return
-		}
-		s.brain.Think()
-	case event.MoveBlocked:
-		s.move.BroadcastBlockedCorrection()
-	case event.InstantTeleportRequested:
-		// A script asks it from any queue: the jump runs on the summon's
-		// own queue, as a player's does.
-		j := e.Jump
-		if q := actor.Queue(); q != nil {
-			q.Post(func() { l.instantTeleportSummon(actor, j) })
-		}
-	case event.SummonTeleportRequested:
-		// A script asks it from any queue: the teleport runs on the
-		// summon's own queue.
-		j := e.Jump
-		if q := actor.Queue(); q != nil {
-			q.Post(func() { l.teleportSummon(actor, j) })
-		}
 	case event.Unsummoning:
 		if actor.OwnerLeft() {
 			// A corpse its owner left behind has not acted since its row was
@@ -350,7 +391,7 @@ func (s *summonSink) Emit(ev event.Event) {
 				})
 			}
 			s.runCleanup(func() { l.settleLeftCorpseItems(actor) })
-			return
+			return true
 		}
 		// Recovered like a despawn cleanup: this runs inside the summon's
 		// one-time despawn, so a panic escaping it would leave the summon in
@@ -374,7 +415,10 @@ func (s *summonSink) Emit(ev event.Event) {
 		// DeleteObject, ahead of the runtime cleanups.
 		s.runCleanup(func() { l.releaseSummonOwner(actor) })
 		s.runDespawn()
+	default:
+		return false
 	}
+	return true
 }
 
 // broadcastHP sends the summon's current HP to the known players targeting

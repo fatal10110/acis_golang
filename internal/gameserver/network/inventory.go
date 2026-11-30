@@ -506,27 +506,6 @@ func (l *GameClientLink) activeSummonActor(live *livePlayer) *summon.Actor {
 	return pet
 }
 
-// hasActiveSummon reports whether live has a summon in the world, and
-// answers no for a summon cast still resolving its pets row: the summon
-// slot is filled only after the pet row is restored, so it is empty across
-// that read.
-// restoringSummon reports whether live has a summon cast that already hit
-// and is still resolving its pets row. It stands in for the casting state
-// held across that read, for the gates that refuse a player who is casting
-// — never for hasActiveSummon, which has to keep answering whether the
-// summon slot is filled.
-func (l *GameClientLink) restoringSummon(live *livePlayer) bool {
-	return live != nil && live.petRestoreInFlight.Load()
-}
-
-func (l *GameClientLink) hasActiveSummon(live *livePlayer) bool {
-	if l.world == nil || live == nil {
-		return false
-	}
-	_, ok := l.world.Summon(live.ObjectID())
-	return ok
-}
-
 // activeServitorTarget returns live's active servitor as the target a herb
 // mirrors onto, or nil if it has none, has a pet instead, or doesn't expose
 // that surface. Only a servitor qualifies: a pet alone does not.

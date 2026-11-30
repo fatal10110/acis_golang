@@ -55,26 +55,6 @@ type livePlayer struct {
 	move   *move.Controller
 	combat *ai.PlayerAttack
 	cast   *actorcast.Controller
-	// petRestoreInFlight is set while a summon cast that has already hit is
-	// still waiting for its pets-row read, and cleared when that read lands
-	// however it ends.
-	//
-	// A synchronous read would need no such flag: the caster would stay
-	// casting across it, and a summon item's use refuses a casting player
-	// before it ever reaches the summon-slot check. Go's read
-	// leaves the queue, and the hold that stands in for that casting state
-	// has a ceiling, and crowd control or death can end the cast early, so
-	// the cast can be over while the pet is still inbound. This flag keeps
-	// the summon slot closed for the rest of the read: every summon item
-	// and a servitor cast treat it as the casting state it stands in for.
-	//
-	// It is deliberately not part of hasActiveSummon: RequestAutoSoulShot
-	// answers from the summon slot, which stays empty across the pet-row
-	// read, so that gate must keep seeing an empty slot.
-	//
-	// Only the owner's queue and its persistence continuation write it;
-	// atomic so a gate reached from any other goroutine stays race-free.
-	petRestoreInFlight atomic.Bool
 	// inventoryDisabled is set while a shop or warehouse window keeps item
 	// list requests unanswered (see tempInventoryDisable). Set on the
 	// owner's queue; atomic for any reader.
@@ -316,10 +296,6 @@ func ClientDetached(p world.Player) bool {
 	live, ok := p.(*livePlayer)
 	return ok && live.clientDetached()
 }
-
-// RestoringSummon reports whether a summon cast that already hit is still
-// waiting for its pets-row read.
-func (p *livePlayer) RestoringSummon() bool { return p.petRestoreInFlight.Load() }
 
 // AccountName returns the owning account of this in-world player, used to
 // report the online roster and per-account entries to the login server.
