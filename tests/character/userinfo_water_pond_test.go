@@ -3,7 +3,6 @@ package character
 import (
 	"math"
 	"testing"
-	"time"
 
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
@@ -97,7 +96,7 @@ func TestTalkingIslandPondUserInfoMultiplierFollowsWater(t *testing.T) {
 	assertBurstMult(t, "relog in the pond", burst, swim)
 	c.Send(encodeValidatePosition(pondFloor))
 	for range 50 {
-		srv.TickPositionsAfter(t, 200*time.Millisecond)
+		srv.TickPositions()
 	}
 	if later := readUntilQuiet(c); firstOpcode(later, serverpackets.OpcodeUserInfo) >= 0 {
 		assertBurstMult(t, "idling in the pond", later, swim)
