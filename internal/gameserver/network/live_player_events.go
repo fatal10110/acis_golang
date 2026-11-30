@@ -569,6 +569,9 @@ func (p *livePlayer) emitRequestEvent(ev event.Event) bool {
 	case event.TeleportRequested:
 		at := location.Location{X: e.X, Y: e.Y, Z: e.Z}
 		radius := e.Radius
+		if !e.OwnQueue {
+			l.dropThreatAhead(live)
+		}
 		if !e.Forced {
 			onOwnQueue(live, e.OwnQueue, func() { l.teleportLivePlayer(live, at, radius) })
 			break
@@ -584,6 +587,9 @@ func (p *livePlayer) emitRequestEvent(ev event.Event) bool {
 		onOwnQueue(live, e.OwnQueue, func() { l.instantTeleportLivePlayer(live, j) })
 	case event.RecallRequested:
 		dest := e.Destination
+		if !e.OwnQueue {
+			l.dropThreatAhead(live)
+		}
 		onOwnQueue(live, e.OwnQueue, func() { l.recallLivePlayer(live, dest) })
 	case event.Relocated:
 		reason := revalidateStep

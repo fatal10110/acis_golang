@@ -242,23 +242,17 @@ func TestCastSummonPCWantsToSummonItsFarAttacker(t *testing.T) {
 	ind5bWantCast(t, "a hit from 150 hating a decoy most, draw 9", decoyed, ind5fSummon, me)
 }
 
-// TestCastSummonPCPullsItsAttackerAndStrikes ports WarriorCastSummonPC's
+// TestCastSummonPCPullsItsAttackerAndForgetsIt ports WarriorCastSummonPC's
 // skill-finished hook, which calls no parent. Once the summon magic its
 // hit from 350 away wanted is cast, the character sees the MagicSkillUse
 // and one TeleportToLocation, not fast, onto the NPC, and stands there;
-// i_ai1 clears and i_ai0 stays set. Hating the character most, every
-// draw 0, the NPC then casts its physical special skill on it, whose own
-// finish pulls no more.
-func TestCastSummonPCPullsItsAttackerAndStrikes(t *testing.T) {
+// i_ai1 clears and i_ai0 stays set. The pull takes the character out of
+// the NPC's surroundings inside the hook, so the NPC hates it no more: the
+// hook, every draw 0, wants no physical special skill on it, and the NPC
+// casts none.
+func TestCastSummonPCPullsItsAttackerAndForgetsIt(t *testing.T) {
 	t.Parallel()
 	w := bootIndividual5f(t, ind5fTemplate(ind5fSummonID))
-	// The pull's teleport runs on the character's own queue once the NPC's
-	// hook is done, and takes the character off the grid until its client
-	// answers Appearing; the strike desire the hook queued right after the
-	// pull survives only if the NPC acts on it before that. The inline
-	// executor orders the two; on the real pool the NPC's next pass may
-	// prune the desire (its target no longer known) first.
-	needsDrivenClock(t, w.srv)
 	me := w.player.ObjectID()
 	n := w.spawn(t, ind5fSummonID, 350, 0)
 	w.hit(t, n, 1)
@@ -290,17 +284,17 @@ func TestCastSummonPCPullsItsAttackerAndStrikes(t *testing.T) {
 		t.Fatalf("after the pull i_ai0, i_ai1 = %d, %d, want 1, 0", a0, a1)
 	}
 
-	w.srv.AdvanceUntil(t, "the physical special strike on the character", func() bool {
-		frames = append(frames, w.srv.ReadQueued(t, w.srv.Client)...)
-		return len(castsOf(frames, n, ind5fStrike)) > 0
-	})
-	if got := castsOf(frames, n, ind5fStrike); got[0] != me {
-		t.Fatalf("physical special MagicSkillUse target = %d, want the character %d", got[0], me)
+	if got := n.AggroHate(w.player); got != 0 {
+		t.Fatalf("after the pull hate of the character = %v, want 0", got)
 	}
+	ind5bNoCast(t, "after the pull", n, ind5fStrike)
 	w.ticks(t, 3)
 	frames = append(frames, w.srv.ReadQueued(t, w.srv.Client)...)
+	if got := castsOf(frames, n, ind5fStrike); len(got) != 0 {
+		t.Fatalf("physical special MagicSkillUse targets after the pull = %v, want none", got)
+	}
 	if got := len(framesOf(frames, serverpackets.OpcodeTeleportToLocation, me)); got != 1 {
-		t.Fatalf("TeleportToLocation frames of the character after the strike = %d, want still 1", got)
+		t.Fatalf("TeleportToLocation frames of the character after the pull = %d, want still 1", got)
 	}
 }
 

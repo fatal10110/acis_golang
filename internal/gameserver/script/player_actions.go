@@ -46,12 +46,14 @@ func (p *Player) HasAtLeastOneItem(itemIDs ...int32) bool {
 // quest event, its item use, a timer whose home queue is the player's,
 // After, and the tutorial events its own requests, entry, sit request,
 // store opening and pickup raise) the teleport runs inside the call: its
-// packets go out
-// before what the rest of the hook sends, and the rest of the hook reads
-// the new position. From any other queue (an NPC's hook, another player's,
-// the death hook, the tutorial events a death, a level-up or an HP loss
-// raise) it runs on the player's own queue once the calling task is done,
-// and the rest of the hook still reads the old position.
+// packets go out before what the rest of the hook sends, and the rest of
+// the hook reads the new position. From any other queue (an NPC's hook,
+// another player's, the death hook, the tutorial events a death, a
+// level-up or an HP loss raise) it runs on the player's own queue once the
+// calling task is done, and the rest of the hook still reads the old
+// position; but every hostile around the player has already forgotten its
+// hate and damage inside the call, so an NPC's hook that pulls the player
+// no longer finds it among those it hates.
 //
 // A move refused because the player's own teleport is still landing is
 // made once it lands: what the script took or set for the move stays

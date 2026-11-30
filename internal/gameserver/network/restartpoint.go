@@ -296,6 +296,21 @@ func (l *GameClientLink) jumpOrDefer(live *livePlayer, target location.Location,
 	l.leaveBoat(live)
 }
 
+// dropThreatAhead is the threat drop of live's teleport or recall, made
+// inside a call from another queue that asks it (an NPC's hook pulling
+// live): the move
+// itself runs on live's own queue once that call is done, but every hostile
+// around live forgets it at once, so the rest of the asking hook reads the
+// hate after the move. A live still landing or leaving the world is skipped:
+// it has already left those surroundings, or it never moves. The threat
+// tables and the world grid are safe to touch from any queue.
+func (l *GameClientLink) dropThreatAhead(live *livePlayer) {
+	if live.Teleporting() || live.detached() {
+		return
+	}
+	npc.DropThreatAround(l.world, live)
+}
+
 // relocateLivePlayer is teleportLivePlayer up to the position update, under
 // live's teleport lock. It reports whether live was not already teleporting.
 func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Location, randomOffset int) bool {

@@ -82,6 +82,16 @@ func TestDeferPlayerActionsMovesThePlayersTeleportAndCastToTheEndOfItsTask(t *te
 			[]string{say, "SystemMessage id=302", "ActionFailed", tp, cast},
 		},
 		{"an NPC's cast", []string{npcCast, say}, []string{npcCast, say}},
+		{
+			"teleport emptying the view",
+			[]string{"ActionFailed", tp, "DeleteObject obj=npc", "DeleteObject obj=other", say},
+			[]string{say, "ActionFailed", tp, "DeleteObject obj=npc", "DeleteObject obj=other"},
+		},
+		{
+			"cast with its teleport emptying the view",
+			[]string{cast, "ActionFailed", tp, "DeleteObject obj=npc", say},
+			[]string{say, cast, "ActionFailed", tp, "DeleteObject obj=npc"},
+		},
 	} {
 		if got, err := deferPlayerActions(slices.Clone(tc.task), 0); err != nil || !slices.Equal(got, tc.want) {
 			t.Errorf("%s: deferPlayerActions = %q, %v, want %q", tc.name, got, err, tc.want)
