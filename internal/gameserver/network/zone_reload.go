@@ -28,22 +28,13 @@ func (l *GameClientLink) wireZones(ix *zone.Index) {
 	ix.Wire(l.newZoneEffects(ix))
 }
 
-// reloadZones reads the zones anew and puts every creature in the new ones:
-// each boss zone hands its entry permissions over to its new self, and they
-// are saved; the new zones are wired and the sieges moved onto their new
-// battlefields; then every holder of the zone index sees the new zones at
-// once, and each creature leaves the zones it stood in and enters those
-// around it.
-func (l *GameClientLink) reloadZones(ctx context.Context) error {
-	if l.reloads.Zones == nil || l.zones == nil {
-		return errNoReloadHook
-	}
-	l.zoneReloadMu.Lock()
-	defer l.zoneReloadMu.Unlock()
-	next, err := l.reloads.Zones()
-	if err != nil {
-		return err
-	}
+// replaceZones puts the zones next, read anew, in place of the ones the
+// link holds, and every creature in them: each boss zone hands its entry
+// permissions over to its new self, and they are saved; the new zones are
+// wired and the sieges moved onto their new battlefields; then every holder
+// of the zone index sees the new zones at once, and each creature leaves the
+// zones it stood in and enters those around it.
+func (l *GameClientLink) replaceZones(ctx context.Context, next *zone.Index) error {
 	if next == nil {
 		return errors.New("zone reload read no zones")
 	}

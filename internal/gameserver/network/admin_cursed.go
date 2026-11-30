@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 )
 
 // cursedUsage is what //cw answers a command it cannot read.
@@ -231,28 +232,16 @@ func cursedOverallTime(w cursedweapon.Info) string {
 	return strconv.Itoa(days) + "d. " + strconv.Itoa(hours) + "h. " + strconv.Itoa(mins) + "m."
 }
 
-// reloadCursedWeapons answers //reload cw: every weapon ends, out or not, each
-// told to every player as it would be at the end of its life, and the weapons
-// are read anew from cursedWeapons.xml, none of them out. A holder has the end
-// applied on its own queue, the game master included. With cursed weapons
-// disabled there is nothing to reload. A file that cannot be read leaves every
-// weapon as it was.
-func (l *GameClientLink) reloadCursedWeapons() error {
-	if l.cursed == nil {
-		return nil
-	}
-	if l.reloads.CursedWeapons == nil {
-		return errNoReloadHook
-	}
-	fresh, err := l.reloads.CursedWeapons()
-	if err != nil {
-		return err
-	}
+// replaceCursedWeapons answers //reload cw with the weapons fresh, read
+// anew from cursedWeapons.xml: every weapon ends, out or not, each told to
+// every player as it would be at the end of its life, and fresh replace them,
+// none of them out. A holder has the end applied on its own queue, the game
+// master included.
+func (l *GameClientLink) replaceCursedWeapons(fresh *entity.CursedWeaponTable) {
 	for _, end := range l.cursed.Reload(fresh) {
 		l.endCursedWeapon(end, nil)
 	}
 	if l.cursedWeapons != nil {
 		l.cursedWeapons.Replace(fresh)
 	}
-	return nil
 }

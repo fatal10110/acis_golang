@@ -208,7 +208,7 @@ func (l *GameClientLink) adminGMChat(gm *livePlayer, line string) {
 	line = line[prefix:]
 	broadcastFrame(frameCreatureSay(gm, chat.Line{Type: chat.Alliance, Text: line}), func(send func(frameReceiver)) {
 		for _, entry := range l.gms.Entries(true) {
-			send(entry.Player)
+			send(gmPlayer(entry))
 		}
 	})
 }

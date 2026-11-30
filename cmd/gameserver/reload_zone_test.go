@@ -21,7 +21,7 @@ func TestDataReloadsReadZonesWithTheTownCombatRule(t *testing.T) {
 		<node x="79200" y="144780"/>
 	</zone>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{TownCombatRule: 2}, &gameData{}, nil, nil, nil, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{TownCombatRule: 2}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
 
 	zones, err := reloads.Zones()
 	if err != nil {

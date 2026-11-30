@@ -7,8 +7,11 @@ import (
 	"sync/atomic"
 	"testing"
 
+	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
+	modelmultisell "github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -50,19 +53,51 @@ func (c *countedReloads) take() []string {
 	return runs
 }
 
-func (c *countedReloads) reloads() network.DataReloads {
-	teleports := c.hook("teleport")
+// counted is the hook that counts its run as name and reads fresh.
+func counted[T any](c *countedReloads, name string, fresh func() T) func() (T, error) {
+	run := c.hook(name)
+	return func() (T, error) { return fresh(), run() }
+}
+
+// reloads are the counted hooks; each reads a table the link holds as
+// booted (bootCountedReloads).
+func (c *countedReloads) reloads(t *testing.T) network.DataReloads {
+	adminData := shippedAdminData(t)
+	pages := gameservertest.HTMLCache(t, shippedAdminPages(t, "main_menu.htm"))
+	multisells := oneMultisell(t)
+	crest, walker, teleports := c.hook("crest"), c.hook("npcwalker"), c.hook("teleport")
 	return network.DataReloads{
-		Admin:        c.hook("admin"),
-		Crests:       c.hook("crest"),
-		HTML:         c.hook("htm"),
-		Multisells:   c.hook("multisell"),
-		NPCs:         c.hook("npc"),
-		WalkerRoutes: c.hook("npcwalker"),
+		Admin:      counted(c, "admin", func() *admin.Data { return adminData }),
+		Crests:     func(dir string) (*datacache.Crests, error) { return datacache.NewCrestsIn(dir), crest() },
+		HTML:       counted(c, "htm", func() *datacache.HTML { return pages }),
+		Multisells: counted(c, "multisell", func() *modelmultisell.Table { return multisells }),
+		NPCs:       counted(c, "npc", func() *npc.Table { return npc.NewTable(nil) }),
+		WalkerRoutes: func() (route.WalkerRoutes, []route.WalkerKey, error) {
+			return nil, nil, walker()
+		},
 		Teleports: func() (travel.TeleportTable, travel.InstantTable, error) {
 			return travel.TeleportTable{}, travel.InstantTable{}, teleports()
 		},
 	}
+}
+
+// bootCountedReloads boots a game master whose link holds every table
+// hooks reload.
+func bootCountedReloads(t *testing.T, hooks *countedReloads) *gameservertest.Server {
+	t.Helper()
+	srv, _ := bootAdmin(t, adminLevel, gameservertest.WithDataReloads(hooks.reloads(t)),
+		gameservertest.WithNPCs(npc.NewTable(nil)), gameservertest.WithMultisells(oneMultisell(t)), gameservertest.WithNpcSpawns(nil))
+	return srv
+}
+
+// oneMultisell is a multisell table of one empty list.
+func oneMultisell(t *testing.T) *modelmultisell.Table {
+	t.Helper()
+	lists, err := modelmultisell.NewTable([]*modelmultisell.List{{ID: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lists
 }
 
 // TestAdminReload pins AdminReload.java's //reload: each token is matched
@@ -75,7 +110,7 @@ func (c *countedReloads) reloads() network.DataReloads {
 func TestAdminReload(t *testing.T) {
 	t.Parallel()
 	hooks := &countedReloads{}
-	srv, _ := bootAdmin(t, adminLevel, gameservertest.WithDataReloads(hooks.reloads()))
+	srv := bootCountedReloads(t, hooks)
 	gm := srv.Client
 	enterWorld(t, gm)
 
@@ -135,29 +170,21 @@ func TestAdminReloadSwapsTheTables(t *testing.T) {
 	t.Parallel()
 	templates := spawnTemplates()
 	adminData := shippedAdminData(t)
-	var srv *gameservertest.Server
 	reloadedPages := gameservertest.HTMLCache(t, map[string]string{"admin/main_menu.htm": "<html><body>reloaded menu</body></html>"})
 	reloads := network.DataReloads{
-		HTML: func() error {
-			srv.HTML.Replace(reloadedPages)
-			return nil
+		HTML: func() (*datacache.HTML, error) {
+			return reloadedPages, nil
 		},
-		NPCs: func() error {
-			templates.Replace(renamedWolfTemplates())
-			return nil
+		NPCs: func() (*npc.Table, error) {
+			return renamedWolfTemplates(), nil
 		},
-		Admin: func() error {
+		Admin: func() (*admin.Data, error) {
 			// The reloaded table asks for the master level to reload.
-			fresh, err := admin.NewData([]admin.AccessLevel{{Level: 0}, {Level: adminLevel, IsGM: true}, {Level: masterLevel, IsGM: true}},
+			return admin.NewData([]admin.AccessLevel{{Level: 0}, {Level: adminLevel, IsGM: true}, {Level: masterLevel, IsGM: true}},
 				[]admin.Command{{Name: "admin_reload", AccessLevel: masterLevel}, {Name: "admin_admin", AccessLevel: adminLevel}})
-			if err != nil {
-				return err
-			}
-			adminData.Replace(fresh)
-			return nil
 		},
 	}
-	srv, _ = bootAdmin(t, adminLevel, gameservertest.WithAdmin(adminData), gameservertest.WithNPCs(templates), gameservertest.WithNpcSpawns(nil), gameservertest.WithDataReloads(reloads))
+	srv, _ := bootAdmin(t, adminLevel, gameservertest.WithAdmin(adminData), gameservertest.WithNPCs(templates), gameservertest.WithNpcSpawns(nil), gameservertest.WithDataReloads(reloads))
 	gm := srv.Client
 	enterWorld(t, gm)
 
@@ -199,30 +226,26 @@ func TestAdminReloadRaceFree(t *testing.T) {
 	t.Parallel()
 	templates := spawnTemplates()
 	adminData := shippedAdminData(t)
-	var srv *gameservertest.Server
 	pages := gameservertest.HTMLCache(t, shippedAdminPages(t, "main_menu.htm"))
 	reloadedAdmin := shippedAdminData(t)
 	var flip atomic.Bool
 	reloads := network.DataReloads{
-		HTML: func() error {
-			srv.HTML.Replace(pages)
-			return nil
+		HTML: func() (*datacache.HTML, error) {
+			return pages, nil
 		},
-		NPCs: func() error {
+		NPCs: func() (*npc.Table, error) {
+			fresh := renamedWolfTemplates()
 			if flip.Load() {
-				templates.Replace(spawnTemplates())
-			} else {
-				templates.Replace(renamedWolfTemplates())
+				fresh = spawnTemplates()
 			}
 			flip.Store(!flip.Load())
-			return nil
+			return fresh, nil
 		},
-		Admin: func() error {
-			adminData.Replace(reloadedAdmin)
-			return nil
+		Admin: func() (*admin.Data, error) {
+			return reloadedAdmin, nil
 		},
 	}
-	srv, _ = bootAdmin(t, adminLevel, gameservertest.WithAdmin(adminData), gameservertest.WithNPCs(templates), gameservertest.WithNpcSpawns(nil), gameservertest.WithDataReloads(reloads))
+	srv, _ := bootAdmin(t, adminLevel, gameservertest.WithAdmin(adminData), gameservertest.WithNPCs(templates), gameservertest.WithNpcSpawns(nil), gameservertest.WithDataReloads(reloads))
 	gm := srv.Client
 	enterWorld(t, gm)
 	reader, _ := addPlayer(t, srv, "reader", "Reader", adminLevel)

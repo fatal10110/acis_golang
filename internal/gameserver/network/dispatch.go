@@ -324,6 +324,7 @@ type GameClientLink struct {
 	symbols       *symbolmaker.Service
 	gatekeeper    *gatekeeper.Service
 	multisell     *multisell.Service
+	multisells    *modelmultisell.Table // the lists multisell sells from; //reload multisell swaps them
 	augment       *augment.Service
 	templates     *player.TemplateTable
 	itemTemplates *item.Table
@@ -389,10 +390,7 @@ type GameClientLink struct {
 	events *script.EventBook
 	// questRates holds the quest rates in force, shared with the scripts;
 	// //reload config sets them whole.
-	questRates *script.RateBook
-	// playerConfigMu serializes the //reload config puts, so the settings
-	// and the rules and switches built from them come from one reload.
-	playerConfigMu   sync.Mutex
+	questRates       *script.RateBook
 	disableRaidCurse bool
 	showNPCCrest     bool
 	showSummonCrest  bool
@@ -472,7 +470,7 @@ type GameClientLink struct {
 	memos memoStore
 	// gms is the online game-master roster /gmlist reads and petitions
 	// notify.
-	gms admin.GMList[*livePlayer]
+	gms admin.GMList
 	// petitions holds the petitions players send the game masters; see
 	// petition.go.
 	petitions *petition.Manager
@@ -533,12 +531,10 @@ type GameClientLink struct {
 	classMaster classmaster.Config
 	// reloads re-read the data tables //reload and //respawnall name; see
 	// admin_reload.go.
-	reloads DataReloads
+	reloads reloadRegistry
 	// bossZones keeps who may enter the boss zones across a zone reload;
 	// nil keeps nobody.
 	bossZones BossZoneStore
-	// zoneReloadMu runs one //reload zone at a time.
-	zoneReloadMu sync.Mutex
 	// stadiums are the stadium zones of the zone set the link holds, in
 	// stadium order; see stadiumZones.
 	stadiums atomic.Pointer[stadiumZoneSet]
@@ -983,7 +979,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.bookmarks = cfg.Bookmarks
 	link.manor = cfg.Manor
 	link.classMaster = cfg.ClassMaster
-	link.reloads = cfg.Reloads
+	link.reloads = link.newReloadRegistry(cfg.Reloads)
 	link.bossZones = cfg.BossZones
 	link.recommendations = cfg.Recommendations
 	link.quests, link.scripts, link.journals = cfg.Quests, cfg.Scripts, cfg.Journals
@@ -1016,6 +1012,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.castles = cfg.Castles
 	link.castleManor = cfg.CastleManor
 	link.sieges = cfg.Sieges
+	link.multisells = cfg.Multisells
 	link.multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, link.nextObjectID, link.clans)
 	if link.roster != nil {
 		clans, couples, schemes := link.clans, link.wedding, link.schemeBuffer

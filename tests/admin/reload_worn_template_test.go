@@ -88,9 +88,8 @@ func TestReloadedAwayWornWeaponUnequipTakesOffWhatItBrought(t *testing.T) {
 		gameservertest.WithItemTemplates(items),
 		gameservertest.WithSkills(skills),
 		gameservertest.WithAugmentations(gameservertest.AugmentationTable(t), nil, nil),
-		gameservertest.WithDataReloads(network.DataReloads{Items: func() error {
-			items.Replace(riggedWeaponTable(false))
-			return nil
+		gameservertest.WithDataReloads(network.DataReloads{Items: func() (*item.Table, error) {
+			return riggedWeaponTable(false), nil
 		}}),
 	)
 	// The rigged weapon is D grade: without Expertise none of its skills

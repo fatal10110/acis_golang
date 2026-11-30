@@ -6,7 +6,9 @@ import (
 	"testing"
 	"time"
 
+	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
@@ -131,19 +133,20 @@ func TestAdminRespawnAllHoldsNoQueue(t *testing.T) {
 func TestAdminReloadHoldsNoQueue(t *testing.T) {
 	t.Parallel()
 	inside, release := make(chan struct{}), make(chan struct{})
+	pages := gameservertest.HTMLCache(t, shippedAdminPages(t, "main_menu.htm"))
 	var walkers atomic.Int32
 	reloads := network.DataReloads{
-		HTML: func() error {
+		HTML: func() (*datacache.HTML, error) {
 			close(inside)
 			<-release
-			return nil
+			return pages, nil
 		},
-		WalkerRoutes: func() error {
+		WalkerRoutes: func() (route.WalkerRoutes, []route.WalkerKey, error) {
 			walkers.Add(1)
-			return nil
+			return nil, nil, nil
 		},
 	}
-	srv, gmID := bootAdmin(t, adminLevel, gameservertest.WithDataReloads(reloads))
+	srv, gmID := bootAdmin(t, adminLevel, gameservertest.WithDataReloads(reloads), gameservertest.WithNpcSpawns(nil))
 	gm := srv.Client
 	enterWorld(t, gm)
 

@@ -51,10 +51,9 @@ func TestReloadedAwayItemsStayHeldAndSkipped(t *testing.T) {
 		gameservertest.WithItemTemplates(items),
 		gameservertest.WithReuseDelays(0, 0),
 		gameservertest.WithCapturedLog(),
-		gameservertest.WithDataReloads(network.DataReloads{Items: func() error {
+		gameservertest.WithDataReloads(network.DataReloads{Items: func() (*item.Table, error) {
 			withOrphans = !withOrphans
-			items.Replace(orphanItemTable(withOrphans))
-			return nil
+			return orphanItemTable(withOrphans), nil
 		}}),
 	)
 	gm := srv.Client
