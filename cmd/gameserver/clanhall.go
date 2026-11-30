@@ -35,7 +35,7 @@ func startClanHallFunctions(lc fx.Lifecycle, fns *clanhall.Functions, link *netw
 	queue := pool.NewQueue("clanhall-functions")
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
-			fns.Start(queue, link)
+			fns.Start(queue, network.ClanHallBank(link))
 			return nil
 		},
 		OnStop: func(context.Context) error {
@@ -77,7 +77,7 @@ func startClanHalls(lc fx.Lifecycle, paths gameServerPaths, data *gameData, hall
 	queue := pool.NewQueue("clanhalls")
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
-			halls.Start(queue, link, network.ClanHallNotifier(link), network.ClanHallGrounds(link))
+			halls.Start(queue, network.ClanHallBank(link), network.ClanHallNotifier(link), network.ClanHallGrounds(link))
 			scripts.BindHallSieges()
 			halls.RunSieges(cfg, network.ClanHallSiegeNotifier(link), fields)
 			return nil
