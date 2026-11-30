@@ -52,6 +52,10 @@ func (w *bypassWhitelist) record(html string) {
 			continue
 		}
 		if dollar := strings.IndexByte(html[start:end], '$'); dollar >= 0 {
+			// Deliberate parity exception (#4976, porting-playbook): a
+			// link with nothing before its '$' is dropped rather than
+			// kept as an empty prefix admitting every command. Pinned by
+			// TestBypassEmptyPrefixLinkIsDropped (tests/npcs).
 			if p := strings.TrimFunc(html[start:start+dollar], isCtrlOrSpace); p != "" {
 				w.prefix = append(w.prefix, p)
 			}
