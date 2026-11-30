@@ -14,8 +14,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
 
-// The Talking Island pond (17_25_water1, top at Z -3779) and the dry ground
-// north of it, as the live bot scenario of #5590 visits them.
+// The Talking Island pond (17_25_water1, top at Z -3779) and two points the
+// live bot scenario of #5590 visits. pondShore is dry ground in the real
+// geodata (-3400). pondShore2 lies over the pond (real ground -3888); it is
+// above the water only on the flat -3400 geodata this test runs on, which
+// makes it the first point out of the water zone on the way to pondShore.
 var (
 	pondFloor  = location.Location{X: -89204, Y: 246347, Z: -3800}
 	pondShore  = location.Location{X: -86472, Y: 249421, Z: -3400}
@@ -45,12 +48,13 @@ func TestTalkingIslandPondUserInfoMultiplierFollowsWater(t *testing.T) {
 	c.Read() // SSQInfo
 	c.Read() // CharSelected
 	c.Send(encodeEnterWorld())
-	character := onlineCharacter(t, srv, objID)
-	assertUserInfoMults(t, "login on the shore", readUntilQuiet(c), landMult(character))
+	character, _ := soleOnlineCharacter(t, srv)
+	land, swim := waterMults(t, character)
+	assertBurstMult(t, "login on the shore", readUntilQuiet(c), land)
 
 	character.TeleportTo(pondFloor.X, pondFloor.Y, pondFloor.Z, 0)
 	readUntilQuiet(c)
-	assertUserInfoMults(t, "teleport into the pond", appear(t, c), swimMult(character))
+	assertBurstMult(t, "teleport into the pond", appear(t, c), swim)
 	if !character.InWater() {
 		t.Fatal("pond floor: character not in the water")
 	}
@@ -74,29 +78,29 @@ func TestTalkingIslandPondUserInfoMultiplierFollowsWater(t *testing.T) {
 			t.Fatalf("walked out of the pond to %+v: character still in the water", mover.Position())
 		}
 		all := userInfoSpeedsAmong(t, frames, "leaving the pond")
-		if last := all[len(all)-1]; math.Abs(last.moveMult-landMult(character)(last)) > 1e-5 {
-			t.Fatalf("leaving the pond: last UserInfo move multiplier = %v, want land %v", last.moveMult, landMult(character)(last))
+		if last := all[len(all)-1]; math.Abs(last.moveMult-land) > 1e-5 {
+			t.Fatalf("leaving the pond: last UserInfo move multiplier = %v, want land %v", last.moveMult, land)
 		}
 	}
 
 	// Case 1: the session ends on dry ground over the pond's column.
 	c, burst := relogBurst(t, srv, c, objID)
-	character = onlineCharacter(t, srv, objID)
-	assertUserInfoMults(t, "relog on the shore", burst, landMult(character))
+	character, _ = soleOnlineCharacter(t, srv)
+	assertBurstMult(t, "relog on the shore", burst, land)
 
 	// Case 2: the session ends in the pond; the player then idles there.
 	character.TeleportTo(pondFloor.X, pondFloor.Y, pondFloor.Z, 0)
 	readUntilQuiet(c)
 	appear(t, c)
 	c, burst = relogBurst(t, srv, c, objID)
-	character = onlineCharacter(t, srv, objID)
-	assertUserInfoMults(t, "relog in the pond", burst, swimMult(character))
+	character, _ = soleOnlineCharacter(t, srv)
+	assertBurstMult(t, "relog in the pond", burst, swim)
 	c.Send(encodeValidatePosition(pondFloor))
 	for range 50 {
 		srv.TickPositionsAfter(t, 200*time.Millisecond)
 	}
 	if later := readUntilQuiet(c); firstOpcode(later, serverpackets.OpcodeUserInfo) >= 0 {
-		assertUserInfoMults(t, "idling in the pond", later, swimMult(character))
+		assertBurstMult(t, "idling in the pond", later, swim)
 	}
 	if !character.InWater() {
 		t.Fatal("idling in the pond: character left the water")

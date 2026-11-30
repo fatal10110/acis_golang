@@ -1,13 +1,11 @@
 package character
 
 import (
-	"math"
 	"testing"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -33,36 +31,24 @@ func relogBurst(t *testing.T, srv *gameservertest.Server, c *testsupport.Scripte
 	return next, readUntilQuiet(next)
 }
 
-func onlineCharacter(t *testing.T, srv *gameservertest.Server, objID int32) *player.Character {
+// waterMults returns the UserInfo movement multipliers of a running
+// character on land and in the water: its run or swim speed over its base
+// run speed.
+func waterMults(t *testing.T, character *player.Character) (land, swim float64) {
 	t.Helper()
-	obj, ok := srv.State.Player(objID)
-	if !ok {
-		t.Fatal("player missing from world state")
+	if !character.Running() {
+		t.Fatal("character is walking; the multipliers below assume running")
 	}
-	character, ok := network.OnlineCharacter(obj)
-	if !ok {
-		t.Fatalf("player %T is not an online character", obj)
+	if character.RunSpeed() == character.SwimSpeed() {
+		t.Fatalf("run speed equals swim speed (%v): the water multiplier would be indistinguishable", character.RunSpeed())
 	}
-	return character
+	base := float32(character.BaseRunSpeed())
+	return float64(float32(character.RunSpeed()) / base), float64(float32(character.SwimSpeed()) / base)
 }
 
-// landMult and swimMult are the movement multipliers a UserInfo whose run
-// speed is s.runSpd carries for character on land and in the water.
-func landMult(character *player.Character) func(userInfoSpeeds) float64 {
-	return func(s userInfoSpeeds) float64 { return float64(float32(character.RunSpeed()) / float32(s.runSpd)) }
-}
-
-func swimMult(character *player.Character) func(userInfoSpeeds) float64 {
-	return func(s userInfoSpeeds) float64 { return float64(float32(character.SwimSpeed()) / float32(s.runSpd)) }
-}
-
-func assertUserInfoMults(t *testing.T, when string, frames [][]byte, want func(userInfoSpeeds) float64) {
+func assertBurstMult(t *testing.T, when string, frames [][]byte, want float64) {
 	t.Helper()
-	for i, s := range userInfoSpeedsAmong(t, frames, when) {
-		if w := want(s); math.Abs(s.moveMult-w) > 1e-5 {
-			t.Fatalf("%s: UserInfo %d move multiplier = %v, want %v", when, i, s.moveMult, w)
-		}
-	}
+	assertMoveMult(t, when, userInfoSpeedsAmong(t, frames, when), want)
 }
 
 // TestLoginAboveWaterAfterSwimmingSendsLandMultiplier: a character whose
@@ -76,24 +62,23 @@ func TestLoginAboveWaterAfterSwimmingSendsLandMultiplier(t *testing.T) {
 		gameservertest.WithWantChars(1),
 		gameservertest.WithZones(waterZones(t, -1_000, 1_000)),
 	)
-	objID := srv.SoleObjectID(t)
 	srv.Client.Send(encodeRequestGameStart(0))
 	srv.Client.Read() // SSQInfo
 	srv.Client.Read() // CharSelected
 	srv.Client.Send(encodeEnterWorld())
 	burst := readUntilQuiet(srv.Client)
-	character := onlineCharacter(t, srv, objID)
+	character, objID := soleOnlineCharacter(t, srv)
 	if !character.InWater() {
 		t.Fatal("login in the water: character not in the water")
 	}
-	assertUserInfoMults(t, "login in the water", burst, swimMult(character))
+	land, swim := waterMults(t, character)
+	assertBurstMult(t, "login in the water", burst, swim)
 
 	// Out of the water, above its surface.
 	character.TeleportTo(0, 0, 500, 0)
 	readUntilQuiet(srv.Client)
-	assertUserInfoMults(t, "above the water", appear(t, srv.Client), landMult(character))
+	assertBurstMult(t, "above the water", appear(t, srv.Client), land)
 
 	_, burst = relogBurst(t, srv, srv.Client, objID)
-	character = onlineCharacter(t, srv, objID)
-	assertUserInfoMults(t, "relog above the water", burst, landMult(character))
+	assertBurstMult(t, "relog above the water", burst, land)
 }
