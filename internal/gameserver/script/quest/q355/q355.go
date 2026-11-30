@@ -3,6 +3,8 @@
 package q355
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
@@ -55,7 +57,7 @@ func New() script.Script {
 		Bind: script.Bindings{
 			script.EventQuestStart: {galibredo},
 			script.EventTalked:     {galibredo, patrin},
-			script.EventMyDying:    {timakOrcTroopLeader, timakOrcTroopShaman, timakOrcTroopWarrior, timakOrcTroopArcher},
+			script.EventMyDying:    slices.Sorted(maps.Keys(chances())),
 		},
 		Hooks: script.Hooks{OnEvent: onAdvEvent, OnTalk: onTalk, OnMyDying: onMyDying},
 	}

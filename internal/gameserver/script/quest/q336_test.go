@@ -13,7 +13,8 @@ import (
 // list, the port on a named panic.
 func TestQ336MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q336", []string{"quest.Q336_CoinsOfMagic"},
-		`string "null"`, `string "q336: no stake for the trade"`)
+		`string "null"`, `string "q336: no stake for the trade"`,
+		`string "q336: no stake for the collector"`, `string "q336: no trade for the reply"`)
 	if err != nil {
 		t.Fatal(err)
 	}

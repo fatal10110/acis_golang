@@ -7,6 +7,8 @@
 package q234
 
 import (
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -133,7 +135,7 @@ func New() script.Script {
 			script.EventQuestStart: {reorin},
 			script.EventTalked:     {reorin, cliff, ferris, zenkin, kaspar, chestKernon, chestGolkon, chestHallate, cofferOfDead},
 			script.EventAttacked:   {baium},
-			script.EventMyDying:    {cabrio, kernon, golkonda, hallate},
+			script.EventMyDying:    slices.Sorted(maps.Keys(chests())),
 		},
 		Hooks: script.Hooks{OnEvent: onAdvEvent, OnTalk: onTalk, OnAttacked: onAttacked, OnMyDying: onMyDying},
 	}

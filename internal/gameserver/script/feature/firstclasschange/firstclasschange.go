@@ -192,202 +192,280 @@ func onTalk(_ *script.Script, e script.Talk) string {
 	race, classID, tier := p.Race(), p.ClassID(), p.ClassLevel()
 	switch npcID {
 	case 30290, 30297, 30462: // Dark elf.
+		htmltext = talkDarkElf(id, race, classID, tier, htmltext)
+	case 30358: // Thifiell, dark elf.
+		htmltext = talkThifiell(id, race, classID, tier, htmltext)
+	case 30500, 30505, 30508, 32097: // Orc.
+		htmltext = talkOrc(id, race, classID, tier, htmltext)
+	case 30565: // Kakai, orc.
+		htmltext = talkKakai(id, race, classID, tier, htmltext)
+	case 30498, 30499, 30503, 30504, 30594, 30595, 32092, 32093: // Dwarf.
+		htmltext = talkDwarf(id, race, classID, tier, htmltext)
+	case 30520, 30525: // Bronk and Reed, dwarf.
+		htmltext = talkBronkReed(id, race, classID, tier, htmltext)
+	case 30037, 30070, 30289, 32098: // Elf and human mystics.
+		htmltext = talkMystics(p, id, race, classID, tier, htmltext)
+	case 30154: // Asterios, elf fighters and mystics.
+		htmltext = talkAsterios(id, race, classID, tier, htmltext)
+	case 30031: // Biotin, human mystics.
+		htmltext = talkBiotin(p, id, race, classID, tier, htmltext)
+	case 30066, 30288, 30373: // Human and elf fighters.
+		htmltext = talkFighters(id, race, classID, tier)
+	case 30026: // Bitz, human fighters.
+		htmltext = talkBitz(id, race, classID, tier)
+	}
+	return htmltext
+}
+
+// talkDarkElf is the page the dark elf masters show the character, htmltext
+// when it has none.
+func talkDarkElf(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceDarkElf:
+		htmltext = id + "-33.htm"
+	case tier == 0:
+		if classID == 31 {
+			htmltext = id + "-01.htm"
+		} else if classID == 38 {
+			htmltext = id + "-08.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-32.htm"
+	default:
+		htmltext = id + "-31.htm"
+	}
+
+	return htmltext
+}
+
+// talkThifiell is the page Thifiell, of the dark elves, shows the character,
+// htmltext when it has none.
+func talkThifiell(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceDarkElf:
+		htmltext = id + "-11.htm"
+	case tier == 0:
+		if classID == 31 {
+			htmltext = id + "-01.htm"
+		} else if classID == 38 {
+			htmltext = id + "-02.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-12.htm"
+	default:
+		htmltext = id + "-13.htm"
+	}
+
+	return htmltext
+}
+
+// talkOrc is the page the orc masters show the character, htmltext when it has
+// none.
+func talkOrc(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceOrc:
+		htmltext = id + "-23.htm"
+	case tier == 0:
+		if classID == 44 {
+			htmltext = id + "-01.htm"
+		} else if classID == 49 {
+			htmltext = id + "-06.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-21.htm"
+	default:
+		htmltext = id + "-22.htm"
+	}
+
+	return htmltext
+}
+
+// talkKakai is the page Kakai, of the orcs, shows the character, htmltext when
+// it has none.
+func talkKakai(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceOrc:
+		htmltext = id + "-11.htm"
+	case tier == 0:
+		if classID == 44 {
+			htmltext = id + "-01.htm"
+		} else if classID == 49 {
+			htmltext = id + "-06.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-09.htm"
+	default:
+		htmltext = id + "-10.htm"
+	}
+
+	return htmltext
+}
+
+// talkDwarf is the page the dwarf masters show the character, htmltext when it
+// has none.
+func talkDwarf(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceDwarf:
+		htmltext = id + "-11.htm"
+	case tier == 0:
+		if classID == 53 {
+			htmltext = id + "-01.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-09.htm"
+	default:
+		htmltext = id + "-10.htm"
+	}
+
+	return htmltext
+}
+
+// talkBronkReed is the page Bronk and Reed, of the dwarves, show the character,
+// htmltext when it has none.
+func talkBronkReed(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceDwarf:
+		htmltext = id + "-07.htm"
+	case tier == 0:
+		if classID == 53 {
+			htmltext = id + "-01.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-05.htm"
+	default:
+		htmltext = id + "-06.htm"
+	}
+
+	return htmltext
+}
+
+// talkMystics is the page the elf and human mystic masters show the character,
+// htmltext when it has none.
+func talkMystics(p *script.Player, id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race == player.RaceElf && p.IsMageClass():
 		switch {
-		case race != player.RaceDarkElf:
-			htmltext = id + "-33.htm"
 		case tier == 0:
-			if classID == 31 {
+			if classID == 25 {
 				htmltext = id + "-01.htm"
-			} else if classID == 38 {
+			}
+		case tier == 1:
+			htmltext = id + "-31.htm"
+		default:
+			htmltext = id + "-32.htm"
+		}
+	case race == player.RaceHuman && p.IsMageClass():
+		switch {
+		case tier == 0:
+			if classID == 10 {
 				htmltext = id + "-08.htm"
 			}
 		case tier == 1:
-			htmltext = id + "-32.htm"
-		default:
 			htmltext = id + "-31.htm"
+		default:
+			htmltext = id + "-32.htm"
 		}
+	default:
+		htmltext = id + "-33.htm"
+	}
 
-	case 30358: // Thifiell, dark elf.
+	return htmltext
+}
+
+// talkAsterios is the page Asterios, of the elf fighters and mystics, shows the
+// character, htmltext when it has none.
+func talkAsterios(id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceElf:
+		htmltext = id + "-11.htm"
+	case tier == 0:
+		if classID == 18 {
+			htmltext = id + "-01.htm"
+		} else if classID == 25 {
+			htmltext = id + "-02.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-12.htm"
+	default:
+		htmltext = id + "-13.htm"
+	}
+
+	return htmltext
+}
+
+// talkBiotin is the page Biotin, of the human mystics, shows the character,
+// htmltext when it has none.
+func talkBiotin(p *script.Player, id string, race player.Race, classID int32, tier int32, htmltext string) string {
+	switch {
+	case race != player.RaceHuman || !p.IsMageClass():
+		htmltext = id + "-08.htm"
+	case tier == 0:
+		if classID == 10 {
+			htmltext = id + "-01.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-06.htm"
+	default:
+		htmltext = id + "-07.htm"
+	}
+
+	return htmltext
+}
+
+// talkFighters is the page the human and elf fighter masters show the
+// character.
+func talkFighters(id string, race player.Race, classID int32, tier int32) string {
+	var htmltext string
+	switch race {
+	case player.RaceHuman:
 		switch {
-		case race != player.RaceDarkElf:
-			htmltext = id + "-11.htm"
 		case tier == 0:
-			if classID == 31 {
-				htmltext = id + "-01.htm"
-			} else if classID == 38 {
-				htmltext = id + "-02.htm"
+			if classID == 0 {
+				htmltext = id + "-08.htm"
+			} else {
+				htmltext = id + "-40.htm"
 			}
 		case tier == 1:
-			htmltext = id + "-12.htm"
+			htmltext = id + "-38.htm"
 		default:
-			htmltext = id + "-13.htm"
+			htmltext = id + "-39.htm"
 		}
-
-	case 30500, 30505, 30508, 32097: // Orc.
+	case player.RaceElf:
 		switch {
-		case race != player.RaceOrc:
-			htmltext = id + "-23.htm"
-		case tier == 0:
-			if classID == 44 {
-				htmltext = id + "-01.htm"
-			} else if classID == 49 {
-				htmltext = id + "-06.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-21.htm"
-		default:
-			htmltext = id + "-22.htm"
-		}
-
-	case 30565: // Kakai, orc.
-		switch {
-		case race != player.RaceOrc:
-			htmltext = id + "-11.htm"
-		case tier == 0:
-			if classID == 44 {
-				htmltext = id + "-01.htm"
-			} else if classID == 49 {
-				htmltext = id + "-06.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-09.htm"
-		default:
-			htmltext = id + "-10.htm"
-		}
-
-	case 30498, 30499, 30503, 30504, 30594, 30595, 32092, 32093: // Dwarf.
-		switch {
-		case race != player.RaceDwarf:
-			htmltext = id + "-11.htm"
-		case tier == 0:
-			if classID == 53 {
-				htmltext = id + "-01.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-09.htm"
-		default:
-			htmltext = id + "-10.htm"
-		}
-
-	case 30520, 30525: // Bronk and Reed, dwarf.
-		switch {
-		case race != player.RaceDwarf:
-			htmltext = id + "-07.htm"
-		case tier == 0:
-			if classID == 53 {
-				htmltext = id + "-01.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-05.htm"
-		default:
-			htmltext = id + "-06.htm"
-		}
-
-	case 30037, 30070, 30289, 32098: // Elf and human mystics.
-		switch {
-		case race == player.RaceElf && p.IsMageClass():
-			switch {
-			case tier == 0:
-				if classID == 25 {
-					htmltext = id + "-01.htm"
-				}
-			case tier == 1:
-				htmltext = id + "-31.htm"
-			default:
-				htmltext = id + "-32.htm"
-			}
-		case race == player.RaceHuman && p.IsMageClass():
-			switch {
-			case tier == 0:
-				if classID == 10 {
-					htmltext = id + "-08.htm"
-				}
-			case tier == 1:
-				htmltext = id + "-31.htm"
-			default:
-				htmltext = id + "-32.htm"
-			}
-		default:
-			htmltext = id + "-33.htm"
-		}
-
-	case 30154: // Asterios, elf fighters and mystics.
-		switch {
-		case race != player.RaceElf:
-			htmltext = id + "-11.htm"
 		case tier == 0:
 			if classID == 18 {
 				htmltext = id + "-01.htm"
-			} else if classID == 25 {
-				htmltext = id + "-02.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-12.htm"
-		default:
-			htmltext = id + "-13.htm"
-		}
-
-	case 30031: // Biotin, human mystics.
-		switch {
-		case race != player.RaceHuman || !p.IsMageClass():
-			htmltext = id + "-08.htm"
-		case tier == 0:
-			if classID == 10 {
-				htmltext = id + "-01.htm"
-			}
-		case tier == 1:
-			htmltext = id + "-06.htm"
-		default:
-			htmltext = id + "-07.htm"
-		}
-
-	case 30066, 30288, 30373: // Human and elf fighters.
-		switch race {
-		case player.RaceHuman:
-			switch {
-			case tier == 0:
-				if classID == 0 {
-					htmltext = id + "-08.htm"
-				} else {
-					htmltext = id + "-40.htm"
-				}
-			case tier == 1:
-				htmltext = id + "-38.htm"
-			default:
-				htmltext = id + "-39.htm"
-			}
-		case player.RaceElf:
-			switch {
-			case tier == 0:
-				if classID == 18 {
-					htmltext = id + "-01.htm"
-				} else {
-					htmltext = id + "-40.htm"
-				}
-			case tier == 1:
-				htmltext = id + "-38.htm"
-			default:
-				htmltext = id + "-39.htm"
-			}
-		default:
-			htmltext = id + "-40.htm"
-		}
-
-	case 30026: // Bitz, human fighters.
-		switch {
-		case race != player.RaceHuman:
-			htmltext = id + "-10.htm"
-		case tier == 0:
-			if classID == 0 {
-				htmltext = id + "-01.htm"
 			} else {
-				htmltext = id + "-10.htm"
+				htmltext = id + "-40.htm"
 			}
 		case tier == 1:
-			htmltext = id + "-08.htm"
+			htmltext = id + "-38.htm"
 		default:
-			htmltext = id + "-09.htm"
+			htmltext = id + "-39.htm"
 		}
+	default:
+		htmltext = id + "-40.htm"
+	}
+
+	return htmltext
+}
+
+// talkBitz is the page Bitz, of the human fighters, shows the character.
+func talkBitz(id string, race player.Race, classID int32, tier int32) string {
+	var htmltext string
+	switch {
+	case race != player.RaceHuman:
+		htmltext = id + "-10.htm"
+	case tier == 0:
+		if classID == 0 {
+			htmltext = id + "-01.htm"
+		} else {
+			htmltext = id + "-10.htm"
+		}
+	case tier == 1:
+		htmltext = id + "-08.htm"
+	default:
+		htmltext = id + "-09.htm"
 	}
 	return htmltext
 }
