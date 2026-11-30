@@ -6,19 +6,19 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 )
 
-// reloadBoats reads the boat routes anew and replaces the fleet with them:
-// every boat loses its schedule and the fare due, stops
-// where it stands, puts its passengers ashore at their town restart point
-// and leaves the world; then the docks are free and one boat per itinerary
-// read puts out, whether AllowBoat turned boats on at boot or not. Routes
-// that cannot be read leave the fleet as it was. The routes are read on
-// gm's connection goroutine, which calls it, and the fleet replaced on gm's
-// queue (replaceFleet), which then runs on once the new boats are out.
-func (l *GameClientLink) reloadBoats(gm *livePlayer, then func()) error {
-	if l.reloads.BoatRoutes == nil || l.boats == nil || l.world == nil {
+// reloadBoats reads the boat routes with read and replaces the fleet with
+// them: every boat loses its schedule and the fare due, stops where it
+// stands, puts its passengers ashore at their town restart point and leaves
+// the world; then the docks are free and one boat per itinerary read puts
+// out, whether AllowBoat turned boats on at boot or not. Routes that cannot
+// be read leave the fleet as it was. The routes are read on gm's connection
+// goroutine, which calls it, and the fleet replaced on gm's queue
+// (replaceFleet), which then runs on once the new boats are out.
+func (l *GameClientLink) reloadBoats(read func() ([]route.BoatItinerary, error), gm *livePlayer, then func()) error {
+	if read == nil || l.boats == nil || l.world == nil {
 		return errNoReloadHook
 	}
-	itineraries, err := l.reloads.BoatRoutes()
+	itineraries, err := read()
 	if err != nil {
 		return err
 	}

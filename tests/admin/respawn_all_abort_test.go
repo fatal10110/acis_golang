@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
@@ -17,7 +18,7 @@ import (
 func TestAdminRespawnAllAbortsOnUnreadableSpawnList(t *testing.T) {
 	t.Parallel()
 	reloads := network.DataReloads{
-		NPCs: func() error { return nil },
+		NPCs: func() (*npc.Table, error) { return spawnTemplates(), nil },
 		SpawnList: func(context.Context, *gamemanager.Spawns) (*gamemanager.Spawns, error) {
 			return nil, errors.New("load spawn states: spawn_data unreadable")
 		},

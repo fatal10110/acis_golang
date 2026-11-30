@@ -229,9 +229,8 @@ func TestAdminRespawnAll(t *testing.T) {
 	fresh := newDen(t)
 	var saved atomic.Pointer[gamemanager.Spawns]
 	reloads := network.DataReloads{
-		NPCs: func() error {
-			templates.Replace(renamedWolfTemplates())
-			return nil
+		NPCs: func() (*npc.Table, error) {
+			return renamedWolfTemplates(), nil
 		},
 		SpawnList: func(_ context.Context, current *gamemanager.Spawns) (*gamemanager.Spawns, error) {
 			saved.Store(current)

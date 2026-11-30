@@ -96,9 +96,8 @@ func bootArmorSetAdminReloading(t *testing.T, enchant map[int32]int, dropped int
 		gameservertest.WithArmorSets(sets),
 	}
 	if dropped != 0 {
-		opts = append(opts, gameservertest.WithDataReloads(network.DataReloads{Items: func() error {
-			items.Replace(item.NewTable(slices.DeleteFunc(slices.Clone(templates), func(tmpl *item.Template) bool { return tmpl.ID == dropped })))
-			return nil
+		opts = append(opts, gameservertest.WithDataReloads(network.DataReloads{Items: func() (*item.Table, error) {
+			return item.NewTable(slices.DeleteFunc(slices.Clone(templates), func(tmpl *item.Template) bool { return tmpl.ID == dropped })), nil
 		}}))
 	}
 	srv, gmID := bootAdmin(t, adminLevel, opts...)

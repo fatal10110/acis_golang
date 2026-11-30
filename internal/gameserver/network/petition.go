@@ -84,7 +84,7 @@ func (l *GameClientLink) tellGMsOfPetition(petitioner int32, text string) {
 		return serverpackets.FrameCreatureSay(petitioner, int32(chat.HeroVoice), petitionSystemName, text)
 	}, func(send func(frameReceiver)) {
 		for _, gm := range gms {
-			send(gm.Player)
+			send(gmPlayer(gm))
 		}
 	})
 }

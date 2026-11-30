@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
@@ -18,7 +19,7 @@ func TestNoSpawnsSkipsTheSpawnPass(t *testing.T) {
 	t.Parallel()
 	fresh := newDen(t)
 	reloads := network.DataReloads{
-		NPCs: func() error { return nil },
+		NPCs: func() (*npc.Table, error) { return spawnTemplates(), nil },
 		SpawnList: func(_ context.Context, _ *gamemanager.Spawns) (*gamemanager.Spawns, error) {
 			return gamemanager.NewSpawns(fresh, nil), nil
 		},

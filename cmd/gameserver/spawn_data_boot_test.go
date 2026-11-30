@@ -80,7 +80,7 @@ func TestSpawnListReloadFailsWhenSpawnDataCannotBeRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load spawn list: %v", err)
 	}
-	reloads := provideDataReloads(paths, gameServerConfig{}, nil, nil, nil, nil, store, gameplayConfig{SpawnMultiplier: 1}, zerolog.Nop())
+	reloads := provideDataReloads(paths, gameServerConfig{}, nil, store, gameplayConfig{SpawnMultiplier: 1}, zerolog.Nop())
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

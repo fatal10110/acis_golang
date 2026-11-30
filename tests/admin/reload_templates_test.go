@@ -82,13 +82,11 @@ func TestAdminReloadItemAndSkillTemplates(t *testing.T) {
 	items := dropItemTable("Wolf Pelt")
 	skills := reloadSkillTable(false)
 	srv, _ := bootTemplateReload(t, items, skills, network.DataReloads{
-		Items: func() error {
-			items.Replace(dropItemTable("Wolf Fur"))
-			return nil
+		Items: func() (*item.Table, error) {
+			return dropItemTable("Wolf Fur"), nil
 		},
-		Skills: func() error {
-			skills.Replace(reloadSkillTable(true))
-			return nil
+		Skills: func() (*modelskill.Table, error) {
+			return reloadSkillTable(true), nil
 		},
 	})
 	gm := srv.Client
@@ -123,18 +121,17 @@ func TestAdminReloadTemplatesRaceFree(t *testing.T) {
 	skills := reloadSkillTable(false)
 	var flip bool // only the reloading game master's queue runs the hooks
 	srv, wolfObjID := bootTemplateReload(t, items, skills, network.DataReloads{
-		Items: func() error {
+		Items: func() (*item.Table, error) {
 			name := "Wolf Fur"
 			if flip {
 				name = "Wolf Pelt"
 			}
-			items.Replace(dropItemTable(name))
-			return nil
+			return dropItemTable(name), nil
 		},
-		Skills: func() error {
-			skills.Replace(reloadSkillTable(!flip))
+		Skills: func() (*modelskill.Table, error) {
+			fresh := reloadSkillTable(!flip)
 			flip = !flip
-			return nil
+			return fresh, nil
 		},
 	})
 	gm := srv.Client

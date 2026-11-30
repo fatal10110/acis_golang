@@ -68,9 +68,9 @@ func TestLoadCrestCacheReportsMissingDirectory(t *testing.T) {
 	}
 }
 
-// The //reload crest hook serves what the directory holds after the reload,
-// including a crest uploaded since boot, and skips a bad file as the boot
-// does.
+// The //reload crest hook reads what the directory holds, so the crests
+// reloaded with it serve a crest uploaded since boot, and skips a bad file
+// as the boot does.
 func TestCrestReloadHookServesUploadedCrest(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "data", "crests")
@@ -94,8 +94,8 @@ func TestCrestReloadHookServesUploadedCrest(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	reloads := provideDataReloads(paths, gameServerConfig{}, nil, nil, crests, nil, nil, gameplayConfig{}, zerolog.New(&out))
-	if err := reloads.Crests(); err != nil {
+	reloads := provideDataReloads(paths, gameServerConfig{}, nil, nil, gameplayConfig{}, zerolog.New(&out))
+	if err := crests.Reload(reloads.Crests); err != nil {
 		t.Fatalf("crest reload: %v", err)
 	}
 	for _, id := range []int{101, 102} {

@@ -1,6 +1,9 @@
 package network
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+)
 
 // registerGM puts live on the online game-master list when its access level
 // makes it a game master. It is listed when GMs log in listed and its access
@@ -48,4 +51,9 @@ func (l *GameClientLink) adminToggleGMList(gm *livePlayer, _ string) {
 	} else {
 		sendText(gm, "Registered into GMList.")
 	}
+}
+
+// gmPlayer is the player entry lists: the link lists only its own players.
+func gmPlayer(entry admin.GMEntry) *livePlayer {
+	return entry.Player.(*livePlayer)
 }
