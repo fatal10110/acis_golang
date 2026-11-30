@@ -102,7 +102,7 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 		t.Fatal("link not published")
 	}
 
-	hexProps, err := loadHexIDProperties(paths)
+	hexProps, err := loadHexIDProperties(paths, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("load written hexid file: %v", err)
 	}

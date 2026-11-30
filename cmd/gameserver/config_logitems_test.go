@@ -25,7 +25,7 @@ func TestLoadLogItemsUsesServerProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadLogItems(gameServerPaths{ConfigPath: configPath})
+		got, err := loadLogItems(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadLogItems(%q) error = %v", tc.body, err)
 		}

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 // TestLoadManorDelay pins the seed purchase reuse delay to server.properties
@@ -19,10 +21,10 @@ func TestLoadManorDelay(t *testing.T) {
 	if err := os.WriteFile(set, []byte("ManorTime = 250\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := loadManorDelay(gameServerPaths{ConfigPath: empty}); err != nil || got != manorDelay(3*time.Second) {
+	if got, err := loadManorDelay(gameServerPaths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != manorDelay(3*time.Second) {
 		t.Fatalf("loadManorDelay(default) = %v, %v; want 3s", got, err)
 	}
-	if got, err := loadManorDelay(gameServerPaths{ConfigPath: set}); err != nil || got != manorDelay(250*time.Millisecond) {
+	if got, err := loadManorDelay(gameServerPaths{ConfigPath: set}, zerolog.Nop()); err != nil || got != manorDelay(250*time.Millisecond) {
 		t.Fatalf("loadManorDelay(set) = %v, %v; want 250ms", got, err)
 	}
 }

@@ -388,7 +388,7 @@ func TestLoggingPropertiesFromEnvironment(t *testing.T) {
 		t.Skip("set ACIS_LOGGING_PROPERTIES to smoke-test real logging.properties")
 	}
 
-	props, err := config.LoadFile(name)
+	props, err := config.LoadFile(name, config.StderrLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

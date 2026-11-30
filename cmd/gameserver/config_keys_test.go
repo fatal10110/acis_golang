@@ -40,19 +40,19 @@ func TestLoadServerSwitches(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			paths := gameServerPaths{ConfigPath: writeProps(t, tc.body)}
-			if got, err := loadDropItemDelay(paths); err != nil || got != tc.drop {
+			if got, err := loadDropItemDelay(paths, zerolog.Nop()); err != nil || got != tc.drop {
 				t.Fatalf("loadDropItemDelay() = %v, %v; want %v", got, err, tc.drop)
 			}
-			if got, err := loadWarehouseAllowed(paths); err != nil || got != tc.warehouse {
+			if got, err := loadWarehouseAllowed(paths, zerolog.Nop()); err != nil || got != tc.warehouse {
 				t.Fatalf("loadWarehouseAllowed() = %v, %v; want %v", got, err, tc.warehouse)
 			}
-			if got, err := loadNoSpawns(paths); err != nil || got != tc.none {
+			if got, err := loadNoSpawns(paths, zerolog.Nop()); err != nil || got != tc.none {
 				t.Fatalf("loadNoSpawns() = %v, %v; want %v", got, err, tc.none)
 			}
 		})
 	}
 	for _, body := range []string{"DropItemTime = soon\n", "DropItemTime = 2147483648\n"} {
-		if _, err := loadDropItemDelay(gameServerPaths{ConfigPath: writeProps(t, body)}); err == nil {
+		if _, err := loadDropItemDelay(gameServerPaths{ConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
 			t.Fatalf("loadDropItemDelay(%q) = nil error, want one", body)
 		}
 	}
@@ -75,14 +75,14 @@ func TestLoadFakeDeathUpProtection(t *testing.T) {
 		{"wraps positive", "PlayerFakeDeathUpProtection = 4294968\n", 704 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, tc.body)})
+			got, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
 			if err != nil || got != fakeDeathUpProtection(tc.want) {
 				t.Fatalf("loadFakeDeathUpProtection() = %v, %v; want %v", time.Duration(got), err, tc.want)
 			}
 		})
 	}
 	for _, body := range []string{"PlayerFakeDeathUpProtection = 2147483648\n", "PlayerFakeDeathUpProtection = five\n"} {
-		if _, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, body)}); err == nil {
+		if _, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
 			t.Fatalf("loadFakeDeathUpProtection(%q) = nil error, want one", body)
 		}
 	}
@@ -100,7 +100,7 @@ func TestLoadShowSummonCrest(t *testing.T) {
 		{"absent", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadShowSummonCrest(gameServerPaths{NpcsConfigPath: writeProps(t, tc.body)})
+			got, err := loadShowSummonCrest(gameServerPaths{NpcsConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
 			if err != nil || got != tc.want {
 				t.Fatalf("loadShowSummonCrest() = %v, %v; want %v", got, err, tc.want)
 			}

@@ -22,7 +22,7 @@ func main() {
 	configPath := flag.String("config", "config/loginserver.properties", "login server properties file (Database URL/Login/Password keys)")
 	flag.Parse()
 
-	props, err := config.LoadFile(*configPath)
+	props, err := config.LoadFile(*configPath, config.StderrLogger())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

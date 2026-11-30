@@ -99,11 +99,10 @@ func reportConfigKeys(props *config.Properties, log zerolog.Logger) {
 	config.ReportUnreadKeys(log, config.LoginServer, "loginserver.properties", props)
 }
 
-// loadLoginServerProperties takes the process logger so the fx graph builds
-// it before server.properties is read; config warnings then reach the
-// configured sinks instead of the unconfigured default logger.
-func loadLoginServerProperties(paths loginServerPaths, _ zerolog.Logger) (*config.Properties, error) {
-	return config.LoadFile(paths.ConfigPath)
+// loadLoginServerProperties reads loginserver.properties, whose config
+// warnings go to log.
+func loadLoginServerProperties(paths loginServerPaths, log zerolog.Logger) (*config.Properties, error) {
+	return config.LoadFile(paths.ConfigPath, log)
 }
 
 func loginServerConfigFromLoadedProperties(paths loginServerPaths, props *config.Properties) (loginServerConfig, error) {
@@ -182,7 +181,7 @@ func loginServerConfigFromProperties(_ loginServerPaths, props *config.Propertie
 }
 
 func provideLoginServerLogger(lc fx.Lifecycle, paths loginServerPaths) (zerolog.Logger, error) {
-	props, err := config.LoadFile(paths.LoggingPath)
+	props, err := config.LoadFile(paths.LoggingPath, config.StderrLogger())
 	if err != nil {
 		return zerolog.Logger{}, err
 	}
@@ -195,9 +194,6 @@ func provideLoginServerLogger(lc fx.Lifecycle, paths loginServerPaths) (zerolog.
 		return zerolog.Logger{}, err
 	}
 	lc.Append(fx.Hook{OnStop: func(context.Context) error { return rt.Close() }})
-	// Config warnings are raised lazily while properties are read, so route
-	// them here rather than leaving them on the unconfigured stderr logger.
-	config.SetLogger(rt.Logger)
 	return rt.Logger, nil
 }
 

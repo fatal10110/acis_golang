@@ -65,8 +65,8 @@ func provideClanHalls(ctx bootContext, pool *sql.DB, worker *persist.Worker, dat
 // siege.properties hall settings, each over its hall's siege zone and run
 // by the hall script that binds it, before any character can log in; on
 // shutdown it stops them.
-func startClanHalls(lc fx.Lifecycle, paths gameServerPaths, data *gameData, halls *clanhall.Halls, scripts *script.Registry, link *network.GameClientLink, pool *sim.Pool) error {
-	cfg, err := loadHallSiegeConfig(paths)
+func startClanHalls(lc fx.Lifecycle, paths gameServerPaths, data *gameData, halls *clanhall.Halls, scripts *script.Registry, link *network.GameClientLink, pool *sim.Pool, log zerolog.Logger) error {
+	cfg, err := loadHallSiegeConfig(paths, log)
 	if err != nil {
 		return err
 	}

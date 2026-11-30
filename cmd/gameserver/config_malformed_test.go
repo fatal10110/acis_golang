@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/rs/zerolog"
 )
 
 // TestSingleKeyLoadersFailOnBadNumber pins that a malformed number fails the
@@ -21,23 +23,23 @@ func TestSingleKeyLoadersFailOnBadNumber(t *testing.T) {
 		paths func(string) gameServerPaths
 		load  loader
 	}{
-		{"PlayerSpawnProtection", true, players, func(p gameServerPaths) error { _, err := loadPlayerSpawnProtection(p); return err }},
-		{"RespawnRestoreHP", false, players, func(p gameServerPaths) error { _, err := loadRespawnRestoreHP(p); return err }},
-		{"DeathPenaltyChance", true, players, func(p gameServerPaths) error { _, err := loadDeathPenaltyChance(p); return err }},
-		{"MaxBuffsAmount", true, players, func(p gameServerPaths) error { _, err := loadMaxBuffsAmount(p); return err }},
-		{"PerfectShieldBlockRate", true, players, func(p gameServerPaths) error { _, err := loadPerfectShieldBlockRate(p); return err }},
-		{"WeightLimit", false, players, func(p gameServerPaths) error { _, err := loadWeightLimitMultiplier(p); return err }},
-		{"RateKarmaExpLost", false, server, func(p gameServerPaths) error { _, err := loadRateKarmaExpLost(p); return err }},
-		{"CharacterSelectTime", true, server, func(p gameServerPaths) error { _, err := loadCharacterSelectDelay(p); return err }},
-		{"ServerBypassTime", true, server, func(p gameServerPaths) error { _, err := loadServerBypassDelay(p); return err }},
-		{"ManufactureTime", true, server, func(p gameServerPaths) error { _, err := loadManufactureDelay(p); return err }},
-		{"MultisellTime", true, server, func(p gameServerPaths) error { _, err := loadMultisellDelay(p); return err }},
-		{"ManorTime", true, server, func(p gameServerPaths) error { _, err := loadManorDelay(p); return err }},
-		{"RollDiceTime", true, server, func(p gameServerPaths) error { _, err := loadRollDiceDelay(p); return err }},
-		{"SocialTime", true, server, func(p gameServerPaths) error { _, err := loadSocialDelay(p); return err }},
-		{"SubclassTime", true, server, func(p gameServerPaths) error { _, err := loadSubclassDelay(p); return err }},
-		{"SpawnMultiplier", false, npcs, func(p gameServerPaths) error { _, err := loadSpawnMultiplier(p); return err }},
-		{"RandomWalkRate", true, npcs, func(p gameServerPaths) error { _, err := loadRandomWalkRate(p); return err }},
+		{"PlayerSpawnProtection", true, players, func(p gameServerPaths) error { _, err := loadPlayerSpawnProtection(p, zerolog.Nop()); return err }},
+		{"RespawnRestoreHP", false, players, func(p gameServerPaths) error { _, err := loadRespawnRestoreHP(p, zerolog.Nop()); return err }},
+		{"DeathPenaltyChance", true, players, func(p gameServerPaths) error { _, err := loadDeathPenaltyChance(p, zerolog.Nop()); return err }},
+		{"MaxBuffsAmount", true, players, func(p gameServerPaths) error { _, err := loadMaxBuffsAmount(p, zerolog.Nop()); return err }},
+		{"PerfectShieldBlockRate", true, players, func(p gameServerPaths) error { _, err := loadPerfectShieldBlockRate(p, zerolog.Nop()); return err }},
+		{"WeightLimit", false, players, func(p gameServerPaths) error { _, err := loadWeightLimitMultiplier(p, zerolog.Nop()); return err }},
+		{"RateKarmaExpLost", false, server, func(p gameServerPaths) error { _, err := loadRateKarmaExpLost(p, zerolog.Nop()); return err }},
+		{"CharacterSelectTime", true, server, func(p gameServerPaths) error { _, err := loadCharacterSelectDelay(p, zerolog.Nop()); return err }},
+		{"ServerBypassTime", true, server, func(p gameServerPaths) error { _, err := loadServerBypassDelay(p, zerolog.Nop()); return err }},
+		{"ManufactureTime", true, server, func(p gameServerPaths) error { _, err := loadManufactureDelay(p, zerolog.Nop()); return err }},
+		{"MultisellTime", true, server, func(p gameServerPaths) error { _, err := loadMultisellDelay(p, zerolog.Nop()); return err }},
+		{"ManorTime", true, server, func(p gameServerPaths) error { _, err := loadManorDelay(p, zerolog.Nop()); return err }},
+		{"RollDiceTime", true, server, func(p gameServerPaths) error { _, err := loadRollDiceDelay(p, zerolog.Nop()); return err }},
+		{"SocialTime", true, server, func(p gameServerPaths) error { _, err := loadSocialDelay(p, zerolog.Nop()); return err }},
+		{"SubclassTime", true, server, func(p gameServerPaths) error { _, err := loadSubclassDelay(p, zerolog.Nop()); return err }},
+		{"SpawnMultiplier", false, npcs, func(p gameServerPaths) error { _, err := loadSpawnMultiplier(p, zerolog.Nop()); return err }},
+		{"RandomWalkRate", true, npcs, func(p gameServerPaths) error { _, err := loadRandomWalkRate(p, zerolog.Nop()); return err }},
 	} {
 		t.Run(tc.key, func(t *testing.T) {
 			bad := []string{"soon"}

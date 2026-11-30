@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/rs/zerolog"
 )
 
 // TestRateDropAdenaIsNotACurrencyRate: only RateDropCurrency sets the
@@ -21,7 +22,7 @@ func TestRateDropAdenaIsNotACurrencyRate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settings, err := loadKillRewardSettings(gameServerPaths{PlayersConfigPath: players}, serverProps)
+	settings, err := loadKillRewardSettings(gameServerPaths{PlayersConfigPath: players}, serverProps, zerolog.Nop())
 	if err != nil {
 		t.Fatal(err)
 	}

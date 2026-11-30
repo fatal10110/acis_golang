@@ -443,15 +443,18 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 		DataRoot:          dir,
 	}
 	var logged bytes.Buffer
-	config.SetLogger(zerolog.New(&logged))
-	t.Cleanup(func() { config.SetLogger(zerolog.Nop()) })
+	log := zerolog.New(&logged)
 
-	args := []reflect.Value{reflect.ValueOf(paths)}
+	logType := reflect.TypeFor[zerolog.Logger]()
 	for _, load := range pathsLoaders {
 		fn := reflect.ValueOf(load)
-		in := args
-		if fn.Type().NumIn() == 2 {
-			in = append(slices.Clone(args), reflect.Zero(fn.Type().In(1)))
+		in := []reflect.Value{reflect.ValueOf(paths)}
+		for i := 1; i < fn.Type().NumIn(); i++ {
+			if fn.Type().In(i) == logType {
+				in = append(in, reflect.ValueOf(log))
+			} else {
+				in = append(in, reflect.Zero(fn.Type().In(i)))
+			}
 		}
 		out := fn.Call(in)
 		if err, _ := out[len(out)-1].Interface().(error); err != nil {
@@ -462,6 +465,7 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 	if err != nil {
 		t.Fatal(err)
 	}
+	props = props.WithLogger(log)
 	for name, load := range map[string]func() error{
 		"engine":      func() error { _, err := engine.OptionsFromProperties(props); return err },
 		"pathfind":    func() error { _, err := pathfind.OptionsFromProperties(props); return err },
@@ -543,8 +547,8 @@ func unread(t *testing.T, d referenceDefault) bool {
 // server's readers fall back on to the reference loader's: each key the
 // golden lists is read with the default the golden records for it, whether
 // the call site spells it (a scan of the source) or takes it from a defaults
-// struct (the loaders run on empty files), and no key goes unchecked. It does
-// not run in parallel: the loaders log through one process-wide logger.
+// struct (the loaders run on empty files, logging the defaults they fall
+// back on to a buffer), and no key goes unchecked.
 func TestReaderDefaultsMatchTheReferenceGolden(t *testing.T) {
 	golden := goldenDefaults(t)
 	byKey := map[string][]referenceDefault{}

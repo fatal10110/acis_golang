@@ -149,7 +149,7 @@ func TestInitConfigPointsServersAtComposeServices(t *testing.T) {
 		t.Errorf("init-config.sh did not create the game server cache directory: %v", err)
 	}
 
-	serverProps, err := config.LoadFile(filepath.Join(dst, "server.properties"))
+	serverProps, err := config.LoadFile(filepath.Join(dst, "server.properties"), config.StderrLogger())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestInitConfigPointsServersAtComposeServices(t *testing.T) {
 		t.Errorf("ServerListBrackets = %q, want the shipped False", v)
 	}
 
-	loginProps, err := config.LoadFile(filepath.Join(dst, "loginserver.properties"))
+	loginProps, err := config.LoadFile(filepath.Join(dst, "loginserver.properties"), config.StderrLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

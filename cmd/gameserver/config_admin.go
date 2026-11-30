@@ -1,6 +1,10 @@
 package main
 
-import "github.com/fatal10110/acis_golang/internal/config"
+import (
+	"github.com/fatal10110/acis_golang/internal/config"
+
+	"github.com/rs/zerolog"
+)
 
 // adminConfig holds the game-master settings: whether admin commands are
 // audited (server.properties GMAudit) and the modes a game master logs in
@@ -18,12 +22,12 @@ type adminConfig struct {
 	DefaultAccessLevel    int
 }
 
-func loadAdminConfig(paths gameServerPaths) (adminConfig, error) {
-	server, err := config.LoadFile(paths.ConfigPath)
+func loadAdminConfig(paths gameServerPaths, log zerolog.Logger) (adminConfig, error) {
+	server, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return adminConfig{}, err
 	}
-	players, err := config.LoadFile(paths.PlayersConfigPath)
+	players, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return adminConfig{}, err
 	}

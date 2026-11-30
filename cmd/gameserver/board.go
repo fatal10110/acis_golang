@@ -29,8 +29,8 @@ type communityBoard struct {
 
 // loadBoardConfig reads the server.properties community board and server
 // news settings, defaulting as shipped.
-func loadBoardConfig(paths gameServerPaths) (bbs.Config, bool, error) {
-	props, err := config.LoadFile(paths.ConfigPath)
+func loadBoardConfig(paths gameServerPaths, log zerolog.Logger) (bbs.Config, bool, error) {
+	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return bbs.Config{}, false, err
 	}
@@ -50,7 +50,7 @@ func loadBoardConfig(paths gameServerPaths) (bbs.Config, bool, error) {
 // gives every clan at level 2 or more its clan forums. Board writes go
 // through the persistence worker.
 func provideCommunityBoard(ctx bootContext, paths gameServerPaths, pool *sql.DB, _ *idfactory.Allocator, clans *clan.Service, worker *persist.Worker, log zerolog.Logger) (communityBoard, error) {
-	cfg, news, err := loadBoardConfig(paths)
+	cfg, news, err := loadBoardConfig(paths, log)
 	if err != nil {
 		return communityBoard{}, err
 	}

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/rs/zerolog"
 )
 
 // TestKillRewardConfigReadsMultipleItemDrop pins server.properties
@@ -25,11 +26,11 @@ func TestKillRewardConfigReadsMultipleItemDrop(t *testing.T) {
 		if err := os.WriteFile(server, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		props, err := config.LoadFile(server)
+		props, err := config.LoadFile(server, config.StderrLogger())
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{})
+		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("provideKillRewardConfig(%q) error = %v", tc.body, err)
 		}
@@ -55,11 +56,11 @@ func TestKillRewardConfigReadsExpSpRates(t *testing.T) {
 		if err := os.WriteFile(server, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		props, err := config.LoadFile(server)
+		props, err := config.LoadFile(server, config.StderrLogger())
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{})
+		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("provideKillRewardConfig(%q) error = %v", tc.body, err)
 		}

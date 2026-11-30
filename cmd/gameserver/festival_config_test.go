@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
+	"github.com/rs/zerolog"
 )
 
 // shippedFestivalEvents is the festival schedule keys copied verbatim from
@@ -69,7 +70,7 @@ func TestLoadFestivalConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadFestivalConfig(gameServerPaths{EventsConfigPath: path})
+		got, err := loadFestivalConfig(gameServerPaths{EventsConfigPath: path}, zerolog.Nop())
 		if tt.wantErr {
 			if err == nil {
 				t.Errorf("%s: loadFestivalConfig = %+v, nil; want an error", tt.name, got)
