@@ -71,6 +71,9 @@ func LoadSpawns(ctx context.Context, dir string, store spawnStateStore, log zero
 	states := map[string]*spawn.State{}
 	if store != nil {
 		states, err = store.LoadStates(ctx)
+		// A failed read fails the load, so boot and //respawnall stop
+		// rather than go on with every row lost and later overwritten
+		// (deliberate parity exception, #4785, porting-playbook).
 		if err != nil {
 			return nil, fmt.Errorf("load spawn states: %w", err)
 		}

@@ -284,6 +284,21 @@ Go adds no skill the buffer does not offer, drops one on load, and leaves one ou
 schemes page always opens (`schemebuffer.Manager.fee`). Pinned by
 `TestSchemeBufferUnofferedSkillKeepsPagesAnswering` (`tests/npcs`).
 
+**Parity exception: a failed `spawn_data` read stops boot and `//respawnall`** (#4785). The reference
+logs the failure and goes on with no spawn rows, so every boss and stored spawn restarts from scratch
+and the next save overwrites the table. Go fails the boot (`manager.LoadSpawns` error out of the boot
+graph), and `//respawnall` stops after the despawn with the old spawn list kept, nothing respawned
+and no notice to the game masters. Pinned by `TestBootAbortsWhenSpawnDataCannotBeRead` and
+`TestSpawnListReloadFailsWhenSpawnDataCannotBeRead` (`cmd/gameserver`), and
+`TestAdminRespawnAllAbortsOnUnreadableSpawnList` (`tests/admin`).
+
+**Parity exception: a bypass link with an empty prefix is dropped** (#4976). The reference records
+the text before a link's `$` as a prefix even when it is empty, and an empty prefix admits every
+command, so such a page whitelists any `npc_`, `admin_` or `Quest` command. Go drops the link
+(`network` bypass whitelist `record`), so the page admits nothing through it. Pinned by
+`TestBypassEmptyPrefixLinkIsDropped` (`tests/npcs`) and `TestBypassWhitelistRecord`
+(`internal/gameserver/network`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
