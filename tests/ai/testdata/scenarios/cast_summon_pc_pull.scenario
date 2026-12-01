@@ -5,6 +5,7 @@
 # out of the NPC's surroundings inside the hook, so the NPC hates it no more: the hook finds it is not
 # the one it hates most, draws nothing and wants no physical special skill (4073) on it. Its attack
 # desire stays. Neither before nor after the character lands (Appearing) does the NPC strike.
+driven
 trace internal/gameserver/script/testdata/oracle/scenarios/cast_summon_pc_pull.golden
 character Hunter 20
 random always 0
