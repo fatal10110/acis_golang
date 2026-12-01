@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
@@ -384,7 +384,7 @@ func sendBlockList(live *livePlayer, ids []int32, names map[int32]string) {
 //
 // A delivered message is recorded in the chat log.
 func (l *GameClientLink) handleRequestSendL2FriendSay(live *livePlayer, req clientpackets.RequestSendL2FriendSay) {
-	if req.Message == "" || commons.UTF16Len(req.Message) > friendSayMaxLength {
+	if req.Message == "" || utf16.Len(req.Message) > friendSayMaxLength {
 		return
 	}
 	recipient, online := l.livePlayerByName(req.Recipient)

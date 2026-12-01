@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
@@ -43,7 +43,7 @@ func (l *GameClientLink) adminMaker(gm *livePlayer, line string) {
 		if handleradmin.IsDigits(args[0]) {
 			// A page number past int32 answers nothing either: the command
 			// has always failed on it before showing a page.
-			if page, ok := commons.ParseInt32(args[0]); ok {
+			if page, ok := textfmt.ParseInt32(args[0]); ok {
 				l.sendMakersPage(gm, npcs, int(page))
 			}
 			return

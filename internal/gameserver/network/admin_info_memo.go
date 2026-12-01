@@ -3,7 +3,7 @@ package network
 import (
 	"math/bits"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 )
 
 // The layout rules of the hash table a memo of AI parameters keeps its
@@ -96,7 +96,7 @@ func (t *memoTable) allocate(n int) {
 
 // put adds key; a key already present keeps its place.
 func (t *memoTable) put(key string) {
-	h := memoSpread(commons.LegacyStringHash(key))
+	h := memoSpread(textfmt.LegacyStringHash(key))
 	if t.bins == nil {
 		n := memoDefaultCapacity
 		if t.sizeCtl > 0 {

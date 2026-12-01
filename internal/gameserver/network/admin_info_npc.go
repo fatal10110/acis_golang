@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -70,7 +70,7 @@ func (l *GameClientLink) adminNpcInfo(gm *livePlayer, obj world.Tracked, inst *n
 	default:
 		page := 0
 		if handleradmin.IsDigits(sub) {
-			n, ok := commons.ParseInt32(sub)
+			n, ok := textfmt.ParseInt32(sub)
 			if !ok {
 				// A page number past the int range aborts: the command
 				// ends with nothing sent.
@@ -115,8 +115,8 @@ func (l *GameClientLink) npcGeneralPage(obj world.Tracked, inst *npc.Instance, i
 			ignored = formatIntArray(t.IgnoredIDs)
 		}
 		return fillPage(l.adminPage(npcGeneralFile(1), true),
-			"%exp%", commons.FormatDouble(t.RewardExp),
-			"%sp%", commons.FormatDouble(t.RewardSp),
+			"%exp%", textfmt.FormatDouble(t.RewardExp),
+			"%sp%", textfmt.FormatDouble(t.RewardSp),
 			"%baseAttackRange%", strconv.Itoa(t.BaseAttackRange),
 			"%baseDamageRange%", formatIntArray(t.BaseDamageRange),
 			"%baseRandomDamage%", strconv.Itoa(t.BaseRandomDamage),
@@ -147,9 +147,9 @@ func (l *GameClientLink) npcGeneralPage(obj world.Tracked, inst *npc.Instance, i
 			"%usingServerSideTitle%", strconv.FormatBool(t.UsingServerSideTitle),
 			"%type%", npcClassName(inst),
 			"%level%", strconv.Itoa(t.Level),
-			"%radius%", commons.FormatDouble(t.CollisionRadius),
-			"%height%", commons.FormatDouble(t.CollisionHeight),
-			"%hitTimeFactor%", commons.FormatDouble(t.HitTimeFactor),
+			"%radius%", textfmt.FormatDouble(t.CollisionRadius),
+			"%height%", textfmt.FormatDouble(t.CollisionHeight),
+			"%hitTimeFactor%", textfmt.FormatDouble(t.HitTimeFactor),
 			"%rHand%", strconv.Itoa(t.RightHand),
 			"%lHand%", strconv.Itoa(t.LeftHand),
 		)
@@ -231,7 +231,7 @@ func npcStatusOf(obj world.Tracked) npcStatus {
 // combat stats, base stats and element defences.
 func (l *GameClientLink) npcStatPage(s npcStatus, t *npc.Template) string {
 	itoa := strconv.Itoa
-	element := func(res stat.Stat) string { return commons.FormatDouble(s.CalcStat(res, 1)) }
+	element := func(res stat.Stat) string { return textfmt.FormatDouble(s.CalcStat(res, 1)) }
 	return fillPage(l.adminPage("npcinfo/stat.htm", true),
 		"%hp%", itoa(int(s.HP())),
 		"%hpmax%", itoa(int(s.MaxHPValue())),
@@ -284,7 +284,7 @@ func npcAggroContent(obj world.Tracked) string {
 	b.WriteString(npcInfoRefresh("aggro"))
 	b.WriteString(`<br><table width="280"><tr><td><font color="LEVEL">Attacker</font></td><td><font color="LEVEL">Damage</font></td><td><font color="LEVEL">Hate</font></td></tr>`)
 	for _, th := range threats[:min(len(threats), 15)] {
-		b.WriteString("<tr><td>" + attackerName(th.Attacker) + "</td><td>" + commons.FormatDouble(th.Damage) + "</td><td>" + commons.FormatDouble(th.Hate) + "</td></tr>")
+		b.WriteString("<tr><td>" + attackerName(th.Attacker) + "</td><td>" + textfmt.FormatDouble(th.Damage) + "</td><td>" + textfmt.FormatDouble(th.Hate) + "</td></tr>")
 	}
 	b.WriteString(`</table><img src="L2UI.SquareGray" width=280 height=1>`)
 	return b.String()
@@ -321,7 +321,7 @@ func npcDesireContent(obj world.Tracked) string {
 	b.WriteString(npcInfoRefresh("desire"))
 	b.WriteString(`<br><table width="280"><tr><td><font color="LEVEL">Type</font></td><td><font color="LEVEL">Weight</font></td></tr>`)
 	for _, d := range desires {
-		b.WriteString("<tr><td>" + d.Kind.EnumName() + "</td><td>" + commons.FormatDouble(d.Weight) + "</td></tr>")
+		b.WriteString("<tr><td>" + d.Kind.EnumName() + "</td><td>" + textfmt.FormatDouble(d.Weight) + "</td></tr>")
 	}
 	b.WriteString(`</table><img src="L2UI.SquareGray" width=280 height=1>`)
 	return b.String()

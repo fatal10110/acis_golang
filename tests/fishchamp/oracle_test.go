@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
@@ -132,7 +132,7 @@ func (r *run) step(f []string) {
 		if len(r.rolls) > 0 {
 			t.Fatalf("rolls left: %v", r.rolls)
 		}
-		r.add("MSG 1847 " + commons.FormatDouble(catch.Length))
+		r.add("MSG 1847 " + textfmt.FormatDouble(catch.Length))
 		if catch.Registered {
 			r.add("MSG 1848")
 		}
@@ -187,7 +187,7 @@ func (r *run) step(f []string) {
 			if err := rows.Scan(&e.Name, &e.Length, &e.Reward); err != nil {
 				t.Fatal(err)
 			}
-			r.add("ROW " + e.Name + " " + commons.FormatDouble(e.Length) + " " + strconv.Itoa(int(e.Reward)))
+			r.add("ROW " + e.Name + " " + textfmt.FormatDouble(e.Length) + " " + strconv.Itoa(int(e.Reward)))
 		}
 		if err := rows.Err(); err != nil {
 			t.Fatal(err)

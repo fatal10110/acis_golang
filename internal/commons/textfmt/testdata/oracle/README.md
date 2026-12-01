@@ -18,7 +18,7 @@ From the repository root, with the datapack next to the Go repository (or
 `ACIS_DATAPACK` set to the datapack root):
 
 ```
-internal/commons/testdata/oracle/run.sh
+internal/commons/textfmt/testdata/oracle/run.sh
 ```
 
 ## Number and placeholder formatting oracle

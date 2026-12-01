@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -201,7 +201,7 @@ func (w *msWorld) mustOpen(t *testing.T, name string) []msPage {
 
 func (w *msWorld) choose(t *testing.T, name string, entry, amount int32) [][]byte {
 	t.Helper()
-	return w.chooseID(t, commons.LegacyStringHash(name), entry, amount)
+	return w.chooseID(t, textfmt.LegacyStringHash(name), entry, amount)
 }
 
 func (w *msWorld) chooseID(t *testing.T, listID, entry, amount int32) [][]byte {
@@ -368,7 +368,7 @@ func TestMultisellOpensPreparedPages(t *testing.T) {
 		t.Fatalf("multisell 9002 = %x, want two MultiSellList then ActionFailed", got)
 	}
 	pages := msPages(t, frames)
-	id := commons.LegacyStringHash("9002")
+	id := textfmt.LegacyStringHash("9002")
 	if p := pages[0]; p.listID != id || p.page != 1 || p.finished || p.size != 40 || p.entries[0].number != 1 || p.entries[39].number != 40 {
 		t.Fatalf("page 1 = %+v", p)
 	}
@@ -469,12 +469,12 @@ func TestMultisellChooseRefusals(t *testing.T) {
 		name                string
 		listID, entry, many int32
 	}{
-		{"amount 0", commons.LegacyStringHash("9001"), 2, 0},
-		{"amount 10000", commons.LegacyStringHash("9001"), 2, 10000},
-		{"another list", commons.LegacyStringHash("9002"), 2, 1},
-		{"entry 0", commons.LegacyStringHash("9001"), 0, 1},
-		{"entry 6", commons.LegacyStringHash("9001"), 6, 1},
-		{"two blades", commons.LegacyStringHash("9001"), 1, 2},
+		{"amount 0", textfmt.LegacyStringHash("9001"), 2, 0},
+		{"amount 10000", textfmt.LegacyStringHash("9001"), 2, 10000},
+		{"another list", textfmt.LegacyStringHash("9002"), 2, 1},
+		{"entry 0", textfmt.LegacyStringHash("9001"), 0, 1},
+		{"entry 6", textfmt.LegacyStringHash("9001"), 6, 1},
+		{"two blades", textfmt.LegacyStringHash("9001"), 1, 2},
 	} {
 		w.mustOpen(t, "9001")
 		if frames := w.chooseID(t, tc.listID, tc.entry, tc.many); len(frames) != 0 {

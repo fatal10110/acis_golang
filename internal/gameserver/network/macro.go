@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/macro"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
@@ -85,7 +85,7 @@ func (l *GameClientLink) makeMacro(live *livePlayer, req clientpackets.RequestMa
 	commandText := 0
 	for i, c := range req.Commands {
 		m.Commands[i] = macro.Command{Type: c.Type, D1: c.D1, D2: c.D2, Text: c.Text}
-		commandText += commons.UTF16Len(c.Text)
+		commandText += utf16.Len(c.Text)
 	}
 	if msg, refused := macroRefusalMessage(live.macros.Check(m, commandText)); refused {
 		live.SendFrame(serverpackets.FrameSystemMessage(msg))

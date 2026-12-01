@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/bookmark"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -29,7 +29,7 @@ func (l *GameClientLink) adminBookmark(gm *livePlayer, line string) {
 	if args := handleradmin.SpaceArgs(line); len(args) > 0 {
 		param := args[0]
 		if handleradmin.IsDigits(param) {
-			n, ok := commons.ParseInt32(param)
+			n, ok := textfmt.ParseInt32(param)
 			if !ok {
 				l.log.Warn().Str("page", param).Msg("admin: //bk page out of range")
 				return

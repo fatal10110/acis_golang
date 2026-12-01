@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -17,7 +17,7 @@ func measureCatch(live *livePlayer, champ *fishchamp.Championship, lure int32) {
 	if !ok {
 		return
 	}
-	live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageCaughtFishS1Length, commons.FormatDouble(catch.Length)))
+	live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageCaughtFishS1Length, textfmt.FormatDouble(catch.Length)))
 	if catch.Registered {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageRegisteredInFishSizeRanking))
 	}

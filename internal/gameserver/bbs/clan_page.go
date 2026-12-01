@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 )
 
 // The clan board's pages, under the board's page folder.
@@ -98,7 +98,7 @@ func RenderClanHome(page string, cl ClanCard) string {
 		ally = cl.AllyName
 	}
 	page = strings.ReplaceAll(page, "%clanid%", strconv.Itoa(int(cl.ID)))
-	page = strings.ReplaceAll(page, "%clanIntro%", commons.HTMLText(cl.Introduction))
+	page = strings.ReplaceAll(page, "%clanIntro%", htmltext.Escape(cl.Introduction))
 	page = strings.ReplaceAll(page, "%clanName%", cl.Name)
 	page = strings.ReplaceAll(page, "%clanLvL%", strconv.Itoa(cl.Level))
 	page = strings.ReplaceAll(page, "%clanMembers%", strconv.Itoa(cl.Members))

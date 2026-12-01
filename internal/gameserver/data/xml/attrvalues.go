@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 )
 
 // attrValues is a sticky-error reader over one element's attribute values
@@ -156,14 +156,14 @@ func (a *attrValues) strArray(key string) []string {
 	return readAttr(a, key, splitStrings, nil, true)
 }
 
-// gameDuration returns the value at key as a commons.ParseGameDuration
+// gameDuration returns the value at key as a textfmt.ParseGameDuration
 // duration, or 0 when key is absent or empty.
 func (a *attrValues) gameDuration(key string) time.Duration {
 	raw := a.strDefault(key, "")
 	if a.err != nil || raw == "" {
 		return 0
 	}
-	d, err := commons.ParseGameDuration(raw)
+	d, err := textfmt.ParseGameDuration(raw)
 	if err != nil {
 		a.fail(fmt.Errorf("%s: %w", key, err))
 		return 0
@@ -172,14 +172,14 @@ func (a *attrValues) gameDuration(key string) time.Duration {
 }
 
 // int32Literal returns the value at key as an int32 integer literal (see
-// commons.DecodeInt32), recording an error if key is absent or its value
+// textfmt.DecodeInt32), recording an error if key is absent or its value
 // fails to parse.
 func (a *attrValues) int32Literal(key string) int32 {
 	return readAttr(a, key, parseLiteral32, 0, true)
 }
 
 // int32LiteralDefault returns the value at key as an int32, or def if key is
-// absent. The value is parsed as an integer literal by commons.DecodeInt32,
+// absent. The value is parsed as an integer literal by textfmt.DecodeInt32,
 // so "0x"/"#" hex and leading-zero octal are accepted.
 func (a *attrValues) int32LiteralDefault(key string, def int32) int32 {
 	return readAttr(a, key, parseLiteral32, def, false)

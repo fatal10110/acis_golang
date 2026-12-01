@@ -8,8 +8,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
 // Member is a player as party matching sees it.
@@ -68,7 +68,7 @@ const (
 func (s Settings) Valid(maxLevel int32) bool {
 	return s.MaxMembers >= MinRoomSize && s.MaxMembers <= MaxRoomSize &&
 		s.MinLevel >= 1 && s.MinLevel <= s.MaxLevel && s.MaxLevel <= maxLevel &&
-		commons.UTF16Len(s.Title) <= MaxTitleSize
+		utf16.Len(s.Title) <= MaxTitleSize
 }
 
 // Room is a copy of one room. Its leader is Members[0].

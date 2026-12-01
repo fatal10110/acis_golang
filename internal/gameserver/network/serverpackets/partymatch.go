@@ -1,7 +1,7 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 )
 
@@ -73,7 +73,7 @@ func roomsInFrame(rooms []PartyRoom) []PartyRoom {
 	const ints = 6 * 4
 	size := head
 	for i, r := range rooms {
-		size += ints + 2*(commons.UTF16Len(r.Title)+1) + 2*(commons.UTF16Len(r.LeaderName)+1)
+		size += ints + 2*(utf16.Len(r.Title)+1) + 2*(utf16.Len(r.LeaderName)+1)
 		if size > wire.MaxFrameLength {
 			return rooms[:i]
 		}

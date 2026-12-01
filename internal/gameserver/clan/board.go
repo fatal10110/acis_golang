@@ -3,7 +3,7 @@ package clan
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -23,9 +23,9 @@ type board struct {
 }
 
 func (b *board) restore(r Row) {
-	b.notice = commons.UTF16Cut(r.Notice, noticeLength)
+	b.notice = utf16.Cut(r.Notice, noticeLength)
 	b.noticeEnabled = r.NoticeEnabled
-	b.introduction = commons.UTF16Cut(r.Introduction, introductionLength)
+	b.introduction = utf16.Cut(r.Introduction, introductionLength)
 }
 
 // Notice is the clan's notice and whether it shows at login.
@@ -69,7 +69,7 @@ func (s *Service) EnableNotice(c *player.Character, cl *Clan, enabled bool) bool
 }
 
 func (s *Service) setNoticeLocked(cl *Clan, notice string, enabled bool) {
-	cl.board.notice = commons.UTF16Cut(notice, noticeLength)
+	cl.board.notice = utf16.Cut(notice, noticeLength)
 	cl.board.noticeEnabled = enabled
 	id, text := cl.id, cl.board.notice
 	s.write(id, "update clan notice", func(ctx context.Context, st Store) error {
@@ -85,7 +85,7 @@ func (s *Service) SetIntroduction(c *player.Character, cl *Clan, introduction st
 	if c.ID != cl.leaderID {
 		return false
 	}
-	cl.board.introduction = commons.UTF16Cut(introduction, introductionLength)
+	cl.board.introduction = utf16.Cut(introduction, introductionLength)
 	id, text := cl.id, cl.board.introduction
 	s.write(id, "update clan introduction", func(ctx context.Context, st Store) error {
 		return st.UpdateIntroduction(ctx, id, text)

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
@@ -312,7 +312,7 @@ func (l *GameClientLink) walkerRoutes() (route.WalkerRoutes, *task.Walker) {
 func (l *GameClientLink) showWalker(gm *livePlayer, args []string) {
 	page := 1
 	if len(args) > 0 && handleradmin.IsDigits(args[0]) {
-		n, ok := commons.ParseInt32(args[0])
+		n, ok := textfmt.ParseInt32(args[0])
 		if !ok {
 			sendText(gm, showUsage)
 			return

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -68,11 +68,11 @@ func mayWatchStadium(live *livePlayer) bool {
 // arenaChangeID reads the stadium of an "arenachange" command: what
 // follows its twelfth UTF-16 unit, trimmed, as a 32-bit number.
 func arenaChangeID(command string) (int, bool) {
-	units := commons.UTF16Units(command)
+	units := utf16.Units(command)
 	if len(units) < 12 {
 		return 0, false
 	}
-	n, err := strconv.ParseInt(strings.TrimFunc(commons.UTF16String(units[12:]), isCtrlOrSpace), 10, 32)
+	n, err := strconv.ParseInt(strings.TrimFunc(utf16.String(units[12:]), isCtrlOrSpace), 10, 32)
 	if err != nil {
 		return 0, false
 	}

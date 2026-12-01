@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -59,7 +59,7 @@ func (l *GameClientLink) runAdminClanSkill(gm, target *livePlayer, args []string
 		if !handleradmin.IsDigits(tok) {
 			return true
 		}
-		n, ok := commons.ParseInt32(tok)
+		n, ok := textfmt.ParseInt32(tok)
 		page = int(n)
 		return ok
 	}
@@ -113,12 +113,12 @@ func (l *GameClientLink) adminClanSkillSet(leader *livePlayer, cl *clan.Clan, ne
 		l.sendClanSkillsRaised(cl, leader)
 		return "You gave all available skills to " + cl.Name() + " clan.", false
 	}
-	id, ok := commons.ParseInt32(param)
+	id, ok := textfmt.ParseInt32(param)
 	if !ok {
 		return usage, false
 	}
 	levelParam, _ := next()
-	level, ok := commons.ParseInt32(levelParam)
+	level, ok := textfmt.ParseInt32(levelParam)
 	if !ok {
 		return usage, false
 	}
@@ -158,7 +158,7 @@ func (l *GameClientLink) adminClanSkillRemove(leader *livePlayer, cl *clan.Clan,
 		l.sendClanSkillsRemoved(cl, ids, leader)
 		return "You removed all skills from " + cl.Name() + " clan."
 	}
-	id, ok := commons.ParseInt32(param)
+	id, ok := textfmt.ParseInt32(param)
 	if !ok {
 		return usage
 	}

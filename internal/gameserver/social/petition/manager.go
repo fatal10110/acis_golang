@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
 )
 
@@ -216,7 +216,7 @@ func (m *Manager) Submit(player Person, typ int32, content string) (Submission, 
 		s.Result = SubmitPlayerLimit
 		return s, nil
 	}
-	if commons.UTF16Len(content) > maxContentLength {
+	if utf16.Len(content) > maxContentLength {
 		s.Result = SubmitTooLong
 		return s, nil
 	}

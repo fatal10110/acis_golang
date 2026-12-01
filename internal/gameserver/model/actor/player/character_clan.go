@@ -3,7 +3,7 @@ package player
 import (
 	"sync/atomic"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 )
 
@@ -12,7 +12,7 @@ const titleMaxLength = 16
 
 // CutTitle cuts title to the longest title kept.
 func CutTitle(title string) string {
-	return commons.UTF16Cut(title, titleMaxLength)
+	return utf16.Cut(title, titleMaxLength)
 }
 
 // clanState is the character's side of its clan membership. A clan

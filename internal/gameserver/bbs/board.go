@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 )
 
 // Config is the community board's server settings.
@@ -66,5 +66,5 @@ func EditFields(name string, objectID int32, account, text, title, date string) 
 // "acactiontion" or "a\ction" through as a live link the window's
 // clicker would run (#3214).
 func NoticeText(notice string) string {
-	return commons.StripLinkWords(commons.HTMLValue(strings.ReplaceAll(notice, "\r\n", "<br>")))
+	return htmltext.StripLinkWords(htmltext.Value(strings.ReplaceAll(notice, "\r\n", "<br>")))
 }

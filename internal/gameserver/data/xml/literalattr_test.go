@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
@@ -779,7 +779,7 @@ var nowReading = map[string]func(string) (int64, error){
 }
 
 func nowLiteral(raw string) (int64, error) {
-	n, err := commons.DecodeInt32(raw)
+	n, err := textfmt.DecodeInt32(raw)
 	return int64(n), err
 }
 

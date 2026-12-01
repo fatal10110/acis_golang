@@ -5,6 +5,10 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons"
+
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
+
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
 // TicketItemID is the monster race ticket: its enchant level is the race,
@@ -235,7 +239,7 @@ func (d dialog) showOdds() Reply {
 		page = replace(page, "Mob"+n, name)
 		odd := "&$804;"
 		if t.odds[i] > 0 {
-			odd = commons.FormatFixed(t.odds[i], 1)
+			odd = textfmt.FormatFixed(t.odds[i], 1)
 		}
 		page = replace(page, "Odd"+n, odd)
 	}
@@ -271,7 +275,7 @@ func (d dialog) showTicket(holder Holder, command string) Reply {
 	}
 	odd := "0.01"
 	if ticket.Lane == h.First+1 {
-		odd = commons.FormatFixed(h.OddRate, 2)
+		odd = textfmt.FormatFixed(h.OddRate, 2)
 	}
 	page := d.load(8)
 	page = replace(page, "%raceId%", strconv.Itoa(ticket.Race))
@@ -335,7 +339,7 @@ func (d dialog) viewHistory() Reply {
 		}
 		rows.WriteString(`<tr><td><font color="LEVEL">` + strconv.Itoa(h.RaceID) + `</font> th</td><td><font color="LEVEL">` + strconv.Itoa(first) +
 			`</font> Lane </td><td><font color="LEVEL">` + strconv.Itoa(second) + `</font> Lane</td><td align=right><font color=00ffff>` +
-			commons.FormatFixed(h.OddRate, 2) + `</font> Times</td></tr>`)
+			textfmt.FormatFixed(h.OddRate, 2) + `</font> Times</td></tr>`)
 	}
 	page := replace(d.load(9), "%infos%", rows.String())
 	return Reply{Page: d.fill(page)}
@@ -395,11 +399,11 @@ func itoa32(n int32) string { return strconv.Itoa(int(n)) }
 // unit). ok is false when the command is too short or the rest is no
 // number.
 func commandInt(command string, begin int) (int, bool) {
-	units := commons.UTF16Units(command)
+	units := utf16.Units(command)
 	if begin > len(units) {
 		return 0, false
 	}
-	n, err := strconv.ParseInt(commons.UTF16String(units[begin:]), 10, 32)
+	n, err := strconv.ParseInt(utf16.String(units[begin:]), 10, 32)
 	if err != nil {
 		return 0, false
 	}

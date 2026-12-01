@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/rs/zerolog"
 )
@@ -271,7 +271,7 @@ func splitSkillList(s string) []string {
 // equal when they match as is, upper-cased or lower-cased; a string that
 // is a prefix of the other sorts first.
 func compareIgnoreCase(a, b string) int {
-	ua, ub := commons.UTF16Units(a), commons.UTF16Units(b)
+	ua, ub := utf16.Units(a), utf16.Units(b)
 	for i := 0; i < len(ua) && i < len(ub); i++ {
 		c1, c2 := rune(ua[i]), rune(ub[i])
 		if c1 == c2 {

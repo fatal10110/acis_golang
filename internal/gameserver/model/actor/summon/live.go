@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
@@ -554,7 +554,7 @@ func NewServitor(cfg ServitorConfig) (*Actor, error) {
 		runSpeed:         cfg.RunSpeed,
 		walkSpeed:        cfg.WalkSpeed,
 		name:             cfg.Name,
-		title:            commons.UTF16Cut(cfg.Title, maxTitleLength),
+		title:            utf16.Cut(cfg.Title, maxTitleLength),
 		passive:          cfg.Passive,
 		undead:           cfg.Undead,
 		siegeSummon:      cfg.SiegeSummon,
@@ -599,7 +599,7 @@ func NewPet(cfg PetConfig) (*Actor, error) {
 		runSpeed:      cfg.RunSpeed,
 		walkSpeed:     cfg.WalkSpeed,
 		name:          cfg.Name,
-		title:         commons.UTF16Cut(cfg.Title, maxTitleLength),
+		title:         utf16.Cut(cfg.Title, maxTitleLength),
 		named:         cfg.Named,
 		passive:       cfg.Passive,
 		intent:        IntentFollowOwner,

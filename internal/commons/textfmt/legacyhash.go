@@ -1,4 +1,4 @@
-package commons
+package textfmt
 
 // LegacyStringHash computes a 32-bit polynomial string hash:
 //

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 )
 
 // Championship pages, under data/html/fisherman/championship/.
@@ -26,7 +26,7 @@ const (
 )
 
 // lengthText writes a catch's length as the pages show it.
-func lengthText(length float64) string { return commons.FormatDouble(length) }
+func lengthText(length float64) string { return textfmt.FormatDouble(length) }
 
 // FillWinners sets the winners page's placeholders: the winners' table,
 // the prizes paid in itemName, the minutes left in the running week and

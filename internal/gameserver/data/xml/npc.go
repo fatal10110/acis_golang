@@ -8,7 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -414,7 +414,7 @@ func buildNPCPrivate(a *attrValues) (npc.PrivateEntry, error) {
 	if err := a.Err(); err != nil {
 		return npc.PrivateEntry{}, err
 	}
-	respawn, err := commons.ParseGameDuration(respawnStr)
+	respawn, err := textfmt.ParseGameDuration(respawnStr)
 	if err != nil {
 		return npc.PrivateEntry{}, fmt.Errorf("npc: private entry %d: %w", id, err)
 	}

@@ -238,7 +238,7 @@ Outside the game server:
 | --- | --- |
 | `internal/loginserver` | the login server: client logins, the game server link, accounts, bans |
 | `internal/link` | GS-LS link messages, shared by both servers |
-| `internal/commons` | shared code: wire encoding, ciphers, database pool, logging, regular jobs, object ids |
+| `internal/commons` | shared code: wire encoding, ciphers, database pool, logging, regular jobs, object ids, text formats (`textfmt`), UTF-16 counting (`utf16`) |
 | `internal/config` | `.properties` file parsing |
 | `internal/gameservertest`, `internal/testsupport`, `internal/dbtest` | the test harness ([decision 0007](decisions/0007-behavior-first-tests.md)) |
 

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -69,7 +69,7 @@ type SubclassCommand struct {
 // every later part 0.
 func ParseSubclassCommand(command string) SubclassCommand {
 	var cmd SubclassCommand
-	units := commons.UTF16Units(command)
+	units := utf16.Units(command)
 	if len(units) < 10 {
 		return cmd
 	}
@@ -101,7 +101,7 @@ func ParseSubclassCommand(command string) SubclassCommand {
 // character up to the space, as a 32-bit decimal. A surrogate left alone by
 // the range reads as U+FFFD, no digit, so no number reads.
 func parseTrimmedInt(units []uint16) (int, bool) {
-	n, err := strconv.ParseInt(strings.TrimFunc(commons.UTF16String(units), isCtrlOrSpace), 10, 32)
+	n, err := strconv.ParseInt(strings.TrimFunc(utf16.String(units), isCtrlOrSpace), 10, 32)
 	return int(n), err == nil
 }
 

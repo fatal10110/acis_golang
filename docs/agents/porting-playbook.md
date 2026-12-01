@@ -64,7 +64,7 @@ Do not leave an accepted opcode as a quiet no-op.
 library (`unicode`, `strings`, `strconv`, `unicode/utf8`, `unicode/utf16`): an unpaired UTF-16
 surrogate decodes to U+FFFD at the wire, case mapping uses the toolchain's Unicode tables (no
 Unicode-version case tables, no final-sigma or U+0130 special cases), and integers parse ASCII digits
-only. Do not open issues to emulate these. UTF-16 length counting (`commons.UTF16Len`/`UTF16Cut`)
+only. Do not open issues to emulate these. UTF-16 length counting (`internal/commons/utf16` `Len`/`Cut`)
 stays a core rule, and stdlib behavior must never accept input the server would otherwise reject for
 abuse (length, name validity, duplicate names).
 
@@ -141,8 +141,8 @@ never sends the page. The player-text callers are a clan notice, petition conten
 (`internal/gameserver/network/admin_petition.go`) and a buffer scheme name
 (`internal/gameserver/schemebuffer/dialog.go`); any of them holding `\$` fails the page, so a clan
 notice fails every member's entry. Go reads the backslash as quoting the `$` like any other
-character and sends the page showing `a$` (`commons.HTMLValue`). Pinned by `TestHTMLValue`
-(`internal/commons`).
+character and sends the page showing `a$` (`htmltext.Value`). Pinned by `TestHTMLValue`
+(`internal/gameserver/htmltext`).
 
 **Parity exception: a missing or malformed `.properties` file stops boot** (#4772). The reference logs
 the error and carries on: a missing file gives every key its default, and a malformed one keeps the
@@ -223,7 +223,7 @@ by `TestPetitionSubmit` (`tests/petition`).
 
 **Parity exception: the GM petition window strips link words** (#5010). The reference shows the
 player-written petition text and feedback raw. Go strips link words from both before they reach a
-GM's window (`network` admin petition page, `commons.StripLinkWords`). Pinned by
+GM's window (`network` admin petition page, `htmltext.StripLinkWords`). Pinned by
 `TestPetitionTextCannotCarryLinks` (`tests/petition`).
 
 **Parity exception: the petition save is one transaction, with feedback cut to 512** (#5010). The

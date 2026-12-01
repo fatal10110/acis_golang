@@ -1,4 +1,4 @@
-package commons
+package htmltext
 
 import "testing"
 
@@ -10,8 +10,8 @@ func TestHTMLText(t *testing.T) {
 		"&lt;":                        "&lt;",
 		"":                            "",
 	} {
-		if got := HTMLText(in); got != want {
-			t.Errorf("HTMLText(%q) = %q, want %q", in, got, want)
+		if got := Escape(in); got != want {
+			t.Errorf("Escape(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

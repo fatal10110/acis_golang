@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
 )
 
@@ -30,13 +30,13 @@ func (l *GameClientLink) boardTopics(live *livePlayer, command string) {
 		if len(tokens) < 3 {
 			return
 		}
-		forumID, ok := commons.ParseInt32(tokens[2])
+		forumID, ok := textfmt.ParseInt32(tokens[2])
 		if !ok {
 			return
 		}
 		index := int32(1)
 		if len(tokens) > 3 {
-			if index, ok = commons.ParseInt32(tokens[3]); !ok {
+			if index, ok = textfmt.ParseInt32(tokens[3]); !ok {
 				return
 			}
 		}
@@ -46,7 +46,7 @@ func (l *GameClientLink) boardTopics(live *livePlayer, command string) {
 		if len(tokens) < 3 {
 			return
 		}
-		forumID, ok := commons.ParseInt32(tokens[2])
+		forumID, ok := textfmt.ParseInt32(tokens[2])
 		if !ok {
 			return
 		}
@@ -60,11 +60,11 @@ func (l *GameClientLink) boardTopics(live *livePlayer, command string) {
 		if len(tokens) < 4 {
 			return
 		}
-		forumID, ok := commons.ParseInt32(tokens[2])
+		forumID, ok := textfmt.ParseInt32(tokens[2])
 		if !ok {
 			return
 		}
-		topicID, ok := commons.ParseInt32(tokens[3])
+		topicID, ok := textfmt.ParseInt32(tokens[3])
 		if !ok {
 			return
 		}
@@ -107,7 +107,7 @@ func (l *GameClientLink) showTopics(live *livePlayer, forumID, index int32) {
 func (l *GameClientLink) boardTopicWrite(live *livePlayer, args [5]string) {
 	switch args[0] {
 	case "crea":
-		forumID, ok := commons.ParseInt32(args[1])
+		forumID, ok := textfmt.ParseInt32(args[1])
 		if !ok {
 			return
 		}
@@ -118,7 +118,7 @@ func (l *GameClientLink) boardTopicWrite(live *livePlayer, args [5]string) {
 		l.board.forums.AddTopic(forumID, args[4], live.CharacterName(), live.ObjectID(), args[3], time.Now())
 		l.showMemo(live)
 	case "del":
-		forumID, ok := commons.ParseInt32(args[1])
+		forumID, ok := textfmt.ParseInt32(args[1])
 		if !ok {
 			return
 		}
@@ -128,7 +128,7 @@ func (l *GameClientLink) boardTopicWrite(live *livePlayer, args [5]string) {
 			l.sendBoard(live, bbs.NamedForumMissing(args[1]))
 			return
 		}
-		topicID, ok := commons.ParseInt32(args[2])
+		topicID, ok := textfmt.ParseInt32(args[2])
 		if !ok {
 			return
 		}
@@ -156,11 +156,11 @@ func (l *GameClientLink) boardPosts(live *livePlayer, command string) {
 	if len(tokens) < 4 {
 		return
 	}
-	forumID, ok := commons.ParseInt32(tokens[2])
+	forumID, ok := textfmt.ParseInt32(tokens[2])
 	if !ok {
 		return
 	}
-	topicID, ok := commons.ParseInt32(tokens[3])
+	topicID, ok := textfmt.ParseInt32(tokens[3])
 	if !ok {
 		return
 	}
@@ -212,7 +212,7 @@ func (l *GameClientLink) boardPostWrite(live *livePlayer, args [5]string) {
 	}
 	var ids [3]int32
 	for i := range ids {
-		n, ok := commons.ParseInt32(tokens[i])
+		n, ok := textfmt.ParseInt32(tokens[i])
 		if !ok {
 			return
 		}
