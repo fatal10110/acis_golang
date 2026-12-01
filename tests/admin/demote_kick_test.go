@@ -44,7 +44,9 @@ func expectDeleted(t *testing.T, c *testsupport.ScriptedClient, objectID int32) 
 // the game.
 func TestAdminSetAccessDemoteKicks(t *testing.T) {
 	t.Parallel()
-	srv, _ := bootAdmin(t, adminLevel)
+	// The issuing GM is a Master: no GM grants a level above its own
+	// (#5155).
+	srv, _ := bootAdmin(t, masterLevel)
 	gm := srv.Client
 	enterWorld(t, gm)
 	user, userID := addPlayer(t, srv, "player2", "Player", adminLevel)

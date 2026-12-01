@@ -30,6 +30,9 @@ const (
 // disconnected, and so is an online one taken from a game master's level to
 // one that is not (#5122).
 //
+// A level above gm's own, or a character playing under one, is refused
+// (parity exception #5155).
+//
 // Any other number of arguments answers nothing on purpose; a chat
 // command leaves no client action pending.
 func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
@@ -46,6 +49,9 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 			gm.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageInvalidTarget))
 			return
 		}
+		if !mayGrantAccess(gm, int(level)) || !mayActOnLive(gm, target) {
+			return
+		}
 		l.changeAccessLevel(gm, target, int(level), func() {
 			sendText(gm, target.CharacterName()+"'s access level is now set to "+strconv.Itoa(int(level))+".")
 		})
@@ -57,6 +63,9 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 			return
 		}
 		if target, ok := l.livePlayerByName(name); ok {
+			if !mayGrantAccess(gm, int(level)) || !mayActOnLive(gm, target) {
+				return
+			}
 			l.changeAccessLevel(gm, target, int(level), func() {
 				sendText(gm, target.CharacterName()+"'s access level is now set to "+strconv.Itoa(int(level))+".")
 			})
@@ -68,7 +77,10 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 			sendText(gm, "Access level "+strconv.Itoa(int(level))+" is out of range; "+name+"'s access level is unaltered.")
 			return
 		}
-		l.adminByName(gm, name, func(target *livePlayer) {
+		if !mayGrantAccess(gm, int(level)) {
+			return
+		}
+		l.adminByName(gm, name, true, func(target *livePlayer) {
 			l.moveToAccessLevel(gm, target, int(level), nil)
 		}, func(objectID int32) {
 			l.storeOfflineAccessLevel(objectID, int(level), func() {
@@ -180,7 +192,9 @@ func (l *GameClientLink) adminGMOff(gm *livePlayer, line string) {
 		}
 	}
 	previous := gm.accessLevel().Level
-	l.setAccessLevel(gm, 0)
+	// The access hierarchy keeps ranking gm at its level through the window
+	// (parity exception #5155).
+	l.setRankedAccessLevel(gm, 0, &previous)
 	sendText(gm, "You no longer have GM status, but will be rehabilitated after "+strconv.Itoa(int(minutes))+" minutes.")
 	delay := time.Duration(math.MaxInt64)
 	if int64(minutes) < int64(delay/time.Minute) {
@@ -207,6 +221,9 @@ func (l *GameClientLink) adminGMOff(gm *livePlayer, line string) {
 // name the selected player is banned; with one, the online player so named,
 // else the offline account or character. A chat ban lasts the minutes
 // given, without end by default; see adminBanChat.
+//
+// A character playing under a higher access level than gm's, or an account
+// holding one, is not banned (parity exception #5155).
 //
 // An unknown kind answers nothing on purpose; a chat command leaves no
 // client action pending.
@@ -247,25 +264,41 @@ func (l *GameClientLink) adminBan(gm *livePlayer, line string) {
 				sendText(gm, "Usage: //ban account [name].")
 				return
 			}
-			if l.sendAccountAccessLevel(name, accountBannedLevel) != nil {
-				sendText(gm, "Ban request for account "+name+" could not be sent.")
-				return
-			}
-			sendText(gm, "Ban request sent for account "+name+".")
+			notSent := func() { sendText(gm, "Ban request for account "+name+" could not be sent.") }
+			l.adminOnAccount(gm, name, func() {
+				if l.sendAccountAccessLevel(name, accountBannedLevel) != nil {
+					notSent()
+					return
+				}
+				sendText(gm, "Ban request sent for account "+name+".")
+			}, notSent)
+			return
+		}
+		if !mayActOnLive(gm, target) {
 			return
 		}
 		// The ban goes out from gm's goroutine: target's queue is closed once
 		// it starts leaving the world, and the ban must not depend on it. A
 		// ban not sent neither kicks nor reports a ban (#5127).
-		if l.sendAccountAccessLevel(target.AccountName(), accountBannedLevel) != nil {
-			sendText(gm, "Ban request for account "+target.AccountName()+" could not be sent.")
+		account := target.AccountName()
+		notSent := func() { sendText(gm, "Ban request for account "+account+" could not be sent.") }
+		l.adminOnAccount(gm, account, func() {
+			if l.sendAccountAccessLevel(account, accountBannedLevel) != nil {
+				notSent()
+				return
+			}
+			onPlayer(gm, target, target.kickClient)
+			sendText(gm, account+" account is banned.")
+		}, notSent)
+	case "chat":
+		if target != nil && !mayActOnLive(gm, target) {
 			return
 		}
-		onPlayer(gm, target, target.kickClient)
-		sendText(gm, target.AccountName()+" account is banned.")
-	case "chat":
 		l.adminBanChat(gm, target, name, minutes)
 	case "player":
+		if target != nil && !mayActOnLive(gm, target) {
+			return
+		}
 		l.changeCharAccessLevel(gm, target, name, characterBannedLevel)
 	}
 }
@@ -342,7 +375,7 @@ func (l *GameClientLink) changeCharAccessLevel(gm, target *livePlayer, name stri
 	// A session found by the character's id rather than by name, or one a
 	// selection under way ends with, takes a ban as an online target does;
 	// it is not banned, so an unban leaves it as it is.
-	l.adminByName(gm, name, func(target *livePlayer) {
+	l.adminByName(gm, name, level < 0, func(target *livePlayer) {
 		if level < 0 {
 			l.moveToAccessLevel(gm, target, level, nil)
 		}

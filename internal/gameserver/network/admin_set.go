@@ -28,6 +28,7 @@ type characterEditStore interface {
 // selected player and tell gm, and a selection that is no player answers
 // nothing on purpose: a chat command leaves no client action
 // pending. A missing or malformed value answers the field's usage.
+// The rights to //set access are checked before it runs (adminAllowed).
 // //set name and //set title also name a selected NPC; see
 // admin_set_fields.go.
 func (l *GameClientLink) adminSet(gm *livePlayer, line string) {

@@ -50,3 +50,20 @@ func (t *tables) hasChildAccess(access AccessLevel, level int) bool {
 	}
 	return false
 }
+
+// HasAccessOr is HasAccess for command, or for fallback while the command
+// table does not list command: a command split out of another keeps the
+// level of the one it came from until the table gives it its own.
+func (d *Data) HasAccessOr(command, fallback string, access AccessLevel) bool {
+	if d.Defines(command) {
+		return d.HasAccess(command, access)
+	}
+	return d.HasAccess(fallback, access)
+}
+
+// Covers reports whether a game master playing under a may grant level, or
+// act on a character playing under it: a level no higher than its own
+// (parity exception #5155).
+func (a AccessLevel) Covers(level int) bool {
+	return level <= a.Level
+}

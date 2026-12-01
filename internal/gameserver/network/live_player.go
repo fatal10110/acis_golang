@@ -103,6 +103,11 @@ type livePlayer struct {
 	// replaced by setAccessLevel on p's queue; any goroutine reads it
 	// through accessLevel.
 	access atomic.Pointer[admin.AccessLevel]
+	// rank is the access level the access hierarchy ranks p by: the level
+	// of access, or the one a //gmoff window gives back while it is open.
+	// Written with access on p's queue; any goroutine reads it through
+	// rankLevel.
+	rank atomic.Pointer[int]
 	// gmOff is the restore a //gmoff window awaits; owned by p's queue. See
 	// adminGMOff.
 	gmOff *gmOffRestore
