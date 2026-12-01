@@ -156,7 +156,7 @@ func (l *GameClientLink) learnFishingAcquireSkill(live *livePlayer, req clientpa
 	l.refreshSkillShortcuts(live, req.SkillID, req.Level)
 	live.SendFrame(serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageLearnedSkill, req.SkillID, req.Level))
 	if result.StorageSync {
-		live.SendFrame(serverpackets.FrameExStorageMaxCount(live.Character))
+		live.SendFrame(serverpackets.FrameExStorageMaxCount(live.Character.StorageLimits()))
 	}
 	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 	l.showFishSkillList(live)

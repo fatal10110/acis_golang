@@ -11,7 +11,7 @@ import (
 )
 
 func TestFrameExStorageMaxCount(t *testing.T) {
-	got := framePayload(t, FrameExStorageMaxCount(&player.Character{Race: player.RaceDwarf}))
+	got := framePayload(t, FrameExStorageMaxCount((&player.Character{Race: player.RaceDwarf}).StorageLimits()))
 	want := []byte{OpcodeExtended}
 	want = appendH(want, OpcodeExStorageMaxCount)
 	want = appendD(want, 100) // MaximumSlotsForDwarf
@@ -57,7 +57,7 @@ func TestFrameExStorageMaxCountFollowsConfigAndLimitStats(t *testing.T) {
 			StorageSlots:   slots,
 		})})
 		c.AddStatFuncs(mods)
-		got := framePayload(t, FrameExStorageMaxCount(c))
+		got := framePayload(t, FrameExStorageMaxCount(c.StorageLimits()))
 		want := appendH([]byte{OpcodeExtended}, OpcodeExStorageMaxCount)
 		for _, v := range tc.want {
 			want = appendD(want, v)

@@ -90,8 +90,12 @@ func oracleMiscCases() map[string]func() wire.Frame {
 		}
 	}
 
-	m["ExStorageMaxCount/human"] = func() wire.Frame { return FrameExStorageMaxCount(oracleStorageCharacter(player.RaceHuman)) }
-	m["ExStorageMaxCount/dwarf"] = func() wire.Frame { return FrameExStorageMaxCount(oracleStorageCharacter(player.RaceDwarf)) }
+	m["ExStorageMaxCount/human"] = func() wire.Frame {
+		return FrameExStorageMaxCount(oracleStorageCharacter(player.RaceHuman).StorageLimits())
+	}
+	m["ExStorageMaxCount/dwarf"] = func() wire.Frame {
+		return FrameExStorageMaxCount(oracleStorageCharacter(player.RaceDwarf).StorageLimits())
+	}
 
 	for name, result := range map[string]EnchantResult{
 		"success":            EnchantResultSuccess,

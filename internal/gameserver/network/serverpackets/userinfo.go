@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 )
@@ -44,10 +44,6 @@ const OpcodeUserInfo = 0x04
 // empty, so the field never takes its no-weapon value.
 const userInfoBonusSlots = 40
 
-// crystallizeSkillID is the skill that lets a character crystallize items;
-// the client draws the crystallize entry for whoever has it.
-const crystallizeSkillID = 248
-
 // mountNpcIdOffset is added to a mounted character's mount npc id so the
 // client can distinguish the mount field's id space from regular npc ids;
 // an unmounted character reports 0.
@@ -58,23 +54,23 @@ const mountNpcIdOffset = 1000000
 const teamBlue = 1
 
 // UserInfoSnapshot is everything UserInfo needs about one character at the
-// moment of encoding. The
-// attributes and combat stats are Character's live values, so gear, buffs,
-// level and passives all reach the status window.
+// moment of encoding. Player holds the character's live values read when
+// the snapshot is filled, so gear, buffs, level and passives all reach the
+// status window.
 type UserInfoSnapshot struct {
-	Character *player.Character
-	Items     []*item.Instance
-	// IsGM is the accessLevels.xml isGM flag for Character's access level,
-	// not merely AccessLevel > 0.
+	Player playerinfo.User
+	Items  []*item.Instance
+	// IsGM is the accessLevels.xml isGM flag for the character's access
+	// level, not merely AccessLevel > 0.
 	IsGM bool
 	// SpawnProtectedTeam reports the team byte the client sees while spawn
 	// protection is active: the blue team (teamBlue) when spawn protection
 	// is enabled and currently held, the character's duel team otherwise.
 	SpawnProtectedTeam bool
-	// Clan is Character's clan as the status window shows it; zero when
-	// clanless.
+	// Clan is the character's clan as the status window shows it; zero
+	// when clanless.
 	Clan ClanFields
-	// HeroAura shows the hero aura on a Character that is no hero: a game
+	// HeroAura shows the hero aura on a character that is no hero: a game
 	// master while GMHeroAura is set.
 	HeroAura bool
 }
@@ -101,16 +97,16 @@ const (
 )
 
 // userInfoRelation is UserInfo's relation field: the clan leader bit and
-// the bits of the siege state.
-func userInfoRelation(leader bool, siegeState int32) int32 {
+// the bits of the siege side.
+func userInfoRelation(leader bool, u playerinfo.User) int32 {
 	var relation int32
 	if leader {
 		relation = clanLeaderRelation
 	}
-	switch siegeState {
-	case player.SiegeStateAttacker:
+	switch {
+	case u.SiegeAttacker:
 		relation |= siegeAttackerRelation
-	case player.SiegeStateDefender:
+	case u.SiegeDefender:
 		relation |= siegeDefenderRelation
 	}
 	return relation
@@ -127,44 +123,37 @@ func FrameUserInfo(s UserInfoSnapshot) wire.Frame {
 }
 
 func writeUserInfo(w *wire.Writer, s UserInfoSnapshot) error {
-	c := s.Character
-	x, y, z := c.Position()
-	resources := c.ResourceValues()
-	progression := c.ProgressionValues()
+	u := s.Player
 	paperdoll := item.Paperdoll(s.Items)
-	collisionRadius, collisionHeight := c.CollisionRadius(), c.CollisionHeight()
 
-	inventoryLimit := c.InventoryLimit()
-
-	w.WriteInt32(int32(x))
-	w.WriteInt32(int32(y))
-	w.WriteInt32(int32(z))
-	w.WriteInt32(int32(c.CurrentHeading()))
-	w.WriteInt32(c.ObjectID())
-	form := c.Polymorph()
-	if form != nil {
-		w.WriteString(form.Name)
+	w.WriteInt32(int32(u.X))
+	w.WriteInt32(int32(u.Y))
+	w.WriteInt32(int32(u.Z))
+	w.WriteInt32(int32(u.Heading))
+	w.WriteInt32(u.ObjectID)
+	if u.Morphed {
+		w.WriteString(u.MorphName)
 	} else {
-		w.WriteString(c.CharacterName())
+		w.WriteString(u.Name)
 	}
-	w.WriteInt32(int32(c.Race))
-	w.WriteInt32(int32(c.Sex()))
-	w.WriteInt32(int32(c.VisibleBaseClassID()))
-	w.WriteInt32(int32(progression.CharLevel))
-	w.WriteInt64(progression.Exp)
-	w.WriteInt32(int32(c.STR()))
-	w.WriteInt32(int32(c.DEX()))
-	w.WriteInt32(int32(c.CON()))
-	w.WriteInt32(int32(c.INT()))
-	w.WriteInt32(int32(c.WIT()))
-	w.WriteInt32(int32(c.MEN()))
-	w.WriteInt32(statInt32(resources.MaxHP))
-	w.WriteInt32(statInt32(resources.CurrentHP))
-	w.WriteInt32(statInt32(resources.MaxMP))
-	w.WriteInt32(statInt32(resources.CurrentMP))
-	w.WriteInt32(int32(progression.SP))
-	w.WriteInt32(clampInt32(c.CurrentWeight()))
-	w.WriteInt32(clampInt32(c.WeightLimit()))
+	w.WriteInt32(int32(u.Race))
+	w.WriteInt32(int32(u.Sex))
+	w.WriteInt32(int32(u.VisibleClassID))
+	w.WriteInt32(int32(u.Level))
+	w.WriteInt64(u.Exp)
+	w.WriteInt32(int32(u.STR))
+	w.WriteInt32(int32(u.DEX))
+	w.WriteInt32(int32(u.CON))
+	w.WriteInt32(int32(u.INT))
+	w.WriteInt32(int32(u.WIT))
+	w.WriteInt32(int32(u.MEN))
+	w.WriteInt32(statInt32(u.MaxHP))
+	w.WriteInt32(statInt32(u.CurrentHP))
+	w.WriteInt32(statInt32(u.MaxMP))
+	w.WriteInt32(statInt32(u.CurrentMP))
+	w.WriteInt32(int32(u.SP))
+	w.WriteInt32(clampInt32(u.CurrentWeight))
+	w.WriteInt32(clampInt32(u.WeightLimit))
 	w.WriteInt32(userInfoBonusSlots)
 
 	for _, pos := range paperdollWriteOrder {
@@ -188,30 +177,30 @@ func writeUserInfo(w *wire.Writer, s UserInfoSnapshot) error {
 		w.WriteUint16(0)
 	}
 
-	attackSpeed := int32(c.AttackSpeed())
-	w.WriteInt32(statInt32(c.PAtk()))
+	attackSpeed := int32(u.PAtkSpd)
+	w.WriteInt32(statInt32(u.PAtk))
 	w.WriteInt32(attackSpeed)
-	w.WriteInt32(statInt32(c.PDef()))
-	w.WriteInt32(int32(c.Evasion()))
-	w.WriteInt32(int32(c.Accuracy()))
-	w.WriteInt32(int32(c.CriticalRate()))
-	w.WriteInt32(statInt32(c.MAtk()))
-	w.WriteInt32(int32(c.MagicAttackSpeed()))
+	w.WriteInt32(statInt32(u.PDef))
+	w.WriteInt32(int32(u.Evasion))
+	w.WriteInt32(int32(u.Accuracy))
+	w.WriteInt32(int32(u.CriticalRate))
+	w.WriteInt32(statInt32(u.MAtk))
+	w.WriteInt32(int32(u.MAtkSpd))
 	w.WriteInt32(attackSpeed)
-	w.WriteInt32(statInt32(c.MDef()))
-	w.WriteInt32(int32(c.PvPFlagState()))
-	w.WriteInt32(int32(progression.Karma))
+	w.WriteInt32(statInt32(u.MDef))
+	w.WriteInt32(int32(u.PvPFlag))
+	w.WriteInt32(int32(u.Karma))
 
-	runSpd := int32(c.BaseRunSpeed())
-	walkSpd := int32(c.BaseWalkSpeed())
-	swimSpd := int32(c.BaseSwimSpeed())
+	runSpd := int32(u.RunSpd)
+	walkSpd := int32(u.WalkSpd)
+	swimSpd := int32(u.SwimSpd)
 	w.WriteInt32(runSpd)
 	w.WriteInt32(walkSpd)
 	w.WriteInt32(swimSpd)
 	w.WriteInt32(swimSpd)
 	w.WriteInt32(0)
 	w.WriteInt32(0)
-	if c.Flying() {
+	if u.Flying {
 		w.WriteInt32(runSpd)
 		w.WriteInt32(walkSpd)
 	} else {
@@ -219,85 +208,90 @@ func writeUserInfo(w *wire.Writer, s UserInfoSnapshot) error {
 		w.WriteInt32(0)
 	}
 
-	w.WriteFloat64(float64(c.MovementSpeedMultiplier()))
-	w.WriteFloat64(float64(c.AttackSpeedMultiplier()))
-	w.WriteFloat64(collisionRadius)
-	w.WriteFloat64(collisionHeight)
+	w.WriteFloat64(float64(u.MoveMultiplier))
+	w.WriteFloat64(float64(u.AtkSpdMultiplier))
+	w.WriteFloat64(u.CollisionRadius)
+	w.WriteFloat64(u.CollisionHeight)
 
-	face, hairStyle, hairColor := c.Appearance()
-	w.WriteInt32(int32(hairStyle))
-	w.WriteInt32(int32(hairColor))
-	w.WriteInt32(int32(face))
+	w.WriteInt32(int32(u.HairStyle))
+	w.WriteInt32(int32(u.HairColor))
+	w.WriteInt32(int32(u.Face))
 	w.WriteInt32(boolInt32(s.IsGM))
 
-	if form != nil {
+	if u.Morphed {
 		w.WriteString(polymorphTitle)
 	} else {
-		w.WriteString(c.Title())
+		w.WriteString(u.Title)
 	}
 
-	w.WriteInt32(c.ClanID())
+	w.WriteInt32(u.ClanID)
 	w.WriteInt32(s.Clan.CrestID)
 	w.WriteInt32(s.Clan.AllyID)
 	w.WriteInt32(s.Clan.AllyCrestID)
-	w.WriteInt32(userInfoRelation(s.Clan.Leader, c.SiegeState()))
-	w.WriteUint8(uint8(c.MountType()))
-	w.WriteUint8(uint8(c.OperateType()))
-	w.WriteUint8(boolUint8(c.HasSkill(crystallizeSkillID)))
+	w.WriteInt32(userInfoRelation(s.Clan.Leader, u))
+	w.WriteUint8(uint8(u.MountType))
+	w.WriteUint8(uint8(u.OperateType))
+	w.WriteUint8(boolUint8(u.CanCrystallize))
 
-	w.WriteInt32(int32(progression.PKKills))
-	w.WriteInt32(int32(progression.PvPKills))
+	w.WriteInt32(int32(u.PKKills))
+	w.WriteInt32(int32(u.PvPKills))
 
-	cubicIDs := c.CubicIDs()
-	count, err := wire.Uint16Count(len(cubicIDs))
+	if err := writeCubicIDs(w, u.CubicIDs); err != nil {
+		return err
+	}
+
+	w.WriteUint8(boolUint8(u.PartyRoom > 0))
+	abnormal := int32(u.AbnormalEffect)
+	if s.IsGM && u.Invisible {
+		// An invisible game master sees itself drawn in stealth.
+		abnormal |= int32(skill.AbnormalStealth)
+	}
+	w.WriteInt32(abnormal)
+	w.WriteUint8(0)
+	w.WriteInt32(s.Clan.Privileges)
+	w.WriteUint16(uint16(u.RecommendationsLeft))
+	w.WriteUint16(uint16(u.RecommendationsHave))
+	if u.MountNPCID > 0 {
+		w.WriteInt32(u.MountNPCID + mountNpcIdOffset)
+	} else {
+		w.WriteInt32(0)
+	}
+	w.WriteUint16(uint16(u.InventoryLimit))
+	w.WriteInt32(int32(u.ClassID))
+	w.WriteInt32(0)
+	w.WriteInt32(statInt32(u.MaxCP))
+	w.WriteInt32(statInt32(u.CurrentCP))
+	w.WriteUint8(uint8(enchantEffect(u.MountType, paperdoll)))
+	if s.SpawnProtectedTeam {
+		w.WriteUint8(teamBlue)
+	} else {
+		w.WriteUint8(uint8(u.DuelTeam))
+	}
+	w.WriteInt32(s.Clan.CrestLargeID)
+	w.WriteUint8(boolUint8(u.Noble))
+	w.WriteUint8(boolUint8(u.Hero || s.HeroAura))
+	w.WriteUint8(boolUint8(u.Fishing))
+	w.WriteInt32(int32(u.BaitX))
+	w.WriteInt32(int32(u.BaitY))
+	w.WriteInt32(int32(u.BaitZ))
+	w.WriteInt32(u.NameColor)
+	w.WriteUint8(boolUint8(u.Running))
+	w.WriteInt32(int32(u.PledgeClass))
+	w.WriteInt32(s.Clan.PledgeType)
+	w.WriteInt32(u.TitleColor)
+	w.WriteInt32(u.CursedWeaponStage)
+	return nil
+}
+
+// writeCubicIDs writes a player's active cubics: their count, then each id.
+func writeCubicIDs(w *wire.Writer, ids []int) error {
+	count, err := wire.Uint16Count(len(ids))
 	if err != nil {
 		return err
 	}
 	w.WriteUint16(count)
-	for _, id := range cubicIDs {
+	for _, id := range ids {
 		w.WriteUint16(uint16(id))
 	}
-
-	w.WriteUint8(boolUint8(c.PartyRoom() > 0))
-	abnormal := c.AbnormalEffect()
-	if s.IsGM && c.Invisible() {
-		// An invisible game master sees itself drawn in stealth.
-		abnormal |= skill.AbnormalStealth
-	}
-	w.WriteInt32(int32(abnormal))
-	w.WriteUint8(0)
-	w.WriteInt32(s.Clan.Privileges)
-	w.WriteUint16(uint16(c.RecommendationsLeft()))
-	w.WriteUint16(uint16(c.RecommendationsHave()))
-	if mountID := c.MountNPCID(); mountID > 0 {
-		w.WriteInt32(mountID + mountNpcIdOffset)
-	} else {
-		w.WriteInt32(0)
-	}
-	w.WriteUint16(uint16(inventoryLimit))
-	w.WriteInt32(int32(c.ClassID()))
-	w.WriteInt32(0)
-	w.WriteInt32(statInt32(resources.MaxCP))
-	w.WriteInt32(statInt32(resources.CurrentCP))
-	w.WriteUint8(uint8(enchantEffect(c, paperdoll)))
-	if s.SpawnProtectedTeam {
-		w.WriteUint8(teamBlue)
-	} else {
-		w.WriteUint8(uint8(c.DuelTeam()))
-	}
-	w.WriteInt32(s.Clan.CrestLargeID)
-	w.WriteUint8(boolUint8(c.IsNoble()))
-	w.WriteUint8(boolUint8(c.IsHero() || s.HeroAura))
-	bait := c.FishingBait()
-	w.WriteUint8(boolUint8(c.Fishing()))
-	w.WriteInt32(int32(bait.X))
-	w.WriteInt32(int32(bait.Y))
-	w.WriteInt32(int32(bait.Z))
-	w.WriteInt32(c.NameColor())
-	w.WriteUint8(boolUint8(c.Running()))
-	w.WriteInt32(int32(c.PledgeClass()))
-	w.WriteInt32(s.Clan.PledgeType)
-	w.WriteInt32(c.TitleColor())
-	w.WriteInt32(c.CursedWeaponStage())
 	return nil
 }

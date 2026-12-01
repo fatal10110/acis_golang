@@ -232,7 +232,7 @@ func (l *GameClientLink) toggleEquipItem(live *livePlayer, inv *itemcontainer.In
 		live.SendFrame(serverpackets.FrameActionFailed())
 	}
 	if live.InventoryLimit() != oldInventoryLimit {
-		live.SendFrame(serverpackets.FrameExStorageMaxCount(live.Character))
+		live.SendFrame(serverpackets.FrameExStorageMaxCount(live.Character.StorageLimits()))
 	}
 }
 
@@ -911,7 +911,7 @@ func (l *GameClientLink) broadcastLooks(live *livePlayer, items []*item.Instance
 	if l.world == nil {
 		return
 	}
-	broadcastFrame(func() wire.Frame { return serverpackets.FramePcMorphInfo(live.Character, *form) }, func(send func(frameReceiver)) {
+	broadcastFrame(func() wire.Frame { return serverpackets.FramePcMorphInfo(live.Character.MorphInfo(*form)) }, func(send func(frameReceiver)) {
 		for o := range l.world.KnownPlayers(live) {
 			if receiver, ok := o.(frameReceiver); ok {
 				send(receiver)

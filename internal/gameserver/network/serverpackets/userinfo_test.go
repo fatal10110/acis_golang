@@ -40,8 +40,8 @@ func TestFrameCharInfoAndUserInfoWriteLiveSpeedMultipliers(t *testing.T) {
 	want = appendF64(want, tmpl.CollisionHeight)
 
 	for name, got := range map[string][]byte{
-		"CharInfo": framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c})),
-		"UserInfo": framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c})),
+		"CharInfo": framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()})),
+		"UserInfo": framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()})),
 	} {
 		if !bytes.Contains(got, want) {
 			t.Fatalf("%s missing multiplier/collision block %x", name, want)
@@ -131,7 +131,7 @@ func liveStatsCharacter() *player.Character {
 //	M.Def   (15 - 5 ring) * 1.28 * 0.9           = 11.52  -> 11
 func TestFrameUserInfoWritesLiveStats(t *testing.T) {
 	c := liveStatsCharacter()
-	got := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+	got := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 
 	attrs := 1 + 5*4 + (len(c.CharacterName())+1)*2 + 4*4 + 8
 	wantAttrs := []uint32{42, 30, 43, 21, 11, 25}
@@ -169,7 +169,7 @@ func TestFrameUserInfoWritesLiveStats(t *testing.T) {
 // live values.
 func TestFrameCharInfoWritesLiveCastAndAttackSpeed(t *testing.T) {
 	c := liveStatsCharacter()
-	got := framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c}))
+	got := framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()}))
 	offset := 1 + 5*4 + (len(c.CharacterName())+1)*2 + 3*4 + len(charInfoPaperdollOrder)*4 + 4*2 + 4 + 12*2 + 4 + 4*2 + 2*4
 	if v := binary.LittleEndian.Uint32(got[offset:]); v != 277 {
 		t.Errorf("M.Atk. speed = %d, want 277", v)
@@ -182,10 +182,10 @@ func TestFrameCharInfoWritesLiveCastAndAttackSpeed(t *testing.T) {
 func TestFrameUserInfo_DwarfUsesDwarfInventoryLimit(t *testing.T) {
 	humanChar := &player.Character{Race: player.RaceHuman}
 	humanChar.SetName("H")
-	human := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: humanChar}))
+	human := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: humanChar.UserInfo()}))
 	dwarfChar := &player.Character{Race: player.RaceDwarf}
 	dwarfChar.SetName("H")
-	dwarf := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: dwarfChar}))
+	dwarf := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: dwarfChar.UserInfo()}))
 
 	if len(human) != len(dwarf) {
 		t.Fatalf("human and dwarf encodings differ in length: %d vs %d", len(human), len(dwarf))
@@ -209,15 +209,15 @@ func TestStorageLimitPacketsReportLiveInventoryLimit(t *testing.T) {
 	c.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true}})})
 	c.AddStatFuncs([]effect.Mod{{Stat: stat.InvLim, Op: effect.OpAdd, Value: 1}})
 
-	storage := framePayload(t, FrameExStorageMaxCount(c))
+	storage := framePayload(t, FrameExStorageMaxCount(c.StorageLimits()))
 	if got := binary.LittleEndian.Uint32(storage[3:7]); got != 118 {
 		t.Fatalf("ExStorageMaxCount inventory limit = %d, want 118", got)
 	}
 
-	full := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+	full := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 	plain := &player.Character{Race: player.RaceDwarf}
 	plain.SetName("D")
-	base := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: plain}))
+	base := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: plain.UserInfo()}))
 	if len(full) != len(base) {
 		t.Fatalf("UserInfo lengths differ: %d vs %d", len(full), len(base))
 	}

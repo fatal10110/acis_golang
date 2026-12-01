@@ -38,7 +38,7 @@ func recommendationDiff(t *testing.T, frame func(*player.Character) []byte) ([]b
 // the clan-privileges int32, recommendations left then held, each an int16.
 func TestFrameUserInfoCarriesRecommendations(t *testing.T) {
 	base, got, i := recommendationDiff(t, func(c *player.Character) []byte {
-		return framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+		return framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 	})
 	if mask := binary.LittleEndian.Uint32(got[i-9:]); mask != 0x55aa33cc {
 		t.Fatalf("abnormal effect 9 bytes before the first difference = %#x, want the anchor mask", mask)
@@ -56,7 +56,7 @@ func TestFrameUserInfoCarriesRecommendations(t *testing.T) {
 // recommendations left as a byte, then held as an int16.
 func TestFrameCharInfoCarriesRecommendations(t *testing.T) {
 	base, got, i := recommendationDiff(t, func(c *player.Character) []byte {
-		return framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c}))
+		return framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()}))
 	})
 	if mask := binary.LittleEndian.Uint32(got[i-4:]); mask != 0x55aa33cc {
 		t.Fatalf("abnormal effect right before the first difference = %#x, want the anchor mask", mask)
