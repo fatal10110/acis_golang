@@ -66,9 +66,13 @@ Rules:
   watchdog, perf), and its waits are never cut.
 - CI runs every `tests/` package on the real pool except the ones `POOL_EXCLUDED` names in
   `.github/workflows/go.yml`, each with its reason (none now); `.github/scripts/test-shards.sh
-  check` fails when a package is on no `pool` list and not excluded. `tests/ai` has its own
-  shard (`pool-ai`): its boss and hall scenarios wait out minutes of timers on the wall clock, so
-  the package takes about nine minutes alone. A test that pins a state a millisecond before a
+  check` fails when a package is on no `pool` list and not excluded. `tests/ai` has two shards
+  of its own: its boss and hall scenarios wait out minutes of timers on the wall clock, so the
+  package took about nine minutes alone. `pool-ai-serial` runs its top-level tests that never
+  call `t.Parallel()` (Go runs those one at a time before any parallel test starts) and
+  `pool-ai-parallel` skips exactly those; `test-shards.sh serial` derives the list from the
+  sources. Pool steps run `-parallel 64`: their tests mostly sleep, and with 16 slots the
+  runner's CPUs sat mostly idle. A test that pins a state a millisecond before a
   timer's deadline calls `needsDrivenClock` and runs only on the inline pass; a timer due on the span's end is delivered before `Advance` returns on either executor. Measured on the main run for `d3fc17dc0`
   (2026-11-17; job wall time includes checkout and setup, the pool step is `go test` alone;
   `gotest.sh` ends every log with the slowest packages):
