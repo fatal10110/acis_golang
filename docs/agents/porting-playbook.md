@@ -99,6 +99,20 @@ leaves the registered sale and its deposit as they are and answers with the sale
 (`clanhall.SaleAlreadyRegistered`). Pinned by `TestAuctionSaleReconfirmTakesNoSecondDeposit`
 (`tests/npcs`).
 
+**Parity exception: siege registration and clan dissolution exclude each other, and a destroyed clan
+leaves no headquarters or castle behind** (#5145). The reference checks a clan's registration and its
+pending dissolution under different locks, so a registration and a dissolution request racing each
+other can both pass; a dissolution then coming due mid-siege forgets the registration but leaves the
+clan's siege headquarters standing and, when the clan took the castle meanwhile, the destroyed clan's
+id as the castle's owner, which removing the owner cannot clear. Go holds the sieges' registrations
+still from the dissolution request's check to its write (`siege.Engine.HoldRegistration`) and rechecks
+the dissolution under that lock as the clan registers (`siege.Siege.canRegisterLocked`); destroying a
+clan drops its headquarters and releases a castle it still owns (`network.GameClientLink.destroyClan`,
+`castle.Manager.ReleaseOwner`), and `castle.Manager.RemoveOwner` clears an owner id naming no clan.
+Pinned by `TestDissolutionAgainstSiegeRegistration` (`tests/clan`),
+`TestDueDissolutionDropsHeadquartersAndCastle` (`tests/skills`) and
+`TestRemoveOwnerClearsAnUnknownOwner` (`internal/gameserver/castle`).
+
 **Parity exception: a clan hall sale's terms wait for the deposit** (#5018). The reference writes the
 seller, minimum bid and end date into the live auction when the sale is drafted, before the deposit
 is paid. Go keeps them in a draft until the deposit lands and times the end from the confirmed sale

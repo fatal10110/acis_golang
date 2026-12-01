@@ -232,11 +232,12 @@ func (m *Manager) SetOwner(c *Castle, cl *clan.Clan) (former *clan.Clan, ok bool
 }
 
 // RemoveOwner takes c from the clan owning it and returns that clan,
-// reporting false when c has no owner. When the owner id names no clan,
-// nothing changes and the clan returned is nil. Otherwise the castle's
-// finances are reset (treasury, revenue and income to 0, both tax rates to
-// the default) and every clan_data row holding it is cleared. Telling the
-// clan, and taking the castle's circlets off its members, is the caller's.
+// reporting false when c has no owner. The castle's finances are reset
+// (treasury, revenue and income to 0, both tax rates to the default) and
+// every clan_data row holding it is cleared. An owner id naming no clan,
+// one destroyed while it held c, is cleared the same way and the clan
+// returned is nil. Telling the clan, and taking the castle's circlets off
+// its members, is the caller's.
 func (m *Manager) RemoveOwner(c *Castle) (*clan.Clan, bool) {
 	m.owners.Lock()
 	defer m.owners.Unlock()
@@ -246,14 +247,35 @@ func (m *Manager) RemoveOwner(c *Castle) (*clan.Clan, bool) {
 		return nil, false
 	}
 	cl, found := m.clans.Get(c.ownerID)
-	if !found {
-		return nil, true
+	if found {
+		cl.SetCastleID(0)
 	}
-	cl.SetCastleID(0)
+	c.clearOwnerLocked()
+	return cl, true
+}
+
+// ReleaseOwner takes c from clanID, a clan destroyed while it held c,
+// reporting false when clanID no longer owns c. The finances are reset and
+// the owner stored as RemoveOwner does; the destroyed clan keeps its castle
+// id, which its leaving members' items are still checked against.
+func (m *Manager) ReleaseOwner(c *Castle, clanID int32) bool {
+	m.owners.Lock()
+	defer m.owners.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if clanID <= 0 || c.ownerID != clanID {
+		return false
+	}
+	c.clearOwnerLocked()
+	return true
+}
+
+// clearOwnerLocked leaves c with no owner, its finances reset, and stores
+// both; c.mu is held.
+func (c *Castle) clearOwnerLocked() {
 	c.ownerID = 0
 	c.resetFinancesLocked()
 	c.writeOwnerLocked()
-	return cl, true
 }
 
 // UnequipCirclets queues the move of an offline member's equipped circlet

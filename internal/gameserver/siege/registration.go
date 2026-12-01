@@ -115,12 +115,18 @@ func (s *Siege) DropOwner(clanID int32) {
 }
 
 // canRegisterLocked runs the registration checks for cl on side, in order:
-// the registrations must be open (a siege under way has them closed too),
-// cl must reach the minimum clan level, own no castle and be registered on
-// no siege, and side must have room. It returns the message refusing cl.
+// cl must have no dissolution pending nor carried out, the registrations
+// must be open (a siege under way has them closed too), cl must reach the
+// minimum clan level, own no castle and be registered on no siege, and side
+// must have room. It returns the message refusing cl.
 func (s *Siege) canRegisterLocked(cl *clan.Clan, side Side) (Message, bool) {
 	e := s.e
 	switch {
+	// Rechecked under the engine's lock, which a dissolution request holds
+	// from its registration check to its write (Engine.HoldRegistration),
+	// so the two cannot both pass (#5145).
+	case cl.Dissolving(e.nowLocked().UnixMilli()):
+		return Message{ID: MsgDissolutionInProgress}, false
 	case s.status != StatusRegistrationOpened:
 		return castleMsg(MsgDeadlinePassed, s.castle.ID), false
 	case cl.Level() < e.cfg.MinClanLevel:

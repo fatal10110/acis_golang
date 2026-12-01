@@ -47,9 +47,19 @@ func (s *Service) RequestDissolve(c *player.Character, now time.Time, sieges Sie
 	if !ok || !cl.IsLeader(c.ID) {
 		return nil, DissolveNotLeader
 	}
-	// Read before the clan's lock is taken: the sieges read the clans.
-	registered, inSiege := siegeRegistration(sieges, cl.id)
-	nowMs := now.UnixMilli()
+	// The sieges hold their registrations still from their check to the
+	// write, and a clan registering rechecks the dissolution under their
+	// lock, so the clan cannot register in between nor dissolve while
+	// registering. Parity exception (#5145): both checks are atomic here.
+	var out *Clan
+	result := DissolveNotLeader
+	siegeHoldRegistration(sieges, cl.id, func(registered, inSiege bool) {
+		out, result = s.requestDissolve(cl, now.UnixMilli(), registered, inSiege)
+	})
+	return out, result
+}
+
+func (s *Service) requestDissolve(cl *Clan, nowMs int64, registered, inSiege bool) (*Clan, DissolveResult) {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
 	switch {
