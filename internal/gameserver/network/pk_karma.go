@@ -194,7 +194,7 @@ func (l *GameClientLink) sendBehindPvPChanges(live *livePlayer, frame wire.Frame
 
 // settleSummonOwnerPvPChanges runs, from a task of actor's own, the PvP flag
 // changes pending for its owner. A summon's work is scheduled on its owner's
-// queue (wireSummonAI), so a kill the summon's hit, skill or own proc just
+// queue (summonRuntime), so a kill the summon's hit, skill or own proc just
 // made settles inside that killing blow, as a player's own does. A corpse
 // its owner left behind, and one revived since, has its work on a queue of
 // its own (AdoptCorpseQueue) and leaves them to the owner's queue.

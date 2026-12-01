@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -226,8 +227,8 @@ func TestWyvernMountRejectedWhileSummonRestoreInFlight(t *testing.T) {
 // answering NO_SERVITOR_CANNOT_AUTOMATE_USE (RequestAutoSoulShot.java:42,76)
 // for a beast soulshot toggled across the window.
 //
-// Go must answer the same, so hasActiveSummon reads world.Summon alone. An
-// early claim would both invert this message and leave hasActiveSummon
+// Go must answer the same, so the summon slot's Out reads world.Summon alone.
+// An early claim would both invert this message and leave Out
 // reporting a summon that world.Summon cannot produce — the reference's own
 // getSummon() != null branch dereferences it immediately (:53, :61, :73).
 //
@@ -317,11 +318,11 @@ func (h *petWorld) useCollarRestoreHeld(t *testing.T) (release func()) {
 	if !ok {
 		t.Fatal("owner missing from world state")
 	}
-	owner, ok := obj.(interface{ RestoringSummon() bool })
+	owner, ok := obj.(interface{ SummonSlot() player.SummonSlot })
 	if !ok {
-		t.Fatalf("world player %T lacks RestoringSummon", obj)
+		t.Fatalf("world player %T lacks SummonSlot", obj)
 	}
-	h.srv.AdvanceUntil(t, "the collar's pets-row read in flight", owner.RestoringSummon)
+	h.srv.AdvanceUntil(t, "the collar's pets-row read in flight", func() bool { return owner.SummonSlot().Restoring() })
 	return release
 }
 

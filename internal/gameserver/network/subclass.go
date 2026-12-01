@@ -74,7 +74,7 @@ type classChangeRows struct {
 // ActionFailed once the new class is in place.
 func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command string) bool {
 	// A summon cast still resolving its pet holds the casting state.
-	if live.CastingNow() || live.AllSkillsDisabled() || l.restoringSummon(live) {
+	if live.CastingNow() || live.AllSkillsDisabled() || live.SummonSlot().Restoring() {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSubclassNoChangeWhileSkillInUse))
 		return true
 	}
@@ -189,7 +189,7 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 // out and not overweight, each refused with its message.
 func (l *GameClientLink) subclassMenuAllowed(live *livePlayer) bool {
 	switch {
-	case l.hasActiveSummon(live):
+	case live.SummonSlot().Out():
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCantSubclassWithSummonedServitor))
 		return false
 	case live.Overweight():
