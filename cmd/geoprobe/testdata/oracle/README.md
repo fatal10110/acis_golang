@@ -63,4 +63,26 @@ shipped geodata on every local run (`ACIS_REQUIRE_DATAPACK=1`; CI has no geodata
 
 All 200 `path` queries have `found=false` (random far-apart endpoints), and no query uses a non-zero eye
 height, a closed-door overlay or a midpoint/non-monotonic cell. Extending the capture for those needs a
-JDK 21 build of the reference engine (tracked in #4789 and #4793).
+JDK 21 build of the reference engine (tracked in #4789 and #4793). Found paths are covered by the
+second capture below.
+
+# Found-path capture (`java_found_paths.dump`)
+
+Fixture for #4791: 1,210 queries the reference engine answers with routed paths, so `cost` and `points`
+are compared and not only `found`.
+
+- Queries: `canmove` and `path` out of and into ten live NPC positions whose path searches ran long
+  (8 directions at 100, 300 and 800 units, target Z snapped to the geodata height), plus `height` at
+  each endpoint: 480 `canmove`, 480 `path` (174 routed), 250 `height`.
+- Captured 2026-11-28 with `GeoProbeOracle.java` above, compiled with
+  `javac -cp "aCis_gameserver/lib/*" -sourcepath aCis_gameserver/java` on JDK 21.0.13 and run from
+  `aCis_gameserver/` against the shared datapack geodata (SHA1 equal to the live server's for 25_12,
+  17_21 and 18_23). Pathfinding weights are the `geoengine.properties` defaults listed above.
+- `TestFoundPathOracleReferenceModeMatchesExactly` replays it with `PathfindMode = reference` and
+  requires `agreement=100.00%`. `TestFoundPathOracleDefaultModeAgreesOnReachability` replays it with the
+  default search and requires every `height`, `canmove` and `found` answer to match; its `cost` and
+  `points` differ by the recorded parity exception (default search at capture time: 89.75% agreement,
+  124 of the 174 routed paths differ in cost and 52 in waypoints). Both are local only
+  (`ACIS_REQUIRE_DATAPACK=1`; CI has no geodata).
+- The one-way trap cells at 48256,-110713 and -59333,183599 answer the same in both engines: geodata
+  behavior, not a search difference (#5412).

@@ -126,7 +126,7 @@ func syntheticPathSuite(t testing.TB, h hash.Hash64) (cases, found int) {
 		for _, bidirectional := range []bool{true, false} {
 			for _, maxIterations := range []int{DefaultOptions().MaxIterations, 300} {
 				options := DefaultOptions()
-				options.Bidirectional = bidirectional
+				options.Mode = modeOf(bidirectional)
 				options.MaxIterations = maxIterations
 				found += pathFingerprint(t, h, New(e, options), sample)
 				cases += len(sample)
@@ -168,7 +168,7 @@ func syntheticPathSuite(t testing.TB, h hash.Hash64) (cases, found int) {
 		}
 		for _, bidirectional := range []bool{true, false} {
 			options := DefaultOptions()
-			options.Bidirectional = bidirectional
+			options.Mode = modeOf(bidirectional)
 			found += pathFingerprint(t, h, New(e, options), sample)
 			cases += len(sample)
 		}

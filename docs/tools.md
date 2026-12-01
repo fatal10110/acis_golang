@@ -60,7 +60,7 @@ See [run-servers.md](run-servers.md#start-gameserver) for a full command line.
 | `-siege-config` | `config/siege.properties` | sieges |
 | `-logging` | `config/logging.properties` | logging properties |
 | `-hexid` | `config/hexid.txt` | server id and key from `gsregister` |
-| `-geo-config` | `config/geoengine.properties` | geodata regions and pathfinding settings |
+| `-geo-config` | `config/geoengine.properties` | geodata regions and pathfinding settings; the optional `PathfindMode` key picks the path search: `bidirectional` (default) or `reference` (#4791) |
 | `-geodata-cache` | `geodata.cache` | packed geodata cache; built when missing or stale; empty loads region files onto the heap |
 | `-data-root` | `.` | datapack root that contains `data/xml` |
 | `-log-root` | `.` | directory that log paths resolve against |
