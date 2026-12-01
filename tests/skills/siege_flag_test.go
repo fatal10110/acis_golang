@@ -67,6 +67,9 @@ type hqSetup struct {
 	deputy bool
 	// known are more skills the caster knows, at their definitions' level.
 	known []modelskill.Definition
+	// dissolutionDue restores the caster's clan with its dissolution past
+	// due, so it is destroyed a minute after boot.
+	dissolutionDue bool
 }
 
 // hqWorld is a booted server over the shipped castles with Gludio's siege
@@ -144,6 +147,11 @@ func bootHQ(t *testing.T, setup hqSetup) *hqWorld {
 			} {
 				if _, err := db.ExecContext(context.Background(), s.q, s.args...); err != nil {
 					t.Fatalf("seed siege clans: %v", err)
+				}
+			}
+			if setup.dissolutionDue {
+				if _, err := db.ExecContext(context.Background(), "UPDATE clan_data SET dissolving_expiry_time = ? WHERE clan_id = ?", time.Now().UnixMilli()-1, hqClanID); err != nil {
+					t.Fatalf("seed dissolution: %v", err)
 				}
 			}
 		}),

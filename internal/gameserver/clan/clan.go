@@ -192,6 +192,14 @@ func (cl *Clan) Level() int {
 	return cl.level
 }
 
+// Dissolving reports whether the clan's dissolution is pending as of nowMs
+// (epoch milliseconds) or already carried out.
+func (cl *Clan) Dissolving(nowMs int64) bool {
+	cl.mu.RLock()
+	defer cl.mu.RUnlock()
+	return cl.destroyed || nowMs < cl.dissolvingExpiry
+}
+
 // Info returns the clan's header.
 func (cl *Clan) Info() Info {
 	cl.mu.RLock()

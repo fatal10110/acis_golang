@@ -18,6 +18,26 @@ func (e *Engine) Registration(clanID int32) (registered, inProgress bool) {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	return e.registrationLocked(clanID)
+}
+
+// HoldRegistration runs fn with what Registration reports for clanID, every
+// siege's registrations held still until fn returns: a clan asking to
+// dissolve and the same clan registering cannot both pass (#5145), since
+// registering rechecks the dissolution under the same lock
+// (canRegisterLocked). fn runs with the engine's lock held and must not
+// call back into the sieges.
+func (e *Engine) HoldRegistration(clanID int32, fn func(registered, inProgress bool)) {
+	if e == nil {
+		fn(false, false)
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	fn(e.registrationLocked(clanID))
+}
+
+func (e *Engine) registrationLocked(clanID int32) (registered, inProgress bool) {
 	for _, s := range e.order {
 		if s.sideLocked(clanID) != SideNone {
 			return true, s.status == StatusInProgress

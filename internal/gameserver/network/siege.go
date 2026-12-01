@@ -58,7 +58,7 @@ func (l *GameClientLink) requestJoinSiege(live *livePlayer, req clientpackets.Re
 		return
 	}
 	if req.IsJoining == 1 {
-		if l.sieges.Now().UnixMilli() < cl.Info().DissolvingExpiry {
+		if cl.Dissolving(l.sieges.Now().UnixMilli()) {
 			live.SendFrame(serverpackets.FrameSystemMessage(siege.MsgDissolutionInProgress))
 			return
 		}
