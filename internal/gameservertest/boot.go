@@ -2818,14 +2818,14 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	hallFees := queues.NewQueue("clanhall-functions")
 	cleanup(t, hallFees.Close)
-	hallFunctions.Start(hallFees, gcl)
+	hallFunctions.Start(hallFees, network.ClanHallBank(gcl))
 	if err := halls.Restore(context.Background()); err != nil {
 		t.Fatalf("restore clan halls: %v", err)
 	}
 	restoreHallSieges(t, db, halls)
 	hallQueue := queues.NewQueue("clanhalls")
 	cleanup(t, hallQueue.Close)
-	halls.Start(hallQueue, gcl, network.ClanHallNotifier(gcl), network.ClanHallGrounds(gcl))
+	halls.Start(hallQueue, network.ClanHallBank(gcl), network.ClanHallNotifier(gcl), network.ClanHallGrounds(gcl))
 	quests.registry.BindHallSieges()
 	startHallSieges(t, o, halls, gcl)
 	restoreCastles(t, db, gclConfig.Castles, worldObjects)
