@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
@@ -35,9 +36,10 @@ func loadWeddingConfig(paths app.Paths, log zerolog.Logger) (wedding.Config, err
 
 // provideWedding loads the couples stored in mods_wedding, numbering new
 // ones from the id allocator, whose boot scan already counts the stored
-// couple ids as used. A load that fails stops boot, so that the shutdown
-// save cannot replace couples it never read.
-func provideWedding(ctx app.BootContext, paths app.Paths, store *gamesql.CoupleStore, ids *idfactory.Allocator, log zerolog.Logger) (*wedding.Manager, error) {
+// couple ids as used, and writing each couple on the persistence lanes as
+// it is made or dissolved (#4706). A load that fails stops boot, so that
+// the shutdown save cannot replace couples it never read.
+func provideWedding(ctx app.BootContext, paths app.Paths, store *gamesql.CoupleStore, ids *idfactory.Allocator, worker *persist.Worker, log zerolog.Logger) (*wedding.Manager, error) {
 	cfg, err := loadWeddingConfig(paths, log)
 	if err != nil {
 		return nil, err
@@ -47,11 +49,12 @@ func provideWedding(ctx app.BootContext, paths app.Paths, store *gamesql.CoupleS
 		return nil, err
 	}
 	log.Info().Int("count", len(couples)).Msg("wedding: loaded couples")
-	return wedding.NewManager(cfg, ids, couples, nil), nil
+	return wedding.NewManager(cfg, ids, couples, nil, wedding.WithStore(store, worker, log)), nil
 }
 
-// startWedding stores every couple once the game server has let every
-// player go: the couples are written at shutdown only.
+// startWedding stores every couple once more when the game server has let
+// every player go: a final flush of the couples the persistence lanes
+// already wrote as they were made and dissolved.
 func startWedding(lc fx.Lifecycle, couples *wedding.Manager, store *gamesql.CoupleStore, log zerolog.Logger) {
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {

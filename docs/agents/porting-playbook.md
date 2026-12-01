@@ -328,6 +328,25 @@ class change, admin store) leaves the stored rows untouched, until a read of tha
 succeeds. Pinned by `TestFailedSkillStateReadKeepsStoredRows` (`tests/skills`) and
 `TestSubclassChangeWithUnreadSkillStateKeepsStoredRows` (`tests/npcs`).
 
+**Parity exception: friend and block lists, petitions and couples are written as they change**
+(#4706). The reference keeps them in memory and writes them only at shutdown, so a crash loses every
+change of the run. Go queues each change on the persistence lanes when it is made: a relation pair's
+row under its lower id (`relation.Manager.writeLocked`), each petition a call changed or dropped under
+the petition's id (`petition.Manager.unlock`), and a couple's row under its id. A marriage stores the
+couple's row, and waits for it, before either spouse pays, and drops it again when a payment fails,
+so a crash never leaves the price paid without the couple (`wedding.Manager.marry`); a row that
+cannot be stored marries nobody. The shutdown save stays as a final flush of memory, which holds no
+dropped row to put back. Pinned by `TestRelationsWrittenAsChanged` (`tests/social`),
+`TestPetitionsWrittenAsChanged`, `TestPetitionDropAndReadWrittenAsChanged` (`tests/petition`),
+`TestCouplesWrittenAsMadeAndDissolved`
+(`tests/wedding`) and `TestMarriageStoresCoupleBeforePayment` (`internal/gameserver/wedding`).
+
+**Parity exception: a failed petition read stops boot** (#5072). The reference logs the failure and
+goes on with the petitions read before it, and its shutdown save then replaces both petition tables
+with them, losing every row it never read. Go fails the boot (`providePetitions` returns the load
+error), so the stored rows stay as they were. Pinned by `TestBootAbortsWhenPetitionsCannotBeRead` and
+`TestPetitionsCleanLoadSavedAtShutdown` (`cmd/gameserver`).
+
 **Parity exception: one-shot script latches and counters are claimed atomically** (#5095). The
 reference reads a latch or counter in script memory, acts, and only then sets it, with no
 synchronisation, so two hooks raised together on different queues (two talkers, two attackers, two

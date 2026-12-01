@@ -6,7 +6,9 @@ import (
 	"time"
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
+	"github.com/rs/zerolog"
 )
 
 // WithWeddingConfig replaces the shipped wedding settings.
@@ -15,8 +17,9 @@ func WithWeddingConfig(cfg wedding.Config) Option {
 }
 
 // bootWedding loads the couples stored in store as the boot path does,
-// timing marriage requests out against now (nil means time.Now).
-func bootWedding(t *testing.T, store *gamesql.CoupleStore, ids wedding.IDs, cfg *wedding.Config, now func() time.Time) *wedding.Manager {
+// timing marriage requests out against now (nil means time.Now),
+// writing each couple on worker's lanes.
+func bootWedding(t *testing.T, store *gamesql.CoupleStore, ids wedding.IDs, cfg *wedding.Config, now func() time.Time, worker *persist.Worker, log zerolog.Logger) *wedding.Manager {
 	t.Helper()
 	couples, err := store.Load(context.Background())
 	if err != nil {
@@ -26,7 +29,7 @@ func bootWedding(t *testing.T, store *gamesql.CoupleStore, ids wedding.IDs, cfg 
 	if cfg != nil {
 		config = *cfg
 	}
-	return wedding.NewManager(config, ids, couples, now)
+	return wedding.NewManager(config, ids, couples, now, wedding.WithStore(store, worker, log))
 }
 
 // SaveCouples writes every couple to mods_wedding, as the shutdown save
