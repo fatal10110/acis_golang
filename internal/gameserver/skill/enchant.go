@@ -130,7 +130,7 @@ func Enchant(c *player.Character, table *player.LevelTable, tmpl *player.Templat
 	}
 	if rolled <= offer.Rate {
 		result.AppliedLevel = level
-		if err := setKnownSkill(skills, c, skillID, level); err != nil {
+		if err := setPaidSkill(skills, c, skillID, level); err != nil {
 			return result, EnchantSucceeded, err
 		}
 		return result, EnchantSucceeded, nil
@@ -141,7 +141,7 @@ func Enchant(c *player.Character, table *player.LevelTable, tmpl *player.Templat
 	if maxLevel == result.PreviousLevel {
 		return result, EnchantFailed, nil
 	}
-	if err := setKnownSkill(skills, c, skillID, maxLevel); err != nil {
+	if err := setPaidSkill(skills, c, skillID, maxLevel); err != nil {
 		return result, EnchantFailed, err
 	}
 	return result, EnchantFailed, nil

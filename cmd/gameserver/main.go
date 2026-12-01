@@ -143,6 +143,7 @@ func gameServerProviders(paths app.Paths) []fx.Option {
 			providePvPFlags,
 			provideInventoryUpdates,
 			provideItemInstances,
+			provideCharacterSaves,
 			provideWorldState,
 			provideSimPool,
 			provideTaskEffects,

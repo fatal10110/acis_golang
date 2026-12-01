@@ -2,9 +2,11 @@ package network
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -94,6 +96,16 @@ func (l *GameClientLink) selectCharacter(ctx context.Context, cs *connState, slo
 	if l.awaitSelectionSaves(conn, objectID) != nil {
 		return selectionFailed
 	}
+	// A character save an earlier session's end could not land is written
+	// before the row is read. One that fails again is logged and the
+	// selection goes on from the row as stored rather than being refused
+	// (parity exception #4674); only a wait that gave up refuses, as above.
+	if err := l.settleCharacterSave(objectID); err != nil {
+		l.log.Error().Err(err).Int32("object_id", objectID).Msg("select character: write held character save")
+		if errors.Is(err, manager.ErrCharacterSaveUnsettled) {
+			return selectionFailed
+		}
+	}
 	// Journal writes an earlier session could not land are applied before
 	// the journal loads; if they still fail, the selection is refused, as
 	// loading without them would offer one-time quest rewards again.
@@ -159,6 +171,14 @@ func (l *GameClientLink) selectCharacter(ctx context.Context, cs *connState, slo
 		return selectionStopped
 	}
 	return selectionEntering
+}
+
+// settleCharacterSave writes objectID's held character save, if any, and
+// waits for it, for no longer than the queued saves are waited for.
+func (l *GameClientLink) settleCharacterSave(objectID int32) error {
+	ctx, cancel := context.WithTimeout(context.Background(), l.persistBudget())
+	defer cancel()
+	return l.charSaves.Settle(ctx, objectID)
 }
 
 // awaitSelectionSaves waits for objectID's queued saves before a selection

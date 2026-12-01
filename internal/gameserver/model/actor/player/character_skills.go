@@ -2,6 +2,7 @@ package player
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -20,6 +21,9 @@ type skillState struct {
 	effects  []effect.ActiveEffect
 	reuses   map[int32]skillReuse
 	disabled map[int32]time.Time
+	// unread has bit i set while class index i's saved effects and reuse
+	// timers were not read this session (MarkSkillStateUnread).
+	unread atomic.Uint32
 }
 
 type skillReuse struct {
@@ -33,6 +37,38 @@ type skillReuse struct {
 // active skill state: the active class index.
 func (c *Character) SkillSaveClassIndex() int32 {
 	return int32(c.ClassIndex())
+}
+
+// MarkSkillStateUnread records that classIndex's saved effects and reuse
+// timers could not be read this session, so they are still stored as an
+// earlier session left them; SkillStateUnread then keeps every save of that
+// class index from replacing them.
+func (c *Character) MarkSkillStateUnread(classIndex int32) {
+	if bit, ok := classBit(classIndex); ok {
+		c.skills.unread.Or(bit)
+	}
+}
+
+// ClearSkillStateUnread records that classIndex's saved state has been read
+// after all, so saves of it write again.
+func (c *Character) ClearSkillStateUnread(classIndex int32) {
+	if bit, ok := classBit(classIndex); ok {
+		c.skills.unread.And(^bit)
+	}
+}
+
+// SkillStateUnread reports whether classIndex's saved state went unread this
+// session (MarkSkillStateUnread).
+func (c *Character) SkillStateUnread(classIndex int32) bool {
+	bit, ok := classBit(classIndex)
+	return ok && c.skills.unread.Load()&bit != 0
+}
+
+func classBit(classIndex int32) (uint32, bool) {
+	if classIndex < 0 || classIndex >= 32 {
+		return 0, false
+	}
+	return 1 << uint32(classIndex), true
 }
 
 // SetSkillLevel records the known level for skillID. A non-positive level

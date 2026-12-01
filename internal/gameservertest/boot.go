@@ -1145,41 +1145,44 @@ type Server struct {
 	Pets                *gamesql.PetStore
 	InventoryUpdates    *task.InventoryUpdates
 	ItemInstances       *task.ItemInstances
-	GroundItems         *task.GroundItems
-	ShadowItems         *task.ShadowItems
-	AttackStance        *task.AttackStance
-	Effects             *task.Effects
-	AI                  *task.AI
-	Water               *task.Water // set by WithWater; nil otherwise
-	BuyListStock        *merchant.Stock
-	BuyListRows         *gamesql.BuyListStore
-	WorldObjects        *gamemanager.WorldObjects // doors spawned by WithDoors; nil otherwise
-	doors               *doorHarness              // geodata and regeneration of WithDoors' doors
-	Boats               *boat.Fleet               // boats sailing WithBoats' itineraries; empty otherwise
-	Derby               *derby.Track              // race track of WithDerbyTrack; nil otherwise
-	NpcSpawns           *gamemanager.Npcs         // live NPC population of WithNpcSpawns; nil otherwise
-	NpcRespawns         *task.Respawn             // respawn timers of NpcSpawns; they never fire on their own
-	HTML                *datacache.HTML           // the HTML pages the link reads
-	Relations           *relation.Manager         // friend and block lists the link was wired with
-	relationRows        *gamesql.RelationStore
-	Petitions           *petition.Manager // petitions the link was wired with
-	petitionRows        *gamesql.PetitionStore
-	Couples             *wedding.Manager // couples the link was wired with
-	coupleRows          *gamesql.CoupleStore
-	Clans               *clan.Service
-	Castles             *castle.Manager      // the castles WithCastles loads, restored at boot
-	Sieges              *siege.Engine        // the castle sieges WithSieges runs; nil otherwise
-	CastleManor         *castlemanor.Manager // the manor WithCastleManor runs; nil otherwise
-	CastleManorClock    *sim.Inline          // the clock the manor's cycle runs on; nil without a manor
-	ScheduleClock       *sim.Inline          // the clock the scheduled tasks run on; nil without WithScheduledTasks
-	SevenSigns          *sevensigns.State
-	Festival            *festival.Manager
-	AnnounceFile        string // the announcements.xml the server reads and rewrites
-	shutdown            *shutdownHarness
-	account             string
-	templates           *player.TemplateTable
-	itemTable           *item.Table
-	levelTable          *player.LevelTable
+	// CharacterSaves holds the character saves a session's end could not
+	// land; Retry writes them again, as the server's retry tick does.
+	CharacterSaves   *gamemanager.CharacterSaves
+	GroundItems      *task.GroundItems
+	ShadowItems      *task.ShadowItems
+	AttackStance     *task.AttackStance
+	Effects          *task.Effects
+	AI               *task.AI
+	Water            *task.Water // set by WithWater; nil otherwise
+	BuyListStock     *merchant.Stock
+	BuyListRows      *gamesql.BuyListStore
+	WorldObjects     *gamemanager.WorldObjects // doors spawned by WithDoors; nil otherwise
+	doors            *doorHarness              // geodata and regeneration of WithDoors' doors
+	Boats            *boat.Fleet               // boats sailing WithBoats' itineraries; empty otherwise
+	Derby            *derby.Track              // race track of WithDerbyTrack; nil otherwise
+	NpcSpawns        *gamemanager.Npcs         // live NPC population of WithNpcSpawns; nil otherwise
+	NpcRespawns      *task.Respawn             // respawn timers of NpcSpawns; they never fire on their own
+	HTML             *datacache.HTML           // the HTML pages the link reads
+	Relations        *relation.Manager         // friend and block lists the link was wired with
+	relationRows     *gamesql.RelationStore
+	Petitions        *petition.Manager // petitions the link was wired with
+	petitionRows     *gamesql.PetitionStore
+	Couples          *wedding.Manager // couples the link was wired with
+	coupleRows       *gamesql.CoupleStore
+	Clans            *clan.Service
+	Castles          *castle.Manager      // the castles WithCastles loads, restored at boot
+	Sieges           *siege.Engine        // the castle sieges WithSieges runs; nil otherwise
+	CastleManor      *castlemanor.Manager // the manor WithCastleManor runs; nil otherwise
+	CastleManorClock *sim.Inline          // the clock the manor's cycle runs on; nil without a manor
+	ScheduleClock    *sim.Inline          // the clock the scheduled tasks run on; nil without WithScheduledTasks
+	SevenSigns       *sevensigns.State
+	Festival         *festival.Manager
+	AnnounceFile     string // the announcements.xml the server reads and rewrites
+	shutdown         *shutdownHarness
+	account          string
+	templates        *player.TemplateTable
+	itemTable        *item.Table
+	levelTable       *player.LevelTable
 	// rewardBook holds the kill reward settings the hostiles, the link
 	// and the scripts share, which //reload config sets.
 	rewardBook    *gamemanager.KillRewardBook
@@ -2385,6 +2388,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if o.admin != nil {
 		roster.SetAccessLevels(o.admin, o.log)
 	}
+	characterSaves := gamemanager.NewCharacterSaves(roster, persistWorker, o.log)
 	effects.SetAutosave(roster, o.skills, petStore, persistWorker, zerolog.Nop())
 	autosaveClock := &autosaveClock{now: time.Now()}
 	autosave, err := task.NewAutosave(effects, autosaveClock.Now)
@@ -2485,6 +2489,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Persist:          persistWorker,
 		ItemWrites:       itemWrites,
 		PersistWait:      o.persistWait,
+		CharacterSaves:   characterSaves,
 		Queues:           queues,
 		ShadowItems:      shadowItems,
 		PlayerConfig:     bootPlayerConfig(graph.Config, graph.Gameplay, o.freight),
@@ -2945,6 +2950,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Pets:                petStore,
 		InventoryUpdates:    inventoryUpdates,
 		ItemInstances:       itemInstances,
+		CharacterSaves:      characterSaves,
 		GroundItems:         groundItems,
 		ShadowItems:         shadowItems,
 		AttackStance:        attackStance,
