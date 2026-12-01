@@ -3077,9 +3077,12 @@ func startLoginServerAcceptor(t *testing.T, accounts *loginsql.AccountStore) (ad
 }
 
 // SaveRelations writes the friend and block lists to character_relations,
-// as the shutdown save does.
+// as the shutdown save does. It first waits for the relation writes already
+// queued on the persistence lanes, so none of them lands after this save
+// and before the caller reads the table back.
 func (s *Server) SaveRelations(tb testing.TB) {
 	tb.Helper()
+	s.FlushPersistence(tb)
 	if err := s.relationRows.Save(context.Background(), s.Relations.Changes()); err != nil {
 		tb.Fatalf("save character relations: %v", err)
 	}

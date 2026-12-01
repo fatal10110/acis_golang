@@ -33,9 +33,12 @@ func bootWedding(t *testing.T, store *gamesql.CoupleStore, ids wedding.IDs, cfg 
 }
 
 // SaveCouples writes every couple to mods_wedding, as the shutdown save
-// does.
+// does. It first waits for the couple writes already queued on the
+// persistence lanes, so none of them lands after this save and before the
+// caller reads the table back.
 func (s *Server) SaveCouples(tb testing.TB) {
 	tb.Helper()
+	s.FlushPersistence(tb)
 	if err := s.coupleRows.Save(context.Background(), s.Couples.Couples()); err != nil {
 		tb.Fatalf("save couples: %v", err)
 	}
