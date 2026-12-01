@@ -163,6 +163,17 @@ the error and carries on: a missing file gives every key its default, and a malf
 keys read before the bad line. Go returns the error (`config.LoadFile`) and the server stops booting.
 Pinned by `TestLoadFileRefusesMissingAndMalformedFiles` (`internal/config`).
 
+**Parity exception: the default path search is bidirectional and any-angle** (#4791). The reference
+runs plain A* over cells: one frontier ordered by f alone, each step parented on the expanding cell, a
+queued or expanded cell never revisited. Go's default (`PathfindMode = bidirectional`, also when the
+key is absent) searches from both ends, stops at the first frontier meet, and lets a step take a
+bounded straight-line shortcut from its grandparent. Reachability is the same (the found-path oracle
+agrees 100% on height, canmove and found); waypoints and cost differ (of the 174 routed oracle
+queries, 124 differ in cost and 52 in waypoints). `PathfindMode = reference` in
+`geoengine.properties` runs the reference search, which matches the oracle exactly. Pinned by
+`TestFoundPathOracleReferenceModeMatchesExactly` and
+`TestFoundPathOracleDefaultModeAgreesOnReachability` (`cmd/geoprobe`, local only).
+
 **Parity exception: a blank line in `banned_ips.properties` is skipped silently** (#4909). The
 reference reports a blank line as an invalid ban address. Go skips blank and whitespace-only lines
 without a log (`manager.LoadIPBanList`); a bad address is still reported. Pinned by

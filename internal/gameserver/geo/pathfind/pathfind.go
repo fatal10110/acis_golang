@@ -100,10 +100,15 @@ func (f *Finder) find(dst []location.Location, origin, target location.Location,
 	var path []location.Location
 	var cost int
 	var ok bool
-	if f.options.Bidirectional {
+	switch f.options.Mode {
+	case ModeReference:
+		path, cost, ok = f.findForward(dst, start, goal, buildResult, true, scratch)
+	case ModeForward:
+		path, cost, ok = f.findForward(dst, start, goal, buildResult, false, scratch)
+	default:
+		// Parity exception #4791: the default search finds the same targets
+		// as reference mode along different waypoints at a different cost.
 		path, cost, ok = f.findBidirectional(dst, start, goal, buildResult, scratch)
-	} else {
-		path, cost, ok = f.findForward(dst, start, goal, buildResult, scratch)
 	}
 
 	if ok && tr != nil {
@@ -149,7 +154,10 @@ func (f *Finder) collapseWaypoints(originX, originY, originZ int, path []locatio
 	return path[:j]
 }
 
-func (f *Finder) findForward(dst []location.Location, start, goal *node, buildResult bool, scratch *searchScratch) ([]location.Location, int, bool) {
+// findForward is the single-frontier search. With reference set it is
+// reference mode: every node keeps seq 0, so the heap orders by f alone and
+// ties fall out of its sift order, and candidates take addReferenceCandidate.
+func (f *Finder) findForward(dst []location.Location, start, goal *node, buildResult, reference bool, scratch *searchScratch) ([]location.Location, int, bool) {
 	start.h = f.heuristic(start, goal)
 	start.f = start.h
 
@@ -170,7 +178,7 @@ func (f *Finder) findForward(dst []location.Location, start, goal *node, buildRe
 			return buildPath(dst, current), current.g, true
 		}
 
-		f.expand(current, goal, &seq, scratch)
+		f.expandForward(current, goal, &seq, reference, scratch)
 
 		iterations++
 	}
@@ -205,7 +213,7 @@ func (f *Finder) findBidirectional(dst []location.Location, start, goal *node, b
 				}
 				return buildBidirectionalPath(dst, current, meet, scratch), current.g + meet.g, true
 			}
-			f.expandForward(current, goal, &seq, scratch)
+			f.expandForward(current, goal, &seq, false, scratch)
 		} else {
 			current := scratch.backOpened.pop()
 			if id := scratch.set.lookup(current.key()).fwd; id != 0 {
@@ -241,9 +249,12 @@ func (n *node) key() uint64 {
 	return cellKey(n.gx, n.gy, n.z)
 }
 
-// nodeHeap is a binary min-heap ordered by f, then by seq. Every node
-// carries a distinct seq, so the order is total and the pop sequence depends
-// only on what was pushed, not on the heap's internal layout.
+// nodeHeap is a binary min-heap ordered by f, then by seq. In the default
+// searches every node carries a distinct seq, so the order is total and the
+// pop sequence depends only on what was pushed, not on the heap's internal
+// layout. Reference mode leaves every seq at 0: ties then pop in the heap's
+// own sift order, which is that mode's contract, so push and pop must keep
+// moving an entry only past a strictly greater one.
 type nodeHeap []*node
 
 func (h nodeHeap) Len() int { return len(h) }
@@ -370,10 +381,13 @@ var cornerSteps = [4]struct {
 // NSWE mask, then addCandidate may smooth the parent link when a bounded
 // direct movement check proves that shortcut is cheaper.
 func (f *Finder) expand(current, goal *node, seq *int64, scratch *searchScratch) {
-	f.expandForward(current, goal, seq, scratch)
+	f.expandForward(current, goal, seq, false, scratch)
 }
 
-func (f *Finder) expandForward(current, goal *node, seq *int64, scratch *searchScratch) {
+// expandForward adds current's neighbors: N, S, W, E where current's mask
+// allows the step, then each corner whose two flanks allow the turn into
+// each other. reference selects addReferenceCandidate over addCandidate.
+func (f *Finder) expandForward(current, goal *node, seq *int64, reference bool, scratch *searchScratch) {
 	if current.nswe == block.NoDirections {
 		return
 	}
@@ -391,6 +405,10 @@ func (f *Finder) expandForward(current, goal *node, seq *int64, scratch *searchS
 			continue
 		}
 		cardinalNSWE[i] = cell.nswe
+		if reference {
+			f.addReferenceCandidate(current, goal, scratch, gx, gy, cell.height, cell.nswe, false)
+			continue
+		}
 		f.addCandidate(current, goal, seq, scratch, gx, gy, cell.height, cell.nswe, false)
 	}
 
@@ -408,6 +426,10 @@ func (f *Finder) expandForward(current, goal *node, seq *int64, scratch *searchS
 		gx, gy := current.gx+corner.dx, current.gy+corner.dy
 		cell := f.readCell(&scratch.cells, gx, gy, z)
 		if !cell.ok {
+			continue
+		}
+		if reference {
+			f.addReferenceCandidate(current, goal, scratch, gx, gy, cell.height, cell.nswe, true)
 			continue
 		}
 		f.addCandidate(current, goal, seq, scratch, gx, gy, cell.height, cell.nswe, true)
@@ -540,17 +562,7 @@ func (f *Finder) addCandidate(current, goal *node, seq *int64, scratch *searchSc
 		return
 	}
 
-	weight := f.options.MoveWeight
-	if diagonal {
-		weight = f.options.MoveWeightDiag
-	}
-	if nswe != block.AllDirections {
-		if diagonal {
-			weight = f.options.obstacleWeightDiag()
-		} else {
-			weight = f.options.ObstacleWeight
-		}
-	}
+	weight := f.options.stepWeight(nswe, diagonal)
 
 	// Corner-cut candidates can pass the NSWE mutual-mask gate in expand yet
 	// still cross terrain CanMove would reject: on multilayer cells, the
@@ -589,6 +601,24 @@ func (f *Finder) addCandidate(current, goal *node, seq *int64, scratch *searchSc
 	n.parent = parent
 	n.seq = *seq
 	*seq = *seq + 1
+	n.h = f.heuristic(n, goal)
+	n.f = n.g + n.h
+	scratch.opened.push(n)
+	slot.fwd = n.id
+}
+
+// addReferenceCandidate is reference mode's step: a cell already queued or
+// expanded is skipped whatever its cost, and a new one is parented on
+// current at the grid weight of its own NSWE mask, with no movement check.
+func (f *Finder) addReferenceCandidate(current, goal *node, scratch *searchScratch, gx, gy, height int, nswe block.NSWE, diagonal bool) {
+	slot := scratch.set.slot(cellKey(gx, gy, height))
+	if slot.fwd != 0 {
+		return
+	}
+	n := scratch.newNode(gx, gy, height)
+	n.nswe = nswe
+	n.g = current.g + f.options.stepWeight(nswe, diagonal)
+	n.parent = current
 	n.h = f.heuristic(n, goal)
 	n.f = n.g + n.h
 	scratch.opened.push(n)

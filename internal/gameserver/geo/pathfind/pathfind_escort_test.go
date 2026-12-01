@@ -158,11 +158,17 @@ func TestFindEscortResultsMatchCapturedFingerprint(t *testing.T) {
 // BenchmarkFinderEscort measures FindInto on each logged escort search.
 func BenchmarkFinderEscort(b *testing.B) {
 	e, _ := loadEscortSample(b)
-	f := New(e, DefaultOptions())
-	var all []pathCase
-	for _, c := range escortCases {
-		benchmarkCases(b, f, c.name, []pathCase{c.pathCase})
-		all = append(all, c.pathCase)
+	for _, m := range benchModes {
+		b.Run(m.name, func(b *testing.B) {
+			options := DefaultOptions()
+			options.Mode = m.mode
+			f := New(e, options)
+			var all []pathCase
+			for _, c := range escortCases {
+				benchmarkCases(b, f, c.name, []pathCase{c.pathCase})
+				all = append(all, c.pathCase)
+			}
+			benchmarkCases(b, f, "all", all)
+		})
 	}
-	benchmarkCases(b, f, "all", all)
 }
