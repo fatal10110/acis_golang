@@ -12,7 +12,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
@@ -121,7 +120,7 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 	if link == nil || live == nil || controlItem == nil {
 		return
 	}
-	if link.hasActiveSummon(live) || link.restoringSummon(live) {
+	if slot := live.SummonSlot(); slot.Out() || slot.Restoring() {
 		return
 	}
 
@@ -171,10 +170,10 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 	// The summon slot is deliberately *not* claimed here. The owner's
 	// summon slot and the world's pet entry are only filled after the pet
 	// row is restored, so both are empty across the read and every gate
-	// reading them answers "no summon" — which is what hasActiveSummon does
+	// reading them answers "no summon" — which is what the slot's Out does
 	// too. Claiming it early would make Go reject or accept where the
 	// specified behavior does the opposite, and would
-	// leave hasActiveSummon reporting a summon that world.Summon cannot
+	// leave Out reporting a summon that world.Summon cannot
 	// produce.
 	//
 	// The hold is released once the continuation has run, and on every
@@ -192,13 +191,13 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 	// player responsive, and the pet spawns after the cast completed, as it
 	// did before the hold existed. Release is idempotent, so the timer and
 	// the continuation race harmlessly.
-	// petRestoreInFlight outlives the ceiling on purpose. The ceiling ends
+	// The restoring slot outlives the ceiling on purpose. The ceiling ends
 	// the cast to keep the player responsive, but the pet is still on its
 	// way, so the gates that refuse a casting player have to stay closed
 	// until it lands — otherwise the ceiling hands back exactly
 	// the window the hold was added to remove, and a wyvern collar used in
 	// it leaves the owner mounted with a pet arriving beside them.
-	live.petRestoreInFlight.Store(true)
+	live.Character.BeginSummonRestore()
 	releaseFinish := link.castController(live).HoldFinish()
 	live.Queue().After(petRestoreHoldCeiling, releaseFinish)
 	if !link.persist.Enqueue(controlItem.ObjectID, func() {
@@ -231,7 +230,7 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 // the owner unable to summon or mount.
 func (s *gameSummonSpawner) endRestore(releaseFinish func()) {
 	if s.live != nil {
-		s.live.petRestoreInFlight.Store(false)
+		s.live.Character.EndSummonRestore()
 	}
 	releaseFinish()
 }
@@ -276,140 +275,47 @@ func (s *gameSummonSpawner) spawnRestoredPet(controlItem *item.Instance, summonI
 	if inv == nil || inv.ItemByObjectID(controlItem.ObjectID) == nil {
 		return
 	}
-	// This re-check is against the world, not against restoringSummon: the
+	// This re-check is against the summon out, not the restoring slot: the
 	// restore still in flight here is this spawn's own, so consulting it
 	// would reject every restored pet. It catches a summon that reached the
 	// world while the read was outstanding. Every summon entry already
-	// refuses to start while restoringSummon holds, so this is an unreachable
+	// refuses to start while the slot is restoring, so this is an unreachable
 	// backstop. Silent, like SpawnPet's own re-check.
-	if _, ok := link.world.Summon(live.ObjectID()); ok {
+	if live.SummonSlot().Out() {
 		return
 	}
 
 	// The specified unsaved branch commits the seeded row immediately; Go
 	// defers that first write to the first savePet instead — a deliberate
-	// difference locked in by this
-	// suite's "no pets row until a save point" assertions. Level/Name/
-	// Fed/HP/MP/Exp/SP are restored here because summon.Actor already
-	// exposes somewhere to put them. A row saved below creature.DeathHP
-	// restores the pet dead (below), which also keeps it from regenerating
-	// (Actor.TickRegen).
-	level := petmodel.InitialLevel(int(summonItem.NPCID), npcTmpl.Level, live.LevelValue())
-	if hasSaved {
-		level = state.Level
-	}
-	levelStats, ok := npcTmpl.Pet.Levels[level]
+	// difference locked in by this suite's "no pets row until a save point"
+	// assertions. A level with no stat row is a silent no-op, like every
+	// rejection in SpawnPet.
+	cfg, ok := summon.PetConfigFromTemplate(npcTmpl, state, hasSaved, live.LevelValue())
 	if !ok {
-		// A corrupted/out-of-range saved level, or a template with no
-		// stat row for its own declared level: reject rather than spawn
-		// with zero-value combat/feeding stats: a pet that fails to restore
-		// on bad data is not spawned, a silent no-op (see this file's own
-		// SpawnPet doc).
 		return
 	}
-	fed, curHP, curMP := levelStats.MaxMeal, levelStats.MaxHP, levelStats.MaxMP
-	exp := levelStats.MaxExp
-	if hasSaved {
-		fed, curHP, curMP = state.Fed, state.CurHP, state.CurMP
-		exp = state.Exp
-	}
-
 	objID, err := link.ids.NextID()
 	if err != nil {
 		link.log.Error().Err(err).Int("npc_id", int(summonItem.NPCID)).Msg("summon: allocate pet object id")
 		return
 	}
-
-	name := npcTmpl.Name
-	named := hasSaved && state.Name != ""
-	if named {
-		name = state.Name
-	}
-
-	pet, err := link.newPet(summon.PetConfig{
-		ObjectID:        objID,
-		Owner:           live,
-		Title:           live.CharacterName(),
-		ControlItemID:   controlItem.ObjectID,
-		OwnerInventory:  live.Inventory(),
-		NPCID:           int(summonItem.NPCID),
-		CollisionRadius: npcTmpl.CollisionRadius,
-		CollisionHeight: npcTmpl.CollisionHeight,
-		RunSpeed:        npcTmpl.RunSpeed,
-		WalkSpeed:       npcTmpl.WalkSpeed,
-		Name:            name,
-		Named:           named,
-		BabyPet:         npcTmpl.Kind() == npc.KindBabyPet,
-		Level:           level,
-		Exp:             exp,
-		SP:              state.SP,
-		ExpType:         levelStats.ExpType,
-		Growth:          npcTmpl.Pet,
-		Config:          nil, // set by newPet from link.summoning.config
-		Inventory:       link.newPetInventory(live),
-		Fed:             fed,
-		MaxMeal:         levelStats.MaxMeal,
-		MealInNormal:    levelStats.MealInNormal,
-		MealInBattle:    levelStats.MealInBattle,
-		Food1:           int32(npcTmpl.Pet.Food1),
-		Food2:           int32(npcTmpl.Pet.Food2),
-		AutoFeedLimit:   npcTmpl.Pet.AutoFeedLimit,
-		HungryLimit:     npcTmpl.Pet.HungryLimit,
-		UnsummonLimit:   npcTmpl.Pet.UnsummonLimit,
-		Stats: summon.CombatStats{
-			STR: npcTmpl.STR, CON: npcTmpl.CON, DEX: npcTmpl.DEX,
-			INT: npcTmpl.INT, WIT: npcTmpl.WIT, MEN: npcTmpl.MEN,
-			PAtk: levelStats.PAtk, PDef: levelStats.PDef,
-			MAtk: levelStats.MAtk, MDef: levelStats.MDef,
-			MaxHP: levelStats.MaxHP, MaxMP: levelStats.MaxMP,
-			SSCount: levelStats.SSCount, SPSCount: levelStats.SPSCount,
-			AttackSpeed: npcTmpl.AtkSpd,
-			CritRate:    npcTmpl.CritRate,
-			HPRegen:     npcTmpl.HPRegen, MPRegen: npcTmpl.MPRegen,
-		},
-		Skills:    npcTmpl.Skills,
-		Passives:  npcTmpl.Passives,
-		SkillDefs: link.skills,
-		Zones:     link.zones,
-		LOS:       link.summonLineOfSight(),
-	})
+	cfg.ObjectID = objID
+	cfg.Owner = live
+	cfg.Title = live.CharacterName()
+	cfg.ControlItemID = controlItem.ObjectID
+	cfg.OwnerInventory = live.Inventory()
+	cfg.Inventory = link.newPetInventory(live)
+	cfg.SkillDefs = link.skills
+	cfg.Zones = link.zones
+	cfg.LOS = link.summonLineOfSight()
+	pet, err := link.newPet(cfg)
 	if err != nil {
 		link.log.Error().Err(err).Int("npc_id", int(summonItem.NPCID)).Msg("summon: build pet")
 		return
 	}
-	pet.SetHP(curHP)
-	// Summon construction sets max HP/MP before restoring saved current
-	// values; NewPet already seeds
-	// current HP/MP at max, so a restored value only needs applying when
-	// it differs from that default.
-	if hasSaved {
-		if curMP < pet.MPValue() {
-			pet.ReduceMP(pet.MPValue() - curMP)
-		} else {
-			pet.AddMP(curMP - pet.MPValue())
-		}
-	}
-	// A pet saved as a corpse comes back as one: the owner has to revive it,
-	// and cannot get it back alive by calling it out again. The saved MP
-	// lands first, since a dead pet's MP no longer changes.
-	if hasSaved && curHP < creature.DeathHP {
-		pet.RestoreDead()
-	}
+	pet.RestoreSavedVitals(state, hasSaved)
 
-	// wireSummonAI gives the pet its brain with live move, attack and cast
-	// controllers.
-	//
-	// Attach must run before SpawnAt publishes pet into world.State:
-	// SpawnAt's registry writes take a mutex, giving a
-	// happens-before edge to any other goroutine's registry read (e.g. the
-	// connection goroutine looking the pet up to dispatch TryUseSkill).
-	// Setting brain first means that edge also covers the brain field,
-	// instead of leaving it as an unsynchronized write racing that read.
-	link.wireSummonAI(pet)
-	pet.SyncControlItemEnchant()
-
-	at, heading := link.summonSpawnPoint(live)
-	summon.SpawnAt(link.world, pet, live, at, heading)
+	link.spawnSummon(live, pet)
 	pet.TryToFollow(live)
 	link.broadcastSummonSpawnRelation(live, pet)
 	// The NPCs around the pet see it arrive.
@@ -449,7 +355,8 @@ func (s *gameSummonSpawner) SpawnServitor(owner *player.Character, def modelskil
 	// dropped at spawnRestoredPet's re-check. That half is a backstop: a
 	// servitor request waits out the read before it starts, and a cast in
 	// flight blocks the collar that would begin a read.
-	if live.Character.AlikeDead() || live.Character.Mounted() || link.hasActiveSummon(live) || link.restoringSummon(live) {
+	slot := live.SummonSlot()
+	if live.Character.AlikeDead() || slot.Mounted() || slot.Out() || slot.Restoring() {
 		return false
 	}
 	npcTmpl, ok := link.npcs.Get(def.Extra().NpcID)
@@ -462,59 +369,22 @@ func (s *gameSummonSpawner) SpawnServitor(owner *player.Character, def modelskil
 		return false
 	}
 
-	servitor, err := summon.NewServitor(summon.ServitorConfig{
-		Effects:         link.effects,
-		ObjectID:        objID,
-		Owner:           live,
-		Title:           live.CharacterName(),
-		NPCID:           def.Extra().NpcID,
-		CollisionRadius: npcTmpl.CollisionRadius,
-		CollisionHeight: npcTmpl.CollisionHeight,
-		RunSpeed:        npcTmpl.RunSpeed,
-		WalkSpeed:       npcTmpl.WalkSpeed,
-		Name:            npcTmpl.Name,
-		Level:           npcTmpl.Level,
-		Undead:          npcTmpl.Race == npc.RaceUndead,
-		SiegeSummon:     npcTmpl.Kind() == npc.KindSiegeSummon,
-		Settings:        link.playerRules,
-		OwnerInventory:  live.Inventory(),
-		ExpPenalty:      def.Extra().ExpPenalty,
-		CorpseTime:      time.Duration(npcTmpl.CorpseTime) * time.Second,
-		Lifetime: summon.LifetimeState{
-			TimeRemaining:       def.Extra().SummonTotalLifeTime,
-			TotalLifeTime:       def.Extra().SummonTotalLifeTime,
-			NextItemConsumeTime: summon.InitialNextConsumeTime(def.Extra().SummonTotalLifeTime, def.Extra().ItemConsumeSteps, def.Extra().ItemConsumeIDOT),
-			ItemConsumeSteps:    def.Extra().ItemConsumeSteps,
-		},
-		TimeLostIdle:     def.Extra().SummonTimeLostIdle,
-		TimeLostActive:   def.Extra().SummonTimeLostActive,
-		ItemConsumeID:    int32(def.Extra().ItemConsumeIDOT),
-		ItemConsumeCount: def.Extra().ItemConsumeCountOT,
-		Stats: summon.CombatStats{
-			STR: npcTmpl.STR, CON: npcTmpl.CON, DEX: npcTmpl.DEX,
-			INT: npcTmpl.INT, WIT: npcTmpl.WIT, MEN: npcTmpl.MEN,
-			PAtk: npcTmpl.PAtk, PDef: npcTmpl.PDef, MAtk: npcTmpl.MAtk, MDef: npcTmpl.MDef,
-			MaxHP: npcTmpl.HPMax, MaxMP: npcTmpl.MPMax,
-			SSCount:     npcTmpl.SSCount,
-			SPSCount:    npcTmpl.SPSCount,
-			AttackSpeed: npcTmpl.AtkSpd,
-			CritRate:    npcTmpl.CritRate,
-			HPRegen:     npcTmpl.HPRegen,
-			MPRegen:     npcTmpl.MPRegen,
-		},
-		Skills:    npcTmpl.Skills,
-		Passives:  npcTmpl.Passives,
-		SkillDefs: link.skills,
-		Zones:     link.zones,
-		LOS:       link.summonLineOfSight(),
-	})
+	cfg := summon.ServitorConfigFromTemplate(npcTmpl, def)
+	cfg.Effects = link.effects
+	cfg.ObjectID = objID
+	cfg.Owner = live
+	cfg.Title = live.CharacterName()
+	cfg.Settings = link.playerRules
+	cfg.OwnerInventory = live.Inventory()
+	cfg.SkillDefs = link.skills
+	cfg.Zones = link.zones
+	cfg.LOS = link.summonLineOfSight()
+	servitor, err := summon.NewServitor(cfg)
 	if err != nil {
 		link.log.Error().Err(err).Int("npc_id", def.Extra().NpcID).Msg("summon: build servitor")
 		return false
 	}
-	link.wireSummonAI(servitor)
-	at, heading := link.summonSpawnPoint(live)
-	summon.SpawnAt(link.world, servitor, live, at, heading)
+	link.spawnSummon(live, servitor)
 	// A siege summon that lands off an active battlefield is shown, then
 	// vanishes at once; it never starts following.
 	offBattlefield := servitor.OffBattlefield()
@@ -547,11 +417,22 @@ func (l *GameClientLink) payContract(live *livePlayer, summonLevel int) {
 	}
 }
 
-// wireSummonAI attaches actor's AI brain, cast controller, status/damage
-// notifiers, and returns the installed cast controller so a caller (or a
-// test) can drive it directly rather than reaching into the brain's
-// unexported state.
-func (l *GameClientLink) wireSummonAI(actor *summon.Actor) *actorcast.AIController {
+// spawnSummon builds actor's runtime and publishes it beside live through
+// summon.Spawn, which installs the runtime before the world can show the
+// summon to another queue. The runtime's ticks start once it is out.
+func (l *GameClientLink) spawnSummon(live *livePlayer, actor *summon.Actor) {
+	rt, _, start := l.summonRuntime(actor)
+	at, heading := l.summonSpawnPoint(live)
+	summon.Spawn(l.world, actor, live, rt, at, heading)
+	start()
+}
+
+// summonRuntime builds actor's AI brain with its move, attack and cast
+// controllers and the sink its events reach. It returns the runtime to
+// install, the cast controller so a test can drive it directly rather than
+// reaching into the brain's unexported state, and start, which starts the
+// runtime's ticks once the runtime is installed.
+func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, castAI *actorcast.AIController, start func()) {
 	sink := &summonSink{link: l, actor: actor}
 	// A summon's work runs on its owner's queue.
 	owner, _ := liveSummonOwner(actor)
@@ -662,22 +543,23 @@ func (l *GameClientLink) wireSummonAI(actor *summon.Actor) *actorcast.AIControll
 		l.sendSummonSkillResult(actor, result)
 	}
 	brain.SetCastController(aiController)
-	actor.Attach(summon.Runtime{AI: brain, Cast: castController, Sink: sink})
-	// Each cleanup is registered directly after the thing it releases
-	// starts, never before and never batched into a single field written
-	// after both. Once the summon is attached, another actor's ERASE or
-	// signet can despawn it from that actor's own queue before this
-	// function returns. Registering afterwards means the losing side still
-	// releases its resource through onDespawn's already-despawned path, so
-	// a summon that leaves the world inside this window cannot leave the AI
-	// task ticking a dead actor.
-	sink.onDespawn(brain.StartOffensiveFollowTicker(queue))
-	if l.combat.ai != nil {
-		runner := summonAIActor{Actor: actor, brain: brain}
-		l.combat.ai.Add(runner)
-		sink.onDespawn(func() { l.combat.ai.Remove(runner) })
+	start = func() {
+		// Each cleanup is registered directly after the thing it releases
+		// starts, never before and never batched into a single field written
+		// after both. Once the summon is out, another actor's ERASE or
+		// signet can despawn it from that actor's own queue before this
+		// returns. Registering afterwards means the losing side still
+		// releases its resource through onDespawn's already-despawned path,
+		// so a summon that leaves the world inside this window cannot leave
+		// the AI task ticking a dead actor.
+		sink.onDespawn(brain.StartOffensiveFollowTicker(queue))
+		if l.combat.ai != nil {
+			runner := summonAIActor{Actor: actor, brain: brain}
+			l.combat.ai.Add(runner)
+			sink.onDespawn(func() { l.combat.ai.Remove(runner) })
+		}
 	}
-	return aiController
+	return summon.Runtime{AI: brain, Cast: castController, Sink: sink}, aiController, start
 }
 
 // sendSummonSkillResult delivers the result of a skill summon cast to its

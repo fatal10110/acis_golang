@@ -311,6 +311,12 @@ type Character struct {
 	penaltyMu sync.Mutex
 	speedMu   sync.Mutex
 
+	// summonRestoring is the restoring state of the summon slot: a summon
+	// cast that already hit is still reading its pet's saved row (see
+	// SummonSlot). Only the owner's queue and the read's continuation write
+	// it; atomic so a gate reached from any other goroutine stays race-free.
+	summonRestoring atomic.Bool
+
 	// stateMu guards transient live flags and item-use disabled timestamps.
 	// A killer's queue raises the death penalty (RaiseDeathPenaltyLevel).
 	// The effect list reads it under its own lock (MaxBuffCount), so it is

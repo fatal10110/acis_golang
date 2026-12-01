@@ -626,7 +626,7 @@ func (l *GameClientLink) resumeMagicSkill(live *livePlayer, queued deferredMagic
 // restoringServitor reports whether def summons a servitor while live's
 // pets-row read is still in flight.
 func (l *GameClientLink) restoringServitor(live *livePlayer, def *modelskill.Definition) bool {
-	return actorcast.ServitorSummon(def) && l.restoringSummon(live)
+	return actorcast.ServitorSummon(def) && live.SummonSlot().Restoring()
 }
 
 // resumeServitorAfterRestore runs a queued servitor request once live's

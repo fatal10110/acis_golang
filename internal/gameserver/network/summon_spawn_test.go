@@ -174,7 +174,7 @@ func TestWireSummonAIForwardsOnlyUnconditionalResistedToOwner(t *testing.T) {
 	assertStaticSystemMessageFrame(t, ownerGot[2], serverpackets.SystemMessageMissedTarget)
 }
 
-// recordingAIRegistry records the AI-task registrations wireSummonAI makes.
+// recordingAIRegistry records the AI-task registrations summonRuntime makes.
 // onAdd, when set, runs inside Add, which is where the shared AI task first
 // becomes able to reach a summon and drive it all the way to despawn.
 type recordingAIRegistry struct {
@@ -194,9 +194,8 @@ func (r *recordingAIRegistry) Remove(actor task.AIActor) {
 	r.removed = append(r.removed, actor)
 }
 
-// newTestServitor builds an unspawned servitor. Callers place it with
-// SpawnBesideOwner themselves, so each test controls where the publish sits
-// relative to wireSummonAI.
+// newTestServitor builds an unspawned servitor for a test to wire and
+// publish itself, or to hand to spawnSummon.
 func newTestServitor(t *testing.T, owner *livePlayer) *summon.Actor {
 	t.Helper()
 	servitor, err := summon.NewServitor(summon.ServitorConfig{
@@ -213,13 +212,12 @@ func newTestServitor(t *testing.T, owner *livePlayer) *summon.Actor {
 	return servitor
 }
 
-// TestWireSummonAIRemovesAIRunnerOnDespawn pins issue #2396's acceptance
-// criterion on the production wiring order: both callers run wireSummonAI
-// first and SpawnBesideOwner second (summon_spawn.go:382-386, :468-469), so
-// this does the same. The AI-task registration is handed back exactly once
-// when the summon later despawns, and a repeated Despawned does not release
-// it twice.
-func TestWireSummonAIRemovesAIRunnerOnDespawn(t *testing.T) {
+// TestSpawnSummonRemovesAIRunnerOnDespawn pins issue #2396's acceptance
+// criterion on the production order: spawnSummon installs the runtime and
+// publishes the summon, then starts its ticks, which registers the AI task.
+// The registration is handed back exactly once when the summon later
+// despawns, and a repeated Despawned does not release it twice.
+func TestSpawnSummonRemovesAIRunnerOnDespawn(t *testing.T) {
 	owner := newTestLivePlayer(t, 100, &testsupport.FrameCapture{})
 	state := world.New()
 	state.AddPlayer(owner)
@@ -227,8 +225,7 @@ func TestWireSummonAIRemovesAIRunnerOnDespawn(t *testing.T) {
 
 	registry := &recordingAIRegistry{}
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop(), Combat: CombatConfig{AI: registry}})
-	l.wireSummonAI(servitor)
-	summon.SpawnBesideOwner(state, servitor, owner, location.Location{})
+	l.spawnSummon(owner, servitor)
 
 	if len(registry.added) != 1 {
 		t.Fatalf("AI registrations = %d, want 1", len(registry.added))
@@ -247,18 +244,13 @@ func TestWireSummonAIRemovesAIRunnerOnDespawn(t *testing.T) {
 	}
 }
 
-// TestWireSummonAIDespawnDuringRegistrationIsUnreachableInProduction records
-// why the guard in the test below is defensive rather than a live hazard.
-// Production wires before it publishes, and SpawnBesideOwner is the only
-// writer of actor.world (live_helpers.go:59-68), so for the whole of
-// wireSummonAI the summon has no world: Unsummon takes despawn(nil) ->
-// state == nil -> return (live_lifecycle.go:163-168) and never reaches the
-// Despawned arm. The shared AI task, which l.combat.ai.Add does publish early, only
-// posts Tick/TickThink onto the actor's queue (task/ai.go:78-105) and never
-// despawns, and regionActivity skips an unplaced actor anyway. If a later
-// change moves SpawnBesideOwner above wireSummonAI, this test starts failing
-// and the window below becomes real.
-func TestWireSummonAIDespawnDuringRegistrationIsUnreachableInProduction(t *testing.T) {
+// TestSpawnSummonRemovesAIRunnerWhenDespawnReentersRegistration pins the
+// guard issue #2396 asked for on the production order: spawnSummon publishes
+// before it starts the ticks, so a despawn that lands while the AI task is
+// being registered reaches the Despawned arm before the cleanup exists. The
+// cleanup registered after that despawn must still run, or the AI task
+// would keep ticking a dead actor.
+func TestSpawnSummonRemovesAIRunnerWhenDespawnReentersRegistration(t *testing.T) {
 	owner := newTestLivePlayer(t, 100, &testsupport.FrameCapture{})
 	state := world.New()
 	state.AddPlayer(owner)
@@ -267,40 +259,11 @@ func TestWireSummonAIDespawnDuringRegistrationIsUnreachableInProduction(t *testi
 	registry := &recordingAIRegistry{}
 	registry.onAdd = func() { servitor.Unsummon() }
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop(), Combat: CombatConfig{AI: registry}})
-	l.wireSummonAI(servitor)
+	l.spawnSummon(owner, servitor)
 
-	if len(registry.removed) != 0 {
-		t.Fatalf("AI removals during wiring = %d, want 0 (unspawned summon cannot despawn)", len(registry.removed))
+	if len(registry.added) != 1 {
+		t.Fatalf("AI registrations = %d, want 1", len(registry.added))
 	}
-	// The registration is still live, so the real despawn after the publish
-	// must hand it back.
-	summon.SpawnBesideOwner(state, servitor, owner, location.Location{})
-	servitor.Unsummon()
-	if len(registry.removed) != 1 {
-		t.Fatalf("AI removals after despawn = %d, want 1", len(registry.removed))
-	}
-}
-
-// TestWireSummonAIRemovesAIRunnerWhenDespawnReentersRegistration pins the
-// guard issue #2396 asked for, on a fixture that deliberately publishes
-// before wiring so the reentrant despawn actually reaches the Despawned arm.
-// That ordering is the inverse of production (see the test above), so this is
-// a defensive test, not proof of a reachable live window: it pins that a
-// cleanup registered after the summon has already despawned still runs,
-// which is what keeps the AI task from ticking a dead actor if any future
-// caller publishes earlier.
-func TestWireSummonAIRemovesAIRunnerWhenDespawnReentersRegistration(t *testing.T) {
-	owner := newTestLivePlayer(t, 100, &testsupport.FrameCapture{})
-	state := world.New()
-	state.AddPlayer(owner)
-	servitor := newTestServitor(t, owner)
-	summon.SpawnBesideOwner(state, servitor, owner, location.Location{})
-
-	registry := &recordingAIRegistry{}
-	registry.onAdd = func() { servitor.Unsummon() }
-	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop(), Combat: CombatConfig{AI: registry}})
-	l.wireSummonAI(servitor)
-
 	if len(registry.removed) != 1 {
 		t.Fatalf("AI removals when despawn reenters registration = %d, want 1", len(registry.removed))
 	}
@@ -315,7 +278,7 @@ func TestWireSummonAIRemovesAIRunnerWhenDespawnReentersRegistration(t *testing.T
 // escaping the loop would drop the rest permanently: a later
 // event.Despawned returns at the despawned guard, and the queue worker
 // recovers and keeps going, so nothing would surface the loss. With
-// wireSummonAI's registration order that lost cleanup is l.combat.ai.Remove --
+// summonRuntime's registration order that lost cleanup is l.combat.ai.Remove --
 // exactly the leak this type exists to prevent.
 func TestSummonSinkRunDespawnIsolatesAPanickingCleanup(t *testing.T) {
 	sink := &summonSink{link: newBareGameClientLink(t, GameClientLinkConfig{Log: zerolog.Nop()})}

@@ -75,15 +75,16 @@ func (l *GameClientLink) useSummonItem(live *livePlayer, inv *itemcontainer.Inve
 	if live.Character.ObserverMode() {
 		return true
 	}
-	// restoringSummon extends the casting gate over a pets-row read whose
+	// A restoring slot extends the casting gate over a pets-row read whose
 	// cast was already ended — by the hold ceiling, crowd control or death:
 	// the summoner counts as still in that cast until its pet lands. It is
 	// not part of the summon-slot check below, which would answer
 	// SUMMON_ONLY_ONE where the specified answer is silence.
-	if live.Character.AllSkillsDisabled() || live.Character.CastingNow() || l.restoringSummon(live) {
+	slot := live.SummonSlot()
+	if live.Character.AllSkillsDisabled() || live.Character.CastingNow() || slot.Restoring() {
 		return true
 	}
-	if summonItem.SummonType != summonItemTypeDecorative && (live.Character.MountType() != 0 || l.hasActiveSummon(live)) {
+	if summonItem.SummonType != summonItemTypeDecorative && (slot.Mounted() || slot.Out()) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSummonOnlyOne))
 		return true
 	}
