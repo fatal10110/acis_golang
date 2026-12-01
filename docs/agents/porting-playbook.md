@@ -311,17 +311,22 @@ a failed character store on logout and drops it, so the next login loads the las
 the save (`manager.CharacterSaves`) and writes it again on a one-minute tick, before the next selection
 of the character reads its row, and at shutdown. A retry that fails at selection is logged and the
 selection goes on from the row as stored, the held copy dropped, since that session's saves own the
-row from then on; only a wait that gives up refuses, as for every queued save. Pinned by
-`TestFailedLogoutSaveIsRetriedAndLands`, `TestLearnedSkillAndItsSPAgreeAfterFailedLogoutSave`
-(`tests/skills`) and `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
+row from then on; only a wait that gives up refuses, as for every queued save. An offline edit of the
+row through the admin write path (ban, access level, jail, character edits) writes the held save ahead
+of itself and drops it (`CharacterSaves.WriteAhead`), so a later retry cannot undo the edit; the
+writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAndLands`,
+`TestLearnedSkillAndItsSPAgreeAfterFailedLogoutSave` (`tests/skills`),
+`TestOfflineJailOutlivesAHeldLogoutSave` (`tests/admin`) and
+`TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
-character's saved effects and reuse timers fails at selection, the reference logs it, carries on, and
-its next store replaces the rows with the empty state the session has. Go also lets the selection go
-on, but marks that class index unread (`player.Character.MarkSkillStateUnread`): every later save of
-it this session (autosave, logout, class change, admin store) leaves the stored rows untouched, until a
-read of that class index succeeds. Pinned by `TestFailedSkillStateReadKeepsStoredRows`
-(`tests/skills`).
+character's saved effects and reuse timers fails at selection or at a class change, the reference logs
+it, carries on, and its next store replaces the rows with the empty state the session has. Go also lets
+the selection or change go on, but marks that class index unread
+(`player.Character.MarkSkillStateUnread`): every later save of it this session (autosave, logout,
+class change, admin store) leaves the stored rows untouched, until a read of that class index
+succeeds. Pinned by `TestFailedSkillStateReadKeepsStoredRows` (`tests/skills`) and
+`TestSubclassChangeWithUnreadSkillStateKeepsStoredRows` (`tests/npcs`).
 
 ## 4. Design the native Go shape
 

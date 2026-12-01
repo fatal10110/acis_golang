@@ -308,9 +308,11 @@ type ClassSkills struct {
 	levels player.SkillLevels
 	saved  []effect.SaveRow
 	// read reports that classIndex's saved state was read (and consumed),
-	// so the class's later saves write it back.
-	read       bool
-	classIndex int32
+	// so the class's later saves write it back; unread reports that the
+	// read failed, so they leave the stored rows alone (parity exception
+	// #5075).
+	read, unread bool
+	classIndex   int32
 }
 
 // LoadClassSkills reads charID's learned skills and saved skill state for
@@ -318,26 +320,31 @@ type ClassSkills struct {
 // as a restore does. It runs off the character's queue; ApplyClassSkills
 // puts the result in place on it.
 func (p *Persistence) LoadClassSkills(ctx context.Context, charID, classIndex int32) (ClassSkills, error) {
-	var cs ClassSkills
+	cs := ClassSkills{classIndex: classIndex}
 	if p == nil {
 		return cs, nil
 	}
+	saving := p.storeSkillCooltime.Load() && p.store != nil
 	if p.levels != nil {
 		levels, err := p.levels.ListKnownSkills(ctx, charID, classIndex)
 		if err != nil {
+			// The saved state goes unread too: the class's saves keep the
+			// stored rows rather than replace them with nothing.
+			cs.unread = saving
 			return cs, fmt.Errorf("load known skills for character %d class %d: %w", charID, classIndex, err)
 		}
 		cs.levels = levels
 	}
-	if !p.storeSkillCooltime.Load() || p.store == nil {
+	if !saving {
 		return cs, nil
 	}
 	rows, err := p.store.ListByCharacter(ctx, charID, classIndex)
 	if err != nil {
+		cs.unread = true
 		return cs, fmt.Errorf("load skill state for character %d class %d: %w", charID, classIndex, err)
 	}
 	cs.saved = rows
-	cs.read, cs.classIndex = true, classIndex
+	cs.read = true
 	if _, err := p.store.DeleteByCharacter(ctx, charID, classIndex); err != nil {
 		return cs, fmt.Errorf("clear loaded skill state for character %d class %d: %w", charID, classIndex, err)
 	}
@@ -356,13 +363,18 @@ func (p *Persistence) ApplyClassSkills(c *player.Character, cs ClassSkills) erro
 // StageClassSkillState restores the reuse timers cs saved onto c and
 // stages its effects for ReplayEffects, dropping what has run out. Call it
 // on c's queue, right before ReplayEffects: c is in the world, so its
-// effects run from that replay and it runs none of their ticks.
+// effects run from that replay and it runs none of their ticks. A class
+// whose saved state could not be read is marked unread on c, so its saves
+// leave the stored rows alone.
 func (p *Persistence) StageClassSkillState(c *player.Character, cs ClassSkills) {
 	if p == nil || c == nil {
 		return
 	}
-	if cs.read {
+	switch {
+	case cs.read:
 		c.ClearSkillStateUnread(cs.classIndex)
+	case cs.unread:
+		c.MarkSkillStateUnread(cs.classIndex)
 	}
 	p.stageSkillState(c, cs.saved, c.Now(), time.Time{})
 }

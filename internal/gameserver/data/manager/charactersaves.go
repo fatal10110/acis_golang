@@ -80,6 +80,24 @@ func (s *CharacterSaves) Written(objectID int32) {
 	delete(s.held, objectID)
 }
 
+// WriteAhead writes objectID's held save, if there is one, ahead of an edit
+// of the character's stored row made while it is out of the game, and
+// drops it whether or not it lands: written after the edit, the older copy
+// would undo it (a ban, a jail, ...). Call it from the edit's job on the
+// character's lane, before the edit.
+func (s *CharacterSaves) WriteAhead(objectID int32) {
+	if s == nil {
+		return
+	}
+	st, ok := s.take(objectID)
+	if !ok {
+		return
+	}
+	if err := s.write(st); err != nil {
+		s.log.Error().Err(err).Int32("object_id", objectID).Msg("write held character save ahead of a row edit; dropped")
+	}
+}
+
 // Held reports objectID's held save.
 func (s *CharacterSaves) Held(objectID int32) (player.SaveState, bool) {
 	if s == nil {
