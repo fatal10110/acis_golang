@@ -39,7 +39,7 @@ func (l *GameClientLink) adminBanChat(gm, target *livePlayer, name string, minut
 			timer = offlineChatBanMillis
 		}
 		done := name + " is chat banned" + forMinutes(minutes)
-		l.reportOfflinePunishment(gm, name, player.PunishChat, timer, nil, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, true, player.PunishChat, timer, nil, done, func(target *livePlayer) {
 			l.banChat(gm, target, int32(timer/player.PunishmentMillis(1)), done)
 		})
 		return
@@ -85,7 +85,7 @@ func alreadyPunished(name string, kind player.Punishment) string {
 func (l *GameClientLink) adminUnbanChat(gm, target *livePlayer, name string) {
 	if target == nil {
 		done := name + "'s chat ban has been lifted."
-		l.reportOfflinePunishment(gm, name, player.PunishNone, 0, nil, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, false, player.PunishNone, 0, nil, done, func(target *livePlayer) {
 			l.liftChatBan(gm, target, done)
 		})
 		return
@@ -123,7 +123,9 @@ func notChatBanned(name string) string {
 
 // adminJail answers //jail [name [minutes]]: the named player, else the
 // selected one, is jailed for minutes, without end by default; an offline
-// character named name is stored jailed, in the jail.
+// character named name is stored jailed, in the jail. A character playing
+// under a higher access level than gm's is not jailed (parity exception
+// #5155).
 //
 // Minutes that do not parse answer nothing on purpose; a chat command
 // leaves no client action pending.
@@ -154,10 +156,13 @@ func (l *GameClientLink) adminJail(gm *livePlayer, line string) {
 	if target == nil {
 		at := jailLocation
 		timer, done := player.PunishmentMillis(minutes), name+" has been jailed"+forMinutes(minutes)
-		l.reportOfflinePunishment(gm, name, player.PunishJail, timer, &at, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, true, player.PunishJail, timer, &at, done, func(target *livePlayer) {
 			l.punish(target, player.PunishJail, int32(timer/player.PunishmentMillis(1)))
 			sendText(gm, done)
 		})
+		return
+	}
+	if !mayActOnLive(gm, target) {
 		return
 	}
 	l.punishTarget(gm, target, player.PunishJail, minutes)
@@ -181,7 +186,7 @@ func (l *GameClientLink) adminUnjail(gm *livePlayer, line string) {
 	if target == nil {
 		at := jailReleaseLocation
 		done := name + " has been unjailed."
-		l.reportOfflinePunishment(gm, name, player.PunishNone, 0, &at, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, false, player.PunishNone, 0, &at, done, func(target *livePlayer) {
 			l.punish(target, player.PunishNone, 0)
 			sendText(gm, done)
 		})
@@ -198,9 +203,10 @@ func (l *GameClientLink) adminUnjail(gm *livePlayer, line string) {
 // nothing. A session of the character found by its id, or one a
 // selection under way ends with, gets online instead, on its queue, which
 // applies the punishment the stored row would have given it and tells gm
-// what it did (#5502).
-func (l *GameClientLink) reportOfflinePunishment(gm *livePlayer, name string, kind player.Punishment, timer int64, at *location.Location, done string, online func(*livePlayer)) {
-	l.adminByName(gm, name, online, func(objectID int32) {
+// what it did (#5502). ranked refuses a character above gm's access level,
+// as adminByName does.
+func (l *GameClientLink) reportOfflinePunishment(gm *livePlayer, name string, ranked bool, kind player.Punishment, timer int64, at *location.Location, done string, online func(*livePlayer)) {
+	l.adminByName(gm, name, ranked, online, func(objectID int32) {
 		l.storePunishmentAt(objectID, kind, timer, at)
 		sendText(gm, done)
 	}, func(found bool) {

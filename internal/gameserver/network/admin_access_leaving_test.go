@@ -63,7 +63,7 @@ func TestAdminBanOfLeavingPlayerIsStored(t *testing.T) {
 				{Level: -1, Name: "Banned"},
 				{Level: 0, Name: "User", GiveDamage: true},
 				{Level: 1, Name: "Admin", IsGM: true, GiveDamage: true},
-			}, nil)
+			}, []admin.Command{{Name: "admin_set", AccessLevel: 1}})
 			if err != nil {
 				t.Fatalf("access levels: %v", err)
 			}
@@ -78,6 +78,9 @@ func TestAdminBanOfLeavingPlayerIsStored(t *testing.T) {
 			state := world.New()
 			gm := newTestLivePlayer(t, 1, &testsupport.FrameCapture{})
 			gm.SetName("GM")
+			// The GM may grant the level it plays under (#5155).
+			gmAccess := levels.Resolve(1)
+			gm.access.Store(&gmAccess)
 			target := newTestLivePlayer(t, 2, &testsupport.FrameCapture{})
 			target.SetName("Leaver")
 			target.SetTitle("Away")
