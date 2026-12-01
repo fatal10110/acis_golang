@@ -113,7 +113,8 @@ func TestRoyalRushKeyBoxRacingTalksGiveOneKey(t *testing.T) {
 // TestStatueOfShilenRacingLeadersAdmitOneParty (#5095): 128 entries raised
 // together by a party leader holding one Gazkh admit the party once, its
 // Gazkh taken and the nest's makers told once; every other entry finds the
-// statue busy (statue_of_shilen006.htm).
+// statue busy (statue_of_shilen006.htm) or, run after the winner paid, the
+// Gazkh gone (statue_of_shilen003.htm).
 func TestStatueOfShilenRacingLeadersAdmitOneParty(t *testing.T) {
 	const tries = 128
 	nest := sailrenNest(t)
@@ -125,8 +126,9 @@ func TestStatueOfShilenRacingLeadersAdmitOneParty(t *testing.T) {
 	w.log.take()
 	statue := script.NPCOf(soleBaiumNPC(t, w.baiumWorld, sailrenStatueID))
 	pages := raceEvents(t, w.srv, w.player.ObjectID(), "StatueOfShilen", statue, "enter", tries)
-	if in, busy := count(pages, ""), count(pages, "statue_of_shilen006.htm"); in != 1 || busy != tries-1 {
-		t.Fatalf("%d entries admitted and %d found the statue busy, want 1 and %d", in, busy, tries-1)
+	in, busy, paid := count(pages, ""), count(pages, "statue_of_shilen006.htm"), count(pages, "statue_of_shilen003.htm")
+	if in != 1 || busy+paid != tries-1 {
+		t.Fatalf("%d entries admitted, %d found the statue busy and %d the Gazkh gone, want 1 and %d in all (pages %v)", in, busy, paid, tries-1, pages)
 	}
 	told := 0
 	for _, line := range w.log.take() {
@@ -144,15 +146,18 @@ func TestStatueOfShilenRacingLeadersAdmitOneParty(t *testing.T) {
 
 // TestFreyaDeaconRacingLeadersPayOnce (#5095): 32 entries raised together
 // by a party leader take the party's Silver Hemocytes and give the entry
-// reward once; every other entry finds the deacon busy.
+// reward once; every other entry finds the deacon busy (_01) or, run after
+// the winner paid, a member short of Hemocytes (the _03 page shown, no page
+// answered).
 func TestFreyaDeaconRacingLeadersPayOnce(t *testing.T) {
 	const tries = 32
 	w := bootSirra(t, 10)
 	mate := w.join(t, "mate", "Mate", 10)
 	deacon := script.NPCOf(soleBaiumNPC(t, w.baiumWorld, sirraDeaconID))
 	pages := raceEvents(t, w.srv, w.player.ObjectID(), "FreyaDeacon", deacon, "enter", tries)
-	if in, busy := count(pages, "freya_deacon_q0656_05.htm"), count(pages, "freya_deacon_q0656_01.htm"); in != 1 || busy != tries-1 {
-		t.Fatalf("%d entries admitted and %d found the deacon busy, want 1 and %d", in, busy, tries-1)
+	in, busy, paid := count(pages, "freya_deacon_q0656_05.htm"), count(pages, "freya_deacon_q0656_01.htm"), count(pages, "")
+	if in != 1 || busy+paid != tries-1 {
+		t.Fatalf("%d entries admitted, %d found the deacon busy and %d a member short, want 1 and %d in all (pages %v)", in, busy, paid, tries-1, pages)
 	}
 	if got := w.srv.PlayerItemCount(t, w.player.ObjectID(), sirraReward); got != 3 {
 		t.Fatalf("the leader holds %d of item 8379, want 3", got)
