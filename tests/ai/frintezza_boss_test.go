@@ -379,6 +379,9 @@ func TestFrintezzaResumesHisStage(t *testing.T) {
 			draws := &ind1Draws{}
 			draws.set(9999, tc.draws...)
 			w := bootFrintezzaDrawn(t, fzLiveRow(tc.value), draws)
+			// The restore's song is checked before the 1 s timer 3000 that
+			// the created hook armed plays the fight song.
+			needsDrivenClock(t, w.srv)
 			f := w.frintezza(t)
 			n := script.NPCOf(f)
 			if !n.DBLoaded() || n.DBValue() != tc.value {
