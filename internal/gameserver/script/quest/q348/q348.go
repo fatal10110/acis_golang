@@ -548,14 +548,14 @@ func onAttacked(s *script.Script, e script.Attacked) {
 	}
 	switch npcID := e.NPC.NpcID(); npcID {
 	case arkGuardianElberoth:
-		if e.NPC.ScriptValue() == 0 {
+		// Claimed atomically so two simultaneous attackers' hooks say it once.
+		if e.NPC.CompareAndSwapScriptValue(0, 1) {
 			e.NPC.Say(script.NpcString(sayElberothHit))
-			e.NPC.SetScriptValue(1)
 		}
 	case arkGuardianShadowFang:
-		if e.NPC.ScriptValue() == 0 {
+		// Claimed atomically so two simultaneous attackers' hooks say it once.
+		if e.NPC.CompareAndSwapScriptValue(0, 1) {
 			e.NPC.Say(script.NpcString(sayShadowFangHit))
-			e.NPC.SetScriptValue(1)
 		}
 	case angelKiller:
 		if st.GetInt("angelkiller") == 1 || p.HasAtLeastOneItem(firstKeyOfArk, bloodOfSaint) {

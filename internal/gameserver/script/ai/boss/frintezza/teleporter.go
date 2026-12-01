@@ -301,8 +301,15 @@ func (t *teleporter) event(s *script.Script, e script.Event) string {
 					}
 				}
 
+				// Claimed atomically before the makers and the scroll, so
+				// two simultaneous channel leaders admit one channel: the
+				// later one finds the tomb taken.
+				if n.CompareAndExchangeInt(script.SlotIntAI0, 0, 1) != 0 {
+					return "frintessa_teleporter007.htm"
+				}
 				if t.busy.Get() == 1 {
 					t.busy.Set(0)
+					n.SetInt(script.SlotIntAI0, 0)
 					htmltext = "frintessa_teleporter007.htm"
 				} else {
 					t.admit(s, n, player, c1, parties)
@@ -343,8 +350,6 @@ func (t *teleporter) admit(s *script.Script, n *script.NPC, player *script.Playe
 			s.TakeItems(member, dewdropOfDestruction, -1)
 		}
 	}
-
-	n.SetInt(script.SlotIntAI0, 1)
 
 	s.SendScriptEvent(c1, n.ObjectID(), 1, 0)
 

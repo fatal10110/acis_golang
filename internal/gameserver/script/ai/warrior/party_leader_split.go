@@ -23,7 +23,9 @@ func partyLeaderSplitHooks() script.Hooks {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker, k := e.NPC, e.Attacker, e.Skill
-			if k != (skill.Ref{}) && !s.Skill(k).Magic() && n.Int(script.SlotIntAI1) == 0 {
+			if k != (skill.Ref{}) && !s.Skill(k).Magic() && n.CompareAndExchangeInt(script.SlotIntAI1, 0, 1) == 0 {
+				// Claimed atomically so two simultaneous attackers' hooks
+				// split the leader once.
 				silhouette := n.IntParam("silhouette")
 				at := script.LocOf(n)
 				x, y, z := at.X, at.Y, at.Z
@@ -35,7 +37,6 @@ func partyLeaderSplitHooks() script.Hooks {
 				spawner.CreateOnePrivateEx(n, silhouette, script.Loc{X: x, Y: y + 20, Z: z}, 0, params)
 				spawner.CreateOnePrivateEx(n, silhouette, script.Loc{X: x, Y: y + 40, Z: z}, 0, params)
 				spawner.CreateOnePrivateEx(n, silhouette, script.Loc{X: x, Y: y + 60, Z: z}, 0, params)
-				n.SetInt(script.SlotIntAI1, 1)
 				n.DeleteMe()
 			}
 			base.Attacked(s, e)

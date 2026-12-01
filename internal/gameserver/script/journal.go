@@ -162,6 +162,20 @@ func (qs *QuestState) AddInt(key string, delta int32) {
 	})
 }
 
+// CompareAndSetInt sets the variable key to v when it holds old, unset
+// counting as 0, and reports whether it did, in one step: of two hooks
+// raising a once-only flag of the player's at once, one does.
+func (qs *QuestState) CompareAndSetInt(key string, old, v int32) bool {
+	swapped := false
+	qs.write(func() {
+		if qs.state.CompareAndSetInt(key, old, v) {
+			swapped = true
+			qs.quests.commit(qs.player)
+		}
+	})
+	return swapped
+}
+
 // Unset removes the variable key and deletes its row.
 func (qs *QuestState) Unset(key string) {
 	qs.write(func() {

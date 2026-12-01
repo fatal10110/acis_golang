@@ -66,8 +66,10 @@ func elcrokiSilhouette(s *script.Script, n *script.NPC, id int32, heading int, t
 		params = script.Params{P1: 1000, P2: target.ObjectID(), P3: 0}
 	}
 	s.Spawner().CreateOnePrivateEx(n, id, script.Loc{X: x, Y: y, Z: at.Z, Heading: heading}, 0, params)
-	n.SetInt(script.SlotIntAI3, n.Int(script.SlotIntAI3)+1)
-	n.SetInt(script.SlotIntAI4, n.Int(script.SlotIntAI4)+1)
+	// Counted atomically: silhouettes placed on several queues at once are
+	// all counted.
+	n.AddInt(script.SlotIntAI3, 1)
+	n.AddInt(script.SlotIntAI4, 1)
 }
 
 func elcrokiHooks() script.Hooks {
@@ -164,9 +166,9 @@ func elcrokiHooks() script.Hooks {
 			if script.Same(caller, called) {
 				return
 			}
-			if called.Int(script.SlotIntAI3) > 0 {
-				called.SetInt(script.SlotIntAI3, called.Int(script.SlotIntAI3)-1)
-			}
+			// Uncounted atomically, so simultaneous deaths never take the
+			// count below zero.
+			called.AddIntBounded(script.SlotIntAI3, -1, 0)
 			if called.InCombat() && called.Int(script.SlotIntAI3) < 2 && called.Int(script.SlotIntAI4) < called.IntParamOr("max_spawn_privates", 5) {
 				topDesireTarget := called.TopDesireTarget()
 				silhouette1 := called.IntParamOr("silhouette1", 0)

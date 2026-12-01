@@ -273,14 +273,16 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 	// Third Tablet of Vision: one corrupted knight at a time, the private
 	// of the tablet, bound to the player who woke it.
 	case strings.EqualFold(e.Name, "7-1"):
-		if corrupted := q.f.busy.Get(npc); corrupted == nil {
-			corrupted = s.Spawner().CreateOnePrivateEx(npc, sg.MobCorrupted, sg.LocCorrupted, 0,
+		// Reserved atomically so two simultaneous talks wake one knight;
+		// the later one finds it another player's.
+		if q.f.busy.Reserve(npc) {
+			corrupted := s.Spawner().CreateOnePrivateEx(npc, sg.MobCorrupted, sg.LocCorrupted, 0,
 				script.Params{P1: p.ObjectID(), P2: p.ObjectID(), P3: npc.ObjectID()})
 			corrupted.SetScriptValue(p.ObjectID())
 			q.f.busy.Set(npc, corrupted)
 			s.StartTimer("corrupted", corrupted, p, 500*time.Millisecond)
 			htmltext = "7-02.htm"
-		} else if corrupted.ScriptValue() == p.ObjectID() {
+		} else if corrupted := q.f.busy.Get(npc); corrupted != nil && corrupted.ScriptValue() == p.ObjectID() {
 			htmltext = "7-03.htm"
 		} else {
 			htmltext = "7-04.htm"
@@ -331,10 +333,12 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 	// Sixth Tablet of Vision: one defender and its attacker at a time,
 	// bound to the player who called them.
 	case strings.EqualFold(e.Name, "10-1"):
-		if defender := q.f.busy.Get(npc); defender == nil {
+		// Reserved atomically so two simultaneous talks call one fight;
+		// the later one finds it another player's.
+		if q.f.busy.Reserve(npc) {
 			st.Unset(varAttacks)
 
-			defender = s.Spawner().AddSpawn(sg.NPCDefender, sg.LocDefender, false, 60000*time.Millisecond)
+			defender := s.Spawner().AddSpawn(sg.NPCDefender, sg.LocDefender, false, 60000*time.Millisecond)
 			defender.SetScriptValue(p.ObjectID())
 
 			attacker := s.Spawner().AddSpawn(sg.MobAttacker, sg.LocAttacker, false, 59000*time.Millisecond)
@@ -348,7 +352,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			s.StartTimer("attacker", attacker, p, 500*time.Millisecond)
 
 			htmltext = "10-02.htm"
-		} else if defender.ScriptValue() == p.ObjectID() {
+		} else if defender := q.f.busy.Get(npc); defender != nil && defender.ScriptValue() == p.ObjectID() {
 			htmltext = "10-03.htm"
 		} else {
 			htmltext = "10-04.htm"

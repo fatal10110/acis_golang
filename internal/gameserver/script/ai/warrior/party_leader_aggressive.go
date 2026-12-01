@@ -172,13 +172,12 @@ func FreyaSecretaryLeader() script.Script {
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			caller, called := e.Caller, e.Called
-			if !script.Same(caller, called) && !called.Dead() && called.Int(script.SlotIntAI1) < 15 && caller.HPRatio() < 0.33 {
+			if !script.Same(caller, called) && !called.Dead() && called.Int(script.SlotIntAI1) < 15 && caller.HPRatio() < 0.33 && claimCall(called) {
 				at := script.LocOf(caller)
 				params := script.Params{P1: 1000, P2: e.Target.ObjectID()}
 				s.Spawner().CreateOnePrivateEx(called, 18327, script.Loc{X: at.X, Y: at.Y, Z: at.Z}, 0, params)
 				s.Spawner().CreateOnePrivateEx(called, 18327, script.Loc{X: at.X, Y: at.Y, Z: at.Z}, 0, params)
 				s.SendScriptEvent(caller, eventDismiss, 0, 0)
-				called.SetInt(script.SlotIntAI1, called.Int(script.SlotIntAI1)+1)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -333,4 +332,11 @@ func PartyLeaderCastCurseAggressive() script.Script {
 			base.ClanAttacked(s, e)
 		},
 	})}
+}
+
+// claimCall counts one of the leader's 15 calls for guards, claimed
+// atomically so simultaneous party members' hooks never call past them.
+func claimCall(n *script.NPC) bool {
+	_, ok := n.AddIntBounded(script.SlotIntAI1, 1, 15)
+	return ok
 }

@@ -165,9 +165,7 @@ func Benom() script.Script {
 			}
 
 			if _, ok := c.(*script.Player); ok && n.Int(slotSieged) == 1 && n.Int(slotTargeted) < 10 && s.Rnd(3) < 1 && targets.Index(c) < 0 {
-				targets.Add(c)
-
-				n.SetInt(slotTargeted, n.Int(slotTargeted)+1)
+				markTarget(n, targets, c)
 			}
 		},
 		OnUseSkillFinished: func(s *script.Script, e script.UseSkillFinished) {
@@ -227,4 +225,15 @@ func Benom() script.Script {
 			}
 		},
 	})}
+}
+
+// markTarget marks c and counts the mark, both claimed atomically, so
+// simultaneous sightings never mark one player twice or more than ten.
+func markTarget(n *script.NPC, targets *script.ListCell[script.Creature], c script.Creature) {
+	if _, ok := n.AddIntBounded(slotTargeted, 1, 10); !ok {
+		return
+	}
+	if !targets.AddIfAbsent(c) {
+		n.AddInt(slotTargeted, -1)
+	}
 }

@@ -299,6 +299,24 @@ command, so such a page whitelists any `npc_`, `admin_` or `Quest` command. Go d
 `TestBypassEmptyPrefixLinkIsDropped` (`tests/npcs`) and `TestBypassWhitelistRecord`
 (`internal/gameserver/network`).
 
+**Parity exception: one-shot script latches and counters are claimed atomically** (#5095). The
+reference reads a latch or counter in script memory, acts, and only then sets it, with no
+synchronisation, so two hooks raised together on different queues (two talkers, two attackers, two
+party deaths) both pass the check: two keys, two fees, two spawn sets, an entrant count past its cap
+or short of its entrants. Go claims each such latch before acting, in one step
+(`CompareAndExchangeInt`, `AddInt`, `AddIntBounded`, `CompareAndSwapSlot`,
+`CompareAndSwapScriptValue`, `BoolCell.CompareAndSwap`, `NPCCell.Reserve`, `NPCMapCell.Reserve`,
+`QuestState.CompareAndSetInt`), so the later hook takes the refusal a later sequential talk gets.
+A single hook, and later hooks after the latch resets, behave as before; the effect order is kept.
+Sites: the Baium stone, the Sailren statue, the Royal Rush key and trigger boxes, the Saint Ninja,
+split, summon and Freya secretary leaders, the Frintezza teleporter, Vervato, both Hearts, the Freya
+deacon, the LV3 and Elcroki replacement budgets, Benom's marks, and Q021, Q022, Q023, Q025, Q114,
+Q223, Q225, Q227, Q229, Q337, Q348, Q501, Q609/Q615 and the third-class tablets. Pinned by
+`TestHeartOfWardingCountsRacingEntrantsOnce`, `TestHeartOfVolcanoRacingEntrantsStopAtTheCap`
+(`tests/ai`), `TestPrimevalSummonerRacingPayersPayOnce`, `TestQ022RacingWakesCallOneSoul`
+(`tests/quest`), and the primitives' race tests in `internal/gameserver/model/actor/npc`,
+`internal/gameserver/model/questlog` and `internal/gameserver/script`.
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package

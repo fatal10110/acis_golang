@@ -18,9 +18,10 @@ func KeyBox() script.Script {
 			},
 			OnFirstTalk: func(s *script.Script, e script.FirstTalk) string {
 				n := e.NPC
-				if n.Int(script.SlotIntAI0) == 0 {
+				// Claimed atomically so two simultaneous first talks
+				// give one key.
+				if n.CompareAndExchangeInt(script.SlotIntAI0, 0, 1) == 0 {
 					s.GiveItems(e.Player, 7260, 1)
-					n.SetInt(script.SlotIntAI0, 1)
 				}
 				n.DeleteMe()
 				return ""

@@ -55,13 +55,15 @@ func onTalk(_ *script.Script, e script.Talk) string {
 
 	if i2 == 0 {
 		htmltext = "vervato002.htm"
-	} else if !script.Same(n.Slot(script.SlotCreature0), n) {
+	} else if !n.CompareAndSwapSlot(script.SlotCreature0, n, player) {
+		// The summon is claimed atomically before the fee, so of two
+		// simultaneous payers one pays and summons; the other finds
+		// Vervato busy.
 		htmltext = "vervato005.htm"
 	} else if player.ReduceAdena(200000) {
-		n.SetSlot(script.SlotCreature0, player)
-
 		n.AddCastDesire(n, skill.Ref{ID: corpseRevival, Level: 1}, 1000000)
 	} else {
+		n.SetSlot(script.SlotCreature0, n)
 		htmltext = "vervato003.htm"
 	}
 

@@ -401,8 +401,8 @@ func onAttacked(s *script.Script, e script.Attacked) {
 			e.NPC.SetScriptValue(1)
 		}
 	case crimsonWerewolf:
-		if cond == 12 && e.NPC.IsScriptValue(0) && !allowedSkill(e.Skill.ID) {
-			e.NPC.SetScriptValue(1)
+		// Claimed atomically so two simultaneous attackers' hooks start one despawn.
+		if cond == 12 && e.NPC.IsScriptValue(0) && !allowedSkill(e.Skill.ID) && e.NPC.CompareAndSwapScriptValue(0, 1) {
 			s.StartTimer("werewolf_despawn", e.NPC, nil, 1000*time.Millisecond)
 		}
 	}

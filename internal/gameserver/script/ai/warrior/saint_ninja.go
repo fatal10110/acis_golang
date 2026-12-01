@@ -33,13 +33,12 @@ func SaintNinja() script.Script {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
-			if s.Rnd(100) < 80 && n.IntParam("IsMainForm") == 1 && n.Int(script.SlotIntAI0) == 0 {
+			if s.Rnd(100) < 80 && n.IntParam("IsMainForm") == 1 && claimSplit(n) {
 				otherSelf := n.IntParam("OtherSelf")
 				at := script.LocOf(n)
 				x := at.X + s.Rnd(20)
 				y := at.Y + s.Rnd(20)
 				s.Spawner().CreateOnePrivateEx(n, otherSelf, script.Loc{X: x, Y: y, Z: at.Z, Heading: 32768}, 0, script.Params{P1: 1000, P2: e.Attacker.ObjectID(), P3: 1})
-				n.SetInt(script.SlotIntAI0, 1)
 			}
 			base.Attacked(s, e)
 		},
@@ -73,4 +72,10 @@ func SaintNinja() script.Script {
 			}
 		},
 	})}
+}
+
+// claimSplit takes the main form's one split, claimed atomically so two
+// simultaneous attackers' hooks call one other self.
+func claimSplit(n *script.NPC) bool {
+	return n.CompareAndExchangeInt(script.SlotIntAI0, 0, 1) == 0
 }

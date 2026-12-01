@@ -29,13 +29,11 @@ func PartyLeaderPhysicalSpecialSummonHooks() script.Hooks {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
-			if n.HPRatio() < 0.5 && n.Int(script.SlotIntAI0) < 2 && n.Int(script.SlotIntAI1) == 0 {
+			if n.HPRatio() < 0.5 && n.Int(script.SlotIntAI0) < 2 && claimSummon(n) {
 				i1 := s.Rnd(50) - 25
 				i2 := s.Rnd(50) - 25
 				at := script.LocOf(n)
 				s.Spawner().CreateOnePrivateEx(n, n.IntParam("silhouette"), script.Loc{X: at.X + i1, Y: at.Y + i2, Z: at.Z}, 0, script.Params{P1: 1000, P2: e.Attacker.ObjectID()})
-				n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
-				n.SetInt(script.SlotIntAI1, 1)
 				s.StartTimer("6006", n, nil, 5000*time.Millisecond)
 			}
 			base.Attacked(s, e)
@@ -64,4 +62,19 @@ func PartyLeaderPhysicalSpecialSummonAggressive() script.Script {
 			base.SeeCreature(s, e)
 		},
 	})}
+}
+
+// claimSummon takes the pause between summons, then one of the leader's two
+// summons, each claimed atomically: two simultaneous attackers' hooks
+// summon once, and the count never passes two. With both summons made the
+// pause is given back.
+func claimSummon(n *script.NPC) bool {
+	if n.CompareAndExchangeInt(script.SlotIntAI1, 0, 1) != 0 {
+		return false
+	}
+	if _, ok := n.AddIntBounded(script.SlotIntAI0, 1, 2); !ok {
+		n.SetInt(script.SlotIntAI1, 0)
+		return false
+	}
+	return true
 }

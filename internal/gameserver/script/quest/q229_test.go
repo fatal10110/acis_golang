@@ -11,11 +11,13 @@ import (
 // class: literals, engine calls and hook shapes. The reference names its four
 // chat lines by constant (ID_22933 to ID_22936) and the Human Wizard and the Palus Knight by
 // their class, the Go package by number; the memo gem456 is set by integer there and
-// by decimal string here.
+// by decimal string here. Its marks are taken in one compare-and-swap, so
+// two simultaneous attackers' hooks set each once.
 func TestQ229MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q229", []string{"quest.Q229_TestOfWitchcraft"},
 		"number 22933", "number 22934", "number 22935", "number 22936", "number 11", "number 32",
-		`string "1"`, `string "2"`, `string "3"`, `string "4"`, `string "5"`, `string "6"`)
+		`string "1"`, `string "2"`, `string "3"`, `string "4"`, `string "5"`, `string "6"`,
+		"call Npc.setScriptValue")
 	if err != nil {
 		t.Fatal(err)
 	}

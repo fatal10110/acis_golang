@@ -93,9 +93,13 @@ func statueEvent(s *script.Script, e script.Event) string {
 				}
 			}
 
-			s.TakeItems(player, gazkh, 1)
+			// Claimed atomically before the fee, so two simultaneous
+			// leaders admit one party: the later one finds the statue busy.
+			if n.CompareAndExchangeInt(slotBusy, 0, 1) != 0 {
+				return "statue_of_shilen006.htm"
+			}
 
-			n.SetInt(slotBusy, 1)
+			s.TakeItems(player, gazkh, 1)
 
 			if nest := s.Zone(110011); nest != nil {
 				for _, partyMember := range player.PartyMembers() {
