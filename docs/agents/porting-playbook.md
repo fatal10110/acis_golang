@@ -315,10 +315,16 @@ summon-private respawn budget, berserker roars, the Royal Rush room boss stages,
 debuffs, the LV3 stun steps, Orfen's retreat, Zaken's quarters, the Valakas and Baium damage sums,
 the hall keeper counters, Benom's marks, and Q021, Q022, Q023, Q025, Q114,
 Q223, Q225, Q227, Q229, Q337, Q348, Q501, Q609/Q615 and the third-class tablets. Pinned by
-`TestHeartOfWardingCountsRacingEntrantsOnce`, `TestHeartOfVolcanoRacingEntrantsStopAtTheCap`
-(`tests/ai`), `TestPrimevalSummonerRacingPayersPayOnce`, `TestQ022RacingWakesCallOneSoul`
-(`tests/quest`), and the primitives' race tests in `internal/gameserver/model/actor/npc`,
-`internal/gameserver/model/questlog` and `internal/gameserver/script`.
+`TestHeartOfWardingCountsRacingEntrantsOnce`, `TestHeartOfVolcanoRacingEntrantsStopAtTheCap`,
+`TestElcrokiRacingPartyDeathsKeepTheBudget`, `TestAttackedSpawnLatchesHoldUnderRacingHits`,
+`TestRoyalRushKeyBoxRacingTalksGiveOneKey`, `TestStatueOfShilenRacingLeadersAdmitOneParty`,
+`TestFreyaDeaconRacingLeadersPayOnce`, `TestBenomRacingSightingsMarkOnce` (`tests/ai`),
+`TestFrintezzaTeleporterRacingLeadersAdmitOneChannel` (`tests/party`),
+`TestPrimevalSummonerRacingPayersPayOnce`, `TestQ022RacingWakesCallOneSoul`,
+`TestQ025RacingWakesCallOnePawn`, `TestQ501RacingAsksPlaceOneSetOfBoxes`,
+`TestThirdClassTabletsRacingTalksCallOneFight` (`tests/quest`), and the primitives' race tests in
+`internal/gameserver/model/actor/npc`, `internal/gameserver/model/questlog` and
+`internal/gameserver/script`.
 
 ## 4. Design the native Go shape
 
