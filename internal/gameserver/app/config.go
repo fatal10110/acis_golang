@@ -238,3 +238,59 @@ type ManorSettings struct {
 	Allowed  bool
 	CropRate int
 }
+
+// NewPlayerConfig is the client link's player settings read from the server
+// and gameplay roots. The PvP flag award and the reload-only tables are set
+// by the caller.
+func NewPlayerConfig(cfg ServerConfig, gameplay GameplayConfig) network.PlayerConfig {
+	enchantCfg := gameplay.Enchant
+	freightCfg := gameplay.Freight
+	return network.PlayerConfig{
+		Enchant:                    &enchantCfg,
+		RespawnRestoreHP:           gameplay.RespawnRestoreHP,
+		DeathPenaltyChance:         gameplay.DeathPenaltyChance,
+		MaxBuffsAmount:             gameplay.MaxBuffsAmount,
+		ShowNPCLevel:               gameplay.ShowNPCLevel,
+		MagicFailures:              gameplay.MagicFailures,
+		PerfectShieldBlockRate:     gameplay.PerfectShieldBlockRate,
+		SpawnProtection:            gameplay.SpawnProtection,
+		SkillEnchantSPBookNeeded:   gameplay.SkillEnchantSPBookNeeded,
+		AutoLearnSkills:            gameplay.AutoLearnSkills,
+		WeightLimitMultiplier:      gameplay.WeightLimitMultiplier,
+		InventorySlots:             gameplay.InventorySlots,
+		Regen:                      gameplay.RegenMultipliers,
+		StorageSlots:               gameplay.StorageSlots,
+		Freight:                    &freightCfg,
+		KarmaPlayerCanTeleport:     gameplay.KarmaPlayerCanTeleport,
+		KarmaPlayerCanShop:         gameplay.KarmaServiceGates.CanShop,
+		KarmaPlayerCanUseGK:        gameplay.KarmaServiceGates.CanUseGK,
+		KarmaPlayerCanUseWareHouse: gameplay.KarmaServiceGates.CanUseWareHouse,
+		KarmaPlayerCanTrade:        gameplay.KarmaPlayerCanTrade,
+		AllowWater:                 cfg.AllowWater,
+		EnableFallingDamage:        cfg.EnableFallingDamage,
+		AllowDelevel:               gameplay.AllowDelevel,
+		RateKarmaExpLost:           gameplay.RateKarmaExpLost,
+		DeathDrop:                  gameplay.DeathDrop,
+		CharacterSelectDelay:       gameplay.CharacterSelectDelay,
+		ServerBypassDelay:          gameplay.ServerBypassDelay,
+		CraftingDisabled:           !gameplay.CraftingEnabled,
+		ManufactureDelay:           gameplay.ManufactureDelay,
+		MultisellDelay:             gameplay.MultisellDelay,
+		ManorDelay:                 gameplay.ManorDelay,
+		RollDiceDelay:              gameplay.RollDiceDelay,
+		SocialDelay:                gameplay.SocialDelay,
+		DropItemDelay:              gameplay.DropItemDelay,
+		WarehouseDisabled:          !gameplay.WarehouseAllowed,
+		FakeDeathUpProtection:      gameplay.FakeDeathUpProtection,
+		SubclassDelay:              gameplay.SubclassDelay,
+		SubclassWithoutQuests:      gameplay.SubclassWithoutQuests,
+		KeepMaintainedIngredients:  !gameplay.BlacksmithUseRecipes,
+		DiscardItemDisabled:        !gameplay.AllowDiscardItem,
+		GMStartupUnlisted:          !gameplay.Admin.GMStartupAutoList,
+		GMStartupInvulnerable:      gameplay.Admin.GMStartupInvulnerable,
+		GMStartupInvisible:         gameplay.Admin.GMStartupInvisible,
+		GMStartupBlockAll:          gameplay.Admin.GMStartupBlockAll,
+		GMHeroAura:                 gameplay.Admin.GMHeroAura,
+		DefaultAccessLevel:         gameplay.Admin.DefaultAccessLevel,
+	}
+}

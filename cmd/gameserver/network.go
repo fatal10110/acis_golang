@@ -497,59 +497,10 @@ func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *
 	})
 }
 
-// newPlayerConfig gathers the settings the game client link reads at each
-// use from the server and players properties, at boot and on
-// //reload config.
+// newPlayerConfig is the client link's player settings at boot and on
+// //reload config: the roots' mapping plus the PvP flag options.
 func newPlayerConfig(cfg app.ServerConfig, gameplay app.GameplayConfig, pvpOptions task.PvPFlagOptions) network.PlayerConfig {
-	enchantCfg := gameplay.Enchant
-	freightCfg := gameplay.Freight
-	return network.PlayerConfig{
-		Enchant:                    &enchantCfg,
-		RespawnRestoreHP:           gameplay.RespawnRestoreHP,
-		DeathPenaltyChance:         gameplay.DeathPenaltyChance,
-		MaxBuffsAmount:             gameplay.MaxBuffsAmount,
-		ShowNPCLevel:               gameplay.ShowNPCLevel,
-		MagicFailures:              gameplay.MagicFailures,
-		PerfectShieldBlockRate:     gameplay.PerfectShieldBlockRate,
-		SpawnProtection:            gameplay.SpawnProtection,
-		SkillEnchantSPBookNeeded:   gameplay.SkillEnchantSPBookNeeded,
-		AutoLearnSkills:            gameplay.AutoLearnSkills,
-		WeightLimitMultiplier:      gameplay.WeightLimitMultiplier,
-		InventorySlots:             gameplay.InventorySlots,
-		Regen:                      gameplay.RegenMultipliers,
-		StorageSlots:               gameplay.StorageSlots,
-		Freight:                    &freightCfg,
-		KarmaPlayerCanTeleport:     gameplay.KarmaPlayerCanTeleport,
-		KarmaPlayerCanShop:         gameplay.KarmaServiceGates.CanShop,
-		KarmaPlayerCanUseGK:        gameplay.KarmaServiceGates.CanUseGK,
-		KarmaPlayerCanUseWareHouse: gameplay.KarmaServiceGates.CanUseWareHouse,
-		KarmaPlayerCanTrade:        gameplay.KarmaPlayerCanTrade,
-		AwardPKKillPVPPoint:        pvpOptions.AwardPKKillPVPPoint,
-		AllowWater:                 cfg.AllowWater,
-		EnableFallingDamage:        cfg.EnableFallingDamage,
-		AllowDelevel:               gameplay.AllowDelevel,
-		RateKarmaExpLost:           gameplay.RateKarmaExpLost,
-		DeathDrop:                  gameplay.DeathDrop,
-		CharacterSelectDelay:       gameplay.CharacterSelectDelay,
-		ServerBypassDelay:          gameplay.ServerBypassDelay,
-		CraftingDisabled:           !gameplay.CraftingEnabled,
-		ManufactureDelay:           gameplay.ManufactureDelay,
-		MultisellDelay:             gameplay.MultisellDelay,
-		ManorDelay:                 gameplay.ManorDelay,
-		RollDiceDelay:              gameplay.RollDiceDelay,
-		SocialDelay:                gameplay.SocialDelay,
-		DropItemDelay:              gameplay.DropItemDelay,
-		WarehouseDisabled:          !gameplay.WarehouseAllowed,
-		FakeDeathUpProtection:      gameplay.FakeDeathUpProtection,
-		SubclassDelay:              gameplay.SubclassDelay,
-		SubclassWithoutQuests:      gameplay.SubclassWithoutQuests,
-		KeepMaintainedIngredients:  !gameplay.BlacksmithUseRecipes,
-		DiscardItemDisabled:        !gameplay.AllowDiscardItem,
-		GMStartupUnlisted:          !gameplay.Admin.GMStartupAutoList,
-		GMStartupInvulnerable:      gameplay.Admin.GMStartupInvulnerable,
-		GMStartupInvisible:         gameplay.Admin.GMStartupInvisible,
-		GMStartupBlockAll:          gameplay.Admin.GMStartupBlockAll,
-		GMHeroAura:                 gameplay.Admin.GMHeroAura,
-		DefaultAccessLevel:         gameplay.Admin.DefaultAccessLevel,
-	}
+	pc := app.NewPlayerConfig(cfg, gameplay)
+	pc.AwardPKKillPVPPoint = pvpOptions.AwardPKKillPVPPoint
+	return pc
 }

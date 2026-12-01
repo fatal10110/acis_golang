@@ -28,8 +28,8 @@ func TestLoadRollDiceDelay(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := loadRollDiceDelay(app.Paths{ConfigPath: path}, zerolog.Nop())
-		if err != nil || time.Duration(got) != tt.want {
-			t.Errorf("%s: loadRollDiceDelay = %v, %v; want %v", tt.name, time.Duration(got), err, tt.want)
+		if err != nil || got != tt.want {
+			t.Errorf("%s: loadRollDiceDelay = %v, %v; want %v", tt.name, got, err, tt.want)
 		}
 	}
 }

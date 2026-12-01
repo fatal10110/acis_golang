@@ -134,7 +134,7 @@ func loadPlayerSpawnProtection(paths app.Paths, log zerolog.Logger) (time.Durati
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Second), nil
+	return time.Duration(v) * time.Second, nil
 }
 
 func loadRespawnRestoreHP(paths app.Paths, log zerolog.Logger) (float64, error) {
@@ -194,7 +194,7 @@ func loadMagicFailures(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "magic failures").Bool("MagicFailures", true)), nil
+	return config.NewFields(props, "magic failures").Bool("MagicFailures", true), nil
 }
 
 func loadCancelLesserEffect(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -202,7 +202,7 @@ func loadCancelLesserEffect(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "cancel lesser effect").Bool("CancelLesserEffect", true)), nil
+	return config.NewFields(props, "cancel lesser effect").Bool("CancelLesserEffect", true), nil
 }
 
 func loadStoreSkillCooltime(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -210,7 +210,7 @@ func loadStoreSkillCooltime(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "store skill cooltime").Bool("StoreSkillCooltime", true)), nil
+	return config.NewFields(props, "store skill cooltime").Bool("StoreSkillCooltime", true), nil
 }
 
 func loadSkillEnchantSPBookNeeded(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -218,7 +218,7 @@ func loadSkillEnchantSPBookNeeded(paths app.Paths, log zerolog.Logger) (bool, er
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "skill enchant sp book needed").Bool("EnchantSkillSpBookNeeded", true)), nil
+	return config.NewFields(props, "skill enchant sp book needed").Bool("EnchantSkillSpBookNeeded", true), nil
 }
 
 func loadWeightLimitMultiplier(paths app.Paths, log zerolog.Logger) (float64, error) {
@@ -358,7 +358,7 @@ func loadAutoLearnSkills(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "auto learn skills").Bool("AutoLearnSkills", false)), nil
+	return config.NewFields(props, "auto learn skills").Bool("AutoLearnSkills", false), nil
 }
 
 func loadKarmaPlayerCanTeleport(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -366,7 +366,7 @@ func loadKarmaPlayerCanTeleport(paths app.Paths, log zerolog.Logger) (bool, erro
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "karma player can teleport").Bool("KarmaPlayerCanTeleport", true)), nil
+	return config.NewFields(props, "karma player can teleport").Bool("KarmaPlayerCanTeleport", true), nil
 }
 
 func loadKarmaServiceGates(paths app.Paths, log zerolog.Logger) (app.KarmaServiceGates, error) {
@@ -387,7 +387,7 @@ func loadKarmaPlayerCanTrade(paths app.Paths, log zerolog.Logger) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "karma player can trade").Bool("KarmaPlayerCanTrade", true)), nil
+	return config.NewFields(props, "karma player can trade").Bool("KarmaPlayerCanTrade", true), nil
 }
 
 func loadAllowDelevel(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -395,7 +395,7 @@ func loadAllowDelevel(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "allow delevel").Bool("AllowDelevel", true)), nil
+	return config.NewFields(props, "allow delevel").Bool("AllowDelevel", true), nil
 }
 
 func loadRateKarmaExpLost(paths app.Paths, log zerolog.Logger) (float64, error) {
@@ -462,7 +462,7 @@ func loadCharacterSelectDelay(paths app.Paths, log zerolog.Logger) (time.Duratio
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadServerBypassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -475,7 +475,7 @@ func loadServerBypassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, 
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadManufactureDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -488,7 +488,7 @@ func loadManufactureDelay(paths app.Paths, log zerolog.Logger) (time.Duration, e
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadCraftingEnabled(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -496,7 +496,7 @@ func loadCraftingEnabled(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "crafting enabled").Bool("CraftingEnabled", true)), nil
+	return config.NewFields(props, "crafting enabled").Bool("CraftingEnabled", true), nil
 }
 
 func loadMultisellDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -509,7 +509,7 @@ func loadMultisellDelay(paths app.Paths, log zerolog.Logger) (time.Duration, err
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadManorDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -522,7 +522,7 @@ func loadManorDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) 
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadRollDiceDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -535,7 +535,7 @@ func loadRollDiceDelay(paths app.Paths, log zerolog.Logger) (time.Duration, erro
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadSocialDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -548,7 +548,7 @@ func loadSocialDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error)
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadSubclassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -561,7 +561,7 @@ func loadSubclassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, erro
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return time.Duration(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(v) * time.Millisecond, nil
 }
 
 func loadSubclassWithoutQuests(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -569,7 +569,7 @@ func loadSubclassWithoutQuests(paths app.Paths, log zerolog.Logger) (bool, error
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "subclass without quests").Bool("SubClassWithoutQuests", false)), nil
+	return config.NewFields(props, "subclass without quests").Bool("SubClassWithoutQuests", false), nil
 }
 
 func loadBlacksmithUseRecipes(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -577,7 +577,7 @@ func loadBlacksmithUseRecipes(paths app.Paths, log zerolog.Logger) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "blacksmith use recipes").Bool("BlacksmithUseRecipes", true)), nil
+	return config.NewFields(props, "blacksmith use recipes").Bool("BlacksmithUseRecipes", true), nil
 }
 
 func loadAllowDiscardItem(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -585,7 +585,7 @@ func loadAllowDiscardItem(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "allow discard item").Bool("AllowDiscardItem", true)), nil
+	return config.NewFields(props, "allow discard item").Bool("AllowDiscardItem", true), nil
 }
 
 func loadLogItems(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -595,7 +595,7 @@ func loadLogItems(paths app.Paths, log zerolog.Logger) (bool, error) {
 	}
 	f := config.NewFields(props, "log items")
 	on := f.Bool("LogItems", false)
-	return bool(on), f.Err()
+	return on, f.Err()
 }
 
 func loadPetConfig(paths app.Paths, log zerolog.Logger) (pet.Config, error) {
@@ -656,7 +656,7 @@ func loadMaxGeoPathFailCount(paths app.Paths, log zerolog.Logger) (int, error) {
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return int(n), nil
+	return n, nil
 }
 
 func loadDisableRaidCurse(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -664,7 +664,7 @@ func loadDisableRaidCurse(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "disable raid curse").Bool("DisableRaidCurse", false)), nil
+	return config.NewFields(props, "disable raid curse").Bool("DisableRaidCurse", false), nil
 }
 
 func loadFreeTeleport(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -672,7 +672,7 @@ func loadFreeTeleport(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "free teleport").Bool("FreeTeleport", false)), nil
+	return config.NewFields(props, "free teleport").Bool("FreeTeleport", false), nil
 }
 
 func loadShowNPCCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -680,7 +680,7 @@ func loadShowNPCCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "show npc crest").Bool("ShowNpcCrest", false)), nil
+	return config.NewFields(props, "show npc crest").Bool("ShowNpcCrest", false), nil
 }
 
 func loadShowNPCLevel(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -688,7 +688,7 @@ func loadShowNPCLevel(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "show npc level").Bool("ShowNpcLevel", false)), nil
+	return config.NewFields(props, "show npc level").Bool("ShowNpcLevel", false), nil
 }
 
 // loadRaidMultipliers reads the npcs.properties RaidDefenceMultiplier,

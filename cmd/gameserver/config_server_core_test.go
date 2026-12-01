@@ -181,7 +181,7 @@ func TestLoadAllowDiscardItemUsesServerProperties(t *testing.T) {
 		if err != nil {
 			t.Fatalf("loadAllowDiscardItem(%q) error = %v", tc.body, err)
 		}
-		if bool(got) != tc.want {
+		if got != tc.want {
 			t.Fatalf("loadAllowDiscardItem(%q) = %v, want %v", tc.body, got, tc.want)
 		}
 	}
@@ -197,7 +197,7 @@ func TestLoadCharacterSelectDelayUsesServerProperties(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadCharacterSelectDelay() error = %v", err)
 	}
-	if got != time.Duration(5*time.Second) {
+	if got != 5*time.Second {
 		t.Fatalf("loadCharacterSelectDelay() = %v, want 5s", got)
 	}
 }
@@ -212,7 +212,7 @@ func TestLoadCharacterSelectDelayDefaultsToThreeSeconds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadCharacterSelectDelay() error = %v", err)
 	}
-	if got != time.Duration(3*time.Second) {
+	if got != 3*time.Second {
 		t.Fatalf("loadCharacterSelectDelay() = %v, want 3s", got)
 	}
 }
@@ -227,7 +227,7 @@ func TestLoadServerBypassDelayUsesServerProperties(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadServerBypassDelay() error = %v", err)
 	}
-	if got != time.Duration(250*time.Millisecond) {
+	if got != 250*time.Millisecond {
 		t.Fatalf("loadServerBypassDelay() = %v, want 250ms", got)
 	}
 }
@@ -246,16 +246,16 @@ func TestLoadCraftConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, err := loadManufactureDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != time.Duration(300*time.Millisecond) {
+	if got, err := loadManufactureDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != 300*time.Millisecond {
 		t.Fatalf("loadManufactureDelay(default) = %v, %v; want 300ms", got, err)
 	}
-	if got, err := loadManufactureDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != time.Duration(1200*time.Millisecond) {
+	if got, err := loadManufactureDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != 1200*time.Millisecond {
 		t.Fatalf("loadManufactureDelay(set) = %v, %v; want 1.2s", got, err)
 	}
-	if got, err := loadCraftingEnabled(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !bool(got) {
+	if got, err := loadCraftingEnabled(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !got {
 		t.Fatalf("loadCraftingEnabled(default) = %v, %v; want true", got, err)
 	}
-	if got, err := loadCraftingEnabled(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || bool(got) {
+	if got, err := loadCraftingEnabled(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || got {
 		t.Fatalf("loadCraftingEnabled(set) = %v, %v; want false", got, err)
 	}
 }
@@ -274,16 +274,16 @@ func TestLoadMultisellConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, err := loadMultisellDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != time.Duration(100*time.Millisecond) {
+	if got, err := loadMultisellDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != 100*time.Millisecond {
 		t.Fatalf("loadMultisellDelay(default) = %v, %v; want 100ms", got, err)
 	}
-	if got, err := loadMultisellDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != time.Duration(750*time.Millisecond) {
+	if got, err := loadMultisellDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != 750*time.Millisecond {
 		t.Fatalf("loadMultisellDelay(set) = %v, %v; want 750ms", got, err)
 	}
-	if got, err := loadBlacksmithUseRecipes(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !bool(got) {
+	if got, err := loadBlacksmithUseRecipes(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || !got {
 		t.Fatalf("loadBlacksmithUseRecipes(default) = %v, %v; want true", got, err)
 	}
-	if got, err := loadBlacksmithUseRecipes(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || bool(got) {
+	if got, err := loadBlacksmithUseRecipes(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || got {
 		t.Fatalf("loadBlacksmithUseRecipes(set) = %v, %v; want false", got, err)
 	}
 }
@@ -298,7 +298,7 @@ func TestLoadServerBypassDelayDefaultsToHundredMilliseconds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadServerBypassDelay() error = %v", err)
 	}
-	if got != time.Duration(100*time.Millisecond) {
+	if got != 100*time.Millisecond {
 		t.Fatalf("loadServerBypassDelay() = %v, want 100ms", got)
 	}
 }

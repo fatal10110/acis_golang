@@ -24,7 +24,7 @@ func loadDropItemDelay(paths app.Paths, log zerolog.Logger) (time.Duration, erro
 	if millis < math.MinInt32 || millis > math.MaxInt32 {
 		return 0, fmt.Errorf("DropItemTime %d outside int32 range", millis)
 	}
-	return time.Duration(time.Duration(millis) * time.Millisecond), nil
+	return time.Duration(millis) * time.Millisecond, nil
 }
 
 func loadWarehouseAllowed(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -32,7 +32,7 @@ func loadWarehouseAllowed(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "allow warehouse").Bool("AllowWarehouse", true)), nil
+	return config.NewFields(props, "allow warehouse").Bool("AllowWarehouse", true), nil
 }
 
 func loadNoSpawns(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -40,7 +40,7 @@ func loadNoSpawns(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "no spawns").Bool("NoSpawns", false)), nil
+	return config.NewFields(props, "no spawns").Bool("NoSpawns", false), nil
 }
 
 func loadFakeDeathUpProtection(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
@@ -65,7 +65,7 @@ func fakeDeathUpProtectionFromSeconds(seconds int) (time.Duration, error) {
 		return 0, fmt.Errorf("PlayerFakeDeathUpProtection %d outside int32 range", seconds)
 	}
 	millis := int32(seconds) * 1000
-	return time.Duration(time.Duration(millis) * time.Millisecond), nil
+	return time.Duration(millis) * time.Millisecond, nil
 }
 
 func loadShowSummonCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
@@ -73,7 +73,7 @@ func loadShowSummonCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return bool(config.NewFields(props, "show summon crest").Bool("ShowSummonCrest", false)), nil
+	return config.NewFields(props, "show summon crest").Bool("ShowSummonCrest", false), nil
 }
 
 // reportConfigKeys logs, once per key, every key of the server's

@@ -36,8 +36,8 @@ func TestLoadServerSwitches(t *testing.T) {
 		warehouse bool
 		none      bool
 	}{
-		{"absent", "", time.Duration(time.Second), true, false},
-		{"set", "DropItemTime = 250\nAllowWarehouse = False\nNoSpawns = True\n", time.Duration(250 * time.Millisecond), false, true},
+		{"absent", "", time.Second, true, false},
+		{"set", "DropItemTime = 250\nAllowWarehouse = False\nNoSpawns = True\n", 250 * time.Millisecond, false, true},
 		{"off", "DropItemTime = 0\nAllowWarehouse = yes\nNoSpawns = TRUE\n", 0, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -78,8 +78,8 @@ func TestLoadFakeDeathUpProtection(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := loadFakeDeathUpProtection(app.Paths{PlayersConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
-			if err != nil || got != time.Duration(tc.want) {
-				t.Fatalf("loadFakeDeathUpProtection() = %v, %v; want %v", time.Duration(got), err, tc.want)
+			if err != nil || got != tc.want {
+				t.Fatalf("loadFakeDeathUpProtection() = %v, %v; want %v", got, err, tc.want)
 			}
 		})
 	}

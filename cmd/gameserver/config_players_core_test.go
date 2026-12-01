@@ -93,7 +93,7 @@ func TestLoadKarmaPlayerCanTradeUsesPlayersProperties(t *testing.T) {
 		if err != nil {
 			t.Fatalf("loadKarmaPlayerCanTrade(%q) error = %v", tc.body, err)
 		}
-		if bool(got) != tc.want {
+		if got != tc.want {
 			t.Fatalf("loadKarmaPlayerCanTrade(%q) = %v, want %v", tc.body, got, tc.want)
 		}
 	}
@@ -289,7 +289,7 @@ func TestLoadPlayerSpawnProtectionUsesPlayersProperties(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadPlayerSpawnProtection() error = %v", err)
 	}
-	if got != time.Duration(12*time.Second) {
+	if got != 12*time.Second {
 		t.Fatalf("loadPlayerSpawnProtection() = %v, want 12s", got)
 	}
 }
@@ -486,16 +486,16 @@ func TestLoadSubclassConfig(t *testing.T) {
 	if err := os.WriteFile(set, []byte("SubclassTime = 500\nSubClassWithoutQuests = True\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := loadSubclassDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != time.Duration(2000*time.Millisecond) {
+	if got, err := loadSubclassDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != 2000*time.Millisecond {
 		t.Fatalf("loadSubclassDelay(default) = %v, %v; want 2s", got, err)
 	}
-	if got, err := loadSubclassDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != time.Duration(500*time.Millisecond) {
+	if got, err := loadSubclassDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != 500*time.Millisecond {
 		t.Fatalf("loadSubclassDelay(set) = %v, %v; want 500ms", got, err)
 	}
-	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || bool(got) {
+	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || got {
 		t.Fatalf("loadSubclassWithoutQuests(default) = %v, %v; want false", got, err)
 	}
-	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || !bool(got) {
+	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || !got {
 		t.Fatalf("loadSubclassWithoutQuests(set) = %v, %v; want true", got, err)
 	}
 }

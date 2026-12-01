@@ -140,53 +140,12 @@ func bootLevels(t *testing.T, o *options) *player.LevelTable {
 	return levels
 }
 
-// linkPlayerConfig is the client link's player settings, read from the
-// roots; freight is WithFreight's config, nil for none.
-func linkPlayerConfig(cfg app.ServerConfig, gameplay app.GameplayConfig, freight *network.FreightConfig) network.PlayerConfig {
-	return network.PlayerConfig{
-		RespawnRestoreHP:           gameplay.RespawnRestoreHP,
-		SkillEnchantSPBookNeeded:   gameplay.SkillEnchantSPBookNeeded,
-		KarmaPlayerCanTeleport:     gameplay.KarmaPlayerCanTeleport,
-		KarmaPlayerCanShop:         gameplay.KarmaServiceGates.CanShop,
-		KarmaPlayerCanUseGK:        gameplay.KarmaServiceGates.CanUseGK,
-		KarmaPlayerCanUseWareHouse: gameplay.KarmaServiceGates.CanUseWareHouse,
-		KarmaPlayerCanTrade:        gameplay.KarmaPlayerCanTrade,
-		AllowWater:                 cfg.AllowWater,
-		EnableFallingDamage:        cfg.EnableFallingDamage,
-		PerfectShieldBlockRate:     gameplay.PerfectShieldBlockRate,
-		SpawnProtection:            gameplay.SpawnProtection,
-		AllowDelevel:               gameplay.AllowDelevel,
-		RateKarmaExpLost:           gameplay.RateKarmaExpLost,
-		DeathDrop:                  gameplay.DeathDrop,
-		CharacterSelectDelay:       gameplay.CharacterSelectDelay,
-		ServerBypassDelay:          gameplay.ServerBypassDelay,
-		CraftingDisabled:           !gameplay.CraftingEnabled,
-		DiscardItemDisabled:        !gameplay.AllowDiscardItem,
-		GMStartupUnlisted:          !gameplay.Admin.GMStartupAutoList,
-		GMStartupInvulnerable:      gameplay.Admin.GMStartupInvulnerable,
-		GMStartupInvisible:         gameplay.Admin.GMStartupInvisible,
-		GMStartupBlockAll:          gameplay.Admin.GMStartupBlockAll,
-		GMHeroAura:                 gameplay.Admin.GMHeroAura,
-		DefaultAccessLevel:         gameplay.Admin.DefaultAccessLevel,
-		ManufactureDelay:           gameplay.ManufactureDelay,
-		MultisellDelay:             gameplay.MultisellDelay,
-		ManorDelay:                 gameplay.ManorDelay,
-		RollDiceDelay:              gameplay.RollDiceDelay,
-		SocialDelay:                gameplay.SocialDelay,
-		DropItemDelay:              gameplay.DropItemDelay,
-		WarehouseDisabled:          !gameplay.WarehouseAllowed,
-		FakeDeathUpProtection:      gameplay.FakeDeathUpProtection,
-		SubclassDelay:              gameplay.SubclassDelay,
-		SubclassWithoutQuests:      gameplay.SubclassWithoutQuests,
-		KeepMaintainedIngredients:  !gameplay.BlacksmithUseRecipes,
-		AutoLearnSkills:            gameplay.AutoLearnSkills,
-		MaxBuffsAmount:             gameplay.MaxBuffsAmount,
-		MagicFailures:              gameplay.MagicFailures,
-		WeightLimitMultiplier:      gameplay.WeightLimitMultiplier,
-		Regen:                      gameplay.RegenMultipliers,
-		InventorySlots:             gameplay.InventorySlots,
-		StorageSlots:               gameplay.StorageSlots,
-		Freight:                    freight,
-		ShowNPCLevel:               gameplay.ShowNPCLevel,
-	}
+// bootPlayerConfig is the client link's player settings, read from the
+// roots. Roots carries no enchant or freight defaults yet, so Enchant stays
+// nil (the link's default) and Freight is WithFreight's config, nil for none.
+func bootPlayerConfig(cfg app.ServerConfig, gameplay app.GameplayConfig, freight *network.FreightConfig) network.PlayerConfig {
+	pc := app.NewPlayerConfig(cfg, gameplay)
+	pc.Enchant = nil
+	pc.Freight = freight
+	return pc
 }

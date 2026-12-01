@@ -31,7 +31,7 @@ func TestLoadLogItemsUsesServerProperties(t *testing.T) {
 		if err != nil {
 			t.Fatalf("loadLogItems(%q) error = %v", tc.body, err)
 		}
-		if bool(got) != tc.want {
+		if got != tc.want {
 			t.Fatalf("loadLogItems(%q) = %v, want %v", tc.body, got, tc.want)
 		}
 	}

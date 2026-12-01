@@ -2487,7 +2487,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		PersistWait:      o.persistWait,
 		Queues:           queues,
 		ShadowItems:      shadowItems,
-		PlayerConfig:     linkPlayerConfig(graph.Config, graph.Gameplay, o.freight),
+		PlayerConfig:     bootPlayerConfig(graph.Config, graph.Gameplay, o.freight),
 		Restarts:         graph.Data.Restarts,
 		ClanHallData:     o.clanHallData,
 		CastleData:       o.castleData,
