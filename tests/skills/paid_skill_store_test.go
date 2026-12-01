@@ -50,6 +50,8 @@ func TestSubclassLearnStoresItsCostOnTheSubclassRow(t *testing.T) {
 	assertSPStatus(t, c.Read(), objID, 0)
 	drainUntilQuiet(t, c)
 
+	// character_skills writes run on the persistence worker.
+	srv.FlushPersistence(t)
 	known, err := srv.KnownSkills.ListKnownSkills(ctx, objID, 1)
 	if err != nil {
 		t.Fatalf("list subclass known skills: %v", err)
