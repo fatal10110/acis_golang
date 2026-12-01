@@ -77,17 +77,17 @@ func (p *livePlayer) sendInfoFrom(obj world.Tracked, onQueue bool) {
 	case *livePlayer:
 		// A polymorphed player is shown as its NPC form, seated or not.
 		if form := o.Polymorph(); form != nil {
-			p.sendVisibilityFrame(serverpackets.FramePcMorphInfo(o.Character, *form))
+			p.sendVisibilityFrame(serverpackets.FramePcMorphInfo(o.Character.MorphInfo(*form)))
 		} else {
 			hidden := hiddenFrom(o, p)
 			p.sendVisibilityFrame(serverpackets.FrameCharInfo(serverpackets.CharInfoSnapshot{
-				Character:          o.Character,
 				Items:              o.inventoryItems(),
 				Clan:               p.link.clanFields(o.Character),
 				Hidden:             hidden,
 				Revealed:           o.Invisible() && !hidden,
 				HeroAura:           p.link.heroAura(o),
 				SpawnProtectedTeam: p.link.spawnProtectedTeam(o),
+				Player:             o.Character.CharInfo(),
 			}))
 			if chairID, ok := o.throneID(); ok {
 				p.sendVisibilityFrame(serverpackets.FrameChairSit(o.ObjectID(), chairID))

@@ -115,7 +115,7 @@ func TestAdminPolymorphPlayer(t *testing.T) {
 
 	gmFrames := exchange(t, gm, encodeBuildCmd("polymorph "+strconv.Itoa(polymorphNPCID)))
 	requirePolymorph(t, srv, targetID, polymorphNPCID)
-	want := bytes.Clone(serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, targetID), polymorphForm).Bytes()[2:])
+	want := bytes.Clone(serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, targetID).MorphInfo(polymorphForm)).Bytes()[2:])
 	if got := morphView(t, "Watcher", settle(t, watcher), targetID); !bytes.Equal(got, want) {
 		t.Fatalf("Watcher PcMorphInfo = %x, want %x", got, want)
 	}
@@ -201,7 +201,7 @@ func TestAdminPolymorphSelfSeenByNewcomer(t *testing.T) {
 	exchange(t, gm, encodeActionUse(actionWalkRun))
 	frames = settle(t, newcomer)
 	got := morphView(t, "Newcomer after walk/run", frames, gmID)
-	want := serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, gmID), polymorphForm).Bytes()[2:]
+	want := serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, gmID).MorphInfo(polymorphForm)).Bytes()[2:]
 	if !bytes.Equal(got, want) {
 		t.Fatalf("refreshed PcMorphInfo = %x, want %x", got, want)
 	}

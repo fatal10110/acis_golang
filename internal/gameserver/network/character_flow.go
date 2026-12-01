@@ -396,7 +396,7 @@ func (l *GameClientLink) finishEnterWorld(client *Client, c *player.Character, l
 	for _, frame := range macroListFrames(live.macros) {
 		client.Session.SendFrame(frame)
 	}
-	client.Session.SendFrame(serverpackets.FrameExStorageMaxCount(c))
+	client.Session.SendFrame(serverpackets.FrameExStorageMaxCount(c.StorageLimits()))
 	client.Session.SendFrame(serverpackets.FrameHennaInfo(c.HennaSnapshot()))
 	// Replay restored buffs into the live effect list here, at the effect
 	// icon refresh's place in the enter-world sequence: the replay's one
@@ -631,12 +631,12 @@ func (l *GameClientLink) refreshLiveLevelSkills(live *livePlayer) {
 // spawn-protection team byte the client sees while protection holds.
 func (l *GameClientLink) userInfoSnapshot(live *livePlayer) serverpackets.UserInfoSnapshot {
 	return serverpackets.UserInfoSnapshot{
-		Character:          live.Character,
 		Items:              live.inventoryItems(),
 		IsGM:               live.accessLevel().IsGM,
 		SpawnProtectedTeam: l.spawnProtectedTeam(live),
 		Clan:               l.clanFields(live.Character),
 		HeroAura:           l.heroAura(live),
+		Player:             live.Character.UserInfo(),
 	}
 }
 

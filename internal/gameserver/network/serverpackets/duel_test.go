@@ -19,8 +19,8 @@ func TestFrameUserAndCharInfoCarryDuelTeam(t *testing.T) {
 	c := &player.Character{}
 	c.SetName("M")
 	encode := map[string]func() []byte{
-		"UserInfo": func() []byte { return framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c})) },
-		"CharInfo": func() []byte { return framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c})) },
+		"UserInfo": func() []byte { return framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()})) },
+		"CharInfo": func() []byte { return framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()})) },
 	}
 	for name, frame := range encode {
 		c.SetDuelTeam(duel.TeamNone)
@@ -47,16 +47,16 @@ func TestFrameUserAndCharInfoCarryDuelTeam(t *testing.T) {
 		}
 	}
 	c.SetDuelTeam(duel.TeamRed)
-	protected := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c, SpawnProtectedTeam: true}))
+	protected := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo(), SpawnProtectedTeam: true}))
 	c.SetDuelTeam(duel.TeamBlue)
-	blue := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+	blue := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 	if !bytes.Equal(protected, blue) {
 		t.Fatal("a spawn-protected duellist's UserInfo differs from a blue one's, want BLUE shown")
 	}
 	c.SetDuelTeam(duel.TeamRed)
-	protected = framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c, SpawnProtectedTeam: true}))
+	protected = framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo(), SpawnProtectedTeam: true}))
 	c.SetDuelTeam(duel.TeamBlue)
-	blue = framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c}))
+	blue = framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()}))
 	if !bytes.Equal(protected, blue) {
 		t.Fatal("a spawn-protected duellist's CharInfo differs from a blue one's, want BLUE shown")
 	}
