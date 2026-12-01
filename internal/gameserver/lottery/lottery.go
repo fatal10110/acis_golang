@@ -43,6 +43,9 @@ const (
 	drawNowMillis = 2 * minuteMillis
 	// restartDelay is how long after a drawing the next round starts.
 	restartDelay = time.Minute
+	// drawRetryDelay is how long a drawing whose tickets could not be read
+	// waits before reading them again.
+	drawRetryDelay = time.Minute
 )
 
 // Config is the lottery's configuration.
@@ -229,8 +232,8 @@ func (l *Lottery) Start() {
 
 // Stop cancels the pending calendar steps and waits for a running one. The
 // writes already queued land when the writer drains; a drawing whose
-// tickets are still being read is dropped, and is drawn again at the next
-// boot.
+// tickets are still being read, or waits to read them again, is dropped,
+// and is drawn again at the next boot.
 func (l *Lottery) Stop() {
 	l.queue.Close()
 	l.run.Lock()
@@ -376,19 +379,24 @@ func (l *Lottery) finish() {
 			}
 		}
 	}
-	drawn := numbersOf(nums[:])
-	round := l.Status().Round
-	read := func(ctx context.Context, st Store) []Numbers {
-		tickets, err := st.Tickets(ctx, round)
-		if err != nil {
-			l.log.Error().Err(err).Int32("round", round).Msg("lottery: read tickets")
-		}
-		return tickets
-	}
+	l.draw(l.Status().Round, numbersOf(nums[:]), 1)
+}
+
+// draw reads the tickets of round, drawn as drawn, and settles it; attempt
+// counts the reads tried. Runs under run.
+//
+// A read that fails, even partway through, settles nothing: the round stays
+// unfinished with its jackpot untouched, nothing is announced or stored, and
+// the read is tried again drawRetryDelay later with the same numbers, until
+// it succeeds and the winning tickets pay. This is a deliberate departure
+// from the reference, which settles on whatever it read; see the parity
+// exceptions in docs/agents/porting-playbook.md.
+func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 	if l.writes == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
 		defer cancel()
-		l.settle(round, drawn, read(ctx, l.store))
+		tickets, err := l.store.Tickets(ctx, round)
+		l.settleRead(round, drawn, attempt, tickets, err)
 		return
 	}
 	// The tickets are read on the lottery's persistence lane, behind the
@@ -399,20 +407,38 @@ func (l *Lottery) finish() {
 	job := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
 		defer cancel()
-		tickets := read(ctx, store)
+		tickets, err := store.Tickets(ctx, round)
 		l.queue.Post(func() {
 			l.run.Lock()
 			defer l.run.Unlock()
 			if !l.stopped {
-				l.settle(round, drawn, tickets)
+				l.settleRead(round, drawn, attempt, tickets, err)
 			}
 		})
 	}
 	// The read shares persist.ServiceWrite's lane, persist.ServiceOwner, so
 	// it runs behind every ticket write already queued.
 	if !l.writes.Enqueue(persist.ServiceOwner, job) {
-		l.log.Error().Int32("round", round).Msg("lottery: read tickets: job dropped")
+		l.log.Error().Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets: job dropped, drawing postponed")
+		l.redraw(round, drawn, attempt)
 	}
+}
+
+// settleRead settles round with the tickets a read returned, or, when the
+// read failed, postpones the drawing. Runs under run.
+func (l *Lottery) settleRead(round int32, drawn Numbers, attempt int, tickets []Numbers, err error) {
+	if err != nil {
+		l.log.Error().Err(err).Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets, drawing postponed")
+		l.redraw(round, drawn, attempt)
+		return
+	}
+	l.settle(round, drawn, tickets)
+}
+
+// redraw tries the drawing of round again drawRetryDelay later. Runs under
+// run.
+func (l *Lottery) redraw(round int32, drawn Numbers, attempt int) {
+	l.after(drawRetryDelay.Milliseconds(), func() { l.draw(round, drawn, attempt+1) })
 }
 
 // settle pays out round, drawn as drawn with tickets sold: it counts the

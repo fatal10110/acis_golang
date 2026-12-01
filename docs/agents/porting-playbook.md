@@ -149,6 +149,15 @@ the track's lock (`derby.Track.Bypass`); a purchase that finds sales closed take
 `TestBuyTicketStakesBeforeTheSalesClose` (`internal/gameserver/derby`) and
 `TestDerbyTicketBoughtDuringTheClosingTick` (`tests/npcs`).
 
+**Parity exception: a lottery drawing waits for its ticket read** (#4698). The reference settles a
+round on whatever tickets it read before a read error, even none: it announces the drawing, stores
+the round finished and rolls the jackpot over, so winning tickets of a failed read pay nothing. Go
+settles nothing on a failed or partial read (or a read the persistence lane refused): the round stays
+unfinished with its jackpot, and the read is retried a minute later with the same numbers until it
+succeeds, when the round settles and its winners pay (`lottery.Lottery.draw`). A shutdown while
+postponed leaves the round unfinished, and the next boot draws it again. Pinned by
+`TestLotteryDrawingWaitsForTheTicketRead` (`tests/lottery`).
+
 **Parity exception: admin commands follow the access-level hierarchy** (#5155). The reference checks
 one access level per command word and never compares the caller's level with the level it grants or
 the target's, so any holder of `admin_set` may raise itself or anyone to the top level, and any holder
