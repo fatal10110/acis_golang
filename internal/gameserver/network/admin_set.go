@@ -28,6 +28,8 @@ type characterEditStore interface {
 // selected player and tell gm, and a selection that is no player answers
 // nothing on purpose: a chat command leaves no client action
 // pending. A missing or malformed value answers the field's usage.
+// //set access is refused to a game master without the rights to
+// admin_set_access, or admin_set while the table does not list it.
 // //set name and //set title also name a selected NPC; see
 // admin_set_fields.go.
 func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
@@ -43,6 +45,13 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		value = values[0]
 	}
 	if field == "access" {
+		// //set access answers to its own command word, not to admin_set
+		// alone (parity exception #5155).
+		if !l.admin.HasAccessOr(adminSetAccessCommand, "admin_set", gm.accessLevel()) {
+			sendText(gm, adminChatEntry.refusal)
+			l.log.Warn().Str("player", gm.CharacterName()).Str("command", adminSetAccessCommand).Msg("admin: " + adminChatEntry.logText)
+			return
+		}
 		l.adminSetAccess(gm, values)
 		return
 	}

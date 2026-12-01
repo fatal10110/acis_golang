@@ -9,6 +9,28 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
+// AccountAccessLevels returns the stored access levels of the characters
+// on account, none when it has none.
+func (s *CharacterStore) AccountAccessLevels(ctx context.Context, account string) ([]int, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT COALESCE(accesslevel,0) FROM characters WHERE account_name = ?", account)
+	if err != nil {
+		return nil, fmt.Errorf("access levels of account %q: %w", account, err)
+	}
+	defer rows.Close()
+	var levels []int
+	for rows.Next() {
+		var level int
+		if err := rows.Scan(&level); err != nil {
+			return nil, fmt.Errorf("access levels of account %q: %w", account, err)
+		}
+		levels = append(levels, level)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("access levels of account %q: %w", account, err)
+	}
+	return levels, nil
+}
+
 // FindByName returns the character named name, matched case-insensitively.
 // It reports false when no character has that name.
 func (s *CharacterStore) FindByName(ctx context.Context, name string) (relation.Named, bool, error) {

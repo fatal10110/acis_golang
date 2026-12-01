@@ -23,7 +23,12 @@ const adminLookupTimeout = 5 * time.Second
 // (deferLookup); then, back on gm's queue, the change is applied and report
 // told whether a character has that name. A lookup that fails is logged and
 // reports nothing. Only a request that may defer lookups may call it.
-func (l *GameClientLink) adminByName(gm *livePlayer, name string, online func(*livePlayer), offline func(objectID int32), report func(found bool)) {
+//
+// With ranked set, a character whose stored access level is above gm's is
+// refused, gm told so, and neither online, offline nor report runs (parity
+// exception #5155). The level comes from the lookup the change follows; a
+// session the change reaches online loaded that same row.
+func (l *GameClientLink) adminByName(gm *livePlayer, name string, ranked bool, online func(*livePlayer), offline func(objectID int32), report func(found bool)) {
 	if l.characters == nil {
 		report(false)
 		return
@@ -38,6 +43,8 @@ func (l *GameClientLink) adminByName(gm *livePlayer, name string, online func(*l
 				l.log.Error().Err(err).Str("name", name).Msg("admin: find character")
 			case !found:
 				report(false)
+			case ranked && !mayActOn(gm, ref.Name, l.admin.Resolve(ref.AccessLevel).Level):
+				// Refused, and gm told so.
 			default:
 				l.settleWithLeftOwner(ref.ID, online, func() { offline(ref.ID) })
 				report(true)

@@ -135,6 +135,21 @@ the track's lock (`derby.Track.Bypass`); a purchase that finds sales closed take
 `TestBuyTicketStakesBeforeTheSalesClose` (`internal/gameserver/derby`) and
 `TestDerbyTicketBoughtDuringTheClosingTick` (`tests/npcs`).
 
+**Parity exception: admin commands follow the access-level hierarchy** (#5155). The reference checks
+one access level per command word and never compares the caller's level with the level it grants or
+the target's, so any holder of `admin_set` may raise itself or anyone to the top level, and any holder
+of `//ban`, `//jail` or `//kick` may punish a higher-level game master. Go refuses a `//set access`
+level above the caller's own, to itself or another, and `//set access`, `//ban` (account, chat,
+player), `//jail` and a named or selected `//kick` of a character above the caller's level, online or
+offline; an account ban is refused while the account holds such a character
+(`admin.AccessLevel.Covers`, `mayGrantAccess`, `mayActOn`, `adminOnAccount`). Equal and lower levels
+keep working. `//set access` checks its own command word, `admin_set_access`, falling back to
+`admin_set` while the table does not list it, so the shipped table keeps its levels
+(`admin.Data.HasAccessOr`). Pinned by `TestAdminHierarchySetAccess`,
+`TestAdminHierarchySetAccessOwnWord`, `TestAdminHierarchyPunish` (`tests/admin`) and
+`TestHasAccessOrFallsBackWhileUndefined`, `TestCoversComparesLevels`
+(`internal/gameserver/model/admin`).
+
 **Parity exception: a quoted dollar sign in an HTML value still sends the page** (#4718). The
 reference refuses a placeholder value with an odd run of backslashes before `$` (`a\$`, `a\$1`) and
 never sends the page. The player-text callers are a clan notice, petition content and feedback

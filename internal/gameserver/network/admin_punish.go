@@ -7,7 +7,8 @@ import (
 
 // adminKick answers //kick all|name: every player that is not a game
 // master, or the named player (the selected player when none is so named),
-// is disconnected with ServerClose.
+// is disconnected with ServerClose. A named or selected player playing
+// under a higher access level than gm's is not (parity exception #5155).
 func (l *GameClientLink) adminKick(gm *livePlayer, line string) {
 	args := handleradmin.Args(line)
 	if len(args) == 0 {
@@ -28,6 +29,9 @@ func (l *GameClientLink) adminKick(gm *livePlayer, line string) {
 	target := l.adminNamedPlayer(gm, args[0], false)
 	if target == nil {
 		gm.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageInvalidTarget))
+		return
+	}
+	if !mayActOnLive(gm, target) {
 		return
 	}
 	target.kickClient()

@@ -19,6 +19,9 @@ import (
 type characterDirectory interface {
 	FindByName(ctx context.Context, name string) (relation.Named, bool, error)
 	Names(ctx context.Context, ids []int32) (map[int32]string, error)
+	// AccountAccessLevels returns the stored access levels of the
+	// characters on account, none for an account without characters.
+	AccountAccessLevels(ctx context.Context, account string) ([]int, error)
 }
 
 // characterLookupTimeout bounds one directory query a friend or block
