@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -26,7 +27,7 @@ import (
 // provideDataReloads builds the //reload and //respawnall hooks: each reads
 // the same files the boot read and returns what they hold now; the game
 // client link puts it in force.
-func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameData, spawnStore *gamesql.SpawnStore, gameplay gameplayConfig, log zerolog.Logger) network.DataReloads {
+func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, spawnStore *gamesql.SpawnStore, gameplay app.GameplayConfig, log zerolog.Logger) network.DataReloads {
 	xmlRoot := filepath.Join(paths.DataRoot, "data", "xml")
 	return network.DataReloads{
 		Admin: func() (*admin.Data, error) {
@@ -89,7 +90,7 @@ func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameD
 			if err := current.Save(ctx, spawnStore); err != nil {
 				log.Warn().Err(err).Msg("save spawn data before the spawn list reload")
 			}
-			return manager.LoadSpawns(ctx, filepath.Join(xmlRoot, "spawnlist"), spawnStore, log, float64(gameplay.SpawnMultiplier))
+			return manager.LoadSpawns(ctx, filepath.Join(xmlRoot, "spawnlist"), spawnStore, log, gameplay.SpawnMultiplier)
 		},
 		Zones: func() (*zone.Index, error) {
 			fresh, err := gamexml.LoadZones(filepath.Join(xmlRoot, "zones"))
@@ -145,7 +146,7 @@ func provideDataReloads(paths gameServerPaths, cfg gameServerConfig, data *gameD
 //     logs, the clan, scheme buffer, community board, petition and class
 //     master settings, and the spawn multiplier and spawn events
 //     (//respawnall reads the spawn list with the boot multiplier).
-func reloadPlayerConfig(paths gameServerPaths, data *gameData, log zerolog.Logger) (network.PlayerConfig, error) {
+func reloadPlayerConfig(paths app.Paths, data *app.Data, log zerolog.Logger) (network.PlayerConfig, error) {
 	serverProps, err := loadGameServerProperties(paths, log)
 	if err != nil {
 		return network.PlayerConfig{}, err

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/shutdown"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -18,7 +19,7 @@ const restartExitCode = 2
 // provideLoginStatus returns the status the login server lists the server
 // under, starting from server.properties' ServerGMOnly and
 // MaximumOnlineUsers and pushed over the current login link.
-func provideLoginStatus(cfg gameServerConfig, links *loginLinkState, log zerolog.Logger) *network.LoginStatus {
+func provideLoginStatus(cfg app.ServerConfig, links *loginLinkState, log zerolog.Logger) *network.LoginStatus {
 	initial := cfg.Auth.InitialStatus.Status
 	gmOnly := initial != nil && *initial == link.ServerTypeGMOnly
 	return network.NewLoginStatus(gmOnly, cfg.Auth.MaxPlayers, func(status link.ServerStatus) {

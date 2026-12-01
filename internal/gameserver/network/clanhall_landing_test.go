@@ -104,7 +104,7 @@ func TestTakeAdenaLandingWritesTheWarehouseAdenaRow(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			link, flusher := newLandingLink(t, 5000)
-			landing, ok := ClanHallBank(link).TakeAdena(landingClan, tc.fee)
+			landing, ok := link.TakeAdena(landingClan, tc.fee)
 			if !ok {
 				t.Fatal("TakeAdena refused a fee the warehouse covers")
 			}
@@ -129,7 +129,7 @@ func TestReturnAdenaLandingWritesTheWarehouseAdenaRow(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			link, flusher := newLandingLink(t, tc.held)
-			landing := ClanHallBank(link).ReturnAdena(landingClan, 2700)
+			landing := link.ReturnAdena(landingClan, 2700)
 			if got := land(t, landing, flusher); !slices.Equal(got, tc.want) {
 				t.Fatalf("landing flushed %v, want %v", got, tc.want)
 			}

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/logging"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/objectids"
 	"github.com/rs/zerolog"
@@ -52,7 +53,7 @@ func (i itemLogger) enabled(on bool) zerolog.Logger {
 	return zerolog.Logger(i)
 }
 
-func provideGameServerLogger(lc fx.Lifecycle, paths gameServerPaths) (zerolog.Logger, gmAuditLogger, chatLogger, itemLogger, error) {
+func provideGameServerLogger(lc fx.Lifecycle, paths app.Paths) (zerolog.Logger, gmAuditLogger, chatLogger, itemLogger, error) {
 	props, err := config.LoadFile(paths.LoggingPath, config.StderrLogger())
 	if err != nil {
 		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
@@ -75,7 +76,7 @@ func provideGameServerLogger(lc fx.Lifecycle, paths gameServerPaths) (zerolog.Lo
 // out from an empty used set, and its empty clan, castle and hero tables
 // would later be written over the stored ones. One that cannot add an index
 // refuses too, naming it, rather than scan whole tables at every login.
-func provideGameServerDatabase(lc fx.Lifecycle, ctx bootContext, cfg gameServerConfig) (*sql.DB, error) {
+func provideGameServerDatabase(lc fx.Lifecycle, ctx app.BootContext, cfg app.ServerConfig) (*sql.DB, error) {
 	pool, err := db.Open(cfg.Database)
 	if err != nil {
 		return nil, err
@@ -97,6 +98,6 @@ func provideGameServerDatabase(lc fx.Lifecycle, ctx bootContext, cfg gameServerC
 // datapack has loaded.
 func requireDatabase(*sql.DB) {}
 
-func provideIDAllocator(ctx bootContext, pool *sql.DB, log zerolog.Logger) (*idfactory.Allocator, error) {
+func provideIDAllocator(ctx app.BootContext, pool *sql.DB, log zerolog.Logger) (*idfactory.Allocator, error) {
 	return objectids.NewAllocator(ctx, pool, log)
 }

@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadShowNPCLevelUsesNpcsProperties pins npcs.properties ShowNpcLevel:
@@ -13,7 +15,7 @@ import (
 func TestLoadShowNPCLevelUsesNpcsProperties(t *testing.T) {
 	for _, tc := range []struct {
 		name, body string
-		want       npcLevelShown
+		want       bool
 	}{
 		{"set", "ShowNpcLevel = True\n", true},
 		{"cleared", "ShowNpcLevel = False\n", false},
@@ -24,7 +26,7 @@ func TestLoadShowNPCLevelUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadShowNPCLevel(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
+			got, err := loadShowNPCLevel(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadShowNPCLevel() error = %v", err)
 			}

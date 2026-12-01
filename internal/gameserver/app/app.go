@@ -17,8 +17,14 @@ import (
 )
 
 // Graph is the shared provider graph. It needs the *sql.DB the stores share
-// and the zerolog.Logger the persistence worker logs to.
-var Graph = fx.Options(stores, persistence, sessions)
+// and the zerolog.Logger the persistence worker logs to. Beside it, each
+// composition root provides the config and data roots, Paths, ServerConfig,
+// GameplayConfig and *Data: production loads them from its config files and
+// datapack, the test harness builds them from its options and fixtures.
+var Graph = fx.Options(boot, stores, persistence, sessions)
+
+// boot provides the deadline constructor-time I/O runs under.
+var boot = fx.Provide(NewBootContext)
 
 // stores provides the persistence stores over the game database.
 var stores = fx.Provide(

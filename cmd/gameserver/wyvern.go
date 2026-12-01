@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/rs/zerolog"
 )
@@ -9,7 +10,7 @@ import (
 // loadWyvernRules reads the npcs.properties RequiredStriderLevel (default
 // 55) and RequiredCrystalsNumber (default 10) keys. A malformed value fails
 // boot.
-func loadWyvernRules(paths gameServerPaths, log zerolog.Logger) (npc.WyvernRules, error) {
+func loadWyvernRules(paths app.Paths, log zerolog.Logger) (npc.WyvernRules, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return npc.WyvernRules{}, err

@@ -3,8 +3,7 @@ package clanhall
 import (
 	"context"
 	"fmt"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"time"
 
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
 )
@@ -81,7 +80,12 @@ func (f *Functions) Update(hallID int32, funcType, level, lease int, rate int64,
 
 // nowLocked is the time on the clock the fees run on, in Unix
 // milliseconds: the wall clock before Start.
-func (f *Functions) nowLocked() int64 { return sim.ClockNow(f.queue).UnixMilli() }
+func (f *Functions) nowLocked() int64 {
+	if f.queue == nil {
+		return time.Now().UnixMilli()
+	}
+	return f.queue.Now().UnixMilli()
+}
 
 // stopLocked stops fn's fee timer. A fee already under way leaves fn as it
 // is: one not yet at the warehouse charges nothing, and one there neither

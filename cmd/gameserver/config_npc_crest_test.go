@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadShowNPCCrestUsesNpcsProperties pins npcs.properties ShowNpcCrest:
@@ -13,7 +15,7 @@ import (
 func TestLoadShowNPCCrestUsesNpcsProperties(t *testing.T) {
 	for _, tc := range []struct {
 		name, body string
-		want       npcCrestShown
+		want       bool
 	}{
 		{"set", "ShowNpcCrest = True\n", true},
 		{"cleared", "ShowNpcCrest = False\n", false},
@@ -24,7 +26,7 @@ func TestLoadShowNPCCrestUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadShowNPCCrest(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
+			got, err := loadShowNPCCrest(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadShowNPCCrest() error = %v", err)
 			}

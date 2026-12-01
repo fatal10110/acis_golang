@@ -503,12 +503,17 @@ func (e *Engine) countersLocked(clanID int32) *counters {
 }
 
 // nowLocked is the time on the clock the sieges run on.
-func (e *Engine) nowLocked() time.Time { return sim.ClockNow(e.queue) }
+func (e *Engine) nowLocked() time.Time {
+	if e.queue == nil {
+		return time.Now()
+	}
+	return e.queue.Now()
+}
 
 // Now is the time on the clock the sieges run on.
 func (e *Engine) Now() time.Time {
 	if e == nil {
-		return sim.ClockNow(nil)
+		return time.Now()
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()

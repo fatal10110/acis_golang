@@ -2,16 +2,18 @@ package network
 
 import (
 	"context"
+	"math"
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 )
+
+var _ clanhall.Treasury = (*GameClientLink)(nil)
 
 // showClanHallInterior sends the decorations of hall hallID to a, a player
 // entering its grounds, ahead of the compass update the same zone check
@@ -38,31 +40,71 @@ func (l *GameClientLink) showClanHallInterior(hallID int32, a zone.Actor) {
 	}))
 }
 
-// ClanHallBank returns the clan hall bank moving adena through l's clan
-// warehouses and item persistence.
-func ClanHallBank(l *GameClientLink) *clanhall.WarehouseBank {
-	return clanhall.NewWarehouseBank(clanHallItems{l: l}, l.log)
+var _ clanhall.Bank = (*GameClientLink)(nil)
+
+// RestoreWarehouse reads the warehouse of the clan clanID into memory when
+// no member has opened it yet. A failed read is logged and reported false.
+func (l *GameClientLink) RestoreWarehouse(clanID int32) bool {
+	if _, err := l.clanWarehouse(clanID); err != nil {
+		l.log.Error().Err(err).Int32("clan_id", clanID).Msg("clan hall: restore clan warehouse ahead of a fee")
+		return false
+	}
+	return true
 }
 
-// clanHallItems is the clan warehouses and item persistence a clan hall
-// bank moves adena through.
-type clanHallItems struct{ l *GameClientLink }
-
-func (i clanHallItems) Warehouse(clanID int32) (*itemcontainer.Container, error) {
-	return i.l.clanWarehouse(clanID)
+// TakeAdena destroys adena from the warehouse of the clan clanID,
+// restoring it first when no member opened it, and reports false, with
+// nothing taken, when it holds less or cannot be read. It also returns the
+// write that lands the warehouse's adena row as the fee left it. The fee's
+// own row write is queued as every item operation's is; the landing writes
+// the same row now, in its place in the row's write order, for a caller
+// that has to know it is in the database before it stores what the fee
+// paid for.
+func (l *GameClientLink) TakeAdena(clanID int32, adena int) (clanhall.Landing, bool) {
+	wh, err := l.clanWarehouse(clanID)
+	if err != nil {
+		l.log.Error().Err(err).Int32("clan_id", clanID).Msg("clan hall: restore clan warehouse for a fee")
+		return nil, false
+	}
+	end := l.belongings.itemInstances.BeginOperation(clanID)
+	defer end()
+	if adena > wh.Adena() {
+		return nil, false
+	}
+	paid := wh.DestroyByTemplateID(item.AdenaID, adena)
+	if paid == nil {
+		return nil, false
+	}
+	l.applyPersistActions([]invops.Persist{invops.DestroyedOrUpdated(clanID, paid)})
+	return l.landItems(paid), true
 }
 
-func (i clanHallItems) BeginOperation(ownerID int32) func() {
-	return i.l.belongings.itemInstances.BeginOperation(ownerID)
+// ReturnAdena adds adena to the warehouse of the clan clanID, restoring it
+// first when no member opened it, as much of it as keeps the warehouse's
+// adena within a 32-bit count, and returns the write that lands the
+// warehouse's adena row now. A warehouse that cannot be read, or a new
+// stack without an object id, gets nothing and is logged.
+func (l *GameClientLink) ReturnAdena(clanID int32, adena int) clanhall.Landing {
+	wh, err := l.clanWarehouse(clanID)
+	if err != nil {
+		l.log.Error().Err(err).Int32("clan_id", clanID).Int("adena", adena).Msg("clan hall: restore clan warehouse for a refund")
+		return nil
+	}
+	end := l.belongings.itemInstances.BeginOperation(clanID)
+	defer end()
+	adena = min(adena, math.MaxInt32-wh.Adena())
+	if adena <= 0 {
+		return nil
+	}
+	stack, err := wh.AddCreated(item.AdenaID, adena, l.nextObjectID)
+	if err != nil {
+		l.log.Error().Err(err).Int32("clan_id", clanID).Int("adena", adena).Msg("clan hall: no object id for a refund")
+	}
+	if stack == nil {
+		return nil
+	}
+	return l.landItems(stack)
 }
-
-func (i clanHallItems) Destroyed(ownerID int32, inst *item.Instance) {
-	i.l.applyPersistActions([]invops.Persist{invops.DestroyedOrUpdated(ownerID, inst)})
-}
-
-func (i clanHallItems) Land(items ...*item.Instance) clanhall.Landing { return i.l.landItems(items...) }
-
-func (i clanHallItems) NextObjectID() (int32, error) { return i.l.nextObjectID() }
 
 // landItems returns the write that lands items' rows now, each in its
 // place in its row's write order (task.ItemInstances.UpdateItems), or nil

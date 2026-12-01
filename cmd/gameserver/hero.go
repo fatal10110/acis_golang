@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -20,7 +21,7 @@ import (
 // loadHeroMinMatches reads OlyMinMatchesToBeClassed from events.properties:
 // the matches a noble needs to be elected hero, by default the Olympiad's
 // own default.
-func loadHeroMinMatches(paths gameServerPaths, log zerolog.Logger) (int, error) {
+func loadHeroMinMatches(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -33,7 +34,7 @@ func loadHeroMinMatches(paths gameServerPaths, log zerolog.Logger) (int, error) 
 // provideHeroes returns the heroes, persisting through the gameserver
 // database on worker's lanes, showing the clans clans holds and naming the
 // raid bosses and castles of their diaries from data and castles.
-func provideHeroes(paths gameServerPaths, db *sql.DB, clans *clan.Service, data *gameData, castles *castle.Manager, worker *persist.Worker, log zerolog.Logger) (*hero.Manager, error) {
+func provideHeroes(paths app.Paths, db *sql.DB, clans *clan.Service, data *app.Data, castles *castle.Manager, worker *persist.Worker, log zerolog.Logger) (*hero.Manager, error) {
 	minMatches, err := loadHeroMinMatches(paths, log)
 	if err != nil {
 		return nil, err

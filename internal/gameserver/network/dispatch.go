@@ -1025,18 +1025,8 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 			schemes.Forget(objectID)
 		})
 	}
-	link.combat.skillHandlers.Register(handlerskill.NewTakeCastle(handlerskill.TakeCastleDeps{
-		Check: link.takeCastleLanding,
-		// nil: the engraver hears the engraving notice already on its
-		// queue before the clan header and the music.
-		Seize: func(c *castle.Castle, cl *clan.Clan) (func(), bool) { return link.seizeCastle(nil, c, cl) },
-		Won:   link.castleMidVictory,
-	}))
-	link.combat.skillHandlers.Register(handlerskill.NewSiegeFlag(handlerskill.SiegeFlagDeps{
-		Clan:    link.siegeFlagClan,
-		Place:   link.placeSiegeFlag,
-		InSiege: link.headquartersInSiege,
-	}))
+	link.combat.skillHandlers.Register(takeCastleHandler{l: link})
+	link.combat.skillHandlers.Register(siegeFlagHandler{l: link})
 	link.combat.skillHandlers.Register(handlerskill.NewStriderSiegeAssault(link.siegeAssaultCheck))
 	link.combat.skillHandlers.Register(handlerskill.NewSpawn(link.placeSkillNPC))
 	link.combat.chance = &actorcast.ChanceProcs{Definitions: link.skills, Targets: link.combat.targets, Skills: link.combat.skillHandlers, Deliver: link.deliverChanceCast}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/rs/zerolog"
 )
@@ -31,7 +32,7 @@ func TestLoadFishingChampionshipConfig(t *testing.T) {
 		{name: "prize past int", events: "FishChampionshipReward3 = 2147483648\n", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			paths := gameServerPaths{EventsConfigPath: filepath.Join(t.TempDir(), "events.properties")}
+			paths := app.Paths{EventsConfigPath: filepath.Join(t.TempDir(), "events.properties")}
 			if err := os.WriteFile(paths.EventsConfigPath, []byte(tc.events), 0o600); err != nil {
 				t.Fatal(err)
 			}

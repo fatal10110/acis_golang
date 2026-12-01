@@ -556,14 +556,19 @@ func (hs *Halls) payFee(h *hall, gen uint64) {
 // Now is the time on the clock the halls run on, in Unix milliseconds.
 func (hs *Halls) Now() int64 {
 	if hs == nil {
-		return sim.ClockNow(nil).UnixMilli()
+		return time.Now().UnixMilli()
 	}
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
 	return hs.nowLocked()
 }
 
-func (hs *Halls) nowLocked() int64 { return sim.ClockNow(hs.queue).UnixMilli() }
+func (hs *Halls) nowLocked() int64 {
+	if hs.queue == nil {
+		return time.Now().UnixMilli()
+	}
+	return hs.queue.Now().UnixMilli()
+}
 
 func (hs *Halls) tellHallChanged(cl *clan.Clan) {
 	if hs.notify != nil {

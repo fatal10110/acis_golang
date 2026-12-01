@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // writeProps writes body as a properties file and returns its path.
@@ -30,16 +32,16 @@ func TestLoadServerSwitches(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		body      string
-		drop      dropItemDelay
-		warehouse warehouseAllowed
-		none      noSpawns
+		drop      time.Duration
+		warehouse bool
+		none      bool
 	}{
-		{"absent", "", dropItemDelay(time.Second), true, false},
-		{"set", "DropItemTime = 250\nAllowWarehouse = False\nNoSpawns = True\n", dropItemDelay(250 * time.Millisecond), false, true},
+		{"absent", "", time.Duration(time.Second), true, false},
+		{"set", "DropItemTime = 250\nAllowWarehouse = False\nNoSpawns = True\n", time.Duration(250 * time.Millisecond), false, true},
 		{"off", "DropItemTime = 0\nAllowWarehouse = yes\nNoSpawns = TRUE\n", 0, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			paths := gameServerPaths{ConfigPath: writeProps(t, tc.body)}
+			paths := app.Paths{ConfigPath: writeProps(t, tc.body)}
 			if got, err := loadDropItemDelay(paths, zerolog.Nop()); err != nil || got != tc.drop {
 				t.Fatalf("loadDropItemDelay() = %v, %v; want %v", got, err, tc.drop)
 			}
@@ -52,7 +54,7 @@ func TestLoadServerSwitches(t *testing.T) {
 		})
 	}
 	for _, body := range []string{"DropItemTime = soon\n", "DropItemTime = 2147483648\n"} {
-		if _, err := loadDropItemDelay(gameServerPaths{ConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
+		if _, err := loadDropItemDelay(app.Paths{ConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
 			t.Fatalf("loadDropItemDelay(%q) = nil error, want one", body)
 		}
 	}
@@ -75,14 +77,14 @@ func TestLoadFakeDeathUpProtection(t *testing.T) {
 		{"wraps positive", "PlayerFakeDeathUpProtection = 4294968\n", 704 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
-			if err != nil || got != fakeDeathUpProtection(tc.want) {
+			got, err := loadFakeDeathUpProtection(app.Paths{PlayersConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
+			if err != nil || got != time.Duration(tc.want) {
 				t.Fatalf("loadFakeDeathUpProtection() = %v, %v; want %v", time.Duration(got), err, tc.want)
 			}
 		})
 	}
 	for _, body := range []string{"PlayerFakeDeathUpProtection = 2147483648\n", "PlayerFakeDeathUpProtection = five\n"} {
-		if _, err := loadFakeDeathUpProtection(gameServerPaths{PlayersConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
+		if _, err := loadFakeDeathUpProtection(app.Paths{PlayersConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
 			t.Fatalf("loadFakeDeathUpProtection(%q) = nil error, want one", body)
 		}
 	}
@@ -93,14 +95,14 @@ func TestLoadFakeDeathUpProtection(t *testing.T) {
 func TestLoadShowSummonCrest(t *testing.T) {
 	for _, tc := range []struct {
 		name, body string
-		want       summonCrestShown
+		want       bool
 	}{
 		{"set", "ShowSummonCrest = True\n", true},
 		{"cleared", "ShowSummonCrest = False\n", false},
 		{"absent", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadShowSummonCrest(gameServerPaths{NpcsConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
+			got, err := loadShowSummonCrest(app.Paths{NpcsConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
 			if err != nil || got != tc.want {
 				t.Fatalf("loadShowSummonCrest() = %v, %v; want %v", got, err, tc.want)
 			}
@@ -113,7 +115,7 @@ func TestLoadShowSummonCrest(t *testing.T) {
 // once, an ignored one as having no effect, and a missing file fails boot.
 func TestReportConfigKeysCoversEveryFile(t *testing.T) {
 	dir := t.TempDir()
-	paths := gameServerPaths{}
+	paths := app.Paths{}
 	for _, f := range []struct {
 		path *string
 		name string

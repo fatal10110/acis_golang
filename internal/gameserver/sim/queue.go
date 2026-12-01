@@ -102,15 +102,6 @@ func (q *Queue) DueTimers(now time.Time) bool {
 // must be taken from it.
 func (q *Queue) Now() time.Time { return q.exec.Now() }
 
-// ClockNow reads the clock q's timers run on (Queue.Now), and the wall
-// clock when there is no queue yet: a registry read before it started.
-func ClockNow(q *Queue) time.Time {
-	if q == nil {
-		return time.Now()
-	}
-	return q.Now()
-}
-
 // Close cancels every armed timer and ticker, except those AfterPastClose
 // armed, and refuses later posts. Tasks already accepted still run. Safe to
 // call more than once.

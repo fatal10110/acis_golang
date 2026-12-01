@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadSpawnEvents pins Config.SPAWN_EVENTS: npcs.properties SpawnEvents
@@ -26,7 +28,7 @@ func TestLoadSpawnEvents(t *testing.T) {
 			if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadSpawnEvents(gameServerPaths{NpcsConfigPath: path}, zerolog.Nop())
+			got, err := loadSpawnEvents(app.Paths{NpcsConfigPath: path}, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadSpawnEvents() error = %v", err)
 			}

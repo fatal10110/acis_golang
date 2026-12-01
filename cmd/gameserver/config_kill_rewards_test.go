@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/rs/zerolog"
 )
 
@@ -30,7 +31,7 @@ func TestKillRewardConfigReadsMultipleItemDrop(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{}, zerolog.Nop())
+		got, err := provideKillRewardConfig(app.Paths{PlayersConfigPath: players}, props, &app.Data{}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("provideKillRewardConfig(%q) error = %v", tc.body, err)
 		}
@@ -60,7 +61,7 @@ func TestKillRewardConfigReadsExpSpRates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := provideKillRewardConfig(gameServerPaths{PlayersConfigPath: players}, props, &gameData{}, zerolog.Nop())
+		got, err := provideKillRewardConfig(app.Paths{PlayersConfigPath: players}, props, &app.Data{}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("provideKillRewardConfig(%q) error = %v", tc.body, err)
 		}

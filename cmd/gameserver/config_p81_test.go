@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/rs/zerolog"
 )
 
@@ -22,7 +23,7 @@ func TestRateDropAdenaIsNotACurrencyRate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settings, err := loadKillRewardSettings(gameServerPaths{PlayersConfigPath: players}, serverProps, zerolog.Nop())
+	settings, err := loadKillRewardSettings(app.Paths{PlayersConfigPath: players}, serverProps, zerolog.Nop())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,7 @@ func TestHexIDServerIDIsInt32(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cfg, err := gameServerConfigFromProperties(gameServerPaths{}, serverProps, hexProps)
+		cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
 		if (err != nil) != tc.wantErr {
 			t.Errorf("ServerID %s: error = %v, want error %v", tc.id, err, tc.wantErr)
 		}

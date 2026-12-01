@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/rs/zerolog"
 )
@@ -43,7 +44,7 @@ func TestDataReloadsReadItemAndSkillTemplates(t *testing.T) {
 		<set name="operateType" val="PASSIVE"/>
 	</skill>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(app.Paths{DataRoot: root}, app.ServerConfig{}, &app.Data{}, nil, app.GameplayConfig{}, zerolog.Nop())
 
 	items, err := reloads.Items()
 	if err != nil {

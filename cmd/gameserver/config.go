@@ -10,7 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/db"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
@@ -23,101 +23,17 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/rs/zerolog"
 )
 
-type gameServerConfig struct {
-	ListenAddr          string
-	AcceptFilter        netutil.AcceptFilterConfig
-	LoginAddr           string
-	Auth                network.LoginServerAuth
-	Database            db.Config
-	AllowCursedWeapons  bool
-	AllowWater          bool
-	AllowBoat           bool
-	EnableFallingDamage bool
-	UseBlowfishCipher   bool
-	TownCombatRule      int
-	// CharacterDeleteAfter is DeleteCharAfterDays: how long a deleted
-	// character waits before it is purged; zero purges it at once.
-	CharacterDeleteAfter time.Duration
-}
-
-// gameplayConfig aggregates the gameplay knobs read from the properties
-// files. The composition root provides one value instead of one provider per
-// key, and consumers take this struct instead of a parameter per knob.
-type gameplayConfig struct {
-	RespawnRestoreHP         respawnRestoreHP
-	DeathPenaltyChance       deathPenaltyChance
-	MaxBuffsAmount           maxBuffsAmount
-	PerfectShieldBlockRate   perfectShieldBlockRate
-	MagicFailures            magicFailures
-	CancelLesserEffect       cancelLesserEffect
-	StoreSkillCooltime       storeSkillCooltime
-	SpawnProtection          playerSpawnProtection
-	SkillEnchantSPBookNeeded skillEnchantSPBookNeeded
-	AutoLearnSkills          autoLearnSkills
-	WeightLimitMultiplier    weightLimitMultiplier
-	RegenMultipliers         creature.RegenMultipliers
-	InventorySlots           player.InventorySlots
-	StorageSlots             player.StorageSlots
-	KarmaPlayerCanTeleport   karmaPlayerCanTeleport
-	KarmaServiceGates        karmaServiceGates
-	KarmaPlayerCanTrade      karmaPlayerCanTrade
-	AllowDelevel             allowDelevel
-	RateKarmaExpLost         rateKarmaExpLost
-	DeathDrop                player.DeathDropRules
-	CharacterSelectDelay     characterSelectDelay
-	ServerBypassDelay        serverBypassDelay
-	ManufactureDelay         manufactureDelay
-	CraftingEnabled          craftingEnabled
-	MultisellDelay           multisellDelay
-	ManorDelay               manorDelay
-	RollDiceDelay            rollDiceDelay
-	SocialDelay              socialDelay
-	DropItemDelay            dropItemDelay
-	WarehouseAllowed         warehouseAllowed
-	NoSpawns                 noSpawns
-	FakeDeathUpProtection    fakeDeathUpProtection
-	ShowSummonCrest          summonCrestShown
-	SubclassDelay            subclassDelay
-	SubclassWithoutQuests    subclassWithoutQuests
-	BlacksmithUseRecipes     blacksmithUseRecipes
-	AllowDiscardItem         allowDiscardItem
-	LogItems                 logItems
-	SpawnMultiplier          spawnMultiplier
-	SpawnEvents              []string
-	RandomWalkRate           randomWalkRate
-	MaxGeoPathFailCount      maxGeoPathFailCount
-	DisableRaidCurse         raidCursesDisabled
-	FreeTeleport             freeTeleport
-	ShowNPCCrest             npcCrestShown
-	ShowNPCLevel             npcLevelShown
-	Wyvern                   npc.WyvernRules
-	RaidMultipliers          npc.RaidMultipliers
-	NpcAI                    npc.AIConfig
-	MaxDriftRange            int
-	BossWaits                script.BossWaitTimes
-	Enchant                  enchant.Config
-	Merchant                 merchant.Config
-	Freight                  network.FreightConfig
-	AugmentationChances      augmentation.Chances
-	Admin                    adminConfig
-	Chat                     chatConfig
-	Petition                 petition.Config
-	Manor                    manorSettings
-	ClassMaster              classmaster.Config
-}
-
 // loadGameplayConfig reads every gameplay knob through the loader that owns
 // its key, so a missing or malformed value still fails boot at the same
 // point it did when each knob had its own provider.
 // Each loader reports its config warnings to log.
-func loadGameplayConfig(paths gameServerPaths, log zerolog.Logger) (gameplayConfig, error) {
-	var cfg gameplayConfig
+func loadGameplayConfig(paths app.Paths, log zerolog.Logger) (app.GameplayConfig, error) {
+	var cfg app.GameplayConfig
 	l := &configLoads{paths: paths, log: log}
 	loadConfig(l, &cfg.RespawnRestoreHP, loadRespawnRestoreHP)
 	loadConfig(l, &cfg.DeathPenaltyChance, loadDeathPenaltyChance)
@@ -180,7 +96,7 @@ func loadGameplayConfig(paths gameServerPaths, log zerolog.Logger) (gameplayConf
 	loadConfig(l, &cfg.Petition, loadPetitionConfig)
 	loadConfig(l, &cfg.ClassMaster, loadClassMasterConfig)
 	if l.err != nil {
-		return gameplayConfig{}, l.err
+		return app.GameplayConfig{}, l.err
 	}
 	return cfg, nil
 }
@@ -188,14 +104,14 @@ func loadGameplayConfig(paths gameServerPaths, log zerolog.Logger) (gameplayConf
 // configLoads runs config loaders in order until the first one fails, and
 // keeps that failure.
 type configLoads struct {
-	paths gameServerPaths
+	paths app.Paths
 	log   zerolog.Logger
 	err   error
 }
 
 // loadConfig stores load's value in dst, unless an earlier load failed, in
 // which case load is not run.
-func loadConfig[T any](l *configLoads, dst *T, load func(gameServerPaths, zerolog.Logger) (T, error)) {
+func loadConfig[T any](l *configLoads, dst *T, load func(app.Paths, zerolog.Logger) (T, error)) {
 	if l.err != nil {
 		return
 	}
@@ -204,19 +120,11 @@ func loadConfig[T any](l *configLoads, dst *T, load func(gameServerPaths, zerolo
 
 // loadGameServerProperties reads server.properties, whose config warnings
 // go to log.
-func loadGameServerProperties(paths gameServerPaths, log zerolog.Logger) (*config.Properties, error) {
+func loadGameServerProperties(paths app.Paths, log zerolog.Logger) (*config.Properties, error) {
 	return config.LoadFile(paths.ConfigPath, log)
 }
 
-// respawnRestoreHP is the fraction of calculated max HP a non-percent
-// revive restores, read from players.properties.
-type respawnRestoreHP float64
-
-type deathPenaltyChance int
-
-type playerSpawnProtection time.Duration
-
-func loadPlayerSpawnProtection(paths gameServerPaths, log zerolog.Logger) (playerSpawnProtection, error) {
+func loadPlayerSpawnProtection(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -226,10 +134,10 @@ func loadPlayerSpawnProtection(paths gameServerPaths, log zerolog.Logger) (playe
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return playerSpawnProtection(time.Duration(v) * time.Second), nil
+	return time.Duration(time.Duration(v) * time.Second), nil
 }
 
-func loadRespawnRestoreHP(paths gameServerPaths, log zerolog.Logger) (respawnRestoreHP, error) {
+func loadRespawnRestoreHP(paths app.Paths, log zerolog.Logger) (float64, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -239,10 +147,10 @@ func loadRespawnRestoreHP(paths gameServerPaths, log zerolog.Logger) (respawnRes
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return respawnRestoreHP(v), nil
+	return float64(v), nil
 }
 
-func loadDeathPenaltyChance(paths gameServerPaths, log zerolog.Logger) (deathPenaltyChance, error) {
+func loadDeathPenaltyChance(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -252,12 +160,10 @@ func loadDeathPenaltyChance(paths gameServerPaths, log zerolog.Logger) (deathPen
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return deathPenaltyChance(v), nil
+	return int(v), nil
 }
 
-type maxBuffsAmount int
-
-func loadMaxBuffsAmount(paths gameServerPaths, log zerolog.Logger) (maxBuffsAmount, error) {
+func loadMaxBuffsAmount(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -267,15 +173,10 @@ func loadMaxBuffsAmount(paths gameServerPaths, log zerolog.Logger) (maxBuffsAmou
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return maxBuffsAmount(v), nil
+	return int(v), nil
 }
 
-// perfectShieldBlockRate is the roll threshold (out of 100) below which a
-// successful shield block upgrades to a perfect block, read from
-// players.properties PerfectShieldBlockRate.
-type perfectShieldBlockRate int
-
-func loadPerfectShieldBlockRate(paths gameServerPaths, log zerolog.Logger) (perfectShieldBlockRate, error) {
+func loadPerfectShieldBlockRate(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -285,62 +186,42 @@ func loadPerfectShieldBlockRate(paths gameServerPaths, log zerolog.Logger) (perf
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return perfectShieldBlockRate(v), nil
+	return int(v), nil
 }
 
-// magicFailures is the players.properties MagicFailures switch: when true,
-// magic-damage casts roll resist and may halve or flatten damage.
-type magicFailures bool
-
-func loadMagicFailures(paths gameServerPaths, log zerolog.Logger) (magicFailures, error) {
+func loadMagicFailures(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return magicFailures(config.NewFields(props, "magic failures").Bool("MagicFailures", true)), nil
+	return bool(config.NewFields(props, "magic failures").Bool("MagicFailures", true)), nil
 }
 
-// cancelLesserEffect is the players.properties CancelLesserEffect switch:
-// when true, a newly stacked non-herb effect removes the lower-priority
-// effect it displaces.
-type cancelLesserEffect bool
-
-func loadCancelLesserEffect(paths gameServerPaths, log zerolog.Logger) (cancelLesserEffect, error) {
+func loadCancelLesserEffect(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return cancelLesserEffect(config.NewFields(props, "cancel lesser effect").Bool("CancelLesserEffect", true)), nil
+	return bool(config.NewFields(props, "cancel lesser effect").Bool("CancelLesserEffect", true)), nil
 }
 
-type storeSkillCooltime bool
-
-func loadStoreSkillCooltime(paths gameServerPaths, log zerolog.Logger) (storeSkillCooltime, error) {
+func loadStoreSkillCooltime(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return storeSkillCooltime(config.NewFields(props, "store skill cooltime").Bool("StoreSkillCooltime", true)), nil
+	return bool(config.NewFields(props, "store skill cooltime").Bool("StoreSkillCooltime", true)), nil
 }
 
-// skillEnchantSPBookNeeded controls whether enchanting a skill above level
-// 76 also consumes the tree's configured spellbook item, read from
-// players.properties.
-type skillEnchantSPBookNeeded bool
-
-func loadSkillEnchantSPBookNeeded(paths gameServerPaths, log zerolog.Logger) (skillEnchantSPBookNeeded, error) {
+func loadSkillEnchantSPBookNeeded(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return skillEnchantSPBookNeeded(config.NewFields(props, "skill enchant sp book needed").Bool("EnchantSkillSpBookNeeded", true)), nil
+	return bool(config.NewFields(props, "skill enchant sp book needed").Bool("EnchantSkillSpBookNeeded", true)), nil
 }
 
-type autoLearnSkills bool
-
-type weightLimitMultiplier float64
-
-func loadWeightLimitMultiplier(paths gameServerPaths, log zerolog.Logger) (weightLimitMultiplier, error) {
+func loadWeightLimitMultiplier(paths app.Paths, log zerolog.Logger) (float64, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -350,13 +231,13 @@ func loadWeightLimitMultiplier(paths gameServerPaths, log zerolog.Logger) (weigh
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return weightLimitMultiplier(v), nil
+	return float64(v), nil
 }
 
 // loadRegenMultipliers reads the players.properties HpRegenMultiplier,
 // MpRegenMultiplier and CpRegenMultiplier keys, each defaulting to 1. A
 // malformed value fails boot.
-func loadRegenMultipliers(paths gameServerPaths, log zerolog.Logger) (creature.RegenMultipliers, error) {
+func loadRegenMultipliers(paths app.Paths, log zerolog.Logger) (creature.RegenMultipliers, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return creature.RegenMultipliers{}, err
@@ -377,7 +258,7 @@ func loadRegenMultipliers(paths gameServerPaths, log zerolog.Logger) (creature.R
 
 // loadEnchantConfig reads the scroll-of-enchant rates and limits from
 // players.properties.
-func loadEnchantConfig(paths gameServerPaths, log zerolog.Logger) (enchant.Config, error) {
+func loadEnchantConfig(paths app.Paths, log zerolog.Logger) (enchant.Config, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return enchant.Config{}, err
@@ -403,7 +284,7 @@ func loadEnchantConfig(paths gameServerPaths, log zerolog.Logger) (enchant.Confi
 
 // loadAugmentationChances reads the life stone skill, glow and base stat
 // chances from players.properties.
-func loadAugmentationChances(paths gameServerPaths, log zerolog.Logger) (augmentation.Chances, error) {
+func loadAugmentationChances(paths app.Paths, log zerolog.Logger) (augmentation.Chances, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return augmentation.Chances{}, err
@@ -428,7 +309,7 @@ func loadAugmentationChances(paths gameServerPaths, log zerolog.Logger) (augment
 }
 
 // loadInventorySlots reads the base player inventory slot counts by race.
-func loadInventorySlots(paths gameServerPaths, log zerolog.Logger) (player.InventorySlots, error) {
+func loadInventorySlots(paths app.Paths, log zerolog.Logger) (player.InventorySlots, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return player.InventorySlots{}, err
@@ -447,7 +328,7 @@ func loadInventorySlots(paths gameServerPaths, log zerolog.Logger) (player.Inven
 
 // loadStorageSlots reads the base warehouse, freight, private store and
 // recipe book sizes, and the clan warehouse size.
-func loadStorageSlots(paths gameServerPaths, log zerolog.Logger) (player.StorageSlots, error) {
+func loadStorageSlots(paths app.Paths, log zerolog.Logger) (player.StorageSlots, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return player.StorageSlots{}, err
@@ -472,75 +353,52 @@ func loadStorageSlots(paths gameServerPaths, log zerolog.Logger) (player.Storage
 	return slots, nil
 }
 
-func loadAutoLearnSkills(paths gameServerPaths, log zerolog.Logger) (autoLearnSkills, error) {
+func loadAutoLearnSkills(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return autoLearnSkills(config.NewFields(props, "auto learn skills").Bool("AutoLearnSkills", false)), nil
+	return bool(config.NewFields(props, "auto learn skills").Bool("AutoLearnSkills", false)), nil
 }
 
-// karmaPlayerCanTeleport controls whether a karma-carrying player may use a
-// TELEPORT/RECALL-type skill, direct or item-attached, read from
-// players.properties.
-type karmaPlayerCanTeleport bool
-
-func loadKarmaPlayerCanTeleport(paths gameServerPaths, log zerolog.Logger) (karmaPlayerCanTeleport, error) {
+func loadKarmaPlayerCanTeleport(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return karmaPlayerCanTeleport(config.NewFields(props, "karma player can teleport").Bool("KarmaPlayerCanTeleport", true)), nil
+	return bool(config.NewFields(props, "karma player can teleport").Bool("KarmaPlayerCanTeleport", true)), nil
 }
 
-// karmaServiceGates controls whether a karma-carrying player may use a
-// shop, gatekeeper or warehouse NPC, read from players.properties.
-type karmaServiceGates struct {
-	CanShop, CanUseGK, CanUseWareHouse bool
-}
-
-func loadKarmaServiceGates(paths gameServerPaths, log zerolog.Logger) (karmaServiceGates, error) {
+func loadKarmaServiceGates(paths app.Paths, log zerolog.Logger) (app.KarmaServiceGates, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
-		return karmaServiceGates{}, err
+		return app.KarmaServiceGates{}, err
 	}
 	f := config.NewFields(props, "karma service gates")
-	return karmaServiceGates{
+	return app.KarmaServiceGates{
 		CanShop:         f.Bool("KarmaPlayerCanShop", false),
 		CanUseGK:        f.Bool("KarmaPlayerCanUseGK", false),
 		CanUseWareHouse: f.Bool("KarmaPlayerCanUseWareHouse", true),
 	}, f.Err()
 }
 
-// karmaPlayerCanTrade controls whether a trade may open while either side
-// carries karma, read from players.properties.
-type karmaPlayerCanTrade bool
-
-func loadKarmaPlayerCanTrade(paths gameServerPaths, log zerolog.Logger) (karmaPlayerCanTrade, error) {
+func loadKarmaPlayerCanTrade(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return karmaPlayerCanTrade(config.NewFields(props, "karma player can trade").Bool("KarmaPlayerCanTrade", true)), nil
+	return bool(config.NewFields(props, "karma player can trade").Bool("KarmaPlayerCanTrade", true)), nil
 }
 
-// allowDelevel controls whether a player death may cost experience/karma at
-// all, read from players.properties.
-type allowDelevel bool
-
-func loadAllowDelevel(paths gameServerPaths, log zerolog.Logger) (allowDelevel, error) {
+func loadAllowDelevel(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return allowDelevel(config.NewFields(props, "allow delevel").Bool("AllowDelevel", true)), nil
+	return bool(config.NewFields(props, "allow delevel").Bool("AllowDelevel", true)), nil
 }
 
-// rateKarmaExpLost scales the death exp-loss percentage while the dying
-// player carries positive karma, read from server.properties.
-type rateKarmaExpLost float64
-
-func loadRateKarmaExpLost(paths gameServerPaths, log zerolog.Logger) (rateKarmaExpLost, error) {
+func loadRateKarmaExpLost(paths app.Paths, log zerolog.Logger) (float64, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -550,11 +408,11 @@ func loadRateKarmaExpLost(paths gameServerPaths, log zerolog.Logger) (rateKarmaE
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return rateKarmaExpLost(v), nil
+	return float64(v), nil
 }
 
 // loadMerchantConfig reads the server.properties shop settings.
-func loadMerchantConfig(paths gameServerPaths, log zerolog.Logger) (merchant.Config, error) {
+func loadMerchantConfig(paths app.Paths, log zerolog.Logger) (merchant.Config, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return merchant.Config{}, err
@@ -573,7 +431,7 @@ func loadMerchantConfig(paths gameServerPaths, log zerolog.Logger) (merchant.Con
 // loadFreightConfig reads the freight settings: whether the service runs
 // from server.properties, its region binding and price from
 // players.properties.
-func loadFreightConfig(paths gameServerPaths, log zerolog.Logger) (network.FreightConfig, error) {
+func loadFreightConfig(paths app.Paths, log zerolog.Logger) (network.FreightConfig, error) {
 	def := network.DefaultFreightConfig()
 	server, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
@@ -594,12 +452,7 @@ func loadFreightConfig(paths gameServerPaths, log zerolog.Logger) (network.Freig
 	return cfg, pf.Err()
 }
 
-// characterSelectDelay is the reuse delay shared by one client's
-// character-list actions (delete, restore, select), read from
-// server.properties.
-type characterSelectDelay time.Duration
-
-func loadCharacterSelectDelay(paths gameServerPaths, log zerolog.Logger) (characterSelectDelay, error) {
+func loadCharacterSelectDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -609,14 +462,10 @@ func loadCharacterSelectDelay(paths gameServerPaths, log zerolog.Logger) (charac
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return characterSelectDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// serverBypassDelay is the reuse delay between two bypass commands on one
-// client session, read from server.properties.
-type serverBypassDelay time.Duration
-
-func loadServerBypassDelay(paths gameServerPaths, log zerolog.Logger) (serverBypassDelay, error) {
+func loadServerBypassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -626,14 +475,10 @@ func loadServerBypassDelay(paths gameServerPaths, log zerolog.Logger) (serverByp
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return serverBypassDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// manufactureDelay is the reuse delay between two crafts on one client
-// session, read from server.properties.
-type manufactureDelay time.Duration
-
-func loadManufactureDelay(paths gameServerPaths, log zerolog.Logger) (manufactureDelay, error) {
+func loadManufactureDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -643,26 +488,18 @@ func loadManufactureDelay(paths gameServerPaths, log zerolog.Logger) (manufactur
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return manufactureDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// craftingEnabled switches recipe registration and crafting on, read from
-// players.properties.
-type craftingEnabled bool
-
-func loadCraftingEnabled(paths gameServerPaths, log zerolog.Logger) (craftingEnabled, error) {
+func loadCraftingEnabled(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return craftingEnabled(config.NewFields(props, "crafting enabled").Bool("CraftingEnabled", true)), nil
+	return bool(config.NewFields(props, "crafting enabled").Bool("CraftingEnabled", true)), nil
 }
 
-// multisellDelay is the reuse delay between two multisell exchanges on one
-// client session, read from server.properties.
-type multisellDelay time.Duration
-
-func loadMultisellDelay(paths gameServerPaths, log zerolog.Logger) (multisellDelay, error) {
+func loadMultisellDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -672,14 +509,10 @@ func loadMultisellDelay(paths gameServerPaths, log zerolog.Logger) (multisellDel
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return multisellDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// manorDelay is the reuse delay between two seed purchases on one client
-// session, read from server.properties.
-type manorDelay time.Duration
-
-func loadManorDelay(paths gameServerPaths, log zerolog.Logger) (manorDelay, error) {
+func loadManorDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -689,14 +522,10 @@ func loadManorDelay(paths gameServerPaths, log zerolog.Logger) (manorDelay, erro
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return manorDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// rollDiceDelay is the reuse delay between two dice throws on one client
-// session, read from server.properties.
-type rollDiceDelay time.Duration
-
-func loadRollDiceDelay(paths gameServerPaths, log zerolog.Logger) (rollDiceDelay, error) {
+func loadRollDiceDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -706,14 +535,10 @@ func loadRollDiceDelay(paths gameServerPaths, log zerolog.Logger) (rollDiceDelay
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return rollDiceDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// socialDelay is the reuse delay between two emote requests on one client
-// session, read from server.properties.
-type socialDelay time.Duration
-
-func loadSocialDelay(paths gameServerPaths, log zerolog.Logger) (socialDelay, error) {
+func loadSocialDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -723,14 +548,10 @@ func loadSocialDelay(paths gameServerPaths, log zerolog.Logger) (socialDelay, er
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return socialDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// subclassDelay is the reuse delay between two subclass add, change or
-// replace actions, read from server.properties.
-type subclassDelay time.Duration
-
-func loadSubclassDelay(paths gameServerPaths, log zerolog.Logger) (subclassDelay, error) {
+func loadSubclassDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -740,61 +561,44 @@ func loadSubclassDelay(paths gameServerPaths, log zerolog.Logger) (subclassDelay
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return subclassDelay(time.Duration(v) * time.Millisecond), nil
+	return time.Duration(time.Duration(v) * time.Millisecond), nil
 }
 
-// subclassWithoutQuests lets a subclass be added without its quests, read
-// from players.properties.
-type subclassWithoutQuests bool
-
-func loadSubclassWithoutQuests(paths gameServerPaths, log zerolog.Logger) (subclassWithoutQuests, error) {
+func loadSubclassWithoutQuests(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return subclassWithoutQuests(config.NewFields(props, "subclass without quests").Bool("SubClassWithoutQuests", false)), nil
+	return bool(config.NewFields(props, "subclass without quests").Bool("SubClassWithoutQuests", false)), nil
 }
 
-// blacksmithUseRecipes makes a multisell exchange take the ingredients
-// marked maintainIngredient too, read from players.properties.
-type blacksmithUseRecipes bool
-
-func loadBlacksmithUseRecipes(paths gameServerPaths, log zerolog.Logger) (blacksmithUseRecipes, error) {
+func loadBlacksmithUseRecipes(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return blacksmithUseRecipes(config.NewFields(props, "blacksmith use recipes").Bool("BlacksmithUseRecipes", true)), nil
+	return bool(config.NewFields(props, "blacksmith use recipes").Bool("BlacksmithUseRecipes", true)), nil
 }
 
-// allowDiscardItem lets players other than GMs drop items on the ground,
-// read from server.properties.
-type allowDiscardItem bool
-
-func loadAllowDiscardItem(paths gameServerPaths, log zerolog.Logger) (allowDiscardItem, error) {
+func loadAllowDiscardItem(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return allowDiscardItem(config.NewFields(props, "allow discard item").Bool("AllowDiscardItem", true)), nil
+	return bool(config.NewFields(props, "allow discard item").Bool("AllowDiscardItem", true)), nil
 }
 
-// logItems turns the item log on: every add, change and removal of a
-// non-stackable item a player or pet carries is recorded, read from
-// server.properties.
-type logItems bool
-
-func loadLogItems(paths gameServerPaths, log zerolog.Logger) (logItems, error) {
+func loadLogItems(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
 	f := config.NewFields(props, "log items")
 	on := f.Bool("LogItems", false)
-	return logItems(on), f.Err()
+	return bool(on), f.Err()
 }
 
-func loadPetConfig(paths gameServerPaths, log zerolog.Logger) (pet.Config, error) {
+func loadPetConfig(paths app.Paths, log zerolog.Logger) (pet.Config, error) {
 	serverProps, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return pet.Config{}, err
@@ -806,11 +610,7 @@ func loadPetConfig(paths gameServerPaths, log zerolog.Logger) (pet.Config, error
 	return pet.ConfigFromProperties(serverProps, playersProps)
 }
 
-// spawnMultiplier scales spawn counts, read from npcs.properties
-// SpawnMultiplier.
-type spawnMultiplier float64
-
-func loadSpawnMultiplier(paths gameServerPaths, log zerolog.Logger) (spawnMultiplier, error) {
+func loadSpawnMultiplier(paths app.Paths, log zerolog.Logger) (float64, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -820,12 +620,12 @@ func loadSpawnMultiplier(paths gameServerPaths, log zerolog.Logger) (spawnMultip
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return spawnMultiplier(v), nil
+	return float64(v), nil
 }
 
 // loadSpawnEvents reads the npcs.properties SpawnEvents list: the spawn
 // events whose makers spawn at boot.
-func loadSpawnEvents(paths gameServerPaths, log zerolog.Logger) ([]string, error) {
+func loadSpawnEvents(paths app.Paths, log zerolog.Logger) ([]string, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return nil, err
@@ -833,11 +633,7 @@ func loadSpawnEvents(paths gameServerPaths, log zerolog.Logger) ([]string, error
 	return props.Strings("SpawnEvents", manager.DefaultSpawnEvents()), nil
 }
 
-// randomWalkRate is the NPC random-walk rate, read from npcs.properties
-// RandomWalkRate.
-type randomWalkRate int
-
-func loadRandomWalkRate(paths gameServerPaths, log zerolog.Logger) (randomWalkRate, error) {
+func loadRandomWalkRate(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -847,15 +643,10 @@ func loadRandomWalkRate(paths gameServerPaths, log zerolog.Logger) (randomWalkRa
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return randomWalkRate(v), nil
+	return int(v), nil
 }
 
-// maxGeoPathFailCount is the consecutive pathfinding-fail overflow
-// threshold from geoengine.properties MaxGeopathFailCount. Values below
-// 15 floor at 15 so script AI gates still observe the count.
-type maxGeoPathFailCount int
-
-func loadMaxGeoPathFailCount(paths gameServerPaths, log zerolog.Logger) (maxGeoPathFailCount, error) {
+func loadMaxGeoPathFailCount(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.GeoConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -865,61 +656,45 @@ func loadMaxGeoPathFailCount(paths gameServerPaths, log zerolog.Logger) (maxGeoP
 	if err := f.Err(); err != nil {
 		return 0, err
 	}
-	return maxGeoPathFailCount(n), nil
+	return int(n), nil
 }
 
-// raidCursesDisabled switches off the raid curse, read from npcs.properties
-// DisableRaidCurse.
-type raidCursesDisabled bool
-
-func loadDisableRaidCurse(paths gameServerPaths, log zerolog.Logger) (raidCursesDisabled, error) {
+func loadDisableRaidCurse(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return raidCursesDisabled(config.NewFields(props, "disable raid curse").Bool("DisableRaidCurse", false)), nil
+	return bool(config.NewFields(props, "disable raid curse").Bool("DisableRaidCurse", false)), nil
 }
 
-// freeTeleport is npcs.properties FreeTeleport: when true, no NPC
-// destination is charged for.
-type freeTeleport bool
-
-func loadFreeTeleport(paths gameServerPaths, log zerolog.Logger) (freeTeleport, error) {
+func loadFreeTeleport(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return freeTeleport(config.NewFields(props, "free teleport").Bool("FreeTeleport", false)), nil
+	return bool(config.NewFields(props, "free teleport").Bool("FreeTeleport", false)), nil
 }
 
-// npcCrestShown is npcs.properties ShowNpcCrest: when true, an NPC's
-// NpcInfo shows the crests of the clan owning the residence it serves.
-type npcCrestShown bool
-
-func loadShowNPCCrest(paths gameServerPaths, log zerolog.Logger) (npcCrestShown, error) {
+func loadShowNPCCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return npcCrestShown(config.NewFields(props, "show npc crest").Bool("ShowNpcCrest", false)), nil
+	return bool(config.NewFields(props, "show npc crest").Bool("ShowNpcCrest", false)), nil
 }
 
-// npcLevelShown is npcs.properties ShowNpcLevel: when true, a monster's
-// NpcInfo title starts with its level and, for an aggressive one, a star.
-type npcLevelShown bool
-
-func loadShowNPCLevel(paths gameServerPaths, log zerolog.Logger) (npcLevelShown, error) {
+func loadShowNPCLevel(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return npcLevelShown(config.NewFields(props, "show npc level").Bool("ShowNpcLevel", false)), nil
+	return bool(config.NewFields(props, "show npc level").Bool("ShowNpcLevel", false)), nil
 }
 
 // loadRaidMultipliers reads the npcs.properties RaidDefenceMultiplier,
 // RaidHpRegenMultiplier and RaidMpRegenMultiplier keys, each defaulting to 1.
 // A malformed value fails boot.
-func loadRaidMultipliers(paths gameServerPaths, log zerolog.Logger) (npc.RaidMultipliers, error) {
+func loadRaidMultipliers(paths app.Paths, log zerolog.Logger) (npc.RaidMultipliers, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return npc.RaidMultipliers{}, err
@@ -940,7 +715,7 @@ func loadRaidMultipliers(paths gameServerPaths, log zerolog.Logger) (npc.RaidMul
 // loadNpcAIConfig reads the npcs.properties MobAggroInPeaceZone (default
 // true) and GuardAttackAggroMob (default false) target-selection switches
 // and the DefaultSeeRange (default 450) NPC see range.
-func loadNpcAIConfig(paths gameServerPaths, log zerolog.Logger) (npc.AIConfig, error) {
+func loadNpcAIConfig(paths app.Paths, log zerolog.Logger) (npc.AIConfig, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return npc.AIConfig{}, err
@@ -960,7 +735,7 @@ func loadNpcAIConfig(paths gameServerPaths, log zerolog.Logger) (npc.AIConfig, e
 
 // loadMaxDriftRange reads the npcs.properties MaxDriftRange (default 200)
 // drift range every NPC reads at each use.
-func loadMaxDriftRange(paths gameServerPaths, log zerolog.Logger) (int, error) {
+func loadMaxDriftRange(paths app.Paths, log zerolog.Logger) (int, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -972,8 +747,8 @@ func loadMaxDriftRange(paths gameServerPaths, log zerolog.Logger) (int, error) {
 
 // npcLimits are the NPC limits gameplay gives: the players.properties
 // MaxBuffsAmount base buff-slot count and the npcs.properties MaxDriftRange.
-func npcLimits(gameplay gameplayConfig) npc.Limits {
-	return npc.Limits{MaxBuffs: int(gameplay.MaxBuffsAmount), DriftRange: gameplay.MaxDriftRange}
+func npcLimits(gameplay app.GameplayConfig) npc.Limits {
+	return npc.Limits{MaxBuffs: gameplay.MaxBuffsAmount, DriftRange: gameplay.MaxDriftRange}
 }
 
 // loadBossWaitTimes reads the npcs.properties AntharasWaitTime (default
@@ -981,7 +756,7 @@ func npcLimits(gameplay gameplayConfig) npc.Limits {
 // minutes. Each is held as a 32-bit count of milliseconds, so a value past
 // about 35,791 minutes wraps. A malformed value, or a minute count outside
 // the 32-bit range, fails boot.
-func loadBossWaitTimes(paths gameServerPaths, log zerolog.Logger) (script.BossWaitTimes, error) {
+func loadBossWaitTimes(paths app.Paths, log zerolog.Logger) (script.BossWaitTimes, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return script.BossWaitTimes{}, err
@@ -1008,7 +783,7 @@ func loadBossWaitTimes(paths gameServerPaths, log zerolog.Logger) (script.BossWa
 	return w, nil
 }
 
-func loadPvPFlagOptions(paths gameServerPaths, log zerolog.Logger) (task.PvPFlagOptions, error) {
+func loadPvPFlagOptions(paths app.Paths, log zerolog.Logger) (task.PvPFlagOptions, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return task.PvPFlagOptions{}, err
@@ -1020,7 +795,7 @@ type hexIDProperties struct {
 	Props *config.Properties
 }
 
-func loadHexIDProperties(paths gameServerPaths, log zerolog.Logger) (hexIDProperties, error) {
+func loadHexIDProperties(paths app.Paths, log zerolog.Logger) (hexIDProperties, error) {
 	props, err := config.LoadFile(paths.HexIDPath, log)
 	if err != nil {
 		return hexIDProperties{}, err
@@ -1029,44 +804,44 @@ func loadHexIDProperties(paths gameServerPaths, log zerolog.Logger) (hexIDProper
 }
 
 // gameServerConfigFromLoadedProperties builds the boot configuration.
-func gameServerConfigFromLoadedProperties(paths gameServerPaths, serverProps *config.Properties, hexProps hexIDProperties) (gameServerConfig, error) {
+func gameServerConfigFromLoadedProperties(paths app.Paths, serverProps *config.Properties, hexProps hexIDProperties) (app.ServerConfig, error) {
 	// #4776: the listen host has no default; an absent key aborts boot and
 	// only an explicit "*" listens on every address.
 	if _, ok := serverProps.Lookup("GameserverHostname"); !ok {
-		return gameServerConfig{}, fmt.Errorf("missing GameserverHostname in server.properties; use * to listen on every address")
+		return app.ServerConfig{}, fmt.Errorf("missing GameserverHostname in server.properties; use * to listen on every address")
 	}
 	return gameServerConfigFromProperties(paths, serverProps, hexProps.Props)
 }
 
-func gameServerConfigFromProperties(paths gameServerPaths, serverProps, hexProps *config.Properties) (gameServerConfig, error) {
+func gameServerConfigFromProperties(paths app.Paths, serverProps, hexProps *config.Properties) (app.ServerConfig, error) {
 	// Required only at boot (gameServerConfigFromLoadedProperties); a config
 	// reload never rebinds the listener, so it discards ListenAddr.
 	listenHost, _ := serverProps.Lookup("GameserverHostname")
 	listenPort, err := serverProps.Int("GameserverPort", 7777)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	if listenPort < 0 || listenPort > math.MaxUint16 {
-		return gameServerConfig{}, fmt.Errorf("GameserverPort %d outside uint16 range", listenPort)
+		return app.ServerConfig{}, fmt.Errorf("GameserverPort %d outside uint16 range", listenPort)
 	}
 	loginPort, err := serverProps.Int("LoginPort", 9014)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	maxPlayers, err := serverProps.Int64("MaximumOnlineUsers", 100)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	if maxPlayers < math.MinInt32 || maxPlayers > math.MaxInt32 {
-		return gameServerConfig{}, fmt.Errorf("MaximumOnlineUsers %d outside int32 range", maxPlayers)
+		return app.ServerConfig{}, fmt.Errorf("MaximumOnlineUsers %d outside int32 range", maxPlayers)
 	}
 
 	if hexProps == nil {
-		return gameServerConfig{}, fmt.Errorf("missing hexid properties")
+		return app.ServerConfig{}, fmt.Errorf("missing hexid properties")
 	}
 	serverID, hexID, err := link.HexIDFromProperties(hexProps)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 
 	host := serverProps.String("Hostname", "*")
@@ -1078,36 +853,36 @@ func gameServerConfigFromProperties(paths gameServerPaths, serverProps, hexProps
 	showBrackets := serverProps.Bool("ServerListBrackets", false)
 	serverListAgeLimit, err := serverProps.Int("ServerListAgeLimit", 0)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	if serverListAgeLimit < math.MinInt32 || serverListAgeLimit > math.MaxInt32 {
-		return gameServerConfig{}, fmt.Errorf("ServerListAgeLimit %d outside int32 range", serverListAgeLimit)
+		return app.ServerConfig{}, fmt.Errorf("ServerListAgeLimit %d outside int32 range", serverListAgeLimit)
 	}
 	ageLimit := int32(serverListAgeLimit)
 	testServer := serverProps.Bool("TestServer", false)
 	pvpServer := serverProps.Bool("PvpServer", true)
 	townCombatRule, err := serverProps.Int("ZoneTown", 0)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	maxConnections, set, err := serverProps.OptionalInt("MaxConnections")
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	// An absent key keeps the default pool size; a present one must name a
 	// usable pool.
 	if set && maxConnections < 1 {
-		return gameServerConfig{}, fmt.Errorf("MaxConnections %d must be at least 1", maxConnections)
+		return app.ServerConfig{}, fmt.Errorf("MaxConnections %d must be at least 1", maxConnections)
 	}
 	deleteCharAfterDays, err := serverProps.Int("DeleteCharAfterDays", 7)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
 	acceptFilter, err := config.AcceptFilter(serverProps)
 	if err != nil {
-		return gameServerConfig{}, err
+		return app.ServerConfig{}, err
 	}
-	return gameServerConfig{
+	return app.ServerConfig{
 		ListenAddr:   netutil.ListenAddress(listenHost, listenPort),
 		AcceptFilter: acceptFilter,
 		LoginAddr:    net.JoinHostPort(serverProps.String("LoginHost", "127.0.0.1"), strconv.Itoa(loginPort)),
@@ -1147,7 +922,7 @@ func provideGroundItemOptions(props *config.Properties) (task.GroundItemOptions,
 // provideKillRewardConfig returns the kill reward config: the settings read
 // from the server and players properties, in a book //reload config sets
 // whole, and the exp table.
-func provideKillRewardConfig(paths gameServerPaths, serverProps *config.Properties, data *gameData, log zerolog.Logger) (manager.KillRewardConfig, error) {
+func provideKillRewardConfig(paths app.Paths, serverProps *config.Properties, data *app.Data, log zerolog.Logger) (manager.KillRewardConfig, error) {
 	settings, err := loadKillRewardSettings(paths, serverProps, log)
 	if err != nil {
 		return manager.KillRewardConfig{}, err
@@ -1157,7 +932,7 @@ func provideKillRewardConfig(paths gameServerPaths, serverProps *config.Properti
 
 // loadKillRewardSettings reads the kill reward settings from the server
 // properties and the players properties file.
-func loadKillRewardSettings(paths gameServerPaths, serverProps *config.Properties, log zerolog.Logger) (manager.KillRewardSettings, error) {
+func loadKillRewardSettings(paths app.Paths, serverProps *config.Properties, log zerolog.Logger) (manager.KillRewardSettings, error) {
 	playersProps, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return manager.KillRewardSettings{}, err
@@ -1248,7 +1023,7 @@ func partyXPRules(playersProps, serverProps *config.Properties) (player.PartyXPR
 	}, nil
 }
 
-func provideSpellbookPolicy(paths gameServerPaths, data *gameData, log zerolog.Logger) (skill.BookPolicy, error) {
+func provideSpellbookPolicy(paths app.Paths, data *app.Data, log zerolog.Logger) (skill.BookPolicy, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return skill.BookPolicy{}, err

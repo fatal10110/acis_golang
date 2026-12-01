@@ -5,6 +5,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 )
 
@@ -25,7 +26,7 @@ func TestDataReloadsReadBoatRoutes(t *testing.T) {
 		</route>
 	</itinerary>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(app.Paths{DataRoot: root}, app.ServerConfig{}, &app.Data{}, nil, app.GameplayConfig{}, zerolog.Nop())
 
 	itineraries, err := reloads.BoatRoutes()
 	if err != nil {

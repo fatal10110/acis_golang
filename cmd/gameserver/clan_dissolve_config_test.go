@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // Reference: Config.java loads DaysToPassToDissolveAClan from
@@ -28,7 +30,7 @@ func TestLoadClanConfigDissolveDays(t *testing.T) {
 		if err := os.WriteFile(players, nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadClanConfig(gameServerPaths{ClansConfigPath: path, PlayersConfigPath: players}, zerolog.Nop())
+		got, err := loadClanConfig(app.Paths{ClansConfigPath: path, PlayersConfigPath: players}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadClanConfig(%q) error = %v", tc.props, err)
 		}

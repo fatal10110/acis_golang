@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -15,7 +16,7 @@ import (
 // loadFestivalConfig reads the events.properties Festival of Darkness
 // settings, the times in milliseconds, with the shipped defaults for a
 // missing key; the party minimum is held to 2 to 9.
-func loadFestivalConfig(paths gameServerPaths, log zerolog.Logger) (festival.Config, error) {
+func loadFestivalConfig(paths app.Paths, log zerolog.Logger) (festival.Config, error) {
 	props, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return festival.Config{}, err
@@ -42,7 +43,7 @@ func loadFestivalConfig(paths gameServerPaths, log zerolog.Logger) (festival.Con
 // provideFestival returns the Festival of Darkness, persisting through the
 // gameserver database on worker, following the Seven Signs calendar and
 // running its steps on the Seven Signs' queue.
-func provideFestival(paths gameServerPaths, db *sql.DB, queue sevenSignsQueue, worker *persist.Worker, sevenSigns *sevensigns.State, log zerolog.Logger) (*festival.Manager, error) {
+func provideFestival(paths app.Paths, db *sql.DB, queue sevenSignsQueue, worker *persist.Worker, sevenSigns *sevensigns.State, log zerolog.Logger) (*festival.Manager, error) {
 	cfg, err := loadFestivalConfig(paths, log)
 	if err != nil {
 		return nil, err

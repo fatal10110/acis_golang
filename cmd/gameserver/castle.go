@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
@@ -18,7 +19,7 @@ import (
 // applies the stored control tower trap and gate upgrades, the gates' to
 // the doors standing in the world. Each change is then written through the
 // persistence worker.
-func provideCastles(ctx bootContext, pool *sql.DB, worker *persist.Worker, clans *clan.Service, data *gameData, doors *manager.WorldObjects, log zerolog.Logger) (*castle.Manager, error) {
+func provideCastles(ctx app.BootContext, pool *sql.DB, worker *persist.Worker, clans *clan.Service, data *app.Data, doors *manager.WorldObjects, log zerolog.Logger) (*castle.Manager, error) {
 	store := gamesql.NewCastleStore(pool)
 	rows, err := store.Load(ctx)
 	if err != nil {

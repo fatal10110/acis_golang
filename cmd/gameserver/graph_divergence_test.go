@@ -9,14 +9,19 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // bootOverrides are the types the test harness supplies in place of the
 // production provider: its seams.
 var bootOverrides = map[string]string{
-	"*sql.DB":        "the pooled test database, behind any WithDBFault wrap",
-	"zerolog.Logger": "the test's log: WithLog, the captured log, or none",
+	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
+	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
+	"app.Paths":          "empty: Boot reads no config file",
+	"app.ServerConfig":   "built from Boot's options",
+	"app.GameplayConfig": "built from Boot's options",
+	"*app.Data":          "Boot's fixture tables",
 }
 
 // notShared are the types the production graph still provides from
@@ -42,7 +47,6 @@ var notShared = []string{
 	"*lottery.Lottery",
 	"*main.clientBans",
 	"*main.doorTimerEffects",
-	"*main.gameData",
 	"*main.loginLinkState",
 	"*main.npcRespawnEffects",
 	"*main.serverSession",
@@ -96,12 +100,8 @@ var notShared = []string{
 	"*world.State",
 	"clan.Config",
 	"effect.Env",
-	"main.bootContext",
 	"main.chatLogger",
 	"main.communityBoard",
-	"main.gameServerConfig",
-	"main.gameServerPaths",
-	"main.gameplayConfig",
 	"main.gmAuditLogger",
 	"main.hexIDProperties",
 	"main.itemLogger",
@@ -121,8 +121,8 @@ var notShared = []string{
 // listed seam, and every type production provides is in Boot's graph,
 // unless it is listed as not shared yet.
 func TestBootBuildsFromTheProductionGraph(t *testing.T) {
-	prod := providedTypes(t, gameServerProviders(gameServerPaths{})...)
-	boot := providedTypes(t, gameservertest.BootGraph(nil, zerolog.Nop()))
+	prod := providedTypes(t, gameServerProviders(app.Paths{})...)
+	boot := providedTypes(t, gameservertest.BootGraph(nil, zerolog.Nop(), gameservertest.Roots{}))
 
 	for _, typ := range sortedKeys(boot) {
 		prodCtor, inProd := prod[typ]

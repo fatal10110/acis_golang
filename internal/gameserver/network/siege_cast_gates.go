@@ -53,37 +53,51 @@ func (l *GameClientLink) siegeCastAfterCanCast(live *livePlayer, def modelskill.
 }
 
 // siegeResurrectRefusal is the system message refusing live a resurrection
-// cast while it stands on the battlefield of a siege in progress
-// (siege.Engine.CheckResurrect), 0 when the cast may go on. An attacker's
-// base camp is its clan's headquarters standing on a siege in progress
-// (headquartersInSiege).
+// cast while it stands on the battlefield of a siege in progress, 0 when
+// the cast may go on: CANNOT_BE_RESURRECTED_DURING_SIEGE without a clan or
+// for a clan on no side (a pending defender included),
+// TOWER_DESTROYED_NO_RESURRECTION for the owner or a defender once no life
+// control tower of the castle stands, and NO_RESURRECTION_WITHOUT_BASE_CAMP
+// for an attacker whose clan holds no headquarters, or one standing on no
+// siege in progress (headquartersInSiege).
 func (l *GameClientLink) siegeResurrectRefusal(live *livePlayer) int {
 	x, y, z := live.Position()
-	cl, inClan := l.clanService().ClanOf(live.Character)
-	site := siege.ResurrectSite{
-		X: x, Y: y, Z: z,
-		ClanID: live.ClanID(),
-		InClan: inClan,
-		BaseCamp: func() bool {
-			hq, held := cl.Headquarters()
-			return held && l.headquartersInSiege(cl.ID(), hq, false)
-		},
+	s, ok := l.sieges.ActiveAt(x, y, z)
+	if !ok {
+		return 0
 	}
-	switch l.sieges.CheckResurrect(site) {
-	case siege.ResurrectDuringSiege:
+	cl, ok := l.clanService().ClanOf(live.Character)
+	if !ok {
 		return serverpackets.SystemMessageCannotBeResurrectedDuringSiege
-	case siege.ResurrectTowerDestroyed:
-		return serverpackets.SystemMessageTowerDestroyedNoResurrection
-	case siege.ResurrectNoBaseCamp:
-		return serverpackets.SystemMessageNoResurrectionWithoutBaseCamp
+	}
+	switch s.Side(live.ClanID()) {
+	case siege.SideOwner, siege.SideDefender:
+		if s.AliveLifeTowers() == 0 {
+			return serverpackets.SystemMessageTowerDestroyedNoResurrection
+		}
+	case siege.SideAttacker:
+		if hq, held := cl.Headquarters(); !held || !l.headquartersInSiege(cl.ID(), hq, false) {
+			return serverpackets.SystemMessageNoResurrectionWithoutBaseCamp
+		}
+	default:
+		return serverpackets.SystemMessageCannotBeResurrectedDuringSiege
 	}
 	return 0
 }
 
-// siegeAssaultDoor runs the siege check (siege.Engine.CheckAssault) of the
-// STRIDER_SIEGE_ASSAULT skill def live casts on target, telling live a
-// refusal, and returns the door it strikes.
+// siegeAssaultDoor runs the siege check of the STRIDER_SIEGE_ASSAULT skill
+// def live casts on target, and returns the door it strikes. In this order,
+// live is told S1_CANNOT_BE_USED when it does not ride a strider,
+// INVALID_TARGET when target is not a door, and S1_CANNOT_BE_USED when its
+// clan does not attack the siege in progress where it stands.
 func (l *GameClientLink) siegeAssaultDoor(live *livePlayer, target skilltarget.Actor, def modelskill.Definition) (*door.Object, bool) {
+	cannot := func() {
+		live.SendFrame(serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageS1CannotBeUsed, int32(def.ID), int32(def.Level)))
+	}
+	if !live.Riding() {
+		cannot()
+		return nil, false
+	}
 	var d *door.Object
 	switch t := target.(type) {
 	case *door.Object:
@@ -91,15 +105,13 @@ func (l *GameClientLink) siegeAssaultDoor(live *livePlayer, target skilltarget.A
 	case doorhit.Target:
 		d = t.Object
 	}
+	if d == nil {
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageInvalidTarget))
+		return nil, false
+	}
 	x, y, z := live.Position()
-	r := l.sieges.CheckAssault(siege.AssaultSite{
-		X: x, Y: y, Z: z,
-		ClanID: live.ClanID(),
-		Riding: live.Riding(),
-		Door:   d != nil,
-	})
-	if r != siege.CastAllowed {
-		live.SendFrame(siegeCastRefusalFrame(r, def))
+	if !l.sieges.AttackerAt(live.ClanID(), x, y, z) {
+		cannot()
 		return nil, false
 	}
 	return d, true

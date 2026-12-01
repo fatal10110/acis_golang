@@ -8,13 +8,10 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
-// dropItemDelay is the reuse delay between two item drops on one client
-// session, read from server.properties.
-type dropItemDelay time.Duration
-
-func loadDropItemDelay(paths gameServerPaths, log zerolog.Logger) (dropItemDelay, error) {
+func loadDropItemDelay(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -27,38 +24,26 @@ func loadDropItemDelay(paths gameServerPaths, log zerolog.Logger) (dropItemDelay
 	if millis < math.MinInt32 || millis > math.MaxInt32 {
 		return 0, fmt.Errorf("DropItemTime %d outside int32 range", millis)
 	}
-	return dropItemDelay(time.Duration(millis) * time.Millisecond), nil
+	return time.Duration(time.Duration(millis) * time.Millisecond), nil
 }
 
-// warehouseAllowed is server.properties AllowWarehouse: when false, a
-// warehouse deposit request is ignored.
-type warehouseAllowed bool
-
-func loadWarehouseAllowed(paths gameServerPaths, log zerolog.Logger) (warehouseAllowed, error) {
+func loadWarehouseAllowed(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return warehouseAllowed(config.NewFields(props, "allow warehouse").Bool("AllowWarehouse", true)), nil
+	return bool(config.NewFields(props, "allow warehouse").Bool("AllowWarehouse", true)), nil
 }
 
-// noSpawns is server.properties NoSpawns: when true, the spawn pass at boot
-// and on //respawnall spawns nothing.
-type noSpawns bool
-
-func loadNoSpawns(paths gameServerPaths, log zerolog.Logger) (noSpawns, error) {
+func loadNoSpawns(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return noSpawns(config.NewFields(props, "no spawns").Bool("NoSpawns", false)), nil
+	return bool(config.NewFields(props, "no spawns").Bool("NoSpawns", false)), nil
 }
 
-// fakeDeathUpProtection is how long, after a Fake Death ends, hostile NPCs
-// do not aggro the player: players.properties PlayerFakeDeathUpProtection.
-type fakeDeathUpProtection time.Duration
-
-func loadFakeDeathUpProtection(paths gameServerPaths, log zerolog.Logger) (fakeDeathUpProtection, error) {
+func loadFakeDeathUpProtection(paths app.Paths, log zerolog.Logger) (time.Duration, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return 0, err
@@ -75,30 +60,25 @@ func loadFakeDeathUpProtection(paths gameServerPaths, log zerolog.Logger) (fakeD
 // grace. The milliseconds are an int32 product, so a value past 2147483
 // seconds wraps, possibly negative, which leaves no grace at all; a value
 // outside int32 is malformed.
-func fakeDeathUpProtectionFromSeconds(seconds int) (fakeDeathUpProtection, error) {
+func fakeDeathUpProtectionFromSeconds(seconds int) (time.Duration, error) {
 	if seconds < math.MinInt32 || seconds > math.MaxInt32 {
 		return 0, fmt.Errorf("PlayerFakeDeathUpProtection %d outside int32 range", seconds)
 	}
 	millis := int32(seconds) * 1000
-	return fakeDeathUpProtection(time.Duration(millis) * time.Millisecond), nil
+	return time.Duration(time.Duration(millis) * time.Millisecond), nil
 }
 
-// summonCrestShown is npcs.properties ShowSummonCrest: when true, a
-// summon's NpcInfo shows its owner's clan and alliance crests, and its owner
-// is sent that NpcInfo too when the summon spawns or lands from a teleport.
-type summonCrestShown bool
-
-func loadShowSummonCrest(paths gameServerPaths, log zerolog.Logger) (summonCrestShown, error) {
+func loadShowSummonCrest(paths app.Paths, log zerolog.Logger) (bool, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return false, err
 	}
-	return summonCrestShown(config.NewFields(props, "show summon crest").Bool("ShowSummonCrest", false)), nil
+	return bool(config.NewFields(props, "show summon crest").Bool("ShowSummonCrest", false)), nil
 }
 
 // reportConfigKeys logs, once per key, every key of the server's
 // properties files that it does not read (config.ReportUnreadKeys).
-func reportConfigKeys(paths gameServerPaths, log zerolog.Logger) error {
+func reportConfigKeys(paths app.Paths, log zerolog.Logger) error {
 	for _, f := range []struct{ name, path string }{
 		{"clans.properties", paths.ClansConfigPath},
 		{"events.properties", paths.EventsConfigPath},

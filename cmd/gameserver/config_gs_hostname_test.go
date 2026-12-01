@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestGameServerConfigRequiresGameserverHostname: an absent
@@ -23,7 +24,7 @@ func TestGameServerConfigRequiresGameserverHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := gameServerConfigFromLoadedProperties(gameServerPaths{}, absent, hexProps)
+	cfg, err := gameServerConfigFromLoadedProperties(app.Paths{}, absent, hexProps)
 	if err == nil {
 		t.Fatalf("absent GameserverHostname: got config with ListenAddr %q, want error", cfg.ListenAddr)
 	}
@@ -35,7 +36,7 @@ func TestGameServerConfigRequiresGameserverHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err = gameServerConfigFromLoadedProperties(gameServerPaths{}, wildcard, hexProps)
+	cfg, err = gameServerConfigFromLoadedProperties(app.Paths{}, wildcard, hexProps)
 	if err != nil {
 		t.Fatalf("explicit *: %v", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/rs/zerolog"
@@ -48,7 +49,7 @@ func TestLoadGeodataFailsOnMissingListedRegion(t *testing.T) {
 	writeGeoRegionL2OFF(t, geoDir, 16, 10, 80)
 	configPath := writeGeoConfig(t, "16_10", "17_25")
 
-	_, err := loadGeodata(gameServerPaths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	_, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
 	if err == nil {
 		t.Fatal("loadGeodata() error = nil, want failure for the missing listed region 17_25")
 	}
@@ -69,7 +70,7 @@ func TestLoadGeodataLoadsOnlyListedRegions(t *testing.T) {
 	writeGeoRegionL2OFF(t, geoDir, 16, 11, 90)
 	configPath := writeGeoConfig(t, "16_10", "#16_11")
 
-	geo, err := loadGeodata(gameServerPaths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}

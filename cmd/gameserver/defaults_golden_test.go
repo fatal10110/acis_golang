@@ -25,6 +25,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -432,7 +433,7 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 		}
 		return path
 	}
-	paths := gameServerPaths{
+	paths := app.Paths{
 		ConfigPath:        file("server.properties"),
 		PlayersConfigPath: file("players.properties"),
 		GeoConfigPath:     file("geoengine.properties"),

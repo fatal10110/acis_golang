@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
@@ -39,7 +40,7 @@ import (
 // The engine's own work (the NPC dying hooks, and the script timers bound to
 // no NPC or player queue) runs on an engine queue of pool, closed on
 // shutdown before the persistence worker drains.
-func provideScripts(lc fx.Lifecycle, paths gameServerPaths, data *gameData, env *script.Env, pool *sim.Pool, log zerolog.Logger) (*script.Registry, error) {
+func provideScripts(lc fx.Lifecycle, paths app.Paths, data *app.Data, env *script.Env, pool *sim.Pool, log zerolog.Logger) (*script.Registry, error) {
 	list, err := script.LoadList(filepath.Join(paths.DataRoot, "data", "xml", "scripts.xml"), log)
 	if err != nil {
 		return nil, err
@@ -105,7 +106,7 @@ func provideQuestRates(serverProps *config.Properties) (*script.RateBook, error)
 // script reads, the Seven Signs state, the grand boss wait times, the doors
 // scripts open and close, the castles NPCs belong to with their sieges, and
 // the clan halls with the siegable halls' sieges, and the clans.
-func provideScriptEnv(rewards manager.KillRewardConfig, journals *script.Quests, ids *idfactory.Allocator, spawner *script.Spawner, state *world.State, data *gameData, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay gameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
+func provideScriptEnv(rewards manager.KillRewardConfig, journals *script.Quests, ids *idfactory.Allocator, spawner *script.Spawner, state *world.State, data *app.Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay app.GameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
 	return &script.Env{
 		Quests:       journals,
 		Rates:        rates,

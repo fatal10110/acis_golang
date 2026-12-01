@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadHeroMinMatches pins OlyMinMatchesToBeClassed: the shipped 9, the
@@ -25,7 +27,7 @@ func TestLoadHeroMinMatches(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadHeroMinMatches(gameServerPaths{EventsConfigPath: path}, zerolog.Nop())
+		got, err := loadHeroMinMatches(app.Paths{EventsConfigPath: path}, zerolog.Nop())
 		if tt.wantErr {
 			if err == nil {
 				t.Errorf("%s: loadHeroMinMatches = %d, nil; want an error", tt.name, got)

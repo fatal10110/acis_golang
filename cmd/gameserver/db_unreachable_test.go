@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // unreachableDBBootEnv names the config directory a re-executed test binary
@@ -66,8 +68,8 @@ func TestGameServerRefusesToBootWithUnreachableDatabase(t *testing.T) {
 	}
 }
 
-func unreachableDBPaths(dir string) gameServerPaths {
-	return gameServerPaths{
+func unreachableDBPaths(dir string) app.Paths {
+	return app.Paths{
 		ConfigPath:        filepath.Join(dir, "server.properties"),
 		LoggingPath:       filepath.Join(dir, "logging.properties"),
 		PlayersConfigPath: filepath.Join(dir, "players.properties"),

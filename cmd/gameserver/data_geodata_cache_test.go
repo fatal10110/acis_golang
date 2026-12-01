@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/rs/zerolog"
 )
@@ -19,7 +20,7 @@ func TestLoadGeodataServesListedRegionsFromCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeGeoRegionL2OFF(t, geoDir, 16, 10, 80)
-	paths := gameServerPaths{
+	paths := app.Paths{
 		DataRoot:      dataRoot,
 		GeoConfigPath: writeGeoConfig(t, "16_10"),
 		GeoCachePath:  filepath.Join(t.TempDir(), "geodata.cache"),

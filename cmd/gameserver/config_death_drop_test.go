@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/rs/zerolog"
 )
@@ -42,7 +43,7 @@ ListOfNonDroppableItemsForPK = 57, 1147;425
 `)
 	empty := write("empty.properties", "")
 
-	got, err := loadDeathDropRules(gameServerPaths{ConfigPath: server, PlayersConfigPath: players}, zerolog.Nop())
+	got, err := loadDeathDropRules(app.Paths{ConfigPath: server, PlayersConfigPath: players}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDeathDropRules() error = %v", err)
 	}
@@ -57,7 +58,7 @@ ListOfNonDroppableItemsForPK = 57, 1147;425
 		t.Fatalf("loadDeathDropRules() = %+v, want %+v", got, want)
 	}
 
-	got, err = loadDeathDropRules(gameServerPaths{ConfigPath: empty, PlayersConfigPath: empty}, zerolog.Nop())
+	got, err = loadDeathDropRules(app.Paths{ConfigPath: empty, PlayersConfigPath: empty}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDeathDropRules(defaults) error = %v", err)
 	}
@@ -75,13 +76,13 @@ ListOfNonDroppableItemsForPK = 57, 1147;425
 	}
 
 	bad := write("bad.properties", "ListOfPetItems = 2375,collar\n")
-	if _, err := loadDeathDropRules(gameServerPaths{ConfigPath: empty, PlayersConfigPath: bad}, zerolog.Nop()); err == nil {
+	if _, err := loadDeathDropRules(app.Paths{ConfigPath: empty, PlayersConfigPath: bad}, zerolog.Nop()); err == nil {
 		t.Fatal("loadDeathDropRules(malformed list) error = nil, want one")
 	}
 	// 4294969671 is 2375 plus 2^32: it must not wrap to the wolf collar.
 	for _, line := range []string{"ListOfPetItems = 4294969671\n", "ListOfNonDroppableItemsForPK = -2147483649\n"} {
 		huge := write("huge.properties", line)
-		if _, err := loadDeathDropRules(gameServerPaths{ConfigPath: empty, PlayersConfigPath: huge}, zerolog.Nop()); err == nil {
+		if _, err := loadDeathDropRules(app.Paths{ConfigPath: empty, PlayersConfigPath: huge}, zerolog.Nop()); err == nil {
 			t.Fatalf("loadDeathDropRules(%q) error = nil, want an out-of-range error", line)
 		}
 	}
