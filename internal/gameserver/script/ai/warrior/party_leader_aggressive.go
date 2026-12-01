@@ -49,8 +49,19 @@ func FreyaGardener() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
-				if n.Int(script.SlotIntAI1) < 3 && s.AbnormalLevel(attacker, debuff) == -1 {
-					switch n.Int(script.SlotIntAI1) {
+				// The debuff count is taken in one step: attackers on several
+				// queues at once each take their own count, three at most.
+				v, counted := int32(0), false
+				if s.AbnormalLevel(attacker, debuff) == -1 {
+					for v = n.Int(script.SlotIntAI1); v < 3; v = n.Int(script.SlotIntAI1) {
+						if n.CompareAndExchangeInt(script.SlotIntAI1, v, v+1) == v {
+							counted = true
+							break
+						}
+					}
+				}
+				if counted {
+					switch v {
 					case 0:
 						n.SetSlot(script.SlotCreature0, attacker)
 						addCastByType(n, n.Slot(script.SlotCreature0), npc.SkillTypeDebuff, 1000000)
@@ -64,7 +75,6 @@ func FreyaGardener() script.Script {
 							addCastByType(n, attacker, npc.SkillTypeDebuff, 1000000)
 						}
 					}
-					n.SetInt(script.SlotIntAI1, n.Int(script.SlotIntAI1)+1)
 				} else if s.Rnd(100) < 20 {
 					addCastByType(n, n, npc.SkillTypeRangeHoldA, 1000000)
 				}

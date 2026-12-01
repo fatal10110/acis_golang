@@ -278,6 +278,11 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		if q.f.busy.Reserve(npc) {
 			corrupted := s.Spawner().CreateOnePrivateEx(npc, sg.MobCorrupted, sg.LocCorrupted, 0,
 				script.Params{P1: p.ObjectID(), P2: p.ObjectID(), P3: npc.ObjectID()})
+			if corrupted == nil {
+				// Nothing placed: the tablet is free again.
+				q.f.busy.Delete(npc)
+				break
+			}
 			corrupted.SetScriptValue(p.ObjectID())
 			q.f.busy.Set(npc, corrupted)
 			s.StartTimer("corrupted", corrupted, p, 500*time.Millisecond)
@@ -339,9 +344,20 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			st.Unset(varAttacks)
 
 			defender := s.Spawner().AddSpawn(sg.NPCDefender, sg.LocDefender, false, 60000*time.Millisecond)
+			if defender == nil {
+				// Nothing placed: the tablet is free again.
+				q.f.busy.Delete(npc)
+				break
+			}
 			defender.SetScriptValue(p.ObjectID())
 
 			attacker := s.Spawner().AddSpawn(sg.MobAttacker, sg.LocAttacker, false, 59000*time.Millisecond)
+			if attacker == nil {
+				// No fight placed: the tablet is free again, and the
+				// defender leaves at its despawn.
+				q.f.busy.Delete(npc)
+				break
+			}
 			attacker.SetScriptValue(p.ObjectID())
 			attacker.AddAttackDesire(defender, 200)
 

@@ -47,9 +47,12 @@ func bossAloneSummonPrivateHooks() script.Hooks {
 		},
 		OnPartyDied: func(s *script.Script, e script.PartyDied) {
 			caller, called := e.Caller, e.Called
-			if called.Int(script.SlotIntAI0) < maxPrivateRespawns && !script.Same(caller, called) && !called.Dead() {
-				s.Spawner().ScheduleRespawn(caller, time.Duration(s.Spawner().RespawnDelay(caller))*1000*time.Millisecond)
-				called.SetInt(script.SlotIntAI0, called.Int(script.SlotIntAI0)+1)
+			// The respawn is counted before it is scheduled, in one step, so
+			// deaths on several queues at once never pass the budget.
+			if !script.Same(caller, called) && !called.Dead() {
+				if _, ok := called.AddIntBounded(script.SlotIntAI0, 1, maxPrivateRespawns); ok {
+					s.Spawner().ScheduleRespawn(caller, time.Duration(s.Spawner().RespawnDelay(caller))*1000*time.Millisecond)
+				}
 			}
 		},
 	}).Named("RaidBossAloneSummonPrivate")

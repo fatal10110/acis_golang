@@ -163,6 +163,20 @@ func (s *Scratch) AddIntBounded(slot IntSlot, delta, bound int32) (int32, bool) 
 	return s.ints[slot], true
 }
 
+// AddIntsBelow adds delta to slots a and b when a holds less than aBelow
+// and b less than bBelow, and reports whether it added, in one step: a
+// two-counter budget several queues spend at once is never overspent.
+func (s *Scratch) AddIntsBelow(a IntSlot, aBelow int32, b IntSlot, bBelow int32, delta int32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.ints[a] >= aBelow || s.ints[b] >= bBelow {
+		return false
+	}
+	s.ints[a] += delta
+	s.ints[b] += delta
+	return true
+}
+
 // Creature returns the creature in slot, nil when it holds none.
 func (s *Scratch) Creature(slot CreatureSlot) ScratchCreature {
 	s.mu.Lock()

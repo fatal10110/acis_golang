@@ -338,6 +338,14 @@ func (n *NPC) AddIntBounded(slot IntSlot, delta, bound int32) (int32, bool) {
 	return n.scratch().AddIntBounded(slot, delta, bound)
 }
 
+// AddIntsBelow adds delta to slots a and b of the NPC's script memory
+// when a holds less than aBelow and b less than bBelow, and reports
+// whether it added, in one step: a budget kept in two counters that
+// several queues spend at once is never overspent.
+func (n *NPC) AddIntsBelow(a IntSlot, aBelow int32, b IntSlot, bBelow int32, delta int32) bool {
+	return n.scratch().AddIntsBelow(a, aBelow, b, bBelow, delta)
+}
+
 // Slot returns the creature the NPC's script memory holds in slot, nil
 // for none. It is the creature stored, whatever became of it since.
 func (n *NPC) Slot(slot CreatureSlot) Creature {

@@ -66,10 +66,20 @@ func elcrokiSilhouette(s *script.Script, n *script.NPC, id int32, heading int, t
 		params = script.Params{P1: 1000, P2: target.ObjectID(), P3: 0}
 	}
 	s.Spawner().CreateOnePrivateEx(n, id, script.Loc{X: x, Y: y, Z: at.Z, Heading: heading}, 0, params)
-	// Counted atomically: silhouettes placed on several queues at once are
-	// all counted.
-	n.AddInt(script.SlotIntAI3, 1)
-	n.AddInt(script.SlotIntAI4, 1)
+}
+
+// claimSilhouettes counts k more silhouettes of n, living (i_ai3) and
+// placed (i_ai4), when fewer than two live and fewer than its
+// max_spawn_privates were placed, and reports whether it did, in one
+// step: hooks on several queues at once never place past the budget.
+func claimSilhouettes(n *script.NPC, k int32) bool {
+	return n.AddIntsBelow(script.SlotIntAI3, 2, script.SlotIntAI4, n.IntParamOr("max_spawn_privates", 5), k)
+}
+
+// unclaimSilhouette gives back one silhouette claimed and not placed.
+func unclaimSilhouette(n *script.NPC) {
+	n.AddIntBounded(script.SlotIntAI3, -1, 0)
+	n.AddIntBounded(script.SlotIntAI4, -1, 0)
 }
 
 func elcrokiHooks() script.Hooks {
@@ -169,11 +179,16 @@ func elcrokiHooks() script.Hooks {
 			// Uncounted atomically, so simultaneous deaths never take the
 			// count below zero.
 			called.AddIntBounded(script.SlotIntAI3, -1, 0)
-			if called.InCombat() && called.Int(script.SlotIntAI3) < 2 && called.Int(script.SlotIntAI4) < called.IntParamOr("max_spawn_privates", 5) {
+			// Both silhouettes it may place are claimed before the roll, and
+			// the one the roll skips given back, so deaths on several queues
+			// at once never place past the budget.
+			if called.InCombat() && claimSilhouettes(called, 2) {
 				topDesireTarget := called.TopDesireTarget()
 				silhouette1 := called.IntParamOr("silhouette1", 0)
 				if s.Rnd(2) == 0 {
 					elcrokiSilhouette(s, called, silhouette1, 0, topDesireTarget)
+				} else {
+					unclaimSilhouette(called)
 				}
 				elcrokiSilhouette(s, called, silhouette1, 0, topDesireTarget)
 			}
@@ -189,16 +204,16 @@ func elcrokiHooks() script.Hooks {
 			}
 			silhouette1 := n.IntParam("silhouette1")
 			silhouette2 := n.IntParam("silhouette2")
-			maxSpawnPrivates := n.IntParamOr("max_spawn_privates", 5)
 			heading := script.LocOf(n).Heading
-			room := func() bool {
-				return n.Int(script.SlotIntAI3) < 2 && n.Int(script.SlotIntAI4) < maxSpawnPrivates
-			}
+			// Each silhouette is claimed before it is placed, so players
+			// seen on several queues at once never place past the budget.
 			for range 2 {
-				if s.Rnd(2) == 0 && room() {
-					elcrokiSilhouette(s, n, silhouette1, heading, c)
-				} else if room() {
-					elcrokiSilhouette(s, n, silhouette2, heading, c)
+				id := silhouette2
+				if s.Rnd(2) == 0 {
+					id = silhouette1
+				}
+				if claimSilhouettes(n, 1) {
+					elcrokiSilhouette(s, n, id, heading, c)
 				}
 			}
 			if n.Distance3D(c) > float64(n.IntParamOr("LongRangeSkillDist", 100)) {

@@ -131,20 +131,20 @@ func Valakas() script.Script {
 
 			if script.LocOf(attacker).Z < script.LocOf(n).Z+200 {
 				if n.Int(slotFlying) == 0 {
-					n.SetInt(slotGroundDamage, n.Int(slotGroundDamage)+damage)
+					n.AddInt(slotGroundDamage, damage)
 				}
 
 				if n.Int(slotRearReady) == 0 {
-					n.SetInt(slotNearDamage, n.Int(slotNearDamage)+damage)
+					n.AddInt(slotNearDamage, damage)
 				}
 
 				if angle := script.AngleFrom(n, attacker); angle > 180-30 && angle < 180+30 {
 					if n.Int(slotRearReady) == 0 {
-						n.SetInt(slotRearDamage, n.Int(slotRearDamage)+damage)
+						n.AddInt(slotRearDamage, damage)
 					}
 				}
 			} else if n.Int(slotFlying) == 0 {
-				n.SetInt(slotHighDamage, n.Int(slotHighDamage)+damage)
+				n.AddInt(slotHighDamage, damage)
 			}
 
 			if s.Rnd(100) < 2 {

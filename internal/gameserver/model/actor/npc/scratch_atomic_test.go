@@ -130,3 +130,32 @@ func TestScratchCompareAndSwapScriptValueAdmitsOne(t *testing.T) {
 		t.Fatalf("%d swaps succeeded, value %d; want one", won.Load(), s.ScriptValue())
 	}
 }
+
+// Concurrent two-slot claims never overspend either budget: with room for
+// two in the first slot and five in the second, claims of one admit two;
+// a claim needs both slots below their limits (#5095).
+func TestScratchAddIntsBelowKeepsBothBudgets(t *testing.T) {
+	s := NewScratch()
+	var ok atomic.Int32
+	var wg sync.WaitGroup
+	for range 32 {
+		wg.Go(func() {
+			if s.AddIntsBelow(IntAI3, 2, IntAI4, 5, 1) {
+				ok.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if ok.Load() != 2 || s.Int(IntAI3) != 2 || s.Int(IntAI4) != 2 {
+		t.Fatalf("%d claims, slots %d and %d, want 2, 2 and 2", ok.Load(), s.Int(IntAI3), s.Int(IntAI4))
+	}
+	s.SetInt(IntAI3, 1)
+	s.SetInt(IntAI4, 4)
+	if !s.AddIntsBelow(IntAI3, 2, IntAI4, 5, 2) || s.Int(IntAI3) != 3 || s.Int(IntAI4) != 6 {
+		t.Fatalf("a claim of two below both limits = slots %d and %d, want 3 and 6", s.Int(IntAI3), s.Int(IntAI4))
+	}
+	s.SetInt(IntAI3, 0)
+	if s.AddIntsBelow(IntAI3, 2, IntAI4, 5, 1) || s.Int(IntAI3) != 0 {
+		t.Fatal("a claim with the second slot at its limit added")
+	}
+}
