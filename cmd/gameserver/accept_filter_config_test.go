@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestGameServerConfigReadsTheAcceptFilter pins the game-client accept
@@ -18,13 +19,13 @@ func TestGameServerConfigReadsTheAcceptFilter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	load := func(text string) (gameServerConfig, error) {
+	load := func(text string) (app.ServerConfig, error) {
 		t.Helper()
 		props, err := config.ParseString(text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return gameServerConfigFromProperties(gameServerPaths{}, props, hexProps)
+		return gameServerConfigFromProperties(app.Paths{}, props, hexProps)
 	}
 
 	cfg, err := load("GameserverPort = 7777\n")

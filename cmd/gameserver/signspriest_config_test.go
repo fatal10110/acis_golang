@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/signspriest"
 	"github.com/rs/zerolog"
 )
@@ -33,7 +34,7 @@ func TestLoadSignsPriestConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadSignsPriestConfig(gameServerPaths{EventsConfigPath: path}, zerolog.Nop())
+		got, err := loadSignsPriestConfig(app.Paths{EventsConfigPath: path}, zerolog.Nop())
 		if tt.wantErr {
 			if err == nil {
 				t.Errorf("%s: loadSignsPriestConfig = %+v, nil; want an error", tt.name, got)

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -21,7 +22,7 @@ PvPVsPvPTime = 5678
 		t.Fatal(err)
 	}
 
-	opts, err := loadPvPFlagOptions(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	opts, err := loadPvPFlagOptions(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPvPFlagOptions() error = %v", err)
 	}
@@ -36,7 +37,7 @@ func TestLoadAutoLearnSkillsUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadAutoLearnSkills(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadAutoLearnSkills(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadAutoLearnSkills() error = %v", err)
 	}
@@ -56,18 +57,18 @@ func TestLoadKarmaServiceGatesUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadKarmaServiceGates(gameServerPaths{PlayersConfigPath: set}, zerolog.Nop())
+	got, err := loadKarmaServiceGates(app.Paths{PlayersConfigPath: set}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadKarmaServiceGates() error = %v", err)
 	}
-	if want := (karmaServiceGates{CanShop: true, CanUseGK: true, CanUseWareHouse: false}); got != want {
+	if want := (app.KarmaServiceGates{CanShop: true, CanUseGK: true, CanUseWareHouse: false}); got != want {
 		t.Fatalf("loadKarmaServiceGates() = %+v, want %+v", got, want)
 	}
-	got, err = loadKarmaServiceGates(gameServerPaths{PlayersConfigPath: unset}, zerolog.Nop())
+	got, err = loadKarmaServiceGates(app.Paths{PlayersConfigPath: unset}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadKarmaServiceGates() defaults error = %v", err)
 	}
-	if want := (karmaServiceGates{CanShop: false, CanUseGK: false, CanUseWareHouse: true}); got != want {
+	if want := (app.KarmaServiceGates{CanShop: false, CanUseGK: false, CanUseWareHouse: true}); got != want {
 		t.Fatalf("loadKarmaServiceGates() defaults = %+v, want %+v", got, want)
 	}
 }
@@ -88,11 +89,11 @@ func TestLoadKarmaPlayerCanTradeUsesPlayersProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadKarmaPlayerCanTrade(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+		got, err := loadKarmaPlayerCanTrade(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadKarmaPlayerCanTrade(%q) error = %v", tc.body, err)
 		}
-		if bool(got) != tc.want {
+		if got != tc.want {
 			t.Fatalf("loadKarmaPlayerCanTrade(%q) = %v, want %v", tc.body, got, tc.want)
 		}
 	}
@@ -104,7 +105,7 @@ func TestLoadDeathPenaltyChanceUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadDeathPenaltyChance(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadDeathPenaltyChance(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDeathPenaltyChance() error = %v", err)
 	}
@@ -119,7 +120,7 @@ func TestLoadDeathPenaltyChanceDefaultsToTwenty(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadDeathPenaltyChance(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadDeathPenaltyChance(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadDeathPenaltyChance() error = %v", err)
 	}
@@ -134,7 +135,7 @@ func TestLoadMaxBuffsAmountUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMaxBuffsAmount(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadMaxBuffsAmount(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMaxBuffsAmount() error = %v", err)
 	}
@@ -149,7 +150,7 @@ func TestLoadMaxBuffsAmountDefaultsToTwenty(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMaxBuffsAmount(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadMaxBuffsAmount(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMaxBuffsAmount() error = %v", err)
 	}
@@ -164,7 +165,7 @@ func TestLoadPerfectShieldBlockRateUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadPerfectShieldBlockRate(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadPerfectShieldBlockRate(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPerfectShieldBlockRate() error = %v", err)
 	}
@@ -179,7 +180,7 @@ func TestLoadPerfectShieldBlockRateDefaultsToFive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadPerfectShieldBlockRate(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadPerfectShieldBlockRate(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPerfectShieldBlockRate() error = %v", err)
 	}
@@ -194,7 +195,7 @@ func TestLoadMagicFailuresUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMagicFailures(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadMagicFailures(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMagicFailures() error = %v", err)
 	}
@@ -209,7 +210,7 @@ func TestLoadMagicFailuresDefaultsToTrue(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadMagicFailures(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadMagicFailures(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadMagicFailures() error = %v", err)
 	}
@@ -224,7 +225,7 @@ func TestLoadCancelLesserEffectUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadCancelLesserEffect(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadCancelLesserEffect(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCancelLesserEffect() error = %v", err)
 	}
@@ -239,7 +240,7 @@ func TestLoadCancelLesserEffectDefaultsToTrue(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadCancelLesserEffect(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadCancelLesserEffect(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCancelLesserEffect() error = %v", err)
 	}
@@ -254,7 +255,7 @@ func TestLoadStoreSkillCooltimeUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadStoreSkillCooltime(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadStoreSkillCooltime(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadStoreSkillCooltime() error = %v", err)
 	}
@@ -269,7 +270,7 @@ func TestLoadStoreSkillCooltimeDefaultsToTrue(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadStoreSkillCooltime(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadStoreSkillCooltime(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadStoreSkillCooltime() error = %v", err)
 	}
@@ -284,11 +285,11 @@ func TestLoadPlayerSpawnProtectionUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadPlayerSpawnProtection(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadPlayerSpawnProtection(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPlayerSpawnProtection() error = %v", err)
 	}
-	if got != playerSpawnProtection(12*time.Second) {
+	if got != 12*time.Second {
 		t.Fatalf("loadPlayerSpawnProtection() = %v, want 12s", got)
 	}
 }
@@ -299,11 +300,11 @@ func TestLoadPlayerSpawnProtectionDefaultsToDisabled(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadPlayerSpawnProtection(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadPlayerSpawnProtection(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPlayerSpawnProtection() error = %v", err)
 	}
-	if got != playerSpawnProtection(0) {
+	if got != time.Duration(0) {
 		t.Fatalf("loadPlayerSpawnProtection() = %v, want disabled", got)
 	}
 }
@@ -325,7 +326,7 @@ WeightLimit = 1.25
 		t.Fatal(err)
 	}
 
-	cfg, err := loadPetConfig(gameServerPaths{ConfigPath: serverPath, PlayersConfigPath: playersPath}, zerolog.Nop())
+	cfg, err := loadPetConfig(app.Paths{ConfigPath: serverPath, PlayersConfigPath: playersPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadPetConfig() error = %v", err)
 	}
@@ -350,7 +351,7 @@ func TestLoadInventorySlotsUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadInventorySlots(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadInventorySlots(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadInventorySlots() error = %v", err)
 	}
@@ -367,7 +368,7 @@ func TestLoadInventorySlotsKeepsExplicitZero(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadInventorySlots(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadInventorySlots(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadInventorySlots() error = %v", err)
 	}
@@ -382,7 +383,7 @@ func TestLoadInventorySlotsDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadInventorySlots(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadInventorySlots(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadInventorySlots() error = %v", err)
 	}
@@ -400,7 +401,7 @@ func TestLoadStorageSlotsUsesPlayersProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadStorageSlots(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadStorageSlots(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadStorageSlots() error = %v", err)
 	}
@@ -420,7 +421,7 @@ func TestLoadStorageSlotsDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := loadStorageSlots(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadStorageSlots(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadStorageSlots() error = %v", err)
 	}
@@ -449,7 +450,7 @@ EnchantSafeMaxFull = 5
 		t.Fatal(err)
 	}
 
-	got, err := loadEnchantConfig(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+	got, err := loadEnchantConfig(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadEnchantConfig() error = %v", err)
 	}
@@ -466,7 +467,7 @@ EnchantSafeMaxFull = 5
 	if err := os.WriteFile(empty, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err = loadEnchantConfig(gameServerPaths{PlayersConfigPath: empty}, zerolog.Nop())
+	got, err = loadEnchantConfig(app.Paths{PlayersConfigPath: empty}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadEnchantConfig(empty) error = %v", err)
 	}
@@ -485,16 +486,16 @@ func TestLoadSubclassConfig(t *testing.T) {
 	if err := os.WriteFile(set, []byte("SubclassTime = 500\nSubClassWithoutQuests = True\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := loadSubclassDelay(gameServerPaths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != subclassDelay(2000*time.Millisecond) {
+	if got, err := loadSubclassDelay(app.Paths{ConfigPath: empty}, zerolog.Nop()); err != nil || got != 2000*time.Millisecond {
 		t.Fatalf("loadSubclassDelay(default) = %v, %v; want 2s", got, err)
 	}
-	if got, err := loadSubclassDelay(gameServerPaths{ConfigPath: set}, zerolog.Nop()); err != nil || got != subclassDelay(500*time.Millisecond) {
+	if got, err := loadSubclassDelay(app.Paths{ConfigPath: set}, zerolog.Nop()); err != nil || got != 500*time.Millisecond {
 		t.Fatalf("loadSubclassDelay(set) = %v, %v; want 500ms", got, err)
 	}
-	if got, err := loadSubclassWithoutQuests(gameServerPaths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || bool(got) {
+	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: empty}, zerolog.Nop()); err != nil || got {
 		t.Fatalf("loadSubclassWithoutQuests(default) = %v, %v; want false", got, err)
 	}
-	if got, err := loadSubclassWithoutQuests(gameServerPaths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || !bool(got) {
+	if got, err := loadSubclassWithoutQuests(app.Paths{PlayersConfigPath: set}, zerolog.Nop()); err != nil || !got {
 		t.Fatalf("loadSubclassWithoutQuests(set) = %v, %v; want true", got, err)
 	}
 }

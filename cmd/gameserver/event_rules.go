@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/rs/zerolog"
 )
@@ -9,7 +10,7 @@ import (
 // loadEventRules reads the events.properties settings the event quests
 // read, with the shipped defaults for a missing key; NeededPartyMembers is
 // held to 2 to 9, the Dimensional Rift settings are taken as written.
-func loadEventRules(paths gameServerPaths, log zerolog.Logger) (script.EventRules, error) {
+func loadEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, error) {
 	props, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return script.EventRules{}, err
@@ -38,7 +39,7 @@ func loadEventRules(paths gameServerPaths, log zerolog.Logger) (script.EventRule
 
 // provideEventBook returns the event settings read from the events
 // properties, in a book //reload config sets whole.
-func provideEventBook(paths gameServerPaths, log zerolog.Logger) (*script.EventBook, error) {
+func provideEventBook(paths app.Paths, log zerolog.Logger) (*script.EventBook, error) {
 	r, err := loadEventRules(paths, log)
 	if err != nil {
 		return nil, err

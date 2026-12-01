@@ -8,6 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
@@ -32,7 +33,7 @@ func TestShippedBootDataLoadsWithoutDiagnostics(t *testing.T) {
 	if _, _, err := loadManor(xmlRoot, items, log); err != nil {
 		t.Fatalf("loadManor: %v", err)
 	}
-	paths := gameServerPaths{DataRoot: root}
+	paths := app.Paths{DataRoot: root}
 	if _, err := loadHTMLCache(paths, log); err != nil {
 		t.Fatalf("loadHTMLCache: %v", err)
 	}
@@ -46,7 +47,7 @@ func TestShippedBootDataLoadsWithoutDiagnostics(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	crests, err := loadCrestCache(gameServerPaths{DataRoot: crestRoot}, log)
+	crests, err := loadCrestCache(app.Paths{DataRoot: crestRoot}, log)
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}

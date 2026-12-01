@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/dbtest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
@@ -20,7 +21,7 @@ import (
 
 // unreadableSpawnData returns a data root holding a one-maker spawn list
 // and a database whose spawn_data table cannot be read: it does not exist.
-func unreadableSpawnData(t *testing.T) (gameServerPaths, *sql.DB) {
+func unreadableSpawnData(t *testing.T) (app.Paths, *sql.DB) {
 	t.Helper()
 	root := t.TempDir()
 	dir := filepath.Join(root, "data", "xml", "spawnlist")
@@ -33,7 +34,7 @@ func unreadableSpawnData(t *testing.T) (gameServerPaths, *sql.DB) {
 	if err := os.WriteFile(filepath.Join(dir, "list.xml"), []byte(list), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return gameServerPaths{DataRoot: root}, dbtest.NewDB(t)
+	return app.Paths{DataRoot: root}, dbtest.NewDB(t)
 }
 
 // TestBootAbortsWhenSpawnDataCannotBeRead pins the owner ruling on #4785: a
@@ -45,9 +46,9 @@ func TestBootAbortsWhenSpawnDataCannotBeRead(t *testing.T) {
 	var started bool
 	app := fx.New(
 		fx.NopLogger,
-		fx.Supply(paths, gameplayConfig{SpawnMultiplier: 1}),
+		fx.Supply(paths, app.GameplayConfig{SpawnMultiplier: 1}),
 		fx.Provide(
-			provideBootContext,
+			app.NewBootContext,
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *sql.DB { return db },
 			func() *persist.Worker { return nil },
@@ -80,7 +81,7 @@ func TestSpawnListReloadFailsWhenSpawnDataCannotBeRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load spawn list: %v", err)
 	}
-	reloads := provideDataReloads(paths, gameServerConfig{}, nil, store, gameplayConfig{SpawnMultiplier: 1}, zerolog.Nop())
+	reloads := provideDataReloads(paths, app.ServerConfig{}, nil, store, app.GameplayConfig{SpawnMultiplier: 1}, zerolog.Nop())
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

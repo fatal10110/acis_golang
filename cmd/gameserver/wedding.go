@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/rs/zerolog"
@@ -14,7 +15,7 @@ import (
 // loadWeddingConfig reads the npcs.properties WeddingPrice (default
 // 1000000), WeddingAllowSameSex (default false) and WeddingFormalWear
 // (default true) keys. A malformed price fails boot.
-func loadWeddingConfig(paths gameServerPaths, log zerolog.Logger) (wedding.Config, error) {
+func loadWeddingConfig(paths app.Paths, log zerolog.Logger) (wedding.Config, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return wedding.Config{}, err
@@ -36,7 +37,7 @@ func loadWeddingConfig(paths gameServerPaths, log zerolog.Logger) (wedding.Confi
 // ones from the id allocator, whose boot scan already counts the stored
 // couple ids as used. A load that fails stops boot, so that the shutdown
 // save cannot replace couples it never read.
-func provideWedding(ctx bootContext, paths gameServerPaths, store *gamesql.CoupleStore, ids *idfactory.Allocator, log zerolog.Logger) (*wedding.Manager, error) {
+func provideWedding(ctx app.BootContext, paths app.Paths, store *gamesql.CoupleStore, ids *idfactory.Allocator, log zerolog.Logger) (*wedding.Manager, error) {
 	cfg, err := loadWeddingConfig(paths, log)
 	if err != nil {
 		return nil, err

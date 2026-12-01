@@ -32,7 +32,7 @@ import (
 // the Go code compiles, not that dig can wire it; this runs on every
 // change to newGameServerAppOptions instead of only failing at boot.
 func TestGameServerGraphValidates(t *testing.T) {
-	if err := fx.ValidateApp(newGameServerAppOptions(gameServerPaths{})...); err != nil {
+	if err := fx.ValidateApp(newGameServerAppOptions(app.Paths{})...); err != nil {
 		t.Fatalf("fx graph does not resolve: %v", err)
 	}
 }
@@ -91,7 +91,7 @@ func TestGameServerStopTimeoutCoversEveryStopStep(t *testing.T) {
 		"startSchedule":              {0, "", "closes the scheduled tasks' queue, cancelling their timers, cancels the context of a start hook still running, then waits for the database job it offloaded, which returns at once on that cancelled context; unstarted jobs are dropped"},
 		"provideScripts":             {0, "", "closes the script engine queue, cancelling the dying hooks and script timers still due; in-memory only"},
 		"provideGameServerLogger":    {0, "", "closes the log file"},
-		"provideBootContext":         {0, "", "cancels a context"},
+		"NewBootContext":             {0, "", "cancels a context"},
 		"provideGameServerDatabase":  {0, "", "closes the pool; the last database step, so running past the deadline loses nothing"},
 	}
 

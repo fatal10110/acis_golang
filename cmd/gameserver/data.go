@@ -4,89 +4,15 @@ import (
 	"path/filepath"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geodata"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/augmentation"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/fish"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/observer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
-	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/restart"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/rs/zerolog"
 )
-
-type gameData struct {
-	Players       *player.TemplateTable
-	Levels        *player.LevelTable
-	Items         *item.Table
-	Skills        *skill.Table
-	Trees         *skill.Trees
-	Spellbooks    *skill.SpellbookTable
-	CursedWeapons *entity.CursedWeaponTable
-	Zones         *zone.Index
-	Routes        route.WalkerRoutes
-	RoutesLoaded  []route.WalkerKey // the order Routes were loaded in
-	NPCs          *npc.Table
-	SummonItems   *item.SummonItemTable
-	Doors         *door.Table
-	Statics       *staticobject.Table
-	Restarts      *restart.Table
-	// Teleports and InstantTeleports are the destinations civilian NPCs
-	// offer.
-	Teleports        travel.TeleportTable
-	InstantTeleports travel.InstantTable
-	Admin            *admin.Data
-	Geo              *engine.Engine
-	Finder           *pathfind.Finder
-	GeoBugs          *engine.BugLog
-	Hennas           *henna.Table
-	HealSps          *skill.HealSpsTable
-	Recipes          *recipe.Table
-	BuyLists         *buylist.Table
-	Multisells       *multisell.Table
-	Augmentations    *augmentation.Table
-	ArmorSets        *armorset.Table
-	// Fish is the fish a cast fishing line draws from.
-	Fish *fish.Table
-	// ClanHalls are the clan halls a clan can own.
-	ClanHalls *clanhall.Table
-	// ClanHallDecos are the levels, fees and decorations of the functions
-	// a clan hall can rent.
-	ClanHallDecos *clanhall.DecoTable
-	// Castles are the castles a clan can own.
-	Castles *castledata.Table
-	// Manors are the manor seed rows; ManorAreas the areas monsters are
-	// sown in.
-	Manors     *manor.Table
-	ManorAreas *manor.AreaIndex
-	// Observers are the broadcasting towers and the viewpoints they offer.
-	Observers *observer.Table
-	// SoulCrystals are the soul crystals and the monsters that charge
-	// them.
-	SoulCrystals *item.SoulCrystalTable
-	// NewbieBuffs are the buffs the newbie guides cast.
-	NewbieBuffs *skill.NewbieBuffTable
-}
 
 type loadedGeodata struct {
 	Engine        *engine.Engine
@@ -102,9 +28,9 @@ type loadedGeodata struct {
 // order, failing boot at the first table that does not load. Once every
 // table is loaded it logs one line counting the diagnostics each loader
 // logged.
-func loadGameData(paths gameServerPaths, cfg gameServerConfig, log zerolog.Logger) (*gameData, error) {
+func loadGameData(paths app.Paths, cfg app.ServerConfig, log zerolog.Logger) (*app.Data, error) {
 	xmlRoot := filepath.Join(paths.DataRoot, "data", "xml")
-	d := &gameData{}
+	d := &app.Data{}
 	diag := newLoadDiagnostics(log)
 	if err := loadCharacterData(d, xmlRoot, cfg, diag); err != nil {
 		return nil, err
@@ -126,7 +52,7 @@ func loadGameData(paths gameServerPaths, cfg gameServerConfig, log zerolog.Logge
 }
 
 // loadCharacterData reads the player, item and skill tables.
-func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *loadDiagnostics) error {
+func loadCharacterData(d *app.Data, xmlRoot string, cfg app.ServerConfig, diag *loadDiagnostics) error {
 	var err error
 	if d.Players, err = gamexml.LoadPlayerTemplates(filepath.Join(xmlRoot, "classes")); err != nil {
 		return err
@@ -156,7 +82,7 @@ func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *
 
 // loadWorldData reads the zones, NPCs, doors, teleports and other world
 // placement tables; it needs the item and skill tables.
-func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *loadDiagnostics) error {
+func loadWorldData(d *app.Data, xmlRoot string, cfg app.ServerConfig, diag *loadDiagnostics) error {
 	var err error
 	if d.Zones, err = gamexml.LoadZones(filepath.Join(xmlRoot, "zones")); err != nil {
 		return err
@@ -200,7 +126,7 @@ func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *load
 
 // loadEconomyData reads the crafting, trade, residence and manor tables;
 // it needs the item table.
-func loadEconomyData(d *gameData, xmlRoot string, diag *loadDiagnostics) error {
+func loadEconomyData(d *app.Data, xmlRoot string, diag *loadDiagnostics) error {
 	var err error
 	if d.Hennas, err = gamexml.LoadHennas(filepath.Join(xmlRoot, "hennas.xml")); err != nil {
 		return err
@@ -253,7 +179,7 @@ func applyTownCombatRule(index *zone.Index, rule int) {
 // loadHTMLCache loads the datapack HTML pages. A page that is not valid
 // UTF-8 is logged at error level and left out, so every send of it shows
 // the missing-page notice.
-func loadHTMLCache(paths gameServerPaths, log zerolog.Logger) (*datacache.HTML, error) {
+func loadHTMLCache(paths app.Paths, log zerolog.Logger) (*datacache.HTML, error) {
 	html, undecodable, err := datacache.LoadHTML(filepath.Join(paths.DataRoot, "data", "html"))
 	for _, name := range undecodable {
 		log.Error().Str("page", name).Msg("error caching html page: not valid UTF-8; it is treated as missing")
@@ -262,7 +188,7 @@ func loadHTMLCache(paths gameServerPaths, log zerolog.Logger) (*datacache.HTML, 
 }
 
 // loadCrestCache loads the datapack crest images; see loadCrestDir.
-func loadCrestCache(paths gameServerPaths, log zerolog.Logger) (*datacache.Crests, error) {
+func loadCrestCache(paths app.Paths, log zerolog.Logger) (*datacache.Crests, error) {
 	return loadCrestDir(filepath.Join(paths.DataRoot, "data", "crests"), log)
 }
 
@@ -291,7 +217,7 @@ func loadCrestDir(dir string, log zerolog.Logger) (*datacache.Crests, error) {
 // their "X_Y" keys; unlisted tiles stay null-block. A listed region that
 // fails to load fails boot: the server does not run on partial geodata.
 // With a cache path the regions are served from that packed cache file.
-func loadGeodata(paths gameServerPaths, log zerolog.Logger) (*loadedGeodata, error) {
+func loadGeodata(paths app.Paths, log zerolog.Logger) (*loadedGeodata, error) {
 	props, err := config.LoadFile(paths.GeoConfigPath, log)
 	if err != nil {
 		return nil, err

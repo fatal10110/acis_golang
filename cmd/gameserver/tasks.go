@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -86,7 +87,7 @@ func startSimPool(lc fx.Lifecycle, pool *sim.Pool) {
 // shutdown before the world starts; the next shutdown saves them back
 // through the same store. It deliberately does not clear items_on_ground
 // itself: see startGroundItems.
-func provideGroundItems(ctx bootContext, state *world.State, opts task.GroundItemOptions, store *gamesql.GroundItemStore, queues *sim.Pool, data *gameData, log zerolog.Logger) (*task.GroundItems, error) {
+func provideGroundItems(ctx app.BootContext, state *world.State, opts task.GroundItemOptions, store *gamesql.GroundItemStore, queues *sim.Pool, data *app.Data, log zerolog.Logger) (*task.GroundItems, error) {
 	items := task.NewGroundItems(state, opts, time.Now, queues.NewQueue("ground-items"))
 
 	rows, err := store.Load(ctx)
@@ -124,7 +125,7 @@ func startGroundItems(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.G
 // startGroundItemPersistence saves every currently tracked ground item back
 // to items_on_ground at shutdown. Cursed weapons are skipped to avoid a
 // duplicate save.
-func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.GroundItemStore, data *gameData, log zerolog.Logger) {
+func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.GroundItemStore, data *app.Data, log zerolog.Logger) {
 	skip := func(itemID int32) bool {
 		if data.CursedWeapons == nil {
 			return false
@@ -238,7 +239,7 @@ func providePlayerClock(clock *task.GameClock, state *world.State) (*task.Player
 // launches the ticker; PlayerClock itself registers listeners on GameClock.
 func startPlayerClock(_ *task.PlayerClock) {}
 
-func provideWalker(data *gameData, state *world.State) (*task.Walker, error) {
+func provideWalker(data *app.Data, state *world.State) (*task.Walker, error) {
 	w, err := task.NewWalker(data.Routes, task.GeoPath{Geo: data.Geo, Finder: data.Finder}, time.Now, state)
 	if err != nil {
 		return nil, err
@@ -446,7 +447,7 @@ func startInventoryUpdates(lc fx.Lifecycle, updates *task.InventoryUpdates, log 
 // provideItemInstances builds the lazy item persistence task over the real
 // items, augmentations and pets tables, flushed in chunks that each commit
 // atomically (task.ItemInstanceSaveChunkSize).
-func provideItemInstances(pool *sql.DB, data *gameData, worker *persist.Worker, writes *persist.Order, log zerolog.Logger) *task.ItemInstances {
+func provideItemInstances(pool *sql.DB, data *app.Data, worker *persist.Worker, writes *persist.Order, log zerolog.Logger) *task.ItemInstances {
 	return task.NewItemInstances(gamesql.NewItemFlushStore(pool), data.Items, worker, writes, log)
 }
 
@@ -515,8 +516,8 @@ func provideEffects() *task.Effects {
 // provideEffectEnv builds the context every effect list on this server
 // shares: the effect ticker, the CancelLesserEffect switch, and the in-game
 // clock <game night=.../> stat conditions and melee hit chance read.
-func provideEffectEnv(effects *task.Effects, clock *task.GameClock, gameplay gameplayConfig) effect.Env {
-	return effect.Env{Activity: effects, KeepLesser: !bool(gameplay.CancelLesserEffect), Night: clock}
+func provideEffectEnv(effects *task.Effects, clock *task.GameClock, gameplay app.GameplayConfig) effect.Env {
+	return effect.Env{Activity: effects, KeepLesser: !gameplay.CancelLesserEffect, Night: clock}
 }
 
 func startEffects(lc fx.Lifecycle, effects *task.Effects, log zerolog.Logger) {
@@ -542,7 +543,7 @@ func startAttackStance(lc fx.Lifecycle, a *task.AttackStance, log zerolog.Logger
 // provideMerchant builds the merchant service over the loaded buylists,
 // with each limited product's count restored from the buylists rows saved
 // before the last shutdown.
-func provideMerchant(ctx bootContext, data *gameData, pool *sql.DB, worker *persist.Worker, ids *idfactory.Allocator, gameplay gameplayConfig, log zerolog.Logger) (*merchant.Service, *merchant.Stock, error) {
+func provideMerchant(ctx app.BootContext, data *app.Data, pool *sql.DB, worker *persist.Worker, ids *idfactory.Allocator, gameplay app.GameplayConfig, log zerolog.Logger) (*merchant.Service, *merchant.Stock, error) {
 	stock := merchant.NewStock(data.BuyLists, gamesql.NewBuyListStore(pool), worker, time.Now, log)
 	if err := stock.Restore(ctx); err != nil {
 		return nil, nil, err

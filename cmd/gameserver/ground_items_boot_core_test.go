@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
@@ -25,7 +26,7 @@ type failingComponent struct{}
 // provideGroundItems and startGroundItems through a real fx app whose graph
 // has a constructor that fails after ground items have already been
 // restored — mirroring provideSpawns or the id scan running out of the
-// shared bootContext budget. Before this fix, provideGroundItems cleared
+// shared app.BootContext budget. Before this fix, provideGroundItems cleared
 // items_on_ground itself, so a later constructor failure lost every
 // restored row permanently: fx never runs OnStart/OnStop hooks once a
 // constructor fails (app.err short-circuits both Start and Stop), so
@@ -44,13 +45,13 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 		t.Fatalf("seed ground item: %v", err)
 	}
 
-	data := &gameData{Items: item.NewTable([]*item.Template{{ID: 57, Kind: item.KindEtcItem}})}
+	data := &app.Data{Items: item.NewTable([]*item.Template{{ID: 57, Kind: item.KindEtcItem}})}
 
 	failedApp := fx.New(
 		fx.NopLogger,
 		fx.Supply(data, task.GroundItemOptions{}),
 		fx.Provide(
-			provideBootContext,
+			app.NewBootContext,
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },
@@ -85,7 +86,7 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 		fx.NopLogger,
 		fx.Supply(data, task.GroundItemOptions{}),
 		fx.Provide(
-			provideBootContext,
+			app.NewBootContext,
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },

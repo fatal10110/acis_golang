@@ -10,6 +10,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
@@ -23,7 +24,7 @@ import (
 // switch and crop rate settings carries, and the clans.properties
 // Manor* times, each defaulting to its shipped value when a key is
 // missing. A malformed value fails boot.
-func loadCastleManorConfig(paths gameServerPaths, settings manorSettings, log zerolog.Logger) (castlemanor.Config, error) {
+func loadCastleManorConfig(paths app.Paths, settings app.ManorSettings, log zerolog.Logger) (castlemanor.Config, error) {
 	props, err := config.LoadFile(paths.ClansConfigPath, log)
 	if err != nil {
 		return castlemanor.Config{}, err
@@ -48,7 +49,7 @@ func loadCastleManorConfig(paths gameServerPaths, settings manorSettings, log ze
 
 // provideCastleManor restores the castles' manor lists, once the castles
 // are restored, saving through the persistence worker.
-func provideCastleManor(ctx bootContext, paths gameServerPaths, gameplay gameplayConfig, pool *sql.DB, worker *persist.Worker, castles *castle.Manager, clans *clan.Service, data *gameData, log zerolog.Logger) (*castlemanor.Manager, error) {
+func provideCastleManor(ctx app.BootContext, paths app.Paths, gameplay app.GameplayConfig, pool *sql.DB, worker *persist.Worker, castles *castle.Manager, clans *clan.Service, data *app.Data, log zerolog.Logger) (*castlemanor.Manager, error) {
 	cfg, err := loadCastleManorConfig(paths, gameplay.Manor, log)
 	if err != nil {
 		return nil, err

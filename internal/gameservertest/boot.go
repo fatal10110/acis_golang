@@ -2143,7 +2143,12 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if o.dbFault != nil {
 		db = o.dbFault.Wrap(t, rowsDB)
 	}
-	graph := buildGraph(t, db, o.log)
+	itemTemplates := o.itemTemplates
+	if itemTemplates == nil {
+		itemTemplates = ItemTemplates()
+	}
+	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o)))
+	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
 	shortcuts := graph.Shortcuts
@@ -2256,10 +2261,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		class0 = o.classTemplate
 	}
 	templates := templatesWith(t, class0, o.extraClassTemplates...)
-	itemTemplates := o.itemTemplates
-	if itemTemplates == nil {
-		itemTemplates = ItemTemplates()
-	}
 	idStart := o.objectIDStart
 	if idStart == 0 {
 		idStart = 100
@@ -2273,17 +2274,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	boats := bootBoats(t, o.boats, ids, state)
 	derbyTrack := bootDerbyTrack(t, o.derby, db, ids, state, o.zones, o.log)
-	levels := o.levels
-	if levels == nil {
-		synthetic := make(map[int]player.Level, 85)
-		for lvl := 1; lvl <= 85; lvl++ {
-			synthetic[lvl] = player.Level{RequiredExpToLevelUp: 1000}
-		}
-		levels, err = player.NewLevelTable(synthetic)
-		if err != nil {
-			t.Fatalf("build level table: %v", err)
-		}
-	}
 	inventoryUpdates := task.NewInventoryUpdates()
 	persistWorker := graph.Persist
 	if cursed != nil {
@@ -2390,7 +2380,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if rosterNPCs == nil {
 		rosterNPCs = npc.NewTable(nil)
 	}
-	roster := gamemanager.NewRoster(holdingCharacterStore{CharacterStore: chars, hold: o.selectionHold, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}, templates, itemTemplates, rosterNPCs, ids, o.characterDeleteAfter, time.Now)
+	roster := gamemanager.NewRoster(holdingCharacterStore{CharacterStore: chars, hold: o.selectionHold, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}, templates, itemTemplates, rosterNPCs, ids, graph.Config.CharacterDeleteAfter, time.Now)
 	roster.SetSubclasses(subclasses)
 	if o.admin != nil {
 		roster.SetAccessLevels(o.admin, o.log)
@@ -2481,10 +2471,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Crests:           crests,
 		Skills:           o.skills,
 		Spellbooks:       o.spellbooks,
-		SkillTrees:       o.trees,
+		SkillTrees:       graph.Data.Trees,
 		CursedWeapons:    cursed,
 		World:            state,
-		NPCs:             o.npcs,
+		NPCs:             graph.Data.NPCs,
 		Geo:              bootGeo(o.geo),
 		GeoBugs:          o.geoBugs,
 		IDs:              ids,
@@ -2497,20 +2487,20 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		PersistWait:      o.persistWait,
 		Queues:           queues,
 		ShadowItems:      shadowItems,
-		PlayerConfig:     network.PlayerConfig{RespawnRestoreHP: 0.7, SkillEnchantSPBookNeeded: true, KarmaPlayerCanTeleport: o.karmaPlayerCanTeleport, KarmaPlayerCanShop: o.karmaServiceGates[0], KarmaPlayerCanUseGK: o.karmaServiceGates[1], KarmaPlayerCanUseWareHouse: o.karmaServiceGates[2], KarmaPlayerCanTrade: o.karmaPlayerCanTrade, AllowWater: !o.disallowWater, EnableFallingDamage: !o.disableFallingDamage, PerfectShieldBlockRate: 5, SpawnProtection: o.spawnProtection, AllowDelevel: o.allowDelevel, RateKarmaExpLost: o.rateKarmaExpLost, DeathDrop: o.deathDrop, CharacterSelectDelay: o.characterSelectDelay, ServerBypassDelay: o.serverBypassDelay, CraftingDisabled: o.craftingDisabled, DiscardItemDisabled: o.discardItemDisabled, GMStartupUnlisted: o.gmStartupUnlisted, DefaultAccessLevel: o.defaultAccessLevel, ManufactureDelay: o.manufactureDelay, MultisellDelay: o.multisellDelay, ManorDelay: o.manorDelay, RollDiceDelay: o.rollDiceDelay, SocialDelay: o.socialDelay, SubclassDelay: o.subclassDelay, SubclassWithoutQuests: o.subclassWithoutQuests, KeepMaintainedIngredients: o.keepMaintained, MaxBuffsAmount: o.maxBuffsAmount, MagicFailures: o.magicFailures, WeightLimitMultiplier: o.weightLimitMultiplier, Regen: o.regenMultipliers, InventorySlots: o.inventorySlots, StorageSlots: o.storageSlots, Freight: o.freight, ShowNPCLevel: o.showNPCLevel},
-		Restarts:         o.restarts,
+		PlayerConfig:     bootPlayerConfig(graph.Config, graph.Gameplay, o.freight),
+		Restarts:         graph.Data.Restarts,
 		ClanHallData:     o.clanHallData,
 		CastleData:       o.castleData,
-		Observers:        o.observers,
-		Teleports:        o.teleports,
-		InstantTeleports: o.instantTeleports,
-		FreeTeleport:     o.freeTeleport,
-		ShowNPCCrest:     o.showNPCCrest,
+		Observers:        graph.Data.Observers,
+		Teleports:        graph.Data.Teleports,
+		InstantTeleports: graph.Data.InstantTeleports,
+		FreeTeleport:     graph.Gameplay.FreeTeleport,
+		ShowNPCCrest:     graph.Gameplay.ShowNPCCrest,
 		TeleportClock:    o.teleportClock,
 		TradeClock:       o.tradeClock,
-		Zones:            o.zones,
+		Zones:            graph.Data.Zones,
 		Levels:           levels,
-		Admin:            o.admin,
+		Admin:            graph.Data.Admin,
 		GMAudit:          o.gmAudit,
 		ItemLog:          o.itemLog,
 		Chat:             o.chat,
@@ -2535,15 +2525,9 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		gclConfig.Forums = bbs.NewForums(forumStore, persistWorker, o.log)
 		gclConfig.Favorites = bbs.NewFavorites(favoriteStore, persistWorker, o.log)
 	}
-	gclConfig.PlayerConfig.AutoLearnSkills = o.autoLearnSkills
 	gclConfig.PlayerConfig.AwardPKKillPVPPoint = o.awardPKKillPVPPoint
-	if o.respawnRestoreHP != 0 {
-		gclConfig.PlayerConfig.RespawnRestoreHP = o.respawnRestoreHP
-	}
-	gclConfig.ClassMaster = o.classMaster
-	gclConfig.PlayerConfig.GMStartupInvulnerable, gclConfig.PlayerConfig.GMStartupInvisible, gclConfig.PlayerConfig.GMStartupBlockAll = o.gmStartupModes[0], o.gmStartupModes[1], o.gmStartupModes[2]
-	gclConfig.PlayerConfig.GMHeroAura = o.gmHeroAura
-	o.configKeys.apply(&gclConfig)
+	gclConfig.ClassMaster = graph.Gameplay.ClassMaster
+	gclConfig.ShowSummonCrest = graph.Gameplay.ShowSummonCrest
 	gclConfig.Augmentations, gclConfig.AugmentRoll = o.augmentations, o.augmentRoll
 	gclConfig.Manor = o.manor
 	gclConfig.SchemeBuffer = storedSchemeBuffer(t, o.newSchemeBuffer, o.schemeBuffer, db, persistWorker, o.log)
@@ -2689,7 +2673,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			state: state, templates: o.npcs, geo: bootGeo(o.geo), ids: ids, decay: o.decay, ai: ai, positions: positions,
 			items: itemTemplates, ground: groundItems, effects: effectEnv, queues: queues, stance: gclConfig.Combat.AttackStance, log: o.log, makers: o.npcSpawns, channels: o.lootChannels(gcl),
 			dropRates: o.npcDropRates, partyRange: o.partyRange, sevenSigns: sevenSigns, scripts: quests.registry, spawner: quests.env.Spawner, rand: quests.env.Rand, routes: o.walkerRoutes, walkerPath: o.walkerPath,
-			skills: o.npcSpawnSkills, zones: o.zones, driftRange: o.maxDriftRange, noSpawns: o.configKeys.noSpawns,
+			skills: o.npcSpawnSkills, zones: o.zones, driftRange: o.maxDriftRange, noSpawns: graph.Gameplay.NoSpawns,
 		})
 		// As the game server does once the spawns are up, every castle's
 		// control towers, then its holy artifacts, are placed, the

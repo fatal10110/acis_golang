@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -29,7 +30,7 @@ type communityBoard struct {
 
 // loadBoardConfig reads the server.properties community board and server
 // news settings, defaulting as shipped.
-func loadBoardConfig(paths gameServerPaths, log zerolog.Logger) (bbs.Config, bool, error) {
+func loadBoardConfig(paths app.Paths, log zerolog.Logger) (bbs.Config, bool, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return bbs.Config{}, false, err
@@ -49,7 +50,7 @@ func loadBoardConfig(paths gameServerPaths, log zerolog.Logger) (bbs.Config, boo
 // dropped the rows of characters and clans that no longer exist, then
 // gives every clan at level 2 or more its clan forums. Board writes go
 // through the persistence worker.
-func provideCommunityBoard(ctx bootContext, paths gameServerPaths, pool *sql.DB, _ *idfactory.Allocator, clans *clan.Service, worker *persist.Worker, log zerolog.Logger) (communityBoard, error) {
+func provideCommunityBoard(ctx app.BootContext, paths app.Paths, pool *sql.DB, _ *idfactory.Allocator, clans *clan.Service, worker *persist.Worker, log zerolog.Logger) (communityBoard, error) {
 	cfg, news, err := loadBoardConfig(paths, log)
 	if err != nil {
 		return communityBoard{}, err

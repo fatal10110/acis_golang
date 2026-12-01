@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -16,7 +17,7 @@ import (
 // provideAnnouncements returns the server announcements, kept in the
 // datapack's announcements.xml, scheduled on pool and delivered to every
 // player in state.
-func provideAnnouncements(paths gameServerPaths, pool *sim.Pool, state *world.State, log zerolog.Logger) *announcement.Registry {
+func provideAnnouncements(paths app.Paths, pool *sim.Pool, state *world.State, log zerolog.Logger) *announcement.Registry {
 	file := gamexml.AnnouncementFile{Path: filepath.Join(paths.DataRoot, "data", "xml", "announcements.xml"), Log: log}
 	return announcement.NewRegistry(file, network.NewAnnouncer(state), log, pool.NewQueue("announcements"))
 }

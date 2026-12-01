@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/rs/zerolog"
 )
@@ -10,7 +11,7 @@ import (
 // whether players may petition (PetitioningAllowed), how many petitions one
 // player may send (MaxPetitionsPerPlayer) and how many may be active at
 // once (MaxPetitionsPending).
-func loadPetitionConfig(paths gameServerPaths, log zerolog.Logger) (petition.Config, error) {
+func loadPetitionConfig(paths app.Paths, log zerolog.Logger) (petition.Config, error) {
 	props, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
 		return petition.Config{}, err

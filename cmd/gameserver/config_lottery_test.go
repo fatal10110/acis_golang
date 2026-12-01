@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/rs/zerolog"
 )
@@ -34,7 +35,7 @@ func TestLoadLotteryConfig(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			paths := gameServerPaths{ConfigPath: filepath.Join(dir, "server.properties"), EventsConfigPath: filepath.Join(dir, "events.properties")}
+			paths := app.Paths{ConfigPath: filepath.Join(dir, "server.properties"), EventsConfigPath: filepath.Join(dir, "events.properties")}
 			for path, body := range map[string]string{paths.ConfigPath: tc.server, paths.EventsConfigPath: tc.events} {
 				if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 					t.Fatal(err)

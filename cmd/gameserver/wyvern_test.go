@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/rs/zerolog"
 )
@@ -27,7 +28,7 @@ func TestLoadWyvernRulesUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadWyvernRules(gameServerPaths{NpcsConfigPath: configPath}, zerolog.Nop())
+			got, err := loadWyvernRules(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop())
 			if tc.fails {
 				if err == nil {
 					t.Fatalf("loadWyvernRules() = %+v, want an error", got)

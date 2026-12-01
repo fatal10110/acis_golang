@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/rs/zerolog"
 )
@@ -31,7 +32,7 @@ func TestLoadNpcAIConfigUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			paths := gameServerPaths{NpcsConfigPath: configPath}
+			paths := app.Paths{NpcsConfigPath: configPath}
 			got, err := loadNpcAIConfig(paths, zerolog.Nop())
 			if err != nil {
 				t.Fatalf("loadNpcAIConfig() error = %v", err)

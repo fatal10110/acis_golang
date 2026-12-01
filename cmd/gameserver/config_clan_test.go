@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadClanConfigReadsLifeCrystalNeeded reads the clan skill item switch
@@ -28,7 +30,7 @@ func TestLoadClanConfigReadsLifeCrystalNeeded(t *testing.T) {
 		if err := os.WriteFile(players, []byte(tc.players), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		cfg, err := loadClanConfig(gameServerPaths{ClansConfigPath: clans, PlayersConfigPath: players}, zerolog.Nop())
+		cfg, err := loadClanConfig(app.Paths{ClansConfigPath: clans, PlayersConfigPath: players}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadClanConfig(%q) error = %v", tc.players, err)
 		}

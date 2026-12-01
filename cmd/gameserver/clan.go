@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -23,7 +24,7 @@ import (
 // dissolution delay, alliance size and clan warehouse withdrawal right the
 // clan core uses and the players.properties clan skill item switch,
 // with the shipped defaults for a missing key.
-func loadClanConfig(paths gameServerPaths, log zerolog.Logger) (clan.Config, error) {
+func loadClanConfig(paths app.Paths, log zerolog.Logger) (clan.Config, error) {
 	props, err := config.LoadFile(paths.ClansConfigPath, log)
 	if err != nil {
 		return clan.Config{}, err
@@ -58,7 +59,7 @@ func loadClanConfig(paths gameServerPaths, log zerolog.Logger) (clan.Config, err
 // leading clan no longer exists, and returns the clan service
 // writing through the persistence worker. A stored clan skill whose
 // definition is not loaded is skipped.
-func provideClans(ctx bootContext, pool *sql.DB, ids *idfactory.Allocator, worker *persist.Worker, cfg clan.Config, crests *datacache.Crests, data *gameData, log zerolog.Logger) (*clan.Service, error) {
+func provideClans(ctx app.BootContext, pool *sql.DB, ids *idfactory.Allocator, worker *persist.Worker, cfg clan.Config, crests *datacache.Crests, data *app.Data, log zerolog.Logger) (*clan.Service, error) {
 	store := gamesql.NewClanStore(pool)
 	now := time.Now()
 	if err := store.DeleteExpiredWars(ctx, now.UnixMilli()); err != nil {

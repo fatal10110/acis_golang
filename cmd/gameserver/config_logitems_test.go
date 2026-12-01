@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadLogItemsUsesServerProperties pins the item log switch:
@@ -25,11 +27,11 @@ func TestLoadLogItemsUsesServerProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadLogItems(gameServerPaths{ConfigPath: configPath}, zerolog.Nop())
+		got, err := loadLogItems(app.Paths{ConfigPath: configPath}, zerolog.Nop())
 		if err != nil {
 			t.Fatalf("loadLogItems(%q) error = %v", tc.body, err)
 		}
-		if bool(got) != tc.want {
+		if got != tc.want {
 			t.Fatalf("loadLogItems(%q) = %v, want %v", tc.body, got, tc.want)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geodata"
@@ -40,7 +41,7 @@ func TestLoadHTMLCacheUsesDatapackRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	html, err := loadHTMLCache(gameServerPaths{DataRoot: root}, zerolog.Nop())
+	html, err := loadHTMLCache(app.Paths{DataRoot: root}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadHTMLCache: %v", err)
 	}
@@ -61,7 +62,7 @@ func TestLoadCrestCacheUsesDatapackRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	crests, err := loadCrestCache(gameServerPaths{DataRoot: root}, zerolog.Nop())
+	crests, err := loadCrestCache(app.Paths{DataRoot: root}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}
@@ -72,7 +73,7 @@ func TestLoadCrestCacheUsesDatapackRoot(t *testing.T) {
 }
 
 func TestLoadCrestCacheAllowsMissingDirectory(t *testing.T) {
-	crests, err := loadCrestCache(gameServerPaths{DataRoot: t.TempDir()}, zerolog.Nop())
+	crests, err := loadCrestCache(app.Paths{DataRoot: t.TempDir()}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}
@@ -100,7 +101,7 @@ MaxObstacleHeight = 48
 		t.Fatal(err)
 	}
 
-	geo, err := loadGeodata(gameServerPaths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}
@@ -144,7 +145,7 @@ func TestLoadGeodataDefaultsToDatapackGeodata(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	geo, err := loadGeodata(gameServerPaths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}

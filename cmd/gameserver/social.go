@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
@@ -15,7 +16,7 @@ import (
 // provideRelations loads the friend and block lists. It takes the id
 // allocator only to run after it: the allocator's boot cleanup drops the
 // relation rows of characters that no longer exist.
-func provideRelations(ctx bootContext, store *gamesql.RelationStore, _ *idfactory.Allocator, log zerolog.Logger) (*relation.Manager, error) {
+func provideRelations(ctx app.BootContext, store *gamesql.RelationStore, _ *idfactory.Allocator, log zerolog.Logger) (*relation.Manager, error) {
 	rows, err := store.Load(ctx)
 	if err != nil {
 		return nil, err
@@ -43,7 +44,7 @@ func startRelationPersistence(lc fx.Lifecycle, relations *relation.Manager, stor
 // allocator's boot cleanup has dropped the petitions of characters that no
 // longer exist. A row it cannot read stops the load and is logged: the
 // petitions read before it are kept.
-func providePetitions(ctx bootContext, store *gamesql.PetitionStore, ids *idfactory.Allocator, characters *gamesql.CharacterStore, gameplay gameplayConfig, log zerolog.Logger) (*petition.Manager, error) {
+func providePetitions(ctx app.BootContext, store *gamesql.PetitionStore, ids *idfactory.Allocator, characters *gamesql.CharacterStore, gameplay app.GameplayConfig, log zerolog.Logger) (*petition.Manager, error) {
 	records, err := store.Load(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("couldn't load petitions")
