@@ -253,13 +253,16 @@ func LV3Orc() script.Script {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
+			// Each step is taken in one step: hits on several queues at once
+			// advance it once.
 			if n.Stunned() && e.Skill.ID == 1245 {
-				switch n.Int(script.SlotIntAI0) {
+				switch v := n.Int(script.SlotIntAI0); v {
 				case 0:
-					n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
-					n.SetEnchantEffect(0)
+					if n.CompareAndExchangeInt(script.SlotIntAI0, v, v+1) == v {
+						n.SetEnchantEffect(0)
+					}
 				case 2, 4:
-					n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
+					n.CompareAndExchangeInt(script.SlotIntAI0, v, v+1)
 				}
 			}
 			e.Damage = lv3Strike(s, n, e.Attacker, e.Damage, 1000)

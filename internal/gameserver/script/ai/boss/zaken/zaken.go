@@ -270,9 +270,9 @@ func Zaken() script.Script {
 				chooseSkill(s, n, attacker, 4220)
 			}
 
-			if s.GameHour() >= 5 && n.HP() < float64(n.MaxHP()*n.Int(slotQuarters)/4) {
-				n.SetInt(slotQuarters, n.Int(slotQuarters)-1)
-
+			// The quarter is taken in one step: attackers on several queues at
+			// once cross it once.
+			if q := n.Int(slotQuarters); s.GameHour() >= 5 && n.HP() < float64(n.MaxHP()*q/4) && n.CompareAndExchangeInt(slotQuarters, q, q-1) == q {
 				moveToRoom(s, n)
 			}
 		},

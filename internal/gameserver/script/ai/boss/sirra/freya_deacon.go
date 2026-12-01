@@ -178,6 +178,13 @@ func deaconEvent(s *script.Script, e script.Event) string {
 				return ""
 			}
 
+			// Claimed atomically before the takes, so two simultaneous
+			// leaders pay for and start one party: the later one finds the
+			// deacon busy.
+			if n.CompareAndExchangeInt(slotBusy, 0, 1) != 0 {
+				return szName + "_01.htm"
+			}
+
 			for _, partyMember := range members {
 				s.TakeItems(partyMember, silverHemocyte, 10)
 			}
@@ -195,7 +202,6 @@ func deaconEvent(s *script.Script, e script.Event) string {
 			// it runs on if the leader leaves the world (#5130).
 			s.StartTimer("1005", n, nil, 120000*time.Millisecond)
 
-			n.SetInt(slotBusy, 1)
 			n.SetInt(slotLeader, leader.ObjectID())
 			n.SetSlot(slotEntrant, player)
 		}

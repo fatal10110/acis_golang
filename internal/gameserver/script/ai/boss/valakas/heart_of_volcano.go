@@ -79,7 +79,9 @@ func heartEvent(s *script.Script, e script.Event) string {
 			}
 
 			if dbValue == stageAsleep || dbValue == stageWoken {
-				if n.Int(slotEntrants) >= maxPlayersAllowed {
+				// Each entry is counted atomically before the teleport,
+				// so simultaneous entrants never pass the cap.
+				if _, ok := n.AddIntBounded(slotEntrants, 1, maxPlayersAllowed); !ok {
 					htmltext = "heart_of_volcano004.htm"
 				} else {
 					telX := n.IntParam("TelPosX")
@@ -88,8 +90,7 @@ func heartEvent(s *script.Script, e script.Event) string {
 
 					player.TeleportTo(script.Loc{X: int(telX), Y: int(telY), Z: int(telZ)}, 0)
 
-					n.SetInt(slotEntrants, n.Int(slotEntrants)+1)
-					n.SetDBValue(int(n.Int(slotEntrants)))
+					saveEntrants(n)
 				}
 			} else if dbValue == stageAppearing || dbValue == stageFighting {
 				htmltext = "heart_of_volcano003.htm"
@@ -99,4 +100,16 @@ func heartEvent(s *script.Script, e script.Event) string {
 		}
 	}
 	return htmltext
+}
+
+// saveEntrants keeps the Heart's count of entrants as its db value. An
+// entrant counted meanwhile on another queue makes it store again, so the
+// last store holds the count whatever order the stores land in.
+func saveEntrants(n *script.NPC) {
+	for v := n.Int(slotEntrants); ; v = n.Int(slotEntrants) {
+		n.SetDBValue(int(v))
+		if n.Int(slotEntrants) == v {
+			return
+		}
+	}
 }

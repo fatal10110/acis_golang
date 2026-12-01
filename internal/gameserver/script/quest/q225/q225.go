@@ -370,8 +370,8 @@ func onAttacked(s *script.Script, e script.Attacked) {
 	if st == nil {
 		return
 	}
-	if p.HasItem(leirynnOrder1) && !e.NPC.IsScriptValue(1) {
-		e.NPC.SetScriptValue(1)
+	// Claimed atomically so two simultaneous attackers' hooks call one bodyguard.
+	if p.HasItem(leirynnOrder1) && e.NPC.CompareAndSwapScriptValue(0, 1) {
 		s.Spawner().AddSpawn(neerBodyguard, e.NPC, false, 200000*time.Millisecond)
 	}
 }

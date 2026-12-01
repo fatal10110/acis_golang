@@ -49,8 +49,19 @@ func FreyaGardener() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
-				if n.Int(script.SlotIntAI1) < 3 && s.AbnormalLevel(attacker, debuff) == -1 {
-					switch n.Int(script.SlotIntAI1) {
+				// The debuff count is taken in one step: attackers on several
+				// queues at once each take their own count, three at most.
+				v, counted := int32(0), false
+				if s.AbnormalLevel(attacker, debuff) == -1 {
+					for v = n.Int(script.SlotIntAI1); v < 3; v = n.Int(script.SlotIntAI1) {
+						if n.CompareAndExchangeInt(script.SlotIntAI1, v, v+1) == v {
+							counted = true
+							break
+						}
+					}
+				}
+				if counted {
+					switch v {
 					case 0:
 						n.SetSlot(script.SlotCreature0, attacker)
 						addCastByType(n, n.Slot(script.SlotCreature0), npc.SkillTypeDebuff, 1000000)
@@ -64,7 +75,6 @@ func FreyaGardener() script.Script {
 							addCastByType(n, attacker, npc.SkillTypeDebuff, 1000000)
 						}
 					}
-					n.SetInt(script.SlotIntAI1, n.Int(script.SlotIntAI1)+1)
 				} else if s.Rnd(100) < 20 {
 					addCastByType(n, n, npc.SkillTypeRangeHoldA, 1000000)
 				}
@@ -172,13 +182,12 @@ func FreyaSecretaryLeader() script.Script {
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			caller, called := e.Caller, e.Called
-			if !script.Same(caller, called) && !called.Dead() && called.Int(script.SlotIntAI1) < 15 && caller.HPRatio() < 0.33 {
+			if !script.Same(caller, called) && !called.Dead() && called.Int(script.SlotIntAI1) < 15 && caller.HPRatio() < 0.33 && claimCall(called) {
 				at := script.LocOf(caller)
 				params := script.Params{P1: 1000, P2: e.Target.ObjectID()}
 				s.Spawner().CreateOnePrivateEx(called, 18327, script.Loc{X: at.X, Y: at.Y, Z: at.Z}, 0, params)
 				s.Spawner().CreateOnePrivateEx(called, 18327, script.Loc{X: at.X, Y: at.Y, Z: at.Z}, 0, params)
 				s.SendScriptEvent(caller, eventDismiss, 0, 0)
-				called.SetInt(script.SlotIntAI1, called.Int(script.SlotIntAI1)+1)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -333,4 +342,11 @@ func PartyLeaderCastCurseAggressive() script.Script {
 			base.ClanAttacked(s, e)
 		},
 	})}
+}
+
+// claimCall counts one of the leader's 15 calls for guards, claimed
+// atomically so simultaneous party members' hooks never call past them.
+func claimCall(n *script.NPC) bool {
+	_, ok := n.AddIntBounded(script.SlotIntAI1, 1, 15)
+	return ok
 }

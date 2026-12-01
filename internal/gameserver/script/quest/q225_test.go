@@ -10,9 +10,12 @@ import (
 // TestQ225MatchesReferenceFingerprints compares the package with the reference
 // class: literals, engine calls and hook shapes. The class ids the test
 // is open to, past the rogue's 7, are named constants in the reference.
+// The shaman's mark is taken in one compare-and-swap, so two simultaneous
+// attackers' hooks call one bodyguard.
 func TestQ225MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q225", []string{"quest.Q225_TestOfTheSearcher"},
-		"number 22", "number 35", "number 54")
+		"number 22", "number 35", "number 54",
+		"call Npc.isScriptValue", "call Npc.setScriptValue")
 	if err != nil {
 		t.Fatal(err)
 	}

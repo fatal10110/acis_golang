@@ -90,11 +90,13 @@ func spawnList() []script.Loc {
 // quest holds the boxes of Athrea that stand in the world.
 type quest struct {
 	boxes *script.ListCell[*script.NPC]
+	// placing is held while one talk places the boxes.
+	placing *script.BoolCell
 }
 
 // New returns the quest.
 func New() script.Script {
-	q := quest{boxes: new(script.ListCell[*script.NPC])}
+	q := quest{boxes: new(script.ListCell[*script.NPC]), placing: new(script.BoolCell)}
 	return script.Script{
 		Title:   "Proof Of Clan Alliance",
 		QuestID: 501,
@@ -172,7 +174,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		}
 	// Athrea
 	case strings.EqualFold(e.Name, "30758-03.htm"):
-		if q.boxes.Len() == 0 {
+		if q.claimBoxes() {
+			defer q.placing.Set(false)
 			lst := s.CheckClanLeaderVariable(p, nil, "3835", "true")
 			if lst == nil {
 				return ""
@@ -203,6 +206,20 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 func sacrificed(lst *script.QuestState, p *script.Player) {
 	lst.AddInt("sacrificed", 1)
 	lst.Set(strconv.Itoa(int(p.ObjectID())), "true")
+}
+
+// claimBoxes takes the placing of the boxes when none stand, and reports
+// whether it did: the claim is atomic, so two simultaneous talks place one
+// set, and boxes another talk placed while this one looked refuse it.
+func (q quest) claimBoxes() bool {
+	if !q.placing.CompareAndSwap(false, true) {
+		return false
+	}
+	if q.boxes.Len() != 0 {
+		q.placing.Set(false)
+		return false
+	}
+	return true
 }
 
 // spawnBoxes fills every place of the spawn list with a box of Athrea, and
@@ -424,7 +441,8 @@ func (q quest) onMyDying(s *script.Script, e script.MyDying) {
 
 		// Only the clan that summoned the boxes gains progress from the special ones.
 		if e.NPC.ScriptValue() == lst.Player().ClanID() {
-			lst.Set("boxes", strconv.Itoa(int(lst.GetInt("boxes")+1)))
+			// Counted in one step: members open boxes on their own queues.
+			lst.AddInt("boxes", 1)
 
 			e.NPC.Say(script.NpcString(sayBox))
 		}

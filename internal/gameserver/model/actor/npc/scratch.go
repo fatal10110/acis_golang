@@ -138,6 +138,45 @@ func (s *Scratch) CompareAndExchangeInt(slot IntSlot, expected, v int32) int32 {
 	return old
 }
 
+// AddInt adds delta to slot, wrapping on overflow, and returns the sum, in
+// one step: concurrent adds are all counted.
+func (s *Scratch) AddInt(slot IntSlot, delta int32) int32 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ints[slot] += delta
+	return s.ints[slot]
+}
+
+// AddIntBounded adds delta to slot when the sum does not pass bound: no
+// higher than bound for a positive delta, no lower for a negative one. It
+// returns the value slot holds after the call and whether it added, in one
+// step, so concurrent adds never take the slot past bound together.
+func (s *Scratch) AddIntBounded(slot IntSlot, delta, bound int32) (int32, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v := s.ints[slot]
+	sum := int64(v) + int64(delta)
+	if delta > 0 && sum > int64(bound) || delta < 0 && sum < int64(bound) {
+		return v, false
+	}
+	s.ints[slot] = int32(sum)
+	return s.ints[slot], true
+}
+
+// AddIntsBelow adds delta to slots a and b when a holds less than aBelow
+// and b less than bBelow, and reports whether it added, in one step: a
+// two-counter budget several queues spend at once is never overspent.
+func (s *Scratch) AddIntsBelow(a IntSlot, aBelow int32, b IntSlot, bBelow int32, delta int32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.ints[a] >= aBelow || s.ints[b] >= bBelow {
+		return false
+	}
+	s.ints[a] += delta
+	s.ints[b] += delta
+	return true
+}
+
 // Creature returns the creature in slot, nil when it holds none.
 func (s *Scratch) Creature(slot CreatureSlot) ScratchCreature {
 	s.mu.Lock()
@@ -159,6 +198,29 @@ func (s *Scratch) SetCreature(slot CreatureSlot, c ScratchCreature) {
 		s.creatures = new([creatureSlotCount]ScratchCreature)
 	}
 	s.creatures[slot] = c
+}
+
+// CompareAndSwapCreature stores c in slot when it holds old, and reports
+// whether it did, in one step; a nil old matches an empty slot and a nil c
+// empties it.
+func (s *Scratch) CompareAndSwapCreature(slot CreatureSlot, old, c ScratchCreature) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var held ScratchCreature
+	if s.creatures != nil {
+		held = s.creatures[slot]
+	}
+	if held != old {
+		return false
+	}
+	if s.creatures == nil {
+		if c == nil {
+			return true
+		}
+		s.creatures = new([creatureSlotCount]ScratchCreature)
+	}
+	s.creatures[slot] = c
+	return true
 }
 
 // partyOf returns the NPC's party membership. create makes it when the
@@ -186,6 +248,18 @@ func (s *Scratch) SetScriptValue(v int32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.scriptValue = v
+}
+
+// CompareAndSwapScriptValue stores v as the script value when it is old,
+// and reports whether it did, in one step.
+func (s *Scratch) CompareAndSwapScriptValue(old, v int32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.scriptValue != old {
+		return false
+	}
+	s.scriptValue = v
+	return true
 }
 
 // Respawned starts a new life of the slot: the script value goes back to

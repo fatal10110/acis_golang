@@ -113,7 +113,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "31334-07.htm"
 		}
 	case strings.EqualFold(e.Name, "31334-13.htm"):
-		if !q.ghost.Empty() {
+		// Reserved atomically so two simultaneous talks call one ghost.
+		if !q.ghost.Reserve() {
 			st.SetCond(6)
 			htmltext = "31334-14.htm"
 		} else {
@@ -140,7 +141,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		s.TakeItems(p, letterOfInnocentin, 1)
 		s.GiveItems(p, greenJewelOfAdventurer, 1)
 	case strings.EqualFold(e.Name, "31527-02.htm"):
-		if q.soul.Empty() {
+		// Reserved atomically so two simultaneous talks call one soul.
+		if q.soul.Reserve() {
 			soul := s.Spawner().AddSpawn(soulOfWell, soulSpawn(), false, 0)
 			q.soul.Set(soul)
 			soul.AddAttackDesire(p, 2000)

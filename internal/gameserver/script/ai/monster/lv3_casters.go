@@ -204,10 +204,11 @@ func LV3Wizard() script.Script {
 		OnPartyDied: func(s *script.Script, e script.PartyDied) {
 			caller, called := e.Caller, e.Called
 			if !script.Same(called, caller) {
-				if called.Int(script.SlotIntAI0) > 0 {
+				// The budget is spent atomically, so simultaneous deaths
+				// never take it below zero or raise an extra private.
+				if _, ok := called.AddIntBounded(script.SlotIntAI0, -1, 0); ok {
 					raiseWizardPrivate(s, called)
 					castByType(called, called, npc.SkillTypeSummonEffect, 1000000)
-					called.SetInt(script.SlotIntAI0, called.Int(script.SlotIntAI0)-1)
 				} else {
 					castByType(called, called, npc.SkillTypeSummonMode, 1000000)
 				}

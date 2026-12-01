@@ -39,8 +39,9 @@ func BaiumStone() script.Script {
 // every later talk ignored.
 func stoneTalk(s *script.Script, e script.Talk) string {
 	n := e.NPC
-	if n.Int(slotWoken) == 0 {
-		n.SetInt(slotWoken, 1)
+	// Claimed atomically so two simultaneous first talks wake the boss
+	// once.
+	if n.CompareAndExchangeInt(slotWoken, 0, 1) == 0 {
 
 		i0 := s.GlobalMemo().Int(bossmemo.Baium, noMemo)
 		if i0 == noMemo {

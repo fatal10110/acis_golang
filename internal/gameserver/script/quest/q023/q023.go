@@ -113,7 +113,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		s.PlaySound(p, script.SoundMiddle)
 		s.TakeItems(p, lidiaDiary, 1)
 	case strings.EqualFold(e.Name, "31523-02.htm"):
-		if q.ghost.Empty() {
+		// Reserved atomically so two simultaneous talks call one ghost.
+		if q.ghost.Reserve() {
 			ghost := s.Spawner().AddSpawn(ghostOfVonHellmann, ghostSpawn(), false, 300000*time.Millisecond)
 			q.ghost.Set(ghost)
 			ghost.Say("Who awoke me?")

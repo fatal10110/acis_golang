@@ -144,7 +144,7 @@ func Baium() script.Script {
 			if attacker.Playable() {
 				if _, ok := attacker.(*script.Player); ok {
 					damage := e.Damage
-					n.SetInt(slotDamage, n.Int(slotDamage)+damage)
+					n.AddInt(slotDamage, damage)
 					n.SetInt(slotLastHit, s.CurrentTick())
 
 					// A hit that gave the player a new slot ranks it once

@@ -498,25 +498,25 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 	}
 	switch e.NPC.NpcID() {
 	case namelessRevenant:
-		if p.HasItem(laraMemo) && !e.NPC.IsScriptValue(1) {
-			e.NPC.SetScriptValue(1)
+		// Claimed atomically so two simultaneous attackers' hooks alert it once.
+		if p.HasItem(laraMemo) && e.NPC.CompareAndSwapScriptValue(0, 1) {
 			e.NPC.Say(script.NpcString(alertedChat))
 		}
 	case skeletalMercenary:
-		if gem456 := st.GetInt("gem456"); gem456 > 2 && gem456 < 6 && !e.NPC.IsScriptValue(1) {
-			e.NPC.SetScriptValue(1)
+		if gem456 := st.GetInt("gem456"); gem456 > 2 && gem456 < 6 && e.NPC.CompareAndSwapScriptValue(0, 1) {
+			// Claimed atomically so two simultaneous attackers' hooks alert it once.
 			e.NPC.Say(script.NpcString(alertedChat))
 		}
 	case drevanulPrinceZeruel:
-		if z := q.zeruelOrim.Get(); z != nil && script.Same(e.NPC, z) && st.Cond() == 4 && e.NPC.IsScriptValue(0) {
+		if z := q.zeruelOrim.Get(); z != nil && script.Same(e.NPC, z) && st.Cond() == 4 && e.NPC.CompareAndSwapScriptValue(0, 1) {
+			// Claimed atomically so two simultaneous attackers' hooks move the test on once.
 			st.SetCond(5)
 			s.PlaySound(p, script.SoundMiddle)
-			e.NPC.SetScriptValue(1)
 			e.NPC.Say(script.NpcString(orimZeruelChat))
 			s.StartTimer("zeruel_despawn", e.NPC, nil, 1000*time.Millisecond)
 		} else if z := q.zeruelEvert.Get(); z != nil && script.Same(e.NPC, z) && st.Cond() == 9 && e.NPC.IsScriptValue(0) {
-			if p.RightHandItemID() == swordOfBinding {
-				e.NPC.SetScriptValue(p.ObjectID())
+			// Claimed atomically so two simultaneous attackers' hooks keep the first hitter.
+			if p.RightHandItemID() == swordOfBinding && e.NPC.CompareAndSwapScriptValue(0, p.ObjectID()) {
 				e.NPC.Say(script.NpcString(evertZeruelHit))
 			}
 		}

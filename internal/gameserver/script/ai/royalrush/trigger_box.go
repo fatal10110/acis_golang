@@ -35,11 +35,8 @@ func armTrigger(s *script.Script, n *script.NPC) bool {
 		n.Say(script.NpcString(1010552))
 		return false
 	}
-	if n.Int(script.SlotIntAI0) == 1 {
-		return false
-	}
-	n.SetInt(script.SlotIntAI0, 1)
-	return true
+	// Claimed atomically so two simultaneous talks start the room once.
+	return n.CompareAndExchangeInt(script.SlotIntAI0, 0, 1) == 0
 }
 
 // startRoom runs maker script events 1000 and 1001 on the npcmaker the

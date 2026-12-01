@@ -71,9 +71,9 @@ func Cast2SkillsApproachAggressive() script.Script {
 		OnScriptEvent: func(_ *script.Script, e script.ScriptEvent) {
 			n := e.NPC
 			if e.Arg1 == argCaptainDied && n.NpcID() == hallKeeperCaptainID {
-				n.SetInt(script.SlotIntAI4, n.Int(script.SlotIntAI4)+1)
+				n.AddInt(script.SlotIntAI4, 1)
 			} else if e.Arg1 == argGuardDied && n.NpcID() == hallKeeperGuardID {
-				n.SetInt(script.SlotIntAI3, n.Int(script.SlotIntAI3)+1)
+				n.AddInt(script.SlotIntAI3, 1)
 			}
 		},
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {

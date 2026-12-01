@@ -79,7 +79,9 @@ func royalRushRoomBoss1Hooks() script.Hooks {
 		},
 		OnClanDied: func(s *script.Script, e script.ClanDied) {
 			if called := e.Called; !script.Same(e.Caller, called) {
-				switch called.Int(script.SlotIntAI0) {
+				// Counted in one step: deaths on several queues at once each
+				// take their own count.
+				switch called.AddInt(script.SlotIntAI0, 1) - 1 {
 				case 2:
 					castByType(called, called, npc.SkillTypeSelfDebuff1)
 				case 4:
@@ -87,7 +89,6 @@ func royalRushRoomBoss1Hooks() script.Hooks {
 				case 6:
 					castByType(called, called, npc.SkillTypeSelfDebuff3)
 				}
-				called.SetInt(script.SlotIntAI0, called.Int(script.SlotIntAI0)+1)
 			}
 			base.ClanDied(s, e)
 		},

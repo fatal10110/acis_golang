@@ -202,9 +202,16 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 				if !ok {
 					return ""
 				}
+				// The bookshelf is claimed atomically while the pawn is
+				// called, so two simultaneous talks call one: the later one
+				// finds another player's pawn.
+				if !claimBookshelf(e.NPC) {
+					return "3153x-09.htm"
+				}
 				pawn := s.Spawner().CreateOnePrivateEx(e.NPC, triolPawn, at, 120000*time.Millisecond, script.Params{})
 				pawn.Say(script.NpcString(sayPawnCalled, p.Name()))
 				pawn.SetScriptValue(p.ObjectID())
+				e.NPC.SetInt(script.SlotAVQuest0, 0)
 
 				st.SetCond(7)
 				s.PlaySound(p, script.SoundMiddle)
@@ -446,4 +453,19 @@ func onTalk(s *script.Script, e script.Talk) string {
 		htmltext = script.AlreadyCompletedMsg()
 	}
 	return htmltext
+}
+
+// claimBookshelf takes the bookshelf for one call of the pawn, and reports
+// whether it did: the claim is atomic, and a pawn another talk called while
+// this one looked refuses it. The caller gives the claim back once its pawn
+// stands.
+func claimBookshelf(n *script.NPC) bool {
+	if n.CompareAndExchangeInt(script.SlotAVQuest0, 0, 1) != 0 {
+		return false
+	}
+	if len(n.Minions()) != 0 {
+		n.SetInt(script.SlotAVQuest0, 0)
+		return false
+	}
+	return true
 }

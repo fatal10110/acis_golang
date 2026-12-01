@@ -25,10 +25,11 @@ func berserkerIDs() []int32 {
 // when called has roared fewer times than its MaxRoarCount. A template
 // that lists no fury skill aborts the hook after the count.
 func roar(called *script.NPC) (skill.Ref, bool) {
-	if called.Int(script.SlotIntAI1) >= called.IntParam("MaxRoarCount") {
+	// Counted in one step: hooks on several queues at once never roar past
+	// the count.
+	if _, ok := called.AddIntBounded(script.SlotIntAI1, 1, called.IntParam("MaxRoarCount")); !ok {
 		return skill.Ref{}, false
 	}
-	called.SetInt(script.SlotIntAI1, called.Int(script.SlotIntAI1)+1)
 	furyBase, ok := called.SkillByType(npc.SkillTypeFury)
 	if !ok {
 		panic("warrior: a berserker's template lists no fury skill")
