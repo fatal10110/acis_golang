@@ -297,6 +297,9 @@ func TestGustavBringsBackAFallenPrivate(t *testing.T) {
 func TestDevastatedCastleDefendersGoBack(t *testing.T) {
 	t.Parallel()
 	w, gustav, dietrich, mikhail, _ := bootDevastatedCastle(t, 0, 0, raidBoot{})
+	// Gustav is displaced before the first 1001 check, which the three
+	// armed 1 s after they appeared.
+	needsDrivenClock(t, w.srv)
 	home := positionOf(gustav)
 	w.hit(t, gustav, 1)
 	w.teleport(t, gustav, 1000, 0)
