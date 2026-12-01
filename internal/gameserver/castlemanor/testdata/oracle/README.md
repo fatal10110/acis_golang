@@ -33,7 +33,8 @@ Line formats (`ManorProbe.java`):
 - `cost <seeds>|<crops> => <cost> running <cost>`: `getManorCost` of the next period, which holds
   the listed seeds and crops, then of the running period, which holds none; seeds are
   `<reference price>x<start amount>` (`none ` for a seed the table does not hold), crops
-  `<price>x<start amount>`, each a 32-bit product,
+  `<price>x<start amount>`, each a 32-bit product (Go takes them in 64 bits by owner decision,
+  #5115: `costDivergences` in `manor_oracle_test.go` holds its values for the wrapped lines),
 - `limit <seeds>/<crops> x<rate> => <seeds limit> <crops limit>`: `getSeedsLimit` and
   `getCropsLimit` of a seed with those manors.xml limits at that drop rate (32-bit products),
 - `decrease <amount> <n>,... => <taken>:<left> ...`: `SeedProduction.decreaseAmount` called with

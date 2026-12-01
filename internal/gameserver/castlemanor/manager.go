@@ -539,16 +539,16 @@ func (m *Manager) rolloverLocked(now time.Time) sim.Effects {
 				}
 			}
 			if left > 0 {
-				// A 32-bit product, wrapping on overflow as ManorCost's
-				// does: at a crop rate high enough to wrap it negative,
-				// seed income drops the whole refund.
-				refund += int64(left * crop.Price)
+				// Parity exception (#5115): the product is taken in 64
+				// bits, so at a high crop rate a refund past the 32-bit
+				// range is not wrapped negative and dropped.
+				refund += int64(left) * int64(crop.Price)
 			}
 		}
 		out.Add(func() { c.RiseSeedIncome(refund) })
 
 		production, procure := restocked(p.productionNext), restockedCrops(p.procureNext)
-		if cost := m.listCost(production, procure, false); cost > 0 && !c.EditTreasury(-cost, true) {
+		if cost := m.listCost(production, procure); cost > 0 && !c.EditTreasury(-cost, true) {
 			production, procure = nil, nil
 		}
 		p.production, p.procure = production, procure
@@ -725,23 +725,16 @@ func (m *Manager) ManorCost(castleID int, next bool) int64 {
 	return m.costLocked(p, next)
 }
 
-// costLocked is ManorCost of p. Each product is a 32-bit product, wrapping
-// on overflow. Runs under mu.
+// costLocked is ManorCost of p. Runs under mu.
 func (m *Manager) costLocked(p *periods, next bool) int64 {
 	production, procure := p.lists(next)
-	return m.listCost(production, procure, true)
+	return m.listCost(production, procure)
 }
 
 // listCost is what the lists production and procure cost, as ManorCost
-// counts it. With wrap set each product is a 32-bit product, wrapping on
-// overflow; otherwise it is exact.
-func (m *Manager) listCost(production []*Production, procure []*Procure, wrap bool) int64 {
-	mul := func(a, b int32) int64 {
-		if wrap {
-			return int64(a * b)
-		}
-		return int64(a) * int64(b)
-	}
+// counts it. Parity exception (#5115): each product is taken in 64 bits,
+// so a list past the 32-bit range costs its exact price.
+func (m *Manager) listCost(production []*Production, procure []*Procure) int64 {
 	var total int64
 	for _, sp := range production {
 		s, ok := m.seeds.Seed(sp.ID)
@@ -749,10 +742,10 @@ func (m *Manager) listCost(production []*Production, procure []*Procure, wrap bo
 			total++
 			continue
 		}
-		total += mul(s.SeedReferencePrice, sp.StartAmount)
+		total += int64(s.SeedReferencePrice) * int64(sp.StartAmount)
 	}
 	for _, cp := range procure {
-		total += mul(cp.Price, cp.StartAmount)
+		total += int64(cp.Price) * int64(cp.StartAmount)
 	}
 	return total
 }
