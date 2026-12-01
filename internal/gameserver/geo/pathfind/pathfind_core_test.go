@@ -25,7 +25,7 @@ func TestFindBidirectionalMeetsUnderLowerIterationCap(t *testing.T) {
 
 	options := DefaultOptions()
 	options.MaxIterations = bidirectionalCap
-	options.Bidirectional = true
+	options.Mode = ModeBidirectional
 	finder := New(e, options)
 
 	path, _, ok := finder.Find(origin, target)
@@ -37,7 +37,7 @@ func TestFindBidirectionalMeetsUnderLowerIterationCap(t *testing.T) {
 	}
 	assertPathCanMove(t, e, origin, path)
 
-	options.Bidirectional = false
+	options.Mode = ModeForward
 	if path, _, ok := New(e, options).Find(origin, target); ok {
 		t.Fatalf("single-frontier Find() under same cap = %#v, want no path", path)
 	}
@@ -50,13 +50,13 @@ func TestFindBidirectionalMatchesForwardCostWhenBackwardExpands(t *testing.T) {
 	options := DefaultOptions()
 	options.HeuristicWeight = 0
 
-	options.Bidirectional = false
+	options.Mode = ModeForward
 	_, wantCost, ok := New(e, options).Find(at(0, 0, 0), at(2, 0, 0))
 	if !ok {
 		t.Fatal("single-frontier Find() = no path, want path")
 	}
 
-	options.Bidirectional = true
+	options.Mode = ModeBidirectional
 	path, gotCost, ok := New(e, options).Find(at(0, 0, 0), at(2, 0, 0))
 	if !ok {
 		t.Fatal("bidirectional Find() = no path, want path")
@@ -79,12 +79,12 @@ func TestFindBidirectionalTraversesLargeDrop(t *testing.T) {
 	options := DefaultOptions()
 	options.HeuristicWeight = 0
 
-	options.Bidirectional = false
+	options.Mode = ModeForward
 	if _, _, ok := New(e, options).Find(at(0, 0, 80), at(2, 0, 0)); !ok {
 		t.Fatal("single-frontier Find() = no path across drop, want path")
 	}
 
-	options.Bidirectional = true
+	options.Mode = ModeBidirectional
 	path, _, ok := New(e, options).Find(at(0, 0, 80), at(2, 0, 0))
 	if !ok {
 		t.Fatal("bidirectional Find() = no path across drop, want path")
@@ -114,9 +114,9 @@ func TestFindBidirectionalMatchesForwardReachabilityOnRandomHeights(t *testing.T
 		origin := at(0, 0, int(heights[0][0]))
 		target := at(7, 7, int(heights[7][7]))
 
-		options.Bidirectional = false
+		options.Mode = ModeForward
 		_, _, wantOK := New(e, options).Find(origin, target)
-		options.Bidirectional = true
+		options.Mode = ModeBidirectional
 		path, _, gotOK := New(e, options).Find(origin, target)
 		if gotOK != wantOK {
 			t.Fatalf("seed %d: bidirectional ok = %v, want forward ok %v", seed, gotOK, wantOK)
@@ -445,7 +445,7 @@ MaxIterations = 1234
 		ObstacleWeight:  31,
 		HeuristicWeight: 13,
 		MaxIterations:   1234,
-		Bidirectional:   true,
+		Mode:            ModeBidirectional,
 	}
 	if got != want {
 		t.Fatalf("OptionsFromProperties() = %#v, want %#v", got, want)
@@ -519,7 +519,7 @@ func TestFindOnRandomMultilayerCellsAlwaysSatisfiesCanMove(t *testing.T) {
 		target := at(7, 7, topHeight(7, 7))
 
 		for _, bidirectional := range []bool{false, true} {
-			options.Bidirectional = bidirectional
+			options.Mode = modeOf(bidirectional)
 			path, _, ok := New(e, options).Find(origin, target)
 			if !ok {
 				continue
@@ -715,7 +715,7 @@ func minimumPathIterationCap(t testing.TB, e *engine.Engine, origin, target loca
 	t.Helper()
 
 	options := DefaultOptions()
-	options.Bidirectional = bidirectional
+	options.Mode = modeOf(bidirectional)
 	maxIterations := options.MaxIterations
 	for cap := 1; cap <= maxIterations; cap *= 2 {
 		options.MaxIterations = cap
@@ -764,6 +764,15 @@ func complexBlock(cell func(x, y int) block.Cell) block.Block {
 		}
 	}
 	return block.NewComplex(cells)
+}
+
+// modeOf names the default search for bidirectional, its single-frontier
+// form otherwise.
+func modeOf(bidirectional bool) Mode {
+	if bidirectional {
+		return ModeBidirectional
+	}
+	return ModeForward
 }
 
 func at(geoX, geoY int, z int) location.Location {

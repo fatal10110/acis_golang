@@ -22,7 +22,7 @@ func BenchmarkFinderExhausted(b *testing.B) {
 	benchmarkCases(b, finder, "bidirectional", exhausted)
 
 	forward := DefaultOptions()
-	forward.Bidirectional = false
+	forward.Mode = ModeForward
 	forwardFinder := New(e, forward)
 	exhausted = nil
 	for _, c := range searched {
@@ -32,6 +32,18 @@ func BenchmarkFinderExhausted(b *testing.B) {
 	}
 	b.Logf("%d of %d searched cases exhaust MaxIterations forward", len(exhausted), len(searched))
 	benchmarkCases(b, forwardFinder, "forward", exhausted)
+
+	reference := DefaultOptions()
+	reference.Mode = ModeReference
+	referenceFinder := New(e, reference)
+	exhausted = nil
+	for _, c := range searched {
+		if exhaustsIterations(referenceFinder, c) {
+			exhausted = append(exhausted, c)
+		}
+	}
+	b.Logf("%d of %d searched cases exhaust MaxIterations in reference mode", len(exhausted), len(searched))
+	benchmarkCases(b, referenceFinder, "reference", exhausted)
 }
 
 // exhaustsIterations reports whether c's search stops at MaxIterations with
@@ -50,10 +62,10 @@ func exhaustsIterations(f *Finder, c pathCase) bool {
 	if gap := goal.z - c.target.Z; gap > maxTargetHeightGap || -gap > maxTargetHeightGap || start.key() == goal.key() {
 		return false
 	}
-	if f.options.Bidirectional {
+	if f.options.Mode == ModeBidirectional {
 		f.findBidirectional(nil, start, goal, false, scratch)
 		return scratch.opened.Len() > 0 && scratch.backOpened.Len() > 0
 	}
-	f.findForward(nil, start, goal, false, scratch)
+	f.findForward(nil, start, goal, false, f.options.Mode == ModeReference, scratch)
 	return scratch.opened.Len() > 0
 }
