@@ -388,9 +388,8 @@ func (l *Lottery) finish() {
 // A read that fails, even partway through, settles nothing: the round stays
 // unfinished with its jackpot untouched, nothing is announced or stored, and
 // the read is tried again drawRetryDelay later with the same numbers, until
-// it succeeds and the winning tickets pay. This is a deliberate departure
-// from the reference, which settles on whatever it read; see the parity
-// exceptions in docs/agents/porting-playbook.md.
+// it succeeds and the winning tickets pay (parity exception #4698, see
+// docs/agents/porting-playbook.md).
 func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 	if l.writes == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
