@@ -37,6 +37,12 @@ type skillLevelDeleter interface {
 	DeleteKnownSkill(ctx context.Context, charObjID int32, classIndex int32, skillID int) error
 }
 
+// paidSkillWriter writes a learned skill level together with the
+// progression of the class that paid for it, as one unit.
+type paidSkillWriter interface {
+	SetKnownSkillPaid(ctx context.Context, charObjID int32, classIndex int32, skillID int, level int, paid player.Progression) error
+}
+
 // Persistence saves and restores a live player's buff and skill-reuse state.
 type Persistence struct {
 	store  skillSaveStore
@@ -131,6 +137,9 @@ type SaveState struct {
 	classIndex int32
 	rows       []effect.SaveRow
 	ok         bool
+	// keepStored marks a copy whose class's stored rows were never read
+	// this session: Save leaves them as they are (see RestoreSkillState).
+	keepStored bool
 }
 
 // SaveState copies c's current active effects and pending reuse timers. A
@@ -157,12 +166,14 @@ func (p *Persistence) snapshot(c *player.Character) SaveState {
 	// the restore counted: the restore consumed their rows.
 	effects := append(p.liveActiveEffects(c, now), p.stagedActiveEffects(c, now)...)
 	rows := effect.BuildSaveRows(effects, c.SkillReuseTimers(now), classIndex)
-	return SaveState{charID: c.ID, classIndex: classIndex, rows: rows, ok: true}
+	return SaveState{charID: c.ID, classIndex: classIndex, rows: rows, ok: true, keepStored: c.SkillStateUnread(classIndex)}
 }
 
-// Save replaces the character's persisted skill state with st.
+// Save replaces the character's persisted skill state with st. A copy of a
+// class whose stored rows this session never read writes nothing, so they
+// survive for a later session to restore.
 func (p *Persistence) Save(ctx context.Context, st SaveState) error {
-	if !st.ok {
+	if !st.ok || st.keepStored {
 		return nil
 	}
 	if err := p.store.Replace(ctx, st.charID, st.classIndex, st.rows); err != nil {
@@ -250,6 +261,11 @@ func (p *Persistence) RestoreSkillState(ctx context.Context, c *player.Character
 	}
 	rows, err := p.store.ListByCharacter(ctx, c.ID, classIndex)
 	if err != nil {
+		// The session goes on without its saved effects and reuse timers,
+		// but every save of this class index leaves the stored rows alone
+		// rather than replace them with the empty state the session has, so
+		// a later session still restores them (parity exception #5075).
+		c.MarkSkillStateUnread(classIndex)
 		return fmt.Errorf("restore skill state for character %d: %w", c.ID, err)
 	}
 	// The rows are filtered on p.now; the timers kept carry their stored
@@ -291,6 +307,12 @@ func (p *Persistence) stageSkillState(c *player.Character, rows []effect.SaveRow
 type ClassSkills struct {
 	levels player.SkillLevels
 	saved  []effect.SaveRow
+	// read reports that classIndex's saved state was read (and consumed),
+	// so the class's later saves write it back; unread reports that the
+	// read failed, so they leave the stored rows alone (parity exception
+	// #5075).
+	read, unread bool
+	classIndex   int32
 }
 
 // LoadClassSkills reads charID's learned skills and saved skill state for
@@ -298,25 +320,31 @@ type ClassSkills struct {
 // as a restore does. It runs off the character's queue; ApplyClassSkills
 // puts the result in place on it.
 func (p *Persistence) LoadClassSkills(ctx context.Context, charID, classIndex int32) (ClassSkills, error) {
-	var cs ClassSkills
+	cs := ClassSkills{classIndex: classIndex}
 	if p == nil {
 		return cs, nil
 	}
+	saving := p.storeSkillCooltime.Load() && p.store != nil
 	if p.levels != nil {
 		levels, err := p.levels.ListKnownSkills(ctx, charID, classIndex)
 		if err != nil {
+			// The saved state goes unread too: the class's saves keep the
+			// stored rows rather than replace them with nothing.
+			cs.unread = saving
 			return cs, fmt.Errorf("load known skills for character %d class %d: %w", charID, classIndex, err)
 		}
 		cs.levels = levels
 	}
-	if !p.storeSkillCooltime.Load() || p.store == nil {
+	if !saving {
 		return cs, nil
 	}
 	rows, err := p.store.ListByCharacter(ctx, charID, classIndex)
 	if err != nil {
+		cs.unread = true
 		return cs, fmt.Errorf("load skill state for character %d class %d: %w", charID, classIndex, err)
 	}
 	cs.saved = rows
+	cs.read = true
 	if _, err := p.store.DeleteByCharacter(ctx, charID, classIndex); err != nil {
 		return cs, fmt.Errorf("clear loaded skill state for character %d class %d: %w", charID, classIndex, err)
 	}
@@ -335,10 +363,18 @@ func (p *Persistence) ApplyClassSkills(c *player.Character, cs ClassSkills) erro
 // StageClassSkillState restores the reuse timers cs saved onto c and
 // stages its effects for ReplayEffects, dropping what has run out. Call it
 // on c's queue, right before ReplayEffects: c is in the world, so its
-// effects run from that replay and it runs none of their ticks.
+// effects run from that replay and it runs none of their ticks. A class
+// whose saved state could not be read is marked unread on c, so its saves
+// leave the stored rows alone.
 func (p *Persistence) StageClassSkillState(c *player.Character, cs ClassSkills) {
 	if p == nil || c == nil {
 		return
+	}
+	switch {
+	case cs.read:
+		c.ClearSkillStateUnread(cs.classIndex)
+	case cs.unread:
+		c.MarkSkillStateUnread(cs.classIndex)
 	}
 	p.stageSkillState(c, cs.saved, c.Now(), time.Time{})
 }
@@ -432,6 +468,14 @@ func (p *Persistence) SetKnownSkill(c *player.Character, skillID, level int) err
 	return p.setKnownSkill(c, skillID, level, true)
 }
 
+// SetPaidSkill is SetKnownSkill for a skill level c has just paid for out of
+// its experience or SP: the character_skills write carries the level, exp
+// and sp c has after paying, so the skill and its cost reach the database
+// together rather than the cost waiting for the next character save.
+func (p *Persistence) SetPaidSkill(c *player.Character, skillID, level int) error {
+	return p.applyKnownSkill(c, skillID, level, func() { p.persistKnownSkill(c, skillID, level, true) })
+}
+
 // ApplyTransientPassiveSkill replaces a skill's passive stat functions
 // without adding it to the character's learned-skill state or persistence.
 func (p *Persistence) ApplyTransientPassiveSkill(c *player.Character, skillID, oldLevel, level int) error {
@@ -462,14 +506,22 @@ func (p *Persistence) ApplyTransientPassiveSkill(c *player.Character, skillID, o
 // memory only: persisting it would leave a row behind that a later level
 // loss has to clean up, and no such row is expected in the table either.
 func (p *Persistence) setKnownSkill(c *player.Character, skillID, level int, persist bool) error {
+	return p.applyKnownSkill(c, skillID, level, func() {
+		if persist {
+			p.persistKnownSkill(c, skillID, level, false)
+		}
+	})
+}
+
+// applyKnownSkill sets c's level of skillID, runs store once the level is
+// in place, and swaps the skill's passive stat functions.
+func (p *Persistence) applyKnownSkill(c *player.Character, skillID, level int, store func()) error {
 	if c == nil {
 		return nil
 	}
 	oldLevel := c.SkillLevel(skillID)
 	c.SetSkillLevel(skillID, level)
-	if persist {
-		p.persistKnownSkill(c, skillID, level)
-	}
+	store()
 	if oldLevel > 0 {
 		c.RemoveStatsByOwner(effect.ModOwnerSkill(modelskill.Ref{ID: modelskill.ID(skillID), Level: oldLevel}))
 	}
@@ -502,13 +554,28 @@ const knownSkillWriteTimeout = 2 * time.Second
 // stored, and a failed insert is only logged. A queued write must not decide
 // whether the character learned the skill either, so a failure is logged
 // here too.
-func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int) {
+//
+// A paid write also carries the level, exp and sp of the class that paid,
+// copied now, after the payment: the skill row and its cost then land in one
+// transaction, in the same job, instead of the cost waiting for the next
+// character save (parity exception #4674). Every character save is queued on
+// the same lane, so a later save still lands after this one.
+func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int, paid bool) {
 	if p == nil || p.levels == nil {
 		return
 	}
 	charID, classIndex := c.ID, c.SkillSaveClassIndex()
 	var write func(context.Context) error
+	paidWriter, writesPaid := p.levels.(paidSkillWriter)
 	switch {
+	case paid && level > 0 && writesPaid:
+		progression := c.ProgressionValues()
+		write = func(ctx context.Context) error {
+			if err := paidWriter.SetKnownSkillPaid(ctx, charID, classIndex, skillID, level, progression); err != nil {
+				return fmt.Errorf("set paid skill for character %d: %w", charID, err)
+			}
+			return nil
+		}
 	case level <= 0:
 		deleter, ok := p.levels.(skillLevelDeleter)
 		if !ok {

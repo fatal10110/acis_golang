@@ -270,8 +270,11 @@ func (l *GameClientLink) storeCharacterEdit(objectID int32, what string, write f
 // write is logged under what, a closed lane as well; either then runs
 // failed, when given.
 func (l *GameClientLink) enqueueCharacterWrite(objectID int32, what string, write func(context.Context) error, failed func()) {
-	log := l.log
+	log, held := l.log, l.charSaves
 	if !l.persist.Enqueue(objectID, func() {
+		// A save an earlier session's end could not land goes first, so
+		// its later retry cannot undo this write.
+		held.WriteAhead(objectID)
 		ctx, cancel := context.WithTimeout(context.Background(), characterWriteTimeout)
 		defer cancel()
 		if err := write(ctx); err != nil {

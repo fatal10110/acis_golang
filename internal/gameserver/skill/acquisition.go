@@ -145,7 +145,7 @@ func LearnGeneral(c *player.Character, tmpl *player.Template, skills *Persistenc
 	if result.Cost > 0 {
 		c.RemoveExpAndSp(nil, tmpl, 0, result.Cost)
 	}
-	return result, LearnDone, setKnownSkill(skills, c, grant.SkillID, grant.Level)
+	return result, LearnDone, setPaidSkill(skills, c, grant.SkillID, grant.Level)
 }
 
 // LearnFishing applies a fishing trainer skill-learning request, paying its
@@ -190,6 +190,16 @@ func definitionLoaded(skills *Persistence, skillID, level int) bool {
 func setKnownSkill(skills *Persistence, c *player.Character, skillID, level int) error {
 	if skills != nil {
 		return skills.SetKnownSkill(c, skillID, level)
+	}
+	c.SetSkillLevel(skillID, level)
+	return nil
+}
+
+// setPaidSkill is setKnownSkill for a level c paid for with experience or
+// SP (Persistence.SetPaidSkill).
+func setPaidSkill(skills *Persistence, c *player.Character, skillID, level int) error {
+	if skills != nil {
+		return skills.SetPaidSkill(c, skillID, level)
 	}
 	c.SetSkillLevel(skillID, level)
 	return nil

@@ -112,8 +112,10 @@ func TestDBOutageGameStartReturnsTheEmptyList(t *testing.T) {
 // and is only logged: the autosave sweep sends neither player anything and
 // leaves both in the world, and a logout still takes its player out of the
 // world and closes the connection. Nothing the failed saves carried reaches
-// the rows, so the relog after the database returns restores the state last
-// saved, not a mix of it and the lost one. The persistence worker survives
+// the rows while the database is down; the logout's character save is held,
+// though, and the relog after the database returns writes it before reading
+// the row, so the player comes back as it left rather than as the last
+// autosave had it (#4674). The persistence worker survives
 // the failures: the next save, for the other player, lands once the database
 // is back. A shutdown with the database down again still finishes, with the
 // final item flush reporting the failure instead of hanging on it.
@@ -187,8 +189,8 @@ func TestDBOutageMidSessionSavesFailSilently(t *testing.T) {
 
 	rc := srv.DialClient(t, srv.Account(), 1)
 	startInWorld(t, rc)
-	if got := srv.PlayerCurrentHP(t, objID); got != savedHP {
-		t.Fatalf("relog HP = %d, want the saved %d (the lost save held %d)", got, savedHP, lostHP)
+	if got := srv.PlayerCurrentHP(t, objID); got != lostHP {
+		t.Fatalf("relog HP = %d, want %d, the logout save held through the outage (the last autosave had %d)", got, lostHP, savedHP)
 	}
 
 	fault.Arm()
