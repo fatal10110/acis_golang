@@ -90,3 +90,61 @@ func TestPetitionsWrittenAsChanged(t *testing.T) {
 		t.Fatalf("petitions after a killed server = %+v, want petition %d with its line", loaded, third)
 	}
 }
+
+// TestPetitionDropAndReadWrittenAsChanged pins two more writes of the
+// petition write-through (#4706), with no shutdown save: a game master
+// opening a petition stores it as read, and the cancelled petition a player
+// no longer keeps loses its petition and petition_message rows.
+func TestPetitionDropAndReadWrittenAsChanged(t *testing.T) {
+	r := boot(t)
+	r.enterAll(t)
+	ctx := context.Background()
+	unread := func(id int32) int {
+		t.Helper()
+		r.srv.FlushPersistence(t)
+		var v int
+		if err := r.srv.DB.QueryRowContext(ctx, "SELECT is_unread FROM petition WHERE oid = ?", id).Scan(&v); err != nil {
+			t.Fatalf("read is_unread of %d: %v", id, err)
+		}
+		return v
+	}
+	rows := func(id int32) (petitions, messages int) {
+		t.Helper()
+		r.srv.FlushPersistence(t)
+		if err := r.srv.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM petition WHERE oid = ?", id).Scan(&petitions); err != nil {
+			t.Fatalf("count petition rows of %d: %v", id, err)
+		}
+		if err := r.srv.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM petition_message WHERE petition_oid = ?", id).Scan(&messages); err != nil {
+			t.Fatalf("count petition_message rows of %d: %v", id, err)
+		}
+		return petitions, messages
+	}
+
+	viewed := r.submit(t)
+	if got := unread(viewed); got != 1 {
+		t.Fatalf("is_unread after the submit = %d, want 1", got)
+	}
+	exchange(t, r.gm, encodeBuildCmd("petition view "+itoa(viewed)))
+	if got := unread(viewed); got != 0 {
+		t.Fatalf("is_unread after the game master opened it = %d, want 0", got)
+	}
+	exchange(t, r.player, encodePetitionCancel())
+	collect(t, r.gm)
+
+	// The viewed petition is the oldest of six cancelled ones; the player
+	// keeps the five most recent.
+	var ids []int32
+	for range 5 {
+		ids = append(ids, r.submit(t))
+		exchange(t, r.player, encodePetitionCancel())
+	}
+	collect(t, r.gm)
+	if p, m := rows(viewed); p != 0 || m != 0 {
+		t.Fatalf("rows of the dropped petition %d = %d petition, %d petition_message, want none", viewed, p, m)
+	}
+	for _, id := range ids {
+		if p, _ := rows(id); p != 1 {
+			t.Fatalf("rows of kept petition %d = %d, want 1", id, p)
+		}
+	}
+}

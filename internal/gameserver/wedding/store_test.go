@@ -32,6 +32,11 @@ func (s *fakeStore) InsertCouple(_ context.Context, c Couple) error {
 	return nil
 }
 
+// refusingWriter is a persistence lane that accepts no job.
+type refusingWriter struct{}
+
+func (refusingWriter) Enqueue(int32, func()) bool { return false }
+
 func (s *fakeStore) DeleteCouple(_ context.Context, id int32) error {
 	s.writes = append(s.writes, fmt.Sprintf("delete %d", id))
 	return nil
@@ -40,19 +45,22 @@ func (s *fakeStore) DeleteCouple(_ context.Context, id int32) error {
 // TestMarriageStoresCoupleBeforePayment pins the write order of #4706: the
 // couple's row is stored before either spouse pays, so a crash never
 // leaves a price paid without its couple. A row that cannot be stored
-// marries nobody and takes nothing; a payment that fails after it drops
+// marries nobody and takes nothing, nor does one the persistence lane
+// refuses; a payment that fails after it drops
 // the row again, and a divorce drops it too.
 func TestMarriageStoresCoupleBeforePayment(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
 		insertErr    error
 		partnerFails bool
+		laneRefuses  bool
 		outcome      AnswerOutcome
 		writes       []string
 		paid         int
 	}{
 		{name: "married", outcome: AnswerMarried, writes: []string{"insert 41 100-200"}, paid: testPrice},
 		{name: "row not stored", insertErr: errors.New("db down"), outcome: AnswerVoid, writes: nil},
+		{name: "lane refuses the write", laneRefuses: true, outcome: AnswerVoid, writes: nil},
 		{name: "partner payment fails", partnerFails: true, outcome: AnswerUnpaid, writes: []string{"insert 41 100-200", "delete 41"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -60,15 +68,23 @@ func TestMarriageStoresCoupleBeforePayment(t *testing.T) {
 			partner.payFails = tc.partnerFails
 			store := &fakeStore{spouses: []*fakeSpouse{requester, partner}, insertErr: tc.insertErr}
 			ids := &fakeIDs{next: 40}
-			m := NewManager(testConfig(), ids, nil, nil, WithStore(store, nil, zerolog.Nop()))
+			var writes Writer
+			if tc.laneRefuses {
+				writes = refusingWriter{}
+			}
+			m := NewManager(testConfig(), ids, nil, nil, WithStore(store, writes, zerolog.Nop()))
 			asked(t, m, requester, partner)
 
 			out := m.Answer(partner, true, onlineOf(requester, partner))
 			if out.Outcome != tc.outcome {
 				t.Fatalf("Outcome = %v, want %v", out.Outcome, tc.outcome)
 			}
-			if !slices.Equal(store.paidAt, []int{0}) {
-				t.Fatalf("adena paid when the row was stored = %v, want [0]", store.paidAt)
+			wantPaidAt := []int{0}
+			if tc.laneRefuses {
+				wantPaidAt = nil
+			}
+			if !slices.Equal(store.paidAt, wantPaidAt) {
+				t.Fatalf("adena paid when the row was stored = %v, want %v", store.paidAt, wantPaidAt)
 			}
 			if !slices.Equal(store.writes, tc.writes) {
 				t.Fatalf("writes = %q, want %q", store.writes, tc.writes)
