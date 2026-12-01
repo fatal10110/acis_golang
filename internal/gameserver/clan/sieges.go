@@ -4,7 +4,8 @@ package clan
 // nil Sieges has no clan registered anywhere.
 //
 // It is never called with a clan's lock held: the sieges read the clans
-// under their own lock (Unopposed's join excepted, see there).
+// under their own lock (Unopposed's join and HoldRegistration's fn
+// excepted, see there).
 type Sieges interface {
 	// Registration reports whether clanID is registered on a castle's
 	// siege and whether the first such siege, in castle order, is in
@@ -22,6 +23,11 @@ type Sieges interface {
 	// lock held: it may take a clan's lock but must not call back into
 	// the sieges.
 	Unopposed(a, b int32, join func()) bool
+	// HoldRegistration runs fn with what Registration reports for clanID,
+	// no registration changing until fn returns. Like Unopposed's join, fn
+	// runs with the sieges' lock held: it may take a clan's lock but must
+	// not call back into the sieges.
+	HoldRegistration(clanID int32, fn func(registered, inProgress bool))
 }
 
 func siegeRegistration(sv Sieges, clanID int32) (registered, inProgress bool) {
@@ -29,6 +35,14 @@ func siegeRegistration(sv Sieges, clanID int32) (registered, inProgress bool) {
 		return false, false
 	}
 	return sv.Registration(clanID)
+}
+
+func siegeHoldRegistration(sv Sieges, clanID int32, fn func(registered, inProgress bool)) {
+	if sv == nil {
+		fn(false, false)
+		return
+	}
+	sv.HoldRegistration(clanID, fn)
 }
 
 func siegeFighting(sv Sieges, clanID int32) bool {

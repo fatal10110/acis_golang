@@ -69,7 +69,9 @@ func (l *GameClientLink) DissolveDue(cl *clan.Clan) {
 }
 
 // destroyClan destroys cl (clan.Service.Destroy; due as there): the clan
-// leaves every siege it was registered on, a siegable hall it owned freed
+// leaves every siege it was registered on, its siege headquarters leaves the
+// world and a castle it still owned stands ownerless (releaseDestroyedCastle),
+// a siegable hall it owned freed
 // (clanhall.Halls.ForgetClan); every member in the world is
 // told the clan dispersed, then leaves it as a member who withdrew does,
 // its siege state cleared and its clan tab cleared, the leader losing its
@@ -88,6 +90,10 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 		return
 	}
 	l.sieges.Forget(cl.ID())
+	// Parity exception (#5145): the headquarters and the castle do not
+	// outlive the clan.
+	cl.DropHeadquarters()
+	l.releaseDestroyedCastle(cl)
 	l.halls.ForgetClan(cl)
 	l.destroyClanWarehouse(cl.ID())
 	type leaver struct {
