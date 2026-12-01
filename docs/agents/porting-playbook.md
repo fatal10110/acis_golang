@@ -167,9 +167,12 @@ Pinned by `TestLoadFileRefusesMissingAndMalformedFiles` (`internal/config`).
 runs plain A* over cells: one frontier ordered by f alone, each step parented on the expanding cell, a
 queued or expanded cell never revisited. Go's default (`PathfindMode = bidirectional`, also when the
 key is absent) searches from both ends, stops at the first frontier meet, and lets a step take a
-bounded straight-line shortcut from its grandparent. Reachability is the same (the found-path oracle
-agrees 100% on height, canmove and found); waypoints and cost differ (of the 174 routed oracle
-queries, 124 differ in cost and 52 in waypoints). `PathfindMode = reference` in
+bounded straight-line shortcut from its grandparent. Waypoints and cost differ (of the 174 routed
+found-path oracle queries, 124 differ in cost and 52 in waypoints); the oracle agrees 100% on height,
+canmove and found. Connectivity is the same, but a search that nears `MaxIterations` can end with a
+different found answer, since the default spends the cap on two frontiers: of 1,000 starting-village
+walks (`BenchmarkFinderVillage` sample) the reference search routed 64 the default gave up on and the
+default routed 9 the reference gave up on, every one reachable under a higher cap. `PathfindMode = reference` in
 `geoengine.properties` runs the reference search, which matches the oracle exactly. Pinned by
 `TestFoundPathOracleReferenceModeMatchesExactly` and
 `TestFoundPathOracleDefaultModeAgreesOnReachability` (`cmd/geoprobe`, local only).

@@ -35,8 +35,9 @@ type Mode uint8
 const (
 	// ModeBidirectional searches from both ends with a bounded any-angle
 	// parent shortcut and stops at the first frontier meet, including
-	// queued nodes. It is the default: parity exception #4791 (same found
-	// answer as ModeReference, different waypoints and cost).
+	// queued nodes. It is the default: parity exception #4791 (same
+	// connectivity as ModeReference, different waypoints and cost, and a
+	// different found answer near MaxIterations).
 	ModeBidirectional Mode = iota
 	// ModeForward is ModeBidirectional's single-frontier form.
 	ModeForward

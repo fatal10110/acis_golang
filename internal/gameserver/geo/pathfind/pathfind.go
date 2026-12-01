@@ -106,7 +106,7 @@ func (f *Finder) find(dst []location.Location, origin, target location.Location,
 	case ModeForward:
 		path, cost, ok = f.findForward(dst, start, goal, buildResult, false, scratch)
 	default:
-		// Parity exception #4791: the default search finds the same targets
+		// Parity exception #4791: the default search reaches the same cells
 		// as reference mode along different waypoints at a different cost.
 		path, cost, ok = f.findBidirectional(dst, start, goal, buildResult, scratch)
 	}
