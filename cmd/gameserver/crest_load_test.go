@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/rs/zerolog"
 )
@@ -33,7 +34,7 @@ func TestLoadCrestCacheReportsPartialLoad(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	crests, err := loadCrestCache(gameServerPaths{DataRoot: root}, zerolog.New(&out))
+	crests, err := loadCrestCache(app.Paths{DataRoot: root}, zerolog.New(&out))
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v, want the partial cache and no boot failure", err)
 	}
@@ -59,7 +60,7 @@ func TestLoadCrestCacheReportsPartialLoad(t *testing.T) {
 // does, and leaves an empty cache.
 func TestLoadCrestCacheReportsMissingDirectory(t *testing.T) {
 	var out bytes.Buffer
-	crests, err := loadCrestCache(gameServerPaths{DataRoot: t.TempDir()}, zerolog.New(&out))
+	crests, err := loadCrestCache(app.Paths{DataRoot: t.TempDir()}, zerolog.New(&out))
 	if err != nil || crests.Len() != 0 {
 		t.Fatalf("loadCrestCache = %d crests, %v; want an empty cache", crests.Len(), err)
 	}
@@ -81,7 +82,7 @@ func TestCrestReloadHookServesUploadedCrest(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "Crest_101.dds"), valid, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	paths := gameServerPaths{DataRoot: root}
+	paths := app.Paths{DataRoot: root}
 	crests, err := loadCrestCache(paths, zerolog.Nop())
 	if err != nil {
 		t.Fatal(err)
@@ -94,7 +95,7 @@ func TestCrestReloadHookServesUploadedCrest(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	reloads := provideDataReloads(paths, gameServerConfig{}, nil, nil, gameplayConfig{}, zerolog.New(&out))
+	reloads := provideDataReloads(paths, app.ServerConfig{}, nil, nil, app.GameplayConfig{}, zerolog.New(&out))
 	if err := crests.Reload(reloads.Crests); err != nil {
 		t.Fatalf("crest reload: %v", err)
 	}

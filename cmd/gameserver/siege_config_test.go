@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/rs/zerolog"
@@ -28,13 +29,13 @@ ChAttackerMaxClans = 10
 // and a malformed number failing the boot as Integer.parseInt does.
 func TestLoadSiegeConfig(t *testing.T) {
 	dir := t.TempDir()
-	paths := func(content string) gameServerPaths {
+	paths := func(content string) app.Paths {
 		t.Helper()
 		path := filepath.Join(dir, "siege.properties")
 		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		return gameServerPaths{SiegeConfigPath: path}
+		return app.Paths{SiegeConfigPath: path}
 	}
 	shipped := siege.Config{Length: 2 * time.Hour, MinClanLevel: 4, MaxAttackers: 10, MaxDefenders: 10, AttackerRespawn: 10 * time.Second}
 	shippedHall := clanhall.SiegeConfig{MinClanLevel: 4, MaxAttackers: 10}

@@ -2,7 +2,6 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"time"
 
@@ -63,51 +62,13 @@ const (
 		castlemanor.TaskTimeout + shutdownSaveTimeout + // castle_manor_production and castle_manor_procure, behind a save already running
 		shutdownSaveTimeout + // server_memo crash flag, the last save
 		gameServerStopSlack
-	// gameServerBootTimeout bounds constructor-time DB I/O (the reachability
-	// ping, id scan, ground-item restore, spawn-state load). These run inside fx.New's constructor graph,
-	// before fx.StartTimeout applies and before Run installs signal handling,
-	// so with context.Background() a stuck database hung the process with no
-	// way to interrupt it. The object id allocator alone runs six full-table scans plus
-	// dozens of orphan-cleanup DELETEs against unindexed owner columns, so the
-	// budget is minutes rather than seconds: generous enough that only a
-	// genuinely hung database ever trips it, not a large but healthy one.
-	gameServerBootTimeout = 5 * time.Minute
 	// gameServerStartTimeout bounds the OnStart phase, which fx runs with one
 	// shared context across every hook: sevensigns.State's Restore, clearing the previous shutdown's items_on_ground snapshot
 	// (startGroundItems), and the game listener bind. fx's 15s default was
 	// sized before any of these touched the database; explicit and separate
-	// from gameServerBootTimeout so this budget can be tuned on its own.
+	// from app.BootTimeout so this budget can be tuned on its own.
 	gameServerStartTimeout = 30 * time.Second
 )
-
-// bootContext is the constructor-time I/O deadline. Named so fx cannot inject
-// it into an unrelated context.Context parameter.
-type bootContext struct{ context.Context }
-
-func provideBootContext(lc fx.Lifecycle) bootContext {
-	ctx, cancel := context.WithTimeout(context.Background(), gameServerBootTimeout)
-	lc.Append(fx.Hook{OnStop: func(context.Context) error {
-		cancel()
-		return nil
-	}})
-	return bootContext{ctx}
-}
-
-type gameServerPaths struct {
-	ConfigPath        string
-	LoggingPath       string
-	PlayersConfigPath string
-	HexIDPath         string
-	GeoConfigPath     string
-	GeoCachePath      string
-	NpcsConfigPath    string
-	ClansConfigPath   string
-	EventsConfigPath  string
-	SiegeConfigPath   string
-	DataRoot          string
-	LogRoot           string
-	DebugAddr         string
-}
 
 func main() {
 	zone := setProcessZone()
@@ -115,8 +76,8 @@ func main() {
 	newGameServerApp(paths, zone).Run()
 }
 
-func parseGameServerFlags() gameServerPaths {
-	var paths gameServerPaths
+func parseGameServerFlags() app.Paths {
+	var paths app.Paths
 	flag.StringVar(&paths.ConfigPath, "config", "config/server.properties", "game server properties file")
 	flag.StringVar(&paths.LoggingPath, "logging", "config/logging.properties", "logging properties file")
 	flag.StringVar(&paths.PlayersConfigPath, "players-config", "config/players.properties", "player properties file")
@@ -134,14 +95,14 @@ func parseGameServerFlags() gameServerPaths {
 	return paths
 }
 
-func newGameServerApp(paths gameServerPaths, zone processZone) *fx.App {
+func newGameServerApp(paths app.Paths, zone processZone) *fx.App {
 	return fx.New(append([]fx.Option{fx.Supply(zone), fx.Invoke(logProcessZone)}, newGameServerAppOptions(paths)...)...)
 }
 
 // newGameServerAppOptions is the fx option list for the game server's
 // constructor graph, split out from newGameServerApp so fx.ValidateApp can
 // check it resolves without a database (see TestGameServerGraphValidates).
-func newGameServerAppOptions(paths gameServerPaths) []fx.Option {
+func newGameServerAppOptions(paths app.Paths) []fx.Option {
 	return append([]fx.Option{
 		fx.StopTimeout(gameServerStopTimeout),
 		fx.StartTimeout(gameServerStartTimeout),
@@ -157,12 +118,11 @@ func newGameServerAppOptions(paths gameServerPaths) []fx.Option {
 // gameServerProviders is the production provider graph: the shared options
 // of internal/gameserver/app, which the test harness boots from too, and the
 // providers not moved there yet (#4709).
-func gameServerProviders(paths gameServerPaths) []fx.Option {
+func gameServerProviders(paths app.Paths) []fx.Option {
 	return []fx.Option{
 		fx.Supply(paths),
 		app.Graph,
 		fx.Provide(
-			provideBootContext,
 			loadGameServerProperties,
 			loadGameplayConfig,
 			loadPvPFlagOptions,

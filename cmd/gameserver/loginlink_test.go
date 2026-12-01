@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
@@ -94,7 +95,7 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 		t.Fatalf("assigned ServerID = %d, want 2", l.ServerID)
 	}
 
-	paths := gameServerPaths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}
+	paths := app.Paths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}
 	links := provideLoginLinkState()
 	status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
 	onLoginLink(links, status, world.New(), paths.HexIDPath, key, zerolog.Nop())(l)

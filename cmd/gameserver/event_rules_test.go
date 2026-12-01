@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/rs/zerolog"
 )
@@ -61,7 +62,7 @@ func TestLoadEventRules(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadEventRules(gameServerPaths{EventsConfigPath: path}, zerolog.Nop())
+		got, err := loadEventRules(app.Paths{EventsConfigPath: path}, zerolog.Nop())
 		if tt.wantErr {
 			if err == nil {
 				t.Errorf("%s: loadEventRules = %+v, nil; want an error", tt.name, got)

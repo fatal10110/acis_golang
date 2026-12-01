@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -27,7 +28,7 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		}
 		return path
 	}
-	paths := gameServerPaths{
+	paths := app.Paths{
 		ConfigPath:        write("server.properties", "AllowDiscardItem = True\n"),
 		HexIDPath:         write("hexid.txt", "ServerID = 3\nHexID = -7fff\n"),
 		PlayersConfigPath: write("players.properties", "KarmaPlayerCanTrade = True\n"),
@@ -35,7 +36,7 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		GeoConfigPath:     write("geoengine.properties", ""),
 		EventsConfigPath:  write("events.properties", ""),
 	}
-	reloads := provideDataReloads(paths, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(paths, app.ServerConfig{}, &app.Data{}, nil, app.GameplayConfig{}, zerolog.Nop())
 
 	settings, err := reloads.Config()
 	if err != nil {

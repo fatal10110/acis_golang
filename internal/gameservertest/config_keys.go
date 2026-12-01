@@ -2,9 +2,6 @@ package gameservertest
 
 import (
 	"time"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 )
 
 // configKeyOptions are the server.properties, players.properties and
@@ -47,15 +44,4 @@ func WithFakeDeathUpProtection(d time.Duration) Option {
 // that NpcInfo too as it spawns and lands from a teleport.
 func WithShowSummonCrest() Option {
 	return func(o *options) { o.configKeys.showSummonCrest = true }
-}
-
-// apply puts the switches into the link's configuration.
-func (c configKeyOptions) apply(cfg *network.GameClientLinkConfig) {
-	cfg.PlayerConfig.DropItemDelay = c.dropItemDelay
-	cfg.PlayerConfig.WarehouseDisabled = c.warehouseDisabled
-	cfg.PlayerConfig.FakeDeathUpProtection = player.DefaultFakeDeathUpProtection
-	if c.fakeDeathUpProtection != nil {
-		cfg.PlayerConfig.FakeDeathUpProtection = *c.fakeDeathUpProtection
-	}
-	cfg.ShowSummonCrest = c.showSummonCrest
 }

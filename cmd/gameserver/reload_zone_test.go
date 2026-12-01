@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/rs/zerolog"
 )
@@ -21,7 +22,7 @@ func TestDataReloadsReadZonesWithTheTownCombatRule(t *testing.T) {
 		<node x="79200" y="144780"/>
 	</zone>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{TownCombatRule: 2}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(app.Paths{DataRoot: root}, app.ServerConfig{TownCombatRule: 2}, &app.Data{}, nil, app.GameplayConfig{}, zerolog.Nop())
 
 	zones, err := reloads.Zones()
 	if err != nil {

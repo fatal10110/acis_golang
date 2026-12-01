@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -17,7 +18,7 @@ import (
 // AllowFishChampionship switch and FishChampionship* prizes, each
 // defaulting to its shipped value when a key is missing. A malformed value
 // fails boot.
-func loadFishingChampionshipConfig(paths gameServerPaths, log zerolog.Logger) (fishchamp.Config, error) {
+func loadFishingChampionshipConfig(paths app.Paths, log zerolog.Logger) (fishchamp.Config, error) {
 	events, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return fishchamp.Config{}, err
@@ -37,7 +38,7 @@ func loadFishingChampionshipConfig(paths gameServerPaths, log zerolog.Logger) (f
 // provideFishingChampionship returns the fishing championship, saving
 // through the gameserver database on worker's lanes and running its
 // calendar on pool.
-func provideFishingChampionship(paths gameServerPaths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, log zerolog.Logger) (*fishchamp.Championship, error) {
+func provideFishingChampionship(paths app.Paths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, log zerolog.Logger) (*fishchamp.Championship, error) {
 	cfg, err := loadFishingChampionshipConfig(paths, log)
 	if err != nil {
 		return nil, err

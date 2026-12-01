@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/db"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestComposeStopGraceCoversGameServerStop checks that docker-compose.yml
@@ -157,7 +158,7 @@ func TestInitConfigPointsServersAtComposeServices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := gameServerConfigFromProperties(gameServerPaths{}, serverProps, hexProps)
+	cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
 	if err != nil {
 		t.Fatalf("rewritten server.properties does not load: %v", err)
 	}

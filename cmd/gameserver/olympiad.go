@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -19,7 +20,7 @@ import (
 // loadOlympiadConfig reads the events.properties Olympiad calendar, match,
 // record, noblesse pass and stadium settings, with the shipped defaults for
 // a missing key. A malformed reward list reads as no reward.
-func loadOlympiadConfig(paths gameServerPaths, log zerolog.Logger) (olympiad.Config, error) {
+func loadOlympiadConfig(paths app.Paths, log zerolog.Logger) (olympiad.Config, error) {
 	props, err := config.LoadFile(paths.EventsConfigPath, log)
 	if err != nil {
 		return olympiad.Config{}, err
@@ -64,7 +65,7 @@ func olympiadRewards(pairs []config.IntPair) []olympiad.Reward {
 // provideOlympiad returns the Olympiad, persisting through the gameserver
 // database on worker's lanes, announcing to every player in state, electing
 // heroes at its end and running its calendar on pool.
-func provideOlympiad(paths gameServerPaths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, state *world.State, heroes *hero.Manager, log zerolog.Logger) (*olympiad.Olympiad, error) {
+func provideOlympiad(paths app.Paths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, state *world.State, heroes *hero.Manager, log zerolog.Logger) (*olympiad.Olympiad, error) {
 	cfg, err := loadOlympiadConfig(paths, log)
 	if err != nil {
 		return nil, err

@@ -16,11 +16,12 @@ import (
 )
 
 // BootGraph is the shared provider graph Boot builds its server from, with
-// db and log supplied in place of the production database pool and logger
-// (#4709). The production graph divergence test compares it with
+// db, log and roots supplied in place of the production database pool,
+// logger, config and datapack (#4709); Boot reads no config file, so its
+// paths are empty. The production graph divergence test compares it with
 // cmd/gameserver's.
-func BootGraph(db *sql.DB, log zerolog.Logger) fx.Option {
-	return fx.Options(fx.Supply(db, log), app.Graph)
+func BootGraph(db *sql.DB, log zerolog.Logger, roots Roots) fx.Option {
+	return fx.Options(fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Data), app.Graph)
 }
 
 // graphValues are the values Boot takes from BootGraph.
@@ -49,6 +50,10 @@ type graphValues struct {
 	Persist    *persist.Worker
 	ItemWrites *persist.Order
 	Sessions   *network.SessionValidator
+
+	Config   app.ServerConfig
+	Gameplay app.GameplayConfig
+	Data     *app.Data
 }
 
 // bootGraph is the started BootGraph app and the values Boot takes from it.
@@ -62,11 +67,11 @@ type bootGraph struct {
 	stop func()
 }
 
-// buildGraph builds and starts BootGraph over db and log.
-func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger) bootGraph {
+// buildGraph builds and starts BootGraph over db, log and roots.
+func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots) bootGraph {
 	t.Helper()
 	var values graphValues
-	graph := fx.New(BootGraph(db, log), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }))
+	graph := fx.New(BootGraph(db, log, roots), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }))
 	if err := graph.Err(); err != nil {
 		t.Fatalf("build the shared provider graph: %v", err)
 	}

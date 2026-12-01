@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -20,7 +21,7 @@ var (
 // rates from server.properties, the PK threshold, the game-master switch
 // and the items no death drops from players.properties. An item id that
 // does not fit an item template id is an error, as a malformed list is.
-func loadDeathDropRules(paths gameServerPaths, log zerolog.Logger) (player.DeathDropRules, error) {
+func loadDeathDropRules(paths app.Paths, log zerolog.Logger) (player.DeathDropRules, error) {
 	server, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
 		return player.DeathDropRules{}, err

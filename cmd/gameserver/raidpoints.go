@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -29,7 +30,7 @@ func startRaidPoints(lc fx.Lifecycle, points *raidpoint.Points) {
 // last shutdown their permission back, and saves the allowed players once
 // the game server has let every player go: those of the boss zones held
 // then, which a zone reload may have read anew.
-func startBossZones(lc fx.Lifecycle, data *gameData, store *gamesql.BossZoneStore, log zerolog.Logger) {
+func startBossZones(lc fx.Lifecycle, data *app.Data, store *gamesql.BossZoneStore, log zerolog.Logger) {
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			return store.Restore(ctx, zone.OfKind[*zone.Boss](data.Zones))

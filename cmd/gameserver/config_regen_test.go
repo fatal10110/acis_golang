@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/rs/zerolog"
 )
@@ -33,7 +34,7 @@ func TestLoadRegenMultipliersUsesPlayersProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadRegenMultipliers(gameServerPaths{PlayersConfigPath: configPath}, zerolog.Nop())
+			got, err := loadRegenMultipliers(app.Paths{PlayersConfigPath: configPath}, zerolog.Nop())
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("loadRegenMultipliers() = %+v, want an error", got)

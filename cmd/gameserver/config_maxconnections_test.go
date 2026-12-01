@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestGameServerConfigRejectsMaxConnectionsBelowOne: a present
@@ -20,7 +21,7 @@ func TestGameServerConfigRejectsMaxConnectionsBelowOne(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseString server: %v", err)
 		}
-		_, err = gameServerConfigFromProperties(gameServerPaths{}, serverProps, hexProps)
+		_, err = gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
 		if err == nil || !strings.Contains(err.Error(), "MaxConnections") {
 			t.Errorf("MaxConnections = %s: error = %v, want a MaxConnections error", value, err)
 		}

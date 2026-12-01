@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestConfigLoadersWarnThroughTheirLogger: a config loader reports the
@@ -22,7 +24,7 @@ func TestConfigLoadersWarnThroughTheirLogger(t *testing.T) {
 		}
 		return path
 	}
-	paths := gameServerPaths{
+	paths := app.Paths{
 		ConfigPath:        empty("server.properties"),
 		PlayersConfigPath: empty("players.properties"),
 		EventsConfigPath:  empty("events.properties"),

@@ -6,6 +6,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
@@ -40,32 +41,24 @@ func loadManor(xmlRoot string, items *item.Table, log zerolog.Logger) (*manor.Ta
 	return seeds, index, nil
 }
 
-// manorSettings are the server.properties manor switches: AllowManor turns
-// the seed and harvester items on, RateDropManor multiplies every harvested
-// crop count.
-type manorSettings struct {
-	Allowed  bool
-	CropRate int
-}
-
-func loadManorSettings(paths gameServerPaths, log zerolog.Logger) (manorSettings, error) {
+func loadManorSettings(paths app.Paths, log zerolog.Logger) (app.ManorSettings, error) {
 	props, err := config.LoadFile(paths.ConfigPath, log)
 	if err != nil {
-		return manorSettings{}, err
+		return app.ManorSettings{}, err
 	}
 	f := config.NewFields(props, "manor")
-	settings := manorSettings{
+	settings := app.ManorSettings{
 		Allowed:  f.Bool("AllowManor", true),
 		CropRate: f.Int("RateDropManor", 1),
 	}
 	if err := f.Err(); err != nil {
-		return manorSettings{}, err
+		return app.ManorSettings{}, err
 	}
 	return settings, nil
 }
 
 // manorConfig is the manor the game client link reads.
-func manorConfig(settings manorSettings, data *gameData) network.ManorConfig {
+func manorConfig(settings app.ManorSettings, data *app.Data) network.ManorConfig {
 	return network.ManorConfig{
 		Allowed:  settings.Allowed,
 		CropRate: settings.CropRate,

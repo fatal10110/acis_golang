@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
@@ -82,8 +83,8 @@ func (s *loginLinkState) get() *network.LoginLink {
 type gameClientLinkDeps struct {
 	fx.In
 
-	Cfg              gameServerConfig
-	Data             *gameData
+	Cfg              app.ServerConfig
+	Data             *app.Data
 	Roster           *manager.Roster
 	Items            *gamesql.ItemStore
 	Shortcuts        *gamesql.ShortcutStore
@@ -130,7 +131,7 @@ type gameClientLinkDeps struct {
 	Autosave         *task.Autosave
 	Effects          *network.TaskEffects
 	EffectEnv        effect.Env
-	Gameplay         gameplayConfig
+	Gameplay         app.GameplayConfig
 	Rewards          manager.KillRewardConfig
 	Events           *script.EventBook
 	QuestRates       *script.RateBook
@@ -219,12 +220,12 @@ func provideGameClientLink(d gameClientLinkDeps) (*network.GameClientLink, error
 		Levels:           d.Data.Levels,
 		Admin:            d.Data.Admin,
 		GMAudit:          d.GMAudit.enabled(d.Gameplay.Admin.GMAudit),
-		ItemLog:          d.ItemLog.enabled(bool(d.Gameplay.LogItems)),
+		ItemLog:          d.ItemLog.enabled(d.Gameplay.LogItems),
 		Chat:             d.chatConfig(),
 		PlayerConfig:     playerConfig,
-		DisableRaidCurse: bool(d.Gameplay.DisableRaidCurse),
-		ShowNPCCrest:     bool(d.Gameplay.ShowNPCCrest),
-		ShowSummonCrest:  bool(d.Gameplay.ShowSummonCrest),
+		DisableRaidCurse: d.Gameplay.DisableRaidCurse,
+		ShowNPCCrest:     d.Gameplay.ShowNPCCrest,
+		ShowSummonCrest:  d.Gameplay.ShowSummonCrest,
 		Wyvern:           &d.Gameplay.Wyvern,
 		Macros:           d.Macros,
 		Bookmarks:        d.Bookmarks,
@@ -235,7 +236,7 @@ func provideGameClientLink(d gameClientLinkDeps) (*network.GameClientLink, error
 		Memos:            d.Memos,
 		Teleports:        d.Data.Teleports,
 		InstantTeleports: d.Data.InstantTeleports,
-		FreeTeleport:     bool(d.Gameplay.FreeTeleport),
+		FreeTeleport:     d.Gameplay.FreeTeleport,
 		ClassMaster:      d.Gameplay.ClassMaster,
 		Log:              d.Log,
 
@@ -346,8 +347,8 @@ func (d *gameClientLinkDeps) chatConfig() network.ChatConfig {
 	}
 }
 
-func provideSkillPersistence(pool *sql.DB, data *gameData, gameplay gameplayConfig, worker *persist.Worker, log zerolog.Logger) (*skillstate.Persistence, error) {
-	skills := skillstate.NewPersistenceWithStoreSkillCooltime(gamesql.NewSkillSaveStore(pool), data.Skills, bool(gameplay.StoreSkillCooltime), gamesql.NewCharacterSkillStore(pool))
+func provideSkillPersistence(pool *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, log zerolog.Logger) (*skillstate.Persistence, error) {
+	skills := skillstate.NewPersistenceWithStoreSkillCooltime(gamesql.NewSkillSaveStore(pool), data.Skills, gameplay.StoreSkillCooltime, gamesql.NewCharacterSkillStore(pool))
 	// A learn, enchant or level refresh runs on the player's queue; its
 	// character_skills write must not block that queue.
 	skills.SetPersistWorker(worker, log)
@@ -405,11 +406,11 @@ type clientBans struct {
 	filter *netutil.AcceptFilter
 }
 
-func provideClientBans(cfg gameServerConfig, log zerolog.Logger) *clientBans {
+func provideClientBans(cfg app.ServerConfig, log zerolog.Logger) *clientBans {
 	return &clientBans{bans: netutil.NewBanList(time.Now), filter: netutil.NewAcceptFilter(cfg.AcceptFilter, log)}
 }
 
-func startDebugHTTP(lc fx.Lifecycle, paths gameServerPaths, state *world.State, bans *clientBans, link *network.GameClientLink, log zerolog.Logger) {
+func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *clientBans, link *network.GameClientLink, log zerolog.Logger) {
 	debughttp.SetPlayersOnlineFunc(func() int { return len(state.Players()) })
 	if paths.DebugAddr == "" {
 		return
@@ -439,7 +440,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths gameServerPaths, state *world.State, 
 	})
 }
 
-func startGameServer(lc fx.Lifecycle, cfg gameServerConfig, paths gameServerPaths, _ *gameData, _ *manager.Roster, validator *network.SessionValidator, links *loginLinkState, status *network.LoginStatus, clients *network.GameClientLink, state *world.State, bans *clientBans, log zerolog.Logger) {
+func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *loginLinkState, status *network.LoginStatus, clients *network.GameClientLink, state *world.State, bans *clientBans, log zerolog.Logger) {
 	var cancel context.CancelFunc
 	var wg sync.WaitGroup
 	lc.Append(fx.Hook{
@@ -496,59 +497,10 @@ func startGameServer(lc fx.Lifecycle, cfg gameServerConfig, paths gameServerPath
 	})
 }
 
-// newPlayerConfig gathers the settings the game client link reads at each
-// use from the server and players properties, at boot and on
-// //reload config.
-func newPlayerConfig(cfg gameServerConfig, gameplay gameplayConfig, pvpOptions task.PvPFlagOptions) network.PlayerConfig {
-	enchantCfg := gameplay.Enchant
-	freightCfg := gameplay.Freight
-	return network.PlayerConfig{
-		Enchant:                    &enchantCfg,
-		RespawnRestoreHP:           float64(gameplay.RespawnRestoreHP),
-		DeathPenaltyChance:         int(gameplay.DeathPenaltyChance),
-		MaxBuffsAmount:             int(gameplay.MaxBuffsAmount),
-		ShowNPCLevel:               bool(gameplay.ShowNPCLevel),
-		MagicFailures:              bool(gameplay.MagicFailures),
-		PerfectShieldBlockRate:     int(gameplay.PerfectShieldBlockRate),
-		SpawnProtection:            time.Duration(gameplay.SpawnProtection),
-		SkillEnchantSPBookNeeded:   bool(gameplay.SkillEnchantSPBookNeeded),
-		AutoLearnSkills:            bool(gameplay.AutoLearnSkills),
-		WeightLimitMultiplier:      float64(gameplay.WeightLimitMultiplier),
-		InventorySlots:             gameplay.InventorySlots,
-		Regen:                      gameplay.RegenMultipliers,
-		StorageSlots:               gameplay.StorageSlots,
-		Freight:                    &freightCfg,
-		KarmaPlayerCanTeleport:     bool(gameplay.KarmaPlayerCanTeleport),
-		KarmaPlayerCanShop:         gameplay.KarmaServiceGates.CanShop,
-		KarmaPlayerCanUseGK:        gameplay.KarmaServiceGates.CanUseGK,
-		KarmaPlayerCanUseWareHouse: gameplay.KarmaServiceGates.CanUseWareHouse,
-		KarmaPlayerCanTrade:        bool(gameplay.KarmaPlayerCanTrade),
-		AwardPKKillPVPPoint:        pvpOptions.AwardPKKillPVPPoint,
-		AllowWater:                 cfg.AllowWater,
-		EnableFallingDamage:        cfg.EnableFallingDamage,
-		AllowDelevel:               bool(gameplay.AllowDelevel),
-		RateKarmaExpLost:           float64(gameplay.RateKarmaExpLost),
-		DeathDrop:                  gameplay.DeathDrop,
-		CharacterSelectDelay:       time.Duration(gameplay.CharacterSelectDelay),
-		ServerBypassDelay:          time.Duration(gameplay.ServerBypassDelay),
-		CraftingDisabled:           !bool(gameplay.CraftingEnabled),
-		ManufactureDelay:           time.Duration(gameplay.ManufactureDelay),
-		MultisellDelay:             time.Duration(gameplay.MultisellDelay),
-		ManorDelay:                 time.Duration(gameplay.ManorDelay),
-		RollDiceDelay:              time.Duration(gameplay.RollDiceDelay),
-		SocialDelay:                time.Duration(gameplay.SocialDelay),
-		DropItemDelay:              time.Duration(gameplay.DropItemDelay),
-		WarehouseDisabled:          !bool(gameplay.WarehouseAllowed),
-		FakeDeathUpProtection:      time.Duration(gameplay.FakeDeathUpProtection),
-		SubclassDelay:              time.Duration(gameplay.SubclassDelay),
-		SubclassWithoutQuests:      bool(gameplay.SubclassWithoutQuests),
-		KeepMaintainedIngredients:  !bool(gameplay.BlacksmithUseRecipes),
-		DiscardItemDisabled:        !bool(gameplay.AllowDiscardItem),
-		GMStartupUnlisted:          !gameplay.Admin.GMStartupAutoList,
-		GMStartupInvulnerable:      gameplay.Admin.GMStartupInvulnerable,
-		GMStartupInvisible:         gameplay.Admin.GMStartupInvisible,
-		GMStartupBlockAll:          gameplay.Admin.GMStartupBlockAll,
-		GMHeroAura:                 gameplay.Admin.GMHeroAura,
-		DefaultAccessLevel:         gameplay.Admin.DefaultAccessLevel,
-	}
+// newPlayerConfig is the client link's player settings at boot and on
+// //reload config: the roots' mapping plus the PvP flag options.
+func newPlayerConfig(cfg app.ServerConfig, gameplay app.GameplayConfig, pvpOptions task.PvPFlagOptions) network.PlayerConfig {
+	pc := app.NewPlayerConfig(cfg, gameplay)
+	pc.AwardPKKillPVPPoint = pvpOptions.AwardPKKillPVPPoint
+	return pc
 }

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/rs/zerolog"
 )
@@ -28,7 +29,7 @@ func TestLoadPetitionConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadPetitionConfig(gameServerPaths{PlayersConfigPath: path}, zerolog.Nop())
+		got, err := loadPetitionConfig(app.Paths{PlayersConfigPath: path}, zerolog.Nop())
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadPetitionConfig = %+v, %v; want %+v", tt.name, got, err, tt.want)
 		}

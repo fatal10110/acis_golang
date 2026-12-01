@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -17,7 +18,7 @@ import (
 // loadSchemeBufferConfig reads the npcs.properties BufferMaxSchemesPerChar
 // (default 4) and BufferStaticCostPerBuff (default -1) keys. A malformed
 // value fails boot.
-func loadSchemeBufferConfig(paths gameServerPaths, log zerolog.Logger) (schemebuffer.Config, error) {
+func loadSchemeBufferConfig(paths app.Paths, log zerolog.Logger) (schemebuffer.Config, error) {
 	props, err := config.LoadFile(paths.NpcsConfigPath, log)
 	if err != nil {
 		return schemebuffer.Config{}, err
@@ -38,7 +39,7 @@ func loadSchemeBufferConfig(paths gameServerPaths, log zerolog.Logger) (schemebu
 // datapack's bufferSkills.xml, writing each player's schemes on that
 // player's persistence lane as they change (#4699). The players' schemes
 // are restored by startSchemeBuffer.
-func provideSchemeBuffer(paths gameServerPaths, data *gameData, db *sql.DB, worker *persist.Worker, log zerolog.Logger) (*schemebuffer.Manager, error) {
+func provideSchemeBuffer(paths app.Paths, data *app.Data, db *sql.DB, worker *persist.Worker, log zerolog.Logger) (*schemebuffer.Manager, error) {
 	cfg, err := loadSchemeBufferConfig(paths, log)
 	if err != nil {
 		return nil, err

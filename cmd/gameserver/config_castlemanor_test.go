@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/rs/zerolog"
 )
@@ -37,7 +38,7 @@ func TestLoadCastleManorConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadCastleManorConfig(gameServerPaths{ClansConfigPath: path}, manorSettings{Allowed: true, CropRate: 2}, zerolog.Nop())
+		got, err := loadCastleManorConfig(app.Paths{ClansConfigPath: path}, app.ManorSettings{Allowed: true, CropRate: 2}, zerolog.Nop())
 		if (err != nil) != tc.wantErr {
 			t.Fatalf("loadCastleManorConfig(%q) error = %v, want error %v", tc.body, err, tc.wantErr)
 		}

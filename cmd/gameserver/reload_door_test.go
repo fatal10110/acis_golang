@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestDataReloadsReadDoors requires the door reload hook to read the
@@ -23,7 +25,7 @@ func TestDataReloadsReadDoors(t *testing.T) {
 		<stats hp="253200" pDef="644" mDef="518" height="320"/>
 	</door>
 </list>`)
-	reloads := provideDataReloads(gameServerPaths{DataRoot: root}, gameServerConfig{}, &gameData{}, nil, gameplayConfig{}, zerolog.Nop())
+	reloads := provideDataReloads(app.Paths{DataRoot: root}, app.ServerConfig{}, &app.Data{}, nil, app.GameplayConfig{}, zerolog.Nop())
 
 	doors, err := reloads.Doors()
 	if err != nil {

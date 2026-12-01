@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // DeleteCharAfterDays (server.properties) is the grace period a deleted
@@ -27,7 +28,7 @@ func TestGameServerConfigDeleteCharAfterDays(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseString server %q: %v", tc.props, err)
 		}
-		cfg, err := gameServerConfigFromProperties(gameServerPaths{}, serverProps, hexProps)
+		cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
 		if err != nil {
 			t.Fatalf("gameServerConfigFromProperties(%q): %v", tc.props, err)
 		}

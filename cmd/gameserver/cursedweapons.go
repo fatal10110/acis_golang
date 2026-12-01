@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -14,7 +15,7 @@ import (
 // provideCursedWeapons returns the cursed weapons' lifecycle, persisting
 // through the gameserver database on worker's lanes, or nil when cursed
 // weapons are disabled.
-func provideCursedWeapons(db *sql.DB, data *gameData, worker *persist.Worker, log zerolog.Logger) *cursedweapon.Manager {
+func provideCursedWeapons(db *sql.DB, data *app.Data, worker *persist.Worker, log zerolog.Logger) *cursedweapon.Manager {
 	if data.CursedWeapons == nil {
 		return nil
 	}
