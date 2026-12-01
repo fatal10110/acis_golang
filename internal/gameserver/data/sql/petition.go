@@ -141,33 +141,22 @@ func (s *PetitionStore) Save(ctx context.Context, records []petition.Record) err
 			return fmt.Errorf("save petitions: clear %s: %w", table, err)
 		}
 	}
-	petitions, err := tx.PrepareContext(ctx,
-		`INSERT INTO petition (oid, type, petitioner_oid, submit_date, content, is_unread, state, rate, feedback, responders) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+	petitions, err := tx.PrepareContext(ctx, insertPetition)
 	if err != nil {
 		return fmt.Errorf("save petitions: %w", err)
 	}
 	defer petitions.Close()
-	messages, err := tx.PrepareContext(ctx,
-		`INSERT INTO petition_message (id, petition_oid, player_oid, type, player_name, content) VALUES (?,?,?,?,?,?)`)
+	messages, err := tx.PrepareContext(ctx, insertPetitionMessage)
 	if err != nil {
 		return fmt.Errorf("save petitions: %w", err)
 	}
 	defer messages.Close()
 	for _, r := range records {
-		responders := make([]string, len(r.Responders))
-		for i, id := range r.Responders {
-			responders[i] = strconv.Itoa(int(id))
-		}
-		unread := 0
-		if r.Unread {
-			unread = 1
-		}
-		if _, err := petitions.ExecContext(ctx, r.ID, r.Type.String(), r.Petitioner, r.SubmitDate, r.Content, unread,
-			r.State.String(), r.Rate.String(), truncateRunes(r.Feedback, petitionFeedbackWidth), strings.Join(responders, ";")); err != nil {
+		if _, err := petitions.ExecContext(ctx, petitionArgs(r)...); err != nil {
 			return fmt.Errorf("save petition %d: %w", r.ID, err)
 		}
 		for i, msg := range r.Messages {
-			if _, err := messages.ExecContext(ctx, i, r.ID, msg.ObjectID, msg.Channel.String(), msg.Name, msg.Text); err != nil {
+			if _, err := messages.ExecContext(ctx, messageArgs(r.ID, i, msg)...); err != nil {
 				return fmt.Errorf("save petition %d message %d: %w", r.ID, i, err)
 			}
 		}
@@ -176,6 +165,88 @@ func (s *PetitionStore) Save(ctx context.Context, records []petition.Record) err
 		return fmt.Errorf("save petitions: %w", err)
 	}
 	committed = true
+	return nil
+}
+
+const (
+	insertPetition        = `INSERT INTO petition (oid, type, petitioner_oid, submit_date, content, is_unread, state, rate, feedback, responders) VALUES (?,?,?,?,?,?,?,?,?,?)`
+	insertPetitionMessage = `INSERT INTO petition_message (id, petition_oid, player_oid, type, player_name, content) VALUES (?,?,?,?,?,?)`
+)
+
+// petitionArgs returns r's petition row in insertPetition's order.
+func petitionArgs(r petition.Record) []any {
+	responders := make([]string, len(r.Responders))
+	for i, id := range r.Responders {
+		responders[i] = strconv.Itoa(int(id))
+	}
+	unread := 0
+	if r.Unread {
+		unread = 1
+	}
+	return []any{
+		r.ID, r.Type.String(), r.Petitioner, r.SubmitDate, r.Content, unread,
+		r.State.String(), r.Rate.String(), truncateRunes(r.Feedback, petitionFeedbackWidth), strings.Join(responders, ";"),
+	}
+}
+
+// messageArgs returns the i-th chat line of petition id in
+// insertPetitionMessage's order.
+func messageArgs(id int32, i int, msg petition.Message) []any {
+	return []any{i, id, msg.ObjectID, msg.Channel.String(), msg.Name, msg.Text}
+}
+
+// SavePetition writes r as a petition changed during the run, in one
+// transaction: its row is inserted or replaced, and its chat lines from the
+// from-th on are stored, with from 0 replacing every stored line. A line
+// already stored is replaced rather than refused, so a line the shutdown
+// save wrote first does not fail the write.
+func (s *PetitionStore) SavePetition(ctx context.Context, r petition.Record, from int) error {
+	return s.inTx(ctx, fmt.Sprintf("save petition %d", r.ID), func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, insertPetition+
+			` ON DUPLICATE KEY UPDATE type = VALUES(type), petitioner_oid = VALUES(petitioner_oid), submit_date = VALUES(submit_date), content = VALUES(content), is_unread = VALUES(is_unread), state = VALUES(state), rate = VALUES(rate), feedback = VALUES(feedback), responders = VALUES(responders)`,
+			petitionArgs(r)...); err != nil {
+			return err
+		}
+		if from == 0 {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM petition_message WHERE petition_oid = ?`, r.ID); err != nil {
+				return err
+			}
+		}
+		for i := from; i < len(r.Messages); i++ {
+			if _, err := tx.ExecContext(ctx, insertPetitionMessage+
+				` ON DUPLICATE KEY UPDATE player_oid = VALUES(player_oid), type = VALUES(type), player_name = VALUES(player_name), content = VALUES(content)`,
+				messageArgs(r.ID, i, r.Messages[i])...); err != nil {
+				return fmt.Errorf("message %d: %w", i, err)
+			}
+		}
+		return nil
+	})
+}
+
+// DeletePetition drops petition id and its chat lines in one transaction.
+func (s *PetitionStore) DeletePetition(ctx context.Context, id int32) error {
+	return s.inTx(ctx, fmt.Sprintf("delete petition %d", id), func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM petition WHERE oid = ?`, id); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `DELETE FROM petition_message WHERE petition_oid = ?`, id)
+		return err
+	})
+}
+
+// inTx runs fn in a transaction, committing it when fn succeeds.
+func (s *PetitionStore) inTx(ctx context.Context, what string, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
 	return nil
 }
 

@@ -39,6 +39,22 @@ func (s *CoupleStore) Load(ctx context.Context) ([]wedding.Couple, error) {
 	return out, nil
 }
 
+// InsertCouple stores c, made during the run.
+func (s *CoupleStore) InsertCouple(ctx context.Context, c wedding.Couple) error {
+	if _, err := s.db.ExecContext(ctx, "INSERT INTO mods_wedding (id, requesterId, partnerId) VALUES (?, ?, ?)", c.ID, c.RequesterID, c.PartnerID); err != nil {
+		return fmt.Errorf("insert couple %d: %w", c.ID, err)
+	}
+	return nil
+}
+
+// DeleteCouple drops couple id, dissolved during the run.
+func (s *CoupleStore) DeleteCouple(ctx context.Context, id int32) error {
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM mods_wedding WHERE id = ?", id); err != nil {
+		return fmt.Errorf("delete couple %d: %w", id, err)
+	}
+	return nil
+}
+
 // Save replaces every stored couple with couples in one transaction. A
 // save that fails keeps the couples stored before it.
 func (s *CoupleStore) Save(ctx context.Context, couples []wedding.Couple) error {

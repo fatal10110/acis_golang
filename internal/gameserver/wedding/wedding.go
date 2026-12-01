@@ -4,11 +4,14 @@ package wedding
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 // Config is the npcs.properties wedding section.
@@ -64,6 +67,31 @@ type IDs interface {
 	ReleaseID(id int32)
 }
 
+// writeTimeout bounds one couple write, and how long a marriage waits for
+// its couple's row.
+const writeTimeout = 10 * time.Second
+
+// Store writes one couple at a time.
+type Store interface {
+	InsertCouple(ctx context.Context, c Couple) error
+	DeleteCouple(ctx context.Context, id int32) error
+}
+
+// Writer runs persistence jobs, those queued for one owner in order.
+type Writer interface {
+	Enqueue(ownerID int32, job func()) bool
+}
+
+// Option configures a Manager.
+type Option func(*Manager)
+
+// WithStore has the manager write each couple to store as it is made or
+// dissolved, queued on writes under the couple's id (parity exception,
+// #4706). A nil writes runs the write at once.
+func WithStore(store Store, writes Writer, log zerolog.Logger) Option {
+	return func(m *Manager) { m.store, m.writes, m.log = store, writes, log }
+}
+
 // Spouse is a player as the wedding manager reads it.
 type Spouse interface {
 	ObjectID() int32
@@ -105,6 +133,10 @@ type Manager struct {
 	// requests holds each pending marriage request under both of its
 	// players: a player is in at most one.
 	requests map[int32]*request
+
+	store  Store
+	writes Writer
+	log    zerolog.Logger
 }
 
 // request is a marriage request waiting for partner's answer until
@@ -118,7 +150,7 @@ type request struct {
 // ids and timing marriage requests out against now (nil means time.Now).
 // A player stored in more than one couple belongs to the one with the
 // lowest id. With nil ids no new couple can be made.
-func NewManager(cfg Config, ids IDs, couples []Couple, now func() time.Time) *Manager {
+func NewManager(cfg Config, ids IDs, couples []Couple, now func() time.Time, opts ...Option) *Manager {
 	if now == nil {
 		now = time.Now
 	}
@@ -127,6 +159,10 @@ func NewManager(cfg Config, ids IDs, couples []Couple, now func() time.Time) *Ma
 		couples:  make(map[int32]Couple, len(couples)),
 		byPlayer: make(map[int32]int32, 2*len(couples)),
 		requests: make(map[int32]*request),
+		log:      zerolog.Nop(),
+	}
+	for _, opt := range opts {
+		opt(m)
 	}
 	sorted := slices.Clone(couples)
 	slices.SortFunc(sorted, func(a, b Couple) int { return cmp.Compare(a.ID, b.ID) })
@@ -358,6 +394,12 @@ func (m *Manager) answer(requester, partner Spouse, accepted bool) Answer {
 // Taking payment first means a spouse short of adena never marries for free
 // and a requester who asked two players never ends up in two couples
 // (parity exception, #5010).
+//
+// The couple's row is stored before either payment is taken, and dropped
+// again when a payment fails (parity exception, #4706): the payments reach
+// the database later, with the spouses' items, so a crash at any point
+// never leaves a price paid without its couple stored. A row that could not
+// be stored marries nobody and takes nothing.
 func (m *Manager) marry(requester, partner Spouse) Answer {
 	m.marrying.Lock()
 	defer m.marrying.Unlock()
@@ -378,18 +420,24 @@ func (m *Manager) marry(requester, partner Spouse) Answer {
 	if err != nil {
 		return out
 	}
+	c := Couple{ID: id, RequesterID: requester.ObjectID(), PartnerID: partner.ObjectID()}
+	if !m.storeCouple(c) {
+		m.ids.ReleaseID(id)
+		return out
+	}
 	if !requester.Pay(m.cfg.Price) {
+		m.dropCouple(id)
 		m.ids.ReleaseID(id)
 		out.Outcome, out.RequesterShort = AnswerUnpaid, true
 		return out
 	}
 	if !partner.Pay(m.cfg.Price) {
 		requester.Refund(m.cfg.Price)
+		m.dropCouple(id)
 		m.ids.ReleaseID(id)
 		out.Outcome, out.PartnerShort = AnswerUnpaid, true
 		return out
 	}
-	c := Couple{ID: id, RequesterID: requester.ObjectID(), PartnerID: partner.ObjectID()}
 	m.mu.Lock()
 	m.couples[id] = c
 	m.index(c)
@@ -416,10 +464,68 @@ func (m *Manager) Divorce(player int32) (Couple, bool) {
 	for _, other := range m.sortedLocked() {
 		m.index(other)
 	}
+	m.dropCouple(c.ID)
 	if m.ids != nil {
 		m.ids.ReleaseID(c.ID)
 	}
 	return c, true
+}
+
+// storeCouple writes c's row and waits for it, reporting whether it was stored.
+// The write is queued under c's id like every other write of that id, so
+// it lands after the drop of a dissolved couple that held the id before. A
+// write still unfinished when the wait gives up is followed by a drop, so
+// a row that lands late does not outlive the marriage it failed.
+func (m *Manager) storeCouple(c Couple) bool {
+	if m.store == nil {
+		return true
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+	defer cancel()
+	done := make(chan error, 1)
+	store := m.store
+	job := func() { done <- store.InsertCouple(ctx, c) }
+	if m.writes == nil {
+		job()
+	} else if !m.writes.Enqueue(c.ID, job) {
+		m.log.Error().Int32("couple_id", c.ID).Msg("wedding: store couple: write dropped")
+		return false
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			m.log.Error().Err(err).Int32("couple_id", c.ID).Msg("wedding: store couple")
+			return false
+		}
+		return true
+	case <-ctx.Done():
+		m.log.Error().Err(ctx.Err()).Int32("couple_id", c.ID).Msg("wedding: store couple")
+		m.dropCouple(c.ID)
+		return false
+	}
+}
+
+// dropCouple queues the deletion of couple id's row. It is queued before id is
+// freed, so a new couple numbered id has its row written after.
+func (m *Manager) dropCouple(id int32) {
+	if m.store == nil {
+		return
+	}
+	store, log := m.store, m.log
+	job := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+		defer cancel()
+		if err := store.DeleteCouple(ctx, id); err != nil {
+			log.Error().Err(err).Int32("couple_id", id).Msg("wedding: drop couple")
+		}
+	}
+	if m.writes == nil {
+		job()
+		return
+	}
+	if !m.writes.Enqueue(id, job) {
+		log.Error().Int32("couple_id", id).Msg("wedding: drop couple: write dropped")
+	}
 }
 
 // Page fills page, a wedding page as set, for the manager npcObjectID:
