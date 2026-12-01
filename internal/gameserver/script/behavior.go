@@ -325,6 +325,27 @@ func (n *NPC) CompareAndExchangeInt(slot IntSlot, expected, v int32) int32 {
 	return n.scratch().CompareAndExchangeInt(slot, expected, v)
 }
 
+// AddInt adds delta to slot of the NPC's script memory and returns the
+// sum, in one step: adds from several queues at once are all counted.
+func (n *NPC) AddInt(slot IntSlot, delta int32) int32 { return n.scratch().AddInt(slot, delta) }
+
+// AddIntBounded adds delta to slot of the NPC's script memory when the sum
+// does not pass bound (no higher for a positive delta, no lower for a
+// negative one), and returns the value slot holds after the call and
+// whether it added, in one step: a counter several queues raise or lower
+// at once never passes bound.
+func (n *NPC) AddIntBounded(slot IntSlot, delta, bound int32) (int32, bool) {
+	return n.scratch().AddIntBounded(slot, delta, bound)
+}
+
+// AddIntsBelow adds delta to slots a and b of the NPC's script memory
+// when a holds less than aBelow and b less than bBelow, and reports
+// whether it added, in one step: a budget kept in two counters that
+// several queues spend at once is never overspent.
+func (n *NPC) AddIntsBelow(a IntSlot, aBelow int32, b IntSlot, bBelow int32, delta int32) bool {
+	return n.scratch().AddIntsBelow(a, aBelow, b, bBelow, delta)
+}
+
 // Slot returns the creature the NPC's script memory holds in slot, nil
 // for none. It is the creature stored, whatever became of it since.
 func (n *NPC) Slot(slot CreatureSlot) Creature {
@@ -333,6 +354,21 @@ func (n *NPC) Slot(slot CreatureSlot) Creature {
 		return nil
 	}
 	return creatureOf(c)
+}
+
+// CompareAndSwapSlot stores c in slot of the NPC's script memory when it
+// holds old, and reports whether it did, in one step no other reader or
+// writer of the slot can come between. A nil old matches an empty slot; a
+// nil c empties it.
+func (n *NPC) CompareAndSwapSlot(slot CreatureSlot, old, c Creature) bool {
+	var o, v npc.ScratchCreature
+	if t := combatantOf(old); t != nil {
+		o = t
+	}
+	if t := combatantOf(c); t != nil {
+		v = t
+	}
+	return n.scratch().CompareAndSwapCreature(slot, o, v)
 }
 
 // SetSlot stores c in slot of the NPC's script memory; nil empties it.

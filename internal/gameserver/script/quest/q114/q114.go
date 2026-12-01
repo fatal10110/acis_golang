@@ -174,10 +174,12 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			st.Set("talk", strconv.Itoa(1))
 		}
 	case strings.EqualFold(e.Name, "32047-15a.htm"):
-		if q.golem.Empty() {
+		// Reserved atomically so two simultaneous talks call one golem;
+		// a golem that fails to spawn gives the reservation back.
+		if q.golem.Reserve() {
 			g := s.Spawner().AddSpawn(golem, golemSpawn(), true, 300000*time.Millisecond)
+			q.golem.Set(g)
 			if g != nil {
-				q.golem.Set(g)
 				g.Say(script.NpcString(sayGolemWakes, p.Name()))
 				g.AddAttackDesire(p, 2000)
 			}

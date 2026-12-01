@@ -38,7 +38,7 @@ func toLair(s *script.Script, n *script.NPC) {
 
 // bumpFlag counts one more move of Orfen in its flag.
 func bumpFlag(n *script.NPC) {
-	n.SetInt(script.SlotFlag, n.Int(script.SlotFlag)+1)
+	n.AddInt(script.SlotFlag, 1)
 }
 
 // Orfen is the grand boss Orfen. It appears with its music and checks
@@ -113,10 +113,11 @@ func Orfen() script.Script {
 				n.AddCastDesire(attacker, hinderStrider, 1000000)
 			}
 
-			if n.Int(slotRetreated) == 0 && n.HPRatio() < 0.5 {
+			// Latched in one step: attackers on several queues at once retreat
+			// it once.
+			if n.HPRatio() < 0.5 && n.CompareAndExchangeInt(slotRetreated, 0, 1) == 0 {
 				n.TeleportTo(retreatPoint(n))
 
-				n.SetInt(slotRetreated, 1)
 				bumpFlag(n)
 
 				n.RemoveAllAttackDesire()

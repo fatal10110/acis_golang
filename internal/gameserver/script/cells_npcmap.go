@@ -65,6 +65,24 @@ func (c *NPCMapCell) Has(key *NPC) bool {
 	return c.index(k) >= 0
 }
 
+// Reserve holds key, mapped to no NPC yet, when key is not held, and
+// reports whether it did: of two dialogs starting a fight at one key at
+// once, one does. Get returns nil for a reserved key and Has reports it
+// held until Set maps it or Delete gives it back.
+func (c *NPCMapCell) Reserve(key *NPC) bool {
+	k := npcIdentity(key)
+	if k == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.index(k) >= 0 {
+		return false
+	}
+	c.entries = append(c.entries, npcPair{key: k})
+	return true
+}
+
 // Set maps key to value, replacing what key mapped to. A nil key or value,
 // or a handle on nothing, stores nothing.
 func (c *NPCMapCell) Set(key, value *NPC) {

@@ -90,7 +90,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		st.SetCond(1)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "31523-03.htm"):
-		if q.duke.Empty() {
+		// Reserved atomically so two simultaneous talks call one duke.
+		if q.duke.Reserve() {
 			if st.Cond() == 1 {
 				st.SetCond(2)
 			}
@@ -280,7 +281,8 @@ func (q quest) onDecayed(s *script.Script, e script.Decayed) {
 // spawnThePage calls the page when none stands, starting its walk with p,
 // and reports whether it did.
 func (q quest) spawnThePage(s *script.Script, p *script.Player) bool {
-	if !q.page.Empty() {
+	// Reserved atomically so two simultaneous talks call one page.
+	if !q.page.Reserve() {
 		return false
 	}
 	page := s.Spawner().AddSpawn(vonHellmanPage, pageSpawn(), false, 90000*time.Millisecond)

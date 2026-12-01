@@ -189,6 +189,22 @@ func (st *State) Add(key string, delta int32) (sum int32, ok bool) {
 	return sum, true
 }
 
+// CompareAndSetInt sets st's variable key, read as Add reads it, to v and
+// writes it when it holds old, in one step under the journal's lock. It
+// reports whether it did; never once the journal is sealed.
+func (st *State) CompareAndSetInt(key string, old, v int32) bool {
+	st.j.mu.Lock()
+	defer st.j.mu.Unlock()
+	if st.j.sealed {
+		return false
+	}
+	if n, _ := st.int(key); n != old {
+		return false
+	}
+	st.set(key, strconv.FormatInt(int64(v), 10))
+	return true
+}
+
 // Unset removes st's variable key and deletes its row, even when st has no
 // such variable. It reports false, changing nothing, once the journal is
 // sealed.

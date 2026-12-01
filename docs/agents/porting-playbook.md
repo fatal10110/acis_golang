@@ -328,6 +328,33 @@ class change, admin store) leaves the stored rows untouched, until a read of tha
 succeeds. Pinned by `TestFailedSkillStateReadKeepsStoredRows` (`tests/skills`) and
 `TestSubclassChangeWithUnreadSkillStateKeepsStoredRows` (`tests/npcs`).
 
+**Parity exception: one-shot script latches and counters are claimed atomically** (#5095). The
+reference reads a latch or counter in script memory, acts, and only then sets it, with no
+synchronisation, so two hooks raised together on different queues (two talkers, two attackers, two
+party deaths) both pass the check: two keys, two fees, two spawn sets, an entrant count past its cap
+or short of its entrants. Go claims each such latch before acting, in one step
+(`CompareAndExchangeInt`, `AddInt`, `AddIntBounded`, `CompareAndSwapSlot`,
+`CompareAndSwapScriptValue`, `BoolCell.CompareAndSwap`, `NPCCell.Reserve`, `NPCMapCell.Reserve`,
+`QuestState.CompareAndSetInt`), so the later hook takes the refusal a later sequential talk gets.
+A single hook, and later hooks after the latch resets, behave as before; the effect order is kept.
+Sites: the Baium stone, the Sailren statue, the Royal Rush key and trigger boxes, the Saint Ninja,
+split, summon and Freya secretary leaders, the Frintezza teleporter, Vervato, both Hearts, the Freya
+deacon, the LV3 and Elcroki replacement budgets (Elcroki's two counters claimed together), the alone
+summon-private respawn budget, berserker roars, the Royal Rush room boss stages, the Freya gardener
+debuffs, the LV3 stun steps, Orfen's retreat, Zaken's quarters, the Valakas and Baium damage sums,
+the hall keeper counters, Benom's marks, and Q021, Q022, Q023, Q025, Q114,
+Q223, Q225, Q227, Q229, Q337, Q348, Q501, Q609/Q615 and the third-class tablets. Pinned by
+`TestHeartOfWardingCountsRacingEntrantsOnce`, `TestHeartOfVolcanoRacingEntrantsStopAtTheCap`,
+`TestElcrokiRacingPartyDeathsKeepTheBudget`, `TestAttackedSpawnLatchesHoldUnderRacingHits`,
+`TestRoyalRushKeyBoxRacingTalksGiveOneKey`, `TestStatueOfShilenRacingLeadersAdmitOneParty`,
+`TestFreyaDeaconRacingLeadersPayOnce`, `TestBenomRacingSightingsMarkOnce` (`tests/ai`),
+`TestFrintezzaTeleporterRacingLeadersAdmitOneChannel` (`tests/party`),
+`TestPrimevalSummonerRacingPayersPayOnce`, `TestQ022RacingWakesCallOneSoul`,
+`TestQ025RacingWakesCallOnePawn`, `TestQ501RacingAsksPlaceOneSetOfBoxes`,
+`TestThirdClassTabletsRacingTalksCallOneFight` (`tests/quest`), and the primitives' race tests in
+`internal/gameserver/model/actor/npc`, `internal/gameserver/model/questlog` and
+`internal/gameserver/script`.
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package

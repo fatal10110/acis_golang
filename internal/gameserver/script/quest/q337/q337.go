@@ -387,7 +387,9 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 		case hpRatio < 0.66:
 			if s.Rnd(100) < 33 && st.GetInt(dropKey(d.variable)) == 1 {
 				flag := q.flag(npcID)
-				if flag.Get() {
+				// Taken atomically so two simultaneous attackers' hooks
+				// call one set of guardians.
+				if flag.CompareAndSwap(true, false) {
 					at := script.LocOf(e.NPC)
 					for range d.count {
 						x := at.X + rndBetween(s, -150, 150)
@@ -398,7 +400,6 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 						}
 						mob.AddAttackDesire(e.Attacker, 200)
 					}
-					flag.Set(false)
 				}
 			}
 		// Allow the guardians again once the jewel is back to 90% of its health.

@@ -66,6 +66,13 @@ func (n *NPC) SetScriptValue(v int32) { n.scratch().SetScriptValue(v) }
 // IsScriptValue reports whether the NPC's script value is v.
 func (n *NPC) IsScriptValue(v int32) bool { return n.ScriptValue() == v }
 
+// CompareAndSwapScriptValue sets the NPC's script value to v when it is
+// old, and reports whether it did, in one step: of two hooks marking the
+// NPC at once, one does.
+func (n *NPC) CompareAndSwapScriptValue(old, v int32) bool {
+	return n.scratch().CompareAndSwapScriptValue(old, v)
+}
+
 // The beginner shots and what comes with them.
 const (
 	newbieShotsQuestionMark = 26

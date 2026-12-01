@@ -107,9 +107,12 @@ func heartEvent(s *script.Script, e script.Event) string {
 
 						player.TeleportTo(script.Loc{X: i3, Y: i4, Z: -7709}, 0)
 
-						n.SetInt(slotEntrants, n.Int(slotEntrants)+1)
+						// Counted and claimed atomically: simultaneous
+						// entrants are all counted, and the first starts
+						// the one wait.
+						n.AddInt(slotEntrants, 1)
 
-						if n.Int(slotWaiting) == 0 {
+						if n.CompareAndExchangeInt(slotWaiting, 0, 1) == 0 {
 							// Bound to no player, so the first entrant
 							// logging out inside the wait does not cancel
 							// the wake (owner-approved divergence, #5132).
@@ -118,8 +121,6 @@ func heartEvent(s *script.Script, e script.Event) string {
 							n.SetSlot(script.SlotCreature0, c0)
 							n.SetSlot(script.SlotCreature1, c1)
 							n.SetSlot(script.SlotCreature2, c2)
-
-							n.SetInt(slotWaiting, 1)
 						}
 					} else {
 						htmltext = "13001-04.htm"

@@ -269,12 +269,14 @@ func onAttacked(s *script.Script, e script.Attacked) {
 	switch e.NPC.NpcID() {
 	case harpy:
 		// A harpy may call one or two matriarchs.
-		if st.Cond() == 6 && s.RndBool() && !e.NPC.IsScriptValue(1) {
+		// Claimed atomically so two simultaneous attackers' hooks call one set.
+		if st.Cond() == 6 && s.RndBool() && e.NPC.CompareAndSwapScriptValue(0, 1) {
 			callHelpers(s, e, harpyMatriarch)
 		}
 	case roadScavenger:
 		// A road scavenger may call one or two road collectors.
-		if st.Cond() == 10 && s.RndBool() && !e.NPC.IsScriptValue(1) {
+		// Claimed atomically so two simultaneous attackers' hooks call one set.
+		if st.Cond() == 10 && s.RndBool() && e.NPC.CompareAndSwapScriptValue(0, 1) {
 			callHelpers(s, e, roadCollector)
 		}
 	}
@@ -290,7 +292,6 @@ func callHelpers(s *script.Script, e script.Attacked, npcID int32) {
 			helper.AddAttackDesire(e.Attacker, 200)
 		}
 	}
-	e.NPC.SetScriptValue(1)
 }
 
 // helperBound draws the bound of callHelpers' loop: 2 with a draw under 7

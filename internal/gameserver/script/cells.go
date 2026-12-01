@@ -16,6 +16,9 @@ import (
 type NPCCell struct {
 	mu   sync.Mutex
 	held attackable.Combatant
+	// reserved is set while a caller that reserved the empty cell calls
+	// the NPC it will hold.
+	reserved bool
 }
 
 // Get returns the NPC held; nil when the cell is empty.
@@ -30,7 +33,7 @@ func (c *NPCCell) Get() *NPC {
 func (c *NPCCell) Empty() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.held == nil
+	return c.held == nil && !c.reserved
 }
 
 // Set makes the cell hold n; a nil n or a handle on nothing empties it.
@@ -38,6 +41,7 @@ func (c *NPCCell) Set(n *NPC) {
 	self := combatantOf(n)
 	c.mu.Lock()
 	c.held = self
+	c.reserved = false
 	c.mu.Unlock()
 }
 
@@ -51,10 +55,24 @@ func (c *NPCCell) SetIfEmpty(n *NPC) bool {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.held != nil {
+	if c.held != nil || c.reserved {
 		return false
 	}
 	c.held = self
+	return true
+}
+
+// Reserve claims an empty cell for an NPC about to be called, and reports
+// whether it did: of two dialogs calling one at once, one does. A reserved
+// cell is not Empty and Get returns nil until Set fills it; Clear gives the
+// reservation back.
+func (c *NPCCell) Reserve() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.held != nil || c.reserved {
+		return false
+	}
+	c.reserved = true
 	return true
 }
 
@@ -62,6 +80,7 @@ func (c *NPCCell) SetIfEmpty(n *NPC) bool {
 func (c *NPCCell) Clear() {
 	c.mu.Lock()
 	c.held = nil
+	c.reserved = false
 	c.mu.Unlock()
 }
 
@@ -124,6 +143,18 @@ func (c *BoolCell) Set(v bool) {
 	c.mu.Lock()
 	c.v = v
 	c.mu.Unlock()
+}
+
+// CompareAndSwap stores v when the cell holds old, and reports whether it
+// did, in one step: of two hooks taking a flag at once, one does.
+func (c *BoolCell) CompareAndSwap(old, v bool) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.v != old {
+		return false
+	}
+	c.v = v
+	return true
 }
 
 // MapCell maps keys to values, empty at first. A script keying it by NPC

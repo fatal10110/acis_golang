@@ -120,8 +120,8 @@ func (q theft) onSeeCreature(s *script.Script, e script.SeeCreature) {
 	if st == nil {
 		return
 	}
-	if st.GetInt(spawnedKey) == 0 && st.Cond() == 2 {
-		setSpawned(st, 1)
+	// Raised atomically so two simultaneous sightings call one eye.
+	if st.Cond() == 2 && st.CompareAndSetInt(spawnedKey, 0, 1) {
 		if eye := s.Spawner().AddSpawn(q.eye, p, true, eyeLifetime); eye != nil {
 			eye.Say(script.NpcString(q.called))
 			s.PlaySound(p, script.SoundGiveUp)
