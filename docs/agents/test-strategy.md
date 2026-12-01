@@ -71,8 +71,10 @@ Rules:
   package took about nine minutes alone. `pool-ai-serial` runs its top-level tests that never
   call `t.Parallel()` (Go runs those one at a time before any parallel test starts) and
   `pool-ai-parallel` skips exactly those; `test-shards.sh serial` derives the list from the
-  sources. Pool steps run `-parallel 64`: their tests mostly sleep, and with 16 slots the
-  runner's CPUs sat mostly idle. A test that pins a state a millisecond before a
+  sources. Both run `-parallel 64` (the shard's `parallel` key) and raise MariaDB's
+  `max_connections` first: their tests mostly sleep, and with 16 slots the runner's CPUs sat
+  mostly idle. Other pool shards keep 16: a test's server opens up to 8 connections, and 64 on
+  every shard failed most of them with `Too many connections` and broke timing in some. A test that pins a state a millisecond before a
   timer's deadline calls `needsDrivenClock` and runs only on the inline pass; a timer due on the span's end is delivered before `Advance` returns on either executor. Measured on the main run for `d3fc17dc0`
   (2026-11-17; job wall time includes checkout and setup, the pool step is `go test` alone;
   `gotest.sh` ends every log with the slowest packages):
