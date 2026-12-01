@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 
+	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -214,7 +216,7 @@ func (l *GameClientLink) runAdminCommand(gm *livePlayer, entry adminEntry, word,
 		}
 		return
 	}
-	if !l.admin.HasAccess(word, gm.accessLevel()) {
+	if !l.adminAllowed(word, line, gm.accessLevel()) {
 		if !l.admin.Defines(word) {
 			l.log.Warn().Str("command", word).Msg("admin: no rights defined for admin command")
 		}
@@ -229,6 +231,19 @@ func (l *GameClientLink) runAdminCommand(gm *livePlayer, entry adminEntry, word,
 		return
 	}
 	run(l, gm, line)
+}
+
+// adminAllowed reports whether access has the rights to the command word
+// names, line being the whole command. //set access answers to its own
+// command word, admin_set_access, not to admin_set alone (parity exception
+// #5155); see adminSetAccessCommand.
+func (l *GameClientLink) adminAllowed(word, line string, access admin.AccessLevel) bool {
+	if word == "admin_set" {
+		if args := handleradmin.Args(line); len(args) > 0 && args[0] == "access" {
+			return l.admin.HasAccessOr(adminSetAccessCommand, word, access)
+		}
+	}
+	return l.admin.HasAccess(word, access)
 }
 
 // trackedName names obj for the audit log, "none" without one.

@@ -140,13 +140,16 @@ one access level per command word and never compares the caller's level with the
 the target's, so any holder of `admin_set` may raise itself or anyone to the top level, and any holder
 of `//ban`, `//jail` or `//kick` may punish a higher-level game master. Go refuses a `//set access`
 level above the caller's own, to itself or another, and `//set access`, `//ban` (account, chat,
-player), `//jail` and a named or selected `//kick` of a character above the caller's level, online or
-offline; an account ban is refused while the account holds such a character
-(`admin.AccessLevel.Covers`, `mayGrantAccess`, `mayActOn`, `adminOnAccount`). Equal and lower levels
-keep working. `//set access` checks its own command word, `admin_set_access`, falling back to
-`admin_set` while the table does not list it, so the shipped table keeps its levels
-(`admin.Data.HasAccessOr`). Pinned by `TestAdminHierarchySetAccess`,
-`TestAdminHierarchySetAccessOwnWord`, `TestAdminHierarchyPunish` (`tests/admin`) and
+player), `//jail` and `//kick` of a character above the caller's level, online or offline (`//kick
+all` passes over such players, not only game masters); an account ban is refused while the account
+holds such a character (`admin.AccessLevel.Covers`, `mayGrantAccess`, `mayActOn`, `adminOnAccount`).
+An online character inside a `//gmoff` window is ranked at the level the window gives back
+(`livePlayer.rankLevel`). Equal and lower levels keep working. `//set access`, typed or clicked,
+checks its own command word, `admin_set_access`, before it is audited, falling back to `admin_set`
+while the table does not list it, so the shipped table keeps its levels (`adminAllowed`,
+`admin.Data.HasAccessOr`). Pinned by `TestAdminHierarchySetAccess`,
+`TestAdminHierarchySetAccessOwnWord`, `TestAdminHierarchyPunish`, `TestAdminHierarchyRank`
+(`tests/admin`) and
 `TestHasAccessOrFallsBackWhileUndefined`, `TestCoversComparesLevels`
 (`internal/gameserver/model/admin`).
 

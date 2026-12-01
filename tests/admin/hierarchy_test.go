@@ -13,8 +13,8 @@ import (
 // tiered table gives the commands the access hierarchy guards.
 const eventLevel = 5
 
-// tieredAdminData is the shipped tables with //set, //ban, //jail and //kick
-// open from eventLevel, and admin_set_access at setAccess when it is
+// tieredAdminData is the shipped tables with //set, //ban, //jail, //kick and
+// //debug open from eventLevel, and admin_set_access at setAccess when it is
 // positive; without it //set access falls back to admin_set.
 func tieredAdminData(t *testing.T, setAccess int) *admin.Data {
 	t.Helper()
@@ -28,7 +28,7 @@ func tieredAdminData(t *testing.T, setAccess int) *admin.Data {
 	commands := shipped.Commands()
 	for i := range commands {
 		switch commands[i].Name {
-		case "admin_set", "admin_ban", "admin_jail", "admin_kick":
+		case "admin_set", "admin_ban", "admin_jail", "admin_kick", "admin_debug":
 			commands[i].AccessLevel = eventLevel
 		case "admin_set_access":
 			t.Fatal("the shipped table lists admin_set_access; the fallback is no longer pinned against it")
@@ -92,7 +92,8 @@ func TestAdminHierarchySetAccess(t *testing.T) {
 // admin_set_access sets it.
 func TestAdminHierarchySetAccessOwnWord(t *testing.T) {
 	t.Parallel()
-	srv, gmID := bootAdmin(t, eventLevel, gameservertest.WithAdmin(tieredAdminData(t, adminLevel)))
+	srv, gmID := bootAdmin(t, eventLevel, gameservertest.WithAdmin(tieredAdminData(t, adminLevel)),
+		gameservertest.WithHTMLPages(shippedAdminPages(t, "charinfo.htm")))
 	gm := srv.Client
 	enterWorld(t, gm)
 	head, _ := addPlayer(t, srv, "player2", "Head", adminLevel)
@@ -106,7 +107,48 @@ func TestAdminHierarchySetAccessOwnWord(t *testing.T) {
 	storedAccessLevel(t, srv, gmID, eventLevel)
 	storedAccessLevel(t, srv, lowerID, userLevel)
 
+	// The character page's admin_set link, set to access, is refused with
+	// a clicked link's own answer.
+	exchange(t, gm, encodeBuildCmd("debug Lower"))
+	assertTexts(t, messages(exchange(t, gm, encodeBypass("admin_set access 1"))), "You don't have the access rights to use this command.")
+	storedAccessLevel(t, srv, gmID, eventLevel)
+
 	assertTexts(t, messages(exchange(t, head, encodeBuildCmd("set access Lower 1"))), "Lower's access level is now set to 1.")
+}
+
+// TestAdminHierarchyRank pins how the access hierarchy of #5155 ranks an
+// online character: //kick all passes over every player ranked above the
+// game master, not only game masters, and a game master inside a //gmoff
+// window is still ranked at the level the window gives back.
+func TestAdminHierarchyRank(t *testing.T) {
+	t.Parallel()
+	srv, _ := bootAdmin(t, eventLevel, gameservertest.WithAdmin(tieredAdminData(t, 0)))
+	gm := srv.Client
+	enterWorld(t, gm)
+	head, _ := addPlayer(t, srv, "player2", "Head", eventLevel+1)
+	off, offID := addPlayer(t, srv, "player3", "Off", adminLevel)
+	lower, _ := addPlayer(t, srv, "player4", "Lower", userLevel)
+	drain(t, gm)
+	drain(t, head)
+	drain(t, off)
+
+	assertTexts(t, messages(exchange(t, off, encodeBuildCmd("gmoff 5"))), "You no longer have GM status, but will be rehabilitated after 5 minutes.")
+	drain(t, gm)
+	for _, line := range []string{"ban player Off", "jail Off", "kick Off", "set access Off 0"} {
+		assertTexts(t, messages(exchange(t, gm, encodeBuildCmd(line))), "Off's access level is higher than yours.")
+	}
+	if level, _ := storedPunishment(t, srv, offID); level != 0 {
+		t.Fatalf("Off's stored punishment = %d, want none", level)
+	}
+	storedAccessLevel(t, srv, offID, adminLevel)
+
+	// Head (no game master, above gm) and Off (user level for now, ranked
+	// above gm) stay; Lower and gm itself, neither a game master, go.
+	gm.Send(encodeBuildCmd("kick all"))
+	expectKicked(t, gm)
+	expectKicked(t, lower)
+	exchange(t, head, encodeGmList())
+	exchange(t, off, encodeGmList())
 }
 
 // TestAdminHierarchyPunish pins the owner ruling of #5155 on //ban, //jail

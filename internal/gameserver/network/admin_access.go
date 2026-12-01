@@ -192,7 +192,9 @@ func (l *GameClientLink) adminGMOff(gm *livePlayer, line string) {
 		}
 	}
 	previous := gm.accessLevel().Level
-	l.setAccessLevel(gm, 0)
+	// The access hierarchy keeps ranking gm at its level through the window
+	// (parity exception #5155).
+	l.setRankedAccessLevel(gm, 0, &previous)
 	sendText(gm, "You no longer have GM status, but will be rehabilitated after "+strconv.Itoa(int(minutes))+" minutes.")
 	delay := time.Duration(math.MaxInt64)
 	if int64(minutes) < int64(delay/time.Minute) {

@@ -34,10 +34,10 @@ func mayActOn(gm *livePlayer, name string, level int) bool {
 	return false
 }
 
-// mayActOnLive is mayActOn for online target, at the level it plays under
-// now.
+// mayActOnLive is mayActOn for online target, at the level it is ranked by
+// (rankLevel).
 func mayActOnLive(gm, target *livePlayer) bool {
-	return mayActOn(gm, target.CharacterName(), target.accessLevel().Level)
+	return mayActOn(gm, target.CharacterName(), target.rankLevel())
 }
 
 // adminOnAccount runs act for gm once the characters of account are known

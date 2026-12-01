@@ -27,6 +27,24 @@ func (p *livePlayer) accessLevel() admin.AccessLevel {
 	return admin.AccessLevel{}
 }
 
+// rankLevel is the access level the access hierarchy ranks p by
+// (admin_hierarchy.go): the level p plays under, or the one a //gmoff window
+// gives back while it is open, so dropping to the user level for a while
+// opens p to no lower game master. One atomic read, safe from any goroutine.
+func (p *livePlayer) rankLevel() int {
+	if r := p.rank.Load(); r != nil {
+		return *r
+	}
+	return p.accessLevel().Level
+}
+
+// publishAccess makes access the level p plays under and rank the level the
+// access hierarchy ranks it by. It runs on p's queue.
+func (p *livePlayer) publishAccess(access admin.AccessLevel, rank int) {
+	p.rank.Store(&rank)
+	p.access.Store(&access)
+}
+
 // IsGM reports whether p plays under a game master's access level: what a
 // script's player handle reads.
 func (p *livePlayer) IsGM() bool { return p.accessLevel().IsGM }
@@ -64,9 +82,19 @@ func (l *GameClientLink) applyLoadedAccessLevel(c *player.Character) {
 // Any change ends a //gmoff window still open, so its restore never undoes
 // a later change (#5123).
 func (l *GameClientLink) setAccessLevel(live *livePlayer, level int) {
+	l.setRankedAccessLevel(live, level, nil)
+}
+
+// setRankedAccessLevel is setAccessLevel ranking live at *rank rather than
+// at the level it gives, when rank is not nil (adminGMOff).
+func (l *GameClientLink) setRankedAccessLevel(live *livePlayer, level int, rank *int) {
 	live.dropGMOff()
 	access := l.resolveAccessLevel(live.Character, level)
-	live.access.Store(&access)
+	ranked := access.Level
+	if rank != nil {
+		ranked = *rank
+	}
+	live.publishAccess(access, ranked)
 	live.SetCanGiveDamage(access.GiveDamage)
 	live.SetSeesInvisible(access.IsGM)
 	applyAccessAppearance(live.Character, level, access)
