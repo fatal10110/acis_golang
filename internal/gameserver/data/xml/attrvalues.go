@@ -3,7 +3,6 @@ package xml
 import (
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -12,10 +11,11 @@ import (
 
 // attrValues is a sticky-error reader over one element's attribute values
 // after table substitution, keyed by attribute name. Every value is the raw
-// string the data file carried, so each accessor parses as well as reads:
-// it records the first failure internally instead of returning it, letting a
-// builder read a long attribute list and check Err once at the end. Once an
-// error is recorded, every later accessor is a no-op returning its default.
+// string the data file carried, so each accessor parses as well as reads,
+// in one of the parse modes of attrmode.go: it records the first failure
+// internally instead of returning it, letting a builder read a long
+// attribute list and check Err once at the end. Once an error is recorded,
+// every later accessor is a no-op returning its default.
 //
 // An absent optional attribute takes the caller's default; a present one
 // that fails to parse is an error, since a mangled number in a data file is
@@ -48,48 +48,45 @@ func (a *attrValues) has(key string) bool {
 	return ok
 }
 
-// str returns the value at key, recording an error if key is absent.
-func (a *attrValues) str(key string) string {
+// readAttr is the one read every accessor makes: the value at key parsed by
+// parse. An absent key reads as def, recording a "required" error first
+// when required is set; a value parse rejects records the error and reads
+// as def. Once a has an error, every read returns def.
+func readAttr[T any](a *attrValues, key string, parse func(string) (T, error), def T, required bool) T {
 	if a.err != nil {
-		return ""
+		return def
 	}
-	v, ok := a.vals[key]
+	raw, ok := a.vals[key]
 	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return ""
+		if required {
+			a.fail(fmt.Errorf("attribute %q is required", key))
+		}
+		return def
+	}
+	v, err := parse(raw)
+	if err != nil {
+		a.fail(fmt.Errorf("attribute %q: %w", key, err))
+		return def
 	}
 	return v
 }
 
+// rawString, rawBool and splitStrings are the parse modes that cannot fail.
+func rawString(raw string) (string, error)      { return raw, nil }
+func rawBool(raw string) (bool, error)          { return permissiveBool(raw), nil }
+func splitStrings(raw string) ([]string, error) { return strings.Split(raw, ";"), nil }
+
+// str returns the value at key, recording an error if key is absent.
+func (a *attrValues) str(key string) string { return readAttr(a, key, rawString, "", true) }
+
 // strDefault returns the value at key, or def if key is absent.
 func (a *attrValues) strDefault(key, def string) string {
-	if a.err != nil {
-		return def
-	}
-	if v, ok := a.vals[key]; ok {
-		return v
-	}
-	return def
+	return readAttr(a, key, rawString, def, false)
 }
 
 // int returns the value at key as a base-10 int, recording an error if key
 // is absent or its value fails to parse.
-func (a *attrValues) int(key string) int {
-	if a.err != nil {
-		return 0
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return 0
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return 0
-	}
-	return n
-}
+func (a *attrValues) int(key string) int { return readAttr(a, key, parseDecimal, 0, true) }
 
 // int32 returns the value at key as an int32, recording an error if key is
 // absent, its value fails to parse, or it overflows int32.
@@ -107,45 +104,17 @@ func (a *attrValues) int32(key string) int32 {
 // than an error: the shipped data files write booleans as "true"/"false",
 // and a value outside that set is not treated as corruption.
 func (a *attrValues) boolDefault(key string, def bool) bool {
-	if a.err != nil {
-		return def
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		return def
-	}
-	return permissiveBool(raw)
+	return readAttr(a, key, rawBool, def, false)
 }
 
 // boolean returns the value at key as a bool, recording an error if key is
 // absent. A present value reads the same lax way boolDefault does.
-func (a *attrValues) boolean(key string) bool {
-	if a.err != nil {
-		return false
-	}
-	if _, ok := a.vals[key]; !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return false
-	}
-	return a.boolDefault(key, false)
-}
+func (a *attrValues) boolean(key string) bool { return readAttr(a, key, rawBool, false, true) }
 
 // intDefault returns the value at key as a base-10 int, or def if key is
 // absent.
 func (a *attrValues) intDefault(key string, def int) int {
-	if a.err != nil {
-		return def
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		return def
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return def
-	}
-	return n
+	return readAttr(a, key, parseDecimal, def, false)
 }
 
 // int32Default returns the value at key as an int32, or def if key is
@@ -162,91 +131,29 @@ func (a *attrValues) int32Default(key string, def int32) int32 {
 // int64Default returns the value at key as a base-10 int64, or def if key
 // is absent. A present-but-malformed value is still an error.
 func (a *attrValues) int64Default(key string, def int64) int64 {
-	if a.err != nil {
-		return def
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		return def
-	}
-	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return def
-	}
-	return n
+	return readAttr(a, key, parseDecimal64, def, false)
 }
 
 // int64 returns the value at key as a base-10 int64, recording an error if
 // key is absent or its value fails to parse.
-func (a *attrValues) int64(key string) int64 {
-	if a.err != nil {
-		return 0
-	}
-	if _, ok := a.vals[key]; !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return 0
-	}
-	return a.int64Default(key, 0)
-}
+func (a *attrValues) int64(key string) int64 { return readAttr(a, key, parseDecimal64, 0, true) }
 
 // intArray returns the value at key split on ";" with each part read as a
 // base-10 int, recording an error if key is absent or any part, including
 // an empty one, fails to parse.
-func (a *attrValues) intArray(key string) []int {
-	if a.err != nil {
-		return nil
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return nil
-	}
-	out, err := parseInts(raw)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return nil
-	}
-	return out
-}
+func (a *attrValues) intArray(key string) []int { return readAttr(a, key, parseInts, nil, true) }
 
 // float64Array returns the value at key split on ";" with each part read as
 // a float64, recording an error if key is absent or any part, including an
 // empty one, fails to parse.
 func (a *attrValues) float64Array(key string) []float64 {
-	if a.err != nil {
-		return nil
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return nil
-	}
-	parts := strings.Split(raw, ";")
-	out := make([]float64, len(parts))
-	for i, p := range parts {
-		n, err := strconv.ParseFloat(p, 64)
-		if err != nil {
-			a.fail(fmt.Errorf("attribute %q: %w", key, err))
-			return nil
-		}
-		out[i] = n
-	}
-	return out
+	return readAttr(a, key, parseFloats, nil, true)
 }
 
 // strArray returns the value at key split on ";", recording an error if key
 // is absent. Empty parts are kept.
 func (a *attrValues) strArray(key string) []string {
-	if a.err != nil {
-		return nil
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return nil
-	}
-	return strings.Split(raw, ";")
+	return readAttr(a, key, splitStrings, nil, true)
 }
 
 // gameDuration returns the value at key as a commons.ParseGameDuration
@@ -268,88 +175,37 @@ func (a *attrValues) gameDuration(key string) time.Duration {
 // commons.DecodeInt32), recording an error if key is absent or its value
 // fails to parse.
 func (a *attrValues) int32Literal(key string) int32 {
-	if a.err != nil {
-		return 0
-	}
-	if _, ok := a.vals[key]; !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return 0
-	}
-	return a.int32LiteralDefault(key, 0)
+	return readAttr(a, key, parseLiteral32, 0, true)
 }
 
 // int32LiteralDefault returns the value at key as an int32, or def if key is
 // absent. The value is parsed as an integer literal by commons.DecodeInt32,
 // so "0x"/"#" hex and leading-zero octal are accepted.
 func (a *attrValues) int32LiteralDefault(key string, def int32) int32 {
-	if a.err != nil {
-		return def
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		return def
-	}
-	n, err := commons.DecodeInt32(raw)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return def
-	}
-	return n
+	return readAttr(a, key, parseLiteral32, def, false)
 }
 
 // float32Default returns the value at key as a float32, or def if key is
 // absent.
 func (a *attrValues) float32Default(key string, def float32) float32 {
-	if a.err != nil {
-		return def
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		return def
-	}
-	n, err := strconv.ParseFloat(raw, 32)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return def
-	}
-	return float32(n)
+	return readAttr(a, key, parseFloat32, def, false)
 }
 
 // float64 returns the value at key as a float64, recording an error if key
 // is absent. Deliberately strict (issue #4779): surrounding white space or
 // a "d"/"f" suffix is a parse error rather than read as the number, so a
 // hand-edited value fails its skill instead of loading silently.
-func (a *attrValues) float64(key string) float64 {
-	if a.err != nil {
-		return 0
-	}
-	raw, ok := a.vals[key]
-	if !ok {
-		a.fail(fmt.Errorf("attribute %q is required", key))
-		return 0
-	}
-	n, err := strconv.ParseFloat(raw, 64)
-	if err != nil {
-		a.fail(fmt.Errorf("attribute %q: %w", key, err))
-		return 0
-	}
-	return n
-}
+func (a *attrValues) float64(key string) float64 { return readAttr(a, key, parseFloat64, 0, true) }
 
 // float64Default returns the value at key as a float64, or def if key is
 // absent.
 func (a *attrValues) float64Default(key string, def float64) float64 {
-	if a.err != nil {
-		return def
-	}
-	if _, ok := a.vals[key]; !ok {
-		return def
-	}
-	return a.float64(key)
+	return readAttr(a, key, parseFloat64, def, false)
 }
 
 // attrEnum returns the value at key parsed by parse, recording an error if
-// key is absent or its value matches no known name.
+// key is absent or its value matches no known name. parse's error is
+// recorded as is: it already names the value.
 func attrEnum[E any](a *attrValues, key string, parse func(string) (E, error)) E {
 	var zero E
 	if a.err != nil {

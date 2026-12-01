@@ -99,30 +99,34 @@ type loadedGeodata struct {
 }
 
 // loadGameData reads every datapack table the game server needs, in a fixed
-// order, failing boot at the first table that does not load.
+// order, failing boot at the first table that does not load. Once every
+// table is loaded it logs one line counting the diagnostics each loader
+// logged.
 func loadGameData(paths gameServerPaths, cfg gameServerConfig, log zerolog.Logger) (*gameData, error) {
 	xmlRoot := filepath.Join(paths.DataRoot, "data", "xml")
 	d := &gameData{}
-	if err := loadCharacterData(d, xmlRoot, cfg, log); err != nil {
+	diag := newLoadDiagnostics(log)
+	if err := loadCharacterData(d, xmlRoot, cfg, diag); err != nil {
 		return nil, err
 	}
-	if err := loadWorldData(d, xmlRoot, cfg, log); err != nil {
+	if err := loadWorldData(d, xmlRoot, cfg, diag); err != nil {
 		return nil, err
 	}
-	if err := loadEconomyData(d, xmlRoot, log); err != nil {
+	if err := loadEconomyData(d, xmlRoot, diag); err != nil {
 		return nil, err
 	}
-	geo, err := loadGeodata(paths, log)
+	geo, err := loadGeodata(paths, diag.logger("geodata"))
 	if err != nil {
 		return nil, err
 	}
 	d.Geo, d.Finder, d.GeoBugs = geo.Engine, geo.Finder, geo.Bugs
 	log.Info().Str("geodata_dir", geo.Dir).Str("geodata_type", string(geo.Type)).Int("npc_templates", d.NPCs.Len()).Int("skills", d.Skills.Len()).Int("hennas", d.Hennas.Len()).Int("heal_sps", d.HealSps.Count()).Int("recipes", d.Recipes.Len()).Int("buylists", d.BuyLists.Len()).Int("multisells", d.Multisells.Count()).Int("augmentation_skills", d.Augmentations.SkillCount()).Int("augmentation_stats", d.Augmentations.StatCount()).Int("armor_sets", d.ArmorSets.Len()).Int("fish", d.Fish.Len()).Int("teleports", d.Teleports.Count()).Int("instant_teleports", d.InstantTeleports.Count()).Msg("game data loaded")
+	diag.logSummary()
 	return d, nil
 }
 
 // loadCharacterData reads the player, item and skill tables.
-func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, log zerolog.Logger) error {
+func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *loadDiagnostics) error {
 	var err error
 	if d.Players, err = gamexml.LoadPlayerTemplates(filepath.Join(xmlRoot, "classes")); err != nil {
 		return err
@@ -130,10 +134,10 @@ func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, log ze
 	if d.Levels, err = gamexml.LoadPlayerLevels(filepath.Join(xmlRoot, "playerLevels.xml")); err != nil {
 		return err
 	}
-	if d.Items, err = gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), log); err != nil {
+	if d.Items, err = gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), diag.logger("items")); err != nil {
 		return err
 	}
-	if d.Skills, err = gamexml.LoadSkillDefinitions(filepath.Join(xmlRoot, "skills"), log); err != nil {
+	if d.Skills, err = gamexml.LoadSkillDefinitions(filepath.Join(xmlRoot, "skills"), diag.logger("skills")); err != nil {
 		return err
 	}
 	if d.Trees, err = gamexml.LoadSkillTrees(filepath.Join(xmlRoot, "skillstrees")); err != nil {
@@ -152,7 +156,7 @@ func loadCharacterData(d *gameData, xmlRoot string, cfg gameServerConfig, log ze
 
 // loadWorldData reads the zones, NPCs, doors, teleports and other world
 // placement tables; it needs the item and skill tables.
-func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, log zerolog.Logger) error {
+func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, diag *loadDiagnostics) error {
 	var err error
 	if d.Zones, err = gamexml.LoadZones(filepath.Join(xmlRoot, "zones")); err != nil {
 		return err
@@ -161,7 +165,7 @@ func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, log zerolo
 	if d.Routes, d.RoutesLoaded, err = gamexml.LoadWalkerRoutes(filepath.Join(xmlRoot, "walkerRoutes.xml")); err != nil {
 		return err
 	}
-	if d.NPCs, err = gamexml.LoadNPCTemplates(filepath.Join(xmlRoot, "npcs"), d.Items, d.Skills, log); err != nil {
+	if d.NPCs, err = gamexml.LoadNPCTemplates(filepath.Join(xmlRoot, "npcs"), d.Items, d.Skills, diag.logger("npcs")); err != nil {
 		return err
 	}
 	if d.SummonItems, err = gamexml.LoadSummonItems(filepath.Join(xmlRoot, "summonItems.xml")); err != nil {
@@ -173,7 +177,7 @@ func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, log zerolo
 	if d.NewbieBuffs, err = gamexml.LoadNewbieBuffs(filepath.Join(xmlRoot, "newbieBuffs.xml")); err != nil {
 		return err
 	}
-	if d.Doors, err = gamexml.LoadDoors(filepath.Join(xmlRoot, "doors.xml"), log); err != nil {
+	if d.Doors, err = gamexml.LoadDoors(filepath.Join(xmlRoot, "doors.xml"), diag.logger("doors")); err != nil {
 		return err
 	}
 	if d.Statics, err = gamexml.LoadStaticObjects(filepath.Join(xmlRoot, "staticObjects.xml")); err != nil {
@@ -196,7 +200,7 @@ func loadWorldData(d *gameData, xmlRoot string, cfg gameServerConfig, log zerolo
 
 // loadEconomyData reads the crafting, trade, residence and manor tables;
 // it needs the item table.
-func loadEconomyData(d *gameData, xmlRoot string, log zerolog.Logger) error {
+func loadEconomyData(d *gameData, xmlRoot string, diag *loadDiagnostics) error {
 	var err error
 	if d.Hennas, err = gamexml.LoadHennas(filepath.Join(xmlRoot, "hennas.xml")); err != nil {
 		return err
@@ -231,7 +235,7 @@ func loadEconomyData(d *gameData, xmlRoot string, log zerolog.Logger) error {
 	if d.Castles, err = gamexml.LoadCastles(filepath.Join(xmlRoot, "castles.xml")); err != nil {
 		return err
 	}
-	if d.Manors, d.ManorAreas, err = loadManor(xmlRoot, d.Items, log); err != nil {
+	if d.Manors, d.ManorAreas, err = loadManor(xmlRoot, d.Items, diag.logger("manor")); err != nil {
 		return err
 	}
 	if d.Observers, err = gamexml.LoadObserverGroups(filepath.Join(xmlRoot, "observerGroups.xml")); err != nil {

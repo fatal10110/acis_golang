@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 )
 
@@ -72,9 +71,9 @@ func buildAll[T any](path string, els []attrsElement, build func(*attrValues) (T
 type coord int
 
 func (c *coord) UnmarshalXMLAttr(attr xml.Attr) error {
-	n, err := strconv.Atoi(attr.Value)
+	n, err := unmarshalAttr(attr, parseDecimal)
 	if err != nil {
-		return fmt.Errorf("%s: %w", attr.Name.Local, err)
+		return err
 	}
 	*c = coord(n)
 	return nil
@@ -88,9 +87,9 @@ func (c *coord) UnmarshalXMLAttr(attr xml.Attr) error {
 type coord32 int32
 
 func (c *coord32) UnmarshalXMLAttr(attr xml.Attr) error {
-	n, err := strconv.ParseInt(attr.Value, 10, 32)
+	n, err := unmarshalAttr(attr, parseDecimal32)
 	if err != nil {
-		return fmt.Errorf("%s: %w", attr.Name.Local, err)
+		return err
 	}
 	*c = coord32(n)
 	return nil
@@ -103,9 +102,9 @@ func (c *coord32) UnmarshalXMLAttr(attr xml.Attr) error {
 type literal32 int32
 
 func (l *literal32) UnmarshalXMLAttr(attr xml.Attr) error {
-	n, err := commons.DecodeInt32(attr.Value)
+	n, err := unmarshalAttr(attr, parseLiteral32)
 	if err != nil {
-		return fmt.Errorf("%s: %w", attr.Name.Local, err)
+		return err
 	}
 	*l = literal32(n)
 	return nil
@@ -123,7 +122,7 @@ func canonicalizeLiteralAttrs(vals map[string]string, keys ...string) error {
 		if !ok {
 			continue
 		}
-		n, err := commons.DecodeInt32(raw)
+		n, err := parseLiteral32(raw)
 		if err != nil {
 			return fmt.Errorf("%s: %w", key, err)
 		}
@@ -136,9 +135,9 @@ func canonicalizeLiteralAttrs(vals map[string]string, keys ...string) error {
 type floatAttr float64
 
 func (f *floatAttr) UnmarshalXMLAttr(attr xml.Attr) error {
-	v, err := strconv.ParseFloat(attr.Value, 64)
+	v, err := unmarshalAttr(attr, parseFloat64)
 	if err != nil {
-		return fmt.Errorf("%s: %w", attr.Name.Local, err)
+		return err
 	}
 	*f = floatAttr(v)
 	return nil
@@ -154,12 +153,6 @@ func (b *boolAttr) UnmarshalXMLAttr(attr xml.Attr) error {
 	return nil
 }
 
-// permissiveBool reads raw as true when it is a case-insensitive "true" and
-// as false otherwise, never failing.
-func permissiveBool(raw string) bool {
-	return strings.EqualFold(raw, "true")
-}
-
 // dashPairAttr is a "left-right" attribute (an item requirement or a
 // shared-reuse skill reference): a 32-bit id and a plain count/level. A
 // third part is an error rather than ignored (issue #4779).
@@ -173,15 +166,15 @@ func (d *dashPairAttr) UnmarshalXMLAttr(attr xml.Attr) error {
 	if len(parts) != 2 {
 		return fmt.Errorf("%s: want \"left-right\"", attr.Name.Local)
 	}
-	id, err := strconv.ParseInt(parts[0], 10, 32)
+	id, err := parseDecimal32(parts[0])
 	if err != nil {
 		return fmt.Errorf("%s: %w", attr.Name.Local, err)
 	}
-	count, err := strconv.Atoi(parts[1])
+	count, err := parseDecimal(parts[1])
 	if err != nil {
 		return fmt.Errorf("%s: %w", attr.Name.Local, err)
 	}
-	d.ID, d.Count = int32(id), count
+	d.ID, d.Count = id, count
 	return nil
 }
 
@@ -191,28 +184,12 @@ func (d *dashPairAttr) UnmarshalXMLAttr(attr xml.Attr) error {
 type intListAttr []int
 
 func (l *intListAttr) UnmarshalXMLAttr(attr xml.Attr) error {
-	out, err := parseInts(attr.Value)
+	out, err := unmarshalAttr(attr, parseInts)
 	if err != nil {
-		return fmt.Errorf("%s: %w", attr.Name.Local, err)
+		return err
 	}
 	*l = out
 	return nil
-}
-
-// parseInts splits raw on ";" and reads each part, untrimmed, as a base-10
-// int; an empty part, so an empty raw too, is an error. Callers that accept
-// an empty list check for it first.
-func parseInts(raw string) ([]int, error) {
-	parts := strings.Split(raw, ";")
-	out := make([]int, len(parts))
-	for i, p := range parts {
-		n, err := strconv.Atoi(p)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = n
-	}
-	return out, nil
 }
 
 // pointElement is an element whose x/y attributes are a 2D world point, and
