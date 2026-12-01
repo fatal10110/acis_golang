@@ -18,8 +18,8 @@ import (
 // so.
 //
 //	mode            grammar                                      readers
-//	parseDecimal    base 10, optional sign, int range            coord, dashPairAttr count, attrValues int/int32 (+Default), residenceAttrs.requiredInt
-//	parseDecimal32  base 10, int32 range                         coord32, dashPairAttr id
+//	parseDecimal    base 10, optional sign, int range            coord, dashPairAttr count, attrValues int/int32 (+Default), residenceAttrs.requiredInt, skill comma lists
+//	parseDecimal32  base 10, int32 range                         coord32, dashPairAttr id, skill id and level counts
 //	parseDecimal64  base 10, int64 range                         attrValues int64 (+Default), residenceAttrs.optionalInt64
 //	parseLiteral32  decimal, "0x"/"#" hex or leading-0 octal,    literal32, attrValues int32Literal (+Default), canonicalizeLiteralAttrs
 //	                int32 range (commons.DecodeInt32)
@@ -34,7 +34,10 @@ import (
 //	                value or part is an error
 //
 // There is no strict bool mode: no loader of this package rejects a
-// malformed boolean.
+// malformed boolean. Composite values with a grammar of their own (spawn
+// positions, trimmed "a,b" item pairs, whitespace-separated float tables,
+// multisell npc lists) parse their parts themselves and are outside this
+// table.
 
 func parseDecimal(raw string) (int, error) { return strconv.Atoi(raw) }
 
