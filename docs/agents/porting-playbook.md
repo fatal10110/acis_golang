@@ -437,6 +437,16 @@ multi-row inserts in one transaction (`BossZoneStore.Save`): a failed or cancell
 nothing and the previous rows stay. Pinned by `TestBossZoneFailedSaveKeepsStoredRows` and
 `TestBossZoneSavedPermissionsRestoreAfterRestart` (`tests/character`).
 
+**Parity exception: an Olympiad spectator's ObserverReturn leaves through the stadium path**
+(#4955). The reference answers `ObserverReturn` with the observation-tower leave for every observer,
+stadium spectators included: it sends `ObserverEnd` and teleports the spectator back, but keeps its
+stadium id and sends no `ExOlympiadMode 0`, so the client stays in spectating mode. The spectator
+window itself sends `RequestOlympiadObserverEnd`, so only a crafted packet reaches this. Go sends a
+stadium spectator's `ObserverReturn` through the same leave as `RequestOlympiadObserverEnd`
+(`GameClientLink.observerReturn`): the stadium id is cleared, `ExOlympiadMode 0` is sent, no
+`ObserverEnd`, and the player returns to where it left. Tower observers keep the reference path.
+Pinned by `TestOlympiadSpectatorObserverReturnLeavesStadium` (`tests/olympiad`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
