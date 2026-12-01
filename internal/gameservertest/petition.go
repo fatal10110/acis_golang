@@ -36,9 +36,12 @@ func bootPetitions(t *testing.T, store *gamesql.PetitionStore, chars *gamesql.Ch
 }
 
 // SavePetitions writes every petition to the petition tables, as the
-// shutdown save does.
+// shutdown save does. It first waits for the per-petition writes already
+// queued on the persistence lanes, so none of them lands after this save
+// and before the caller reads the tables back.
 func (s *Server) SavePetitions(tb testing.TB) {
 	tb.Helper()
+	s.FlushPersistence(tb)
 	if err := s.petitionRows.Save(context.Background(), s.Petitions.Records()); err != nil {
 		tb.Fatalf("save petitions: %v", err)
 	}
