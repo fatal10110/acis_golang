@@ -34,6 +34,17 @@ jobs:
         # shard saves its own cache, which also holds its test results; until
         # it has one, it starts from its inline sibling's (`cache`). A restore
         # key matches by prefix, so no shard name may begin with another's.
+        #
+        # A `pool` shard with `tests: serial` runs only the package's
+        # top-level tests that never call t.Parallel(), and its
+        # `tests: parallel` twin skips exactly those, so each test runs once
+        # (test-shards.sh derives the list from the sources and fails `rest`
+        # when either half is missing). Go runs those tests one at a time
+        # before any parallel one starts, so on the wall clock they would
+        # otherwise add their sleeps in front of the whole package.
+        #
+        # `parallel` sets a pool shard's -parallel (16 when unset); see the
+        # real-pool step.
         shard:
           - name: skills-pets
             cache: skills-pets
@@ -65,9 +76,16 @@ jobs:
           - name: pool-quest
             cache: rest
             pool: ./tests/quest ./tests/olympiad
-          - name: pool-ai
+          - name: pool-ai-serial
             cache: rest
             pool: ./tests/ai
+            tests: serial
+            parallel: 64
+          - name: pool-ai-parallel
+            cache: rest
+            pool: ./tests/ai
+            tests: parallel
+            parallel: 64
           - name: pool-small
             cache: rest
             pool: ./tests/bbs ./tests/boat ./tests/botswarm ./tests/clan ./tests/duel ./tests/fishchamp ./tests/idfactory ./tests/lottery ./tests/party ./tests/perf ./tests/petition ./tests/wedding
@@ -162,19 +180,47 @@ jobs:
       # default; this keeps their run on the real pool, with real
       # interleavings. On the wall clock most of a test is spent waiting out
       # cast, swing and stand-up times, so far more tests than GOMAXPROCS
-      # run at once. A single wait longer than 30 s skips the rest of its
+      # run at once (-parallel 16). A test's server opens up to 8 database
+      # connections, so 16 stays under MariaDB's default limit of 151;
+      # 64 on every pool shard failed most of them with "Too many
+      # connections" and broke timing in some. tests/ai's tests barely
+      # touch the database and mostly sleep: at 16 every slot held a
+      # sleeping test while the CPUs sat mostly idle, so its shards run 64
+      # (its pool pass fell from about 540 s to about 355 s locally) and
+      # raise the limit first.
+      # A single wait longer than 30 s skips the rest of its
       # test (gameservertest's Server.Advance); the inline pass covers it.
       # The simdebug tag makes sim.AssertOwner also catch queue-owned state
       # touched from another worker while its queue is busy, which only the
       # pool's real interleavings can reach.
+      - name: Raise the MariaDB connection limit
+        if: matrix.shard.parallel
+        env:
+          MARIADB: ${{ job.services.mariadb.id }}
+          PARALLEL: ${{ matrix.shard.parallel }}
+        run: docker exec "$MARIADB" mariadb -uroot -ptest -e "SET GLOBAL max_connections = $((PARALLEL * 8 + 100))"
+
       - name: Test (real pool)
         if: matrix.shard.pool
         env:
           ACIS_SIM_EXECUTOR: pool
           PKGS: ${{ matrix.shard.pool }}
+          TESTS: ${{ matrix.shard.tests }}
+          PARALLEL: ${{ matrix.shard.parallel || 16 }}
         run: |
+          set -- -race -tags simdebug -parallel "$PARALLEL"
+          if [ -n "$TESTS" ]; then
+            # A bare assignment, so a failing script fails the step.
+            # shellcheck disable=SC2086 # PKGS is a single package here
+            serial="$(.github/scripts/test-shards.sh serial $PKGS)"
+            case "$TESTS" in
+            serial) set -- "$@" -run "$serial" ;;
+            parallel) set -- "$@" -skip "$serial" ;;
+            *) echo "::error::tests: $TESTS is neither serial nor parallel"; exit 1 ;;
+            esac
+          fi
           # shellcheck disable=SC2086 # PKGS is a space-separated package list
-          .github/scripts/gotest.sh -race -tags simdebug -parallel 16 $PKGS
+          .github/scripts/gotest.sh "$@" $PKGS
 
       - name: Test (simdebug)
         if: matrix.shard.name == 'rest'
