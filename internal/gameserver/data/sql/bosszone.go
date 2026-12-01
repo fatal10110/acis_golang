@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 )
@@ -43,18 +44,49 @@ func (s *BossZoneStore) Load(ctx context.Context) (map[int][]int32, error) {
 	return out, nil
 }
 
-// Save replaces every stored row with players, keyed by zone id.
+// bossZoneInsertRows caps the rows of one insert statement, which keeps it
+// well inside the server's placeholder limit.
+const bossZoneInsertRows = 1000
+
+// Save replaces every stored row with players, keyed by zone id, in one
+// transaction: a save that fails or is cancelled part way commits nothing,
+// so the table keeps the rows it had. This departs from a clear-then-insert
+// on autocommit, which leaves an emptied or partial table behind.
 func (s *BossZoneStore) Save(ctx context.Context, players map[int][]int32) error {
-	if _, err := s.db.ExecContext(ctx, "TRUNCATE grandboss_list"); err != nil {
-		return fmt.Errorf("clear boss zone players: %w", err)
-	}
+	var args []any
 	for _, zoneID := range slices.Sorted(maps.Keys(players)) {
 		for _, playerID := range players[zoneID] {
-			if _, err := s.db.ExecContext(ctx, "INSERT INTO grandboss_list (player_id, zone) VALUES (?, ?)", playerID, zoneID); err != nil {
-				return fmt.Errorf("save boss zone %d player %d: %w", zoneID, playerID, err)
-			}
+			args = append(args, playerID, zoneID)
 		}
 	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("save boss zone players: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if _, err := tx.ExecContext(ctx, "DELETE FROM grandboss_list"); err != nil {
+		return fmt.Errorf("clear boss zone players: %w", err)
+	}
+	for len(args) > 0 {
+		chunk := args[:min(len(args), 2*bossZoneInsertRows)]
+		args = args[len(chunk):]
+		query := "INSERT INTO grandboss_list (player_id, zone) VALUES " +
+			strings.Repeat("(?, ?), ", len(chunk)/2-1) + "(?, ?)"
+		if _, err := tx.ExecContext(ctx, query, chunk...); err != nil {
+			return fmt.Errorf("save boss zone players: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("save boss zone players: %w", err)
+	}
+	committed = true
 	return nil
 }
 

@@ -406,6 +406,14 @@ Q223, Q225, Q227, Q229, Q337, Q348, Q501, Q609/Q615 and the third-class tablets.
 `internal/gameserver/model/actor/npc`, `internal/gameserver/model/questlog` and
 `internal/gameserver/script`.
 
+**Parity exception: the boss zone permission save is all or nothing** (#4684). The reference empties
+`grandboss_list` with `TRUNCATE` and then inserts each zone's players on autocommit, so a save that
+fails or times out part way leaves an empty or partial table, and the next boot restores fewer
+permissions than the server held. Go clears the table with `DELETE` and writes the rows with
+multi-row inserts in one transaction (`BossZoneStore.Save`): a failed or cancelled save commits
+nothing and the previous rows stay. Pinned by `TestBossZoneFailedSaveKeepsStoredRows` and
+`TestBossZoneSavedPermissionsRestoreAfterRestart` (`tests/character`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
