@@ -3,7 +3,6 @@ package xml
 import (
 	"encoding/xml"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
@@ -104,13 +103,13 @@ func foldResidenceAttrs(own []xml.Attr, groups ...[]attrsElement) residenceAttrs
 	return out
 }
 
-// requiredInt reads a required int with the coord grammar (strconv.Atoi).
+// requiredInt reads a required int in the parseDecimal mode.
 func (r residenceAttrs) requiredInt(key string) (int, error) {
 	raw, ok := r[key]
 	if !ok {
 		return 0, fmt.Errorf("%s is required", key)
 	}
-	n, err := strconv.Atoi(raw)
+	n, err := parseDecimal(raw)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", key, err)
 	}
@@ -123,7 +122,7 @@ func (r residenceAttrs) optionalInt64(key string) (int64, bool, error) {
 	if !ok {
 		return 0, false, nil
 	}
-	n, err := strconv.ParseInt(raw, 10, 64)
+	n, err := parseDecimal64(raw)
 	if err != nil {
 		return 0, true, fmt.Errorf("%s: %w", key, err)
 	}
@@ -272,7 +271,7 @@ func buildCastle(el castleElement) (*castle.Castle, error) {
 	var npcs []int
 	if npcsRaw := joinVals(el.NPCs); npcsRaw != "" {
 		var err error
-		npcs, err = splitInts(npcsRaw)
+		npcs, err = parseIntsOrNil(npcsRaw)
 		if err != nil {
 			return nil, fmt.Errorf("castle %d: npcs: %w", id, err)
 		}
@@ -401,7 +400,7 @@ func buildClanHall(el clanHallElement) (*clanhall.Hall, error) {
 		if raw == "" {
 			return nil, fmt.Errorf("clanhall %d: scheduleConfig is required for a siegable hall", id)
 		}
-		if scheduleConfig, err = splitInts(raw); err != nil {
+		if scheduleConfig, err = parseIntsOrNil(raw); err != nil {
 			return nil, fmt.Errorf("clanhall %d: scheduleConfig: %w", id, err)
 		}
 	}
@@ -414,7 +413,7 @@ func buildClanHall(el clanHallElement) (*clanhall.Hall, error) {
 	var npcs []int
 	if npcsRaw := joinVals(el.NPCs); npcsRaw != "" {
 		var err error
-		npcs, err = splitInts(npcsRaw)
+		npcs, err = parseIntsOrNil(npcsRaw)
 		if err != nil {
 			return nil, fmt.Errorf("clanhall %d: npcs: %w", id, err)
 		}
@@ -538,16 +537,6 @@ func splitList(raw string) []string {
 		return nil
 	}
 	return strings.Split(raw, ";")
-}
-
-// splitInts splits raw on ";" and parses each part as an int, or returns nil
-// if raw is empty. Parts are not trimmed, and a malformed element is an
-// error.
-func splitInts(raw string) ([]int, error) {
-	if raw == "" {
-		return nil, nil
-	}
-	return parseInts(raw)
 }
 
 // cleanStrings trims whitespace from each element of in and drops any that

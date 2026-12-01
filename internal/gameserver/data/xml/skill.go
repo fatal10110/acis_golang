@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -158,7 +157,7 @@ func (sl *skillLoader) applyAttrs(vals map[string]string, attrs []setValue, tabl
 // positions, and a level whose position has no built definition fails the
 // element. Any error fails the element, and with it the rest of its file.
 func buildSkillDefinitions(el skillElement, path string, log zerolog.Logger) ([]skill.Definition, error) {
-	rawID, err := strconv.ParseInt(el.ID, 10, 32)
+	rawID, err := parseDecimal32(el.ID)
 	if err != nil {
 		return nil, fmt.Errorf("skill id %q: %w", el.ID, err)
 	}
@@ -317,7 +316,7 @@ func (sl *skillLoader) applyTemplatesAt(built []skill.Definition, pos int, conds
 // parseLevelCount parses a level-count attribute: an int32 that may not be
 // negative.
 func parseLevelCount(s string) (int, error) {
-	n, err := strconv.ParseInt(s, 10, 32)
+	n, err := parseDecimal32(s)
 	if err != nil {
 		return 0, err
 	}
@@ -783,7 +782,7 @@ func parseCommaInts(raw string) ([]int, error) {
 	parts := strings.Split(raw, ",")
 	out := make([]int, len(parts))
 	for i, p := range parts {
-		n, err := strconv.Atoi(p)
+		n, err := parseDecimal(p)
 		if err != nil {
 			return nil, err
 		}
