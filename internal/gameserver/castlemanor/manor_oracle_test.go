@@ -127,10 +127,24 @@ func TestManorCostMatchesReferenceProbe(t *testing.T) {
 		h := startOver(t, cfg, table, at(12, 0), 0, &memStore{}, 0)
 		h.m.SetNextSeedProduction(gludio, production)
 		h.m.SetNextCropProcure(gludio, procure)
-		if got := fmt.Sprintf("%d running %d", h.m.ManorCost(gludio, true), h.m.ManorCost(gludio, false)); got != l[1] {
-			t.Errorf("ManorCost of %q = %s, want %s", l[0], got, l[1])
+		want := l[1]
+		if d, ok := costDivergences[l[0]]; ok {
+			want = d
+		}
+		if got := fmt.Sprintf("%d running %d", h.m.ManorCost(gludio, true), h.m.ManorCost(gludio, false)); got != want {
+			t.Errorf("ManorCost of %q = %s, want %s", l[0], got, want)
 		}
 	}
+}
+
+// costDivergences are the cost lines that differ from the reference by
+// owner decision (#5115): each product is taken in 64 bits, where the
+// reference wraps a product past the 32-bit range.
+var costDivergences = map[string]string{
+	"5x10,none x7|30x100,100000x30000": "3000003051 running 0",
+	"70000x40000|":                     "2800000000 running 0",
+	"2147483647x2|1x1":                 "4294967295 running 0",
+	"|46341x46341":                     "2147488281 running 0",
 }
 
 // TestRolloverMatchesReferenceProbe replays "rollover <crops> <treasury>
@@ -201,6 +215,12 @@ func TestRolloverMatchesReferenceProbe(t *testing.T) {
 		// lists the treasury cannot pay for do not go live, where the
 		// reference runs the sold-down entries uncharged.
 		want, wantTreasury := l[1], treasury-3050
+		// Owner-approved divergence (#5115): the refund of 30000 x 100000
+		// is taken in 64 bits, so seed income reaches its cap where the
+		// reference wraps the product negative and refunds nothing.
+		if f[0] == "30000/30000/100000" {
+			want = strings.Replace(want, " income 0 ", " income 2147483647 ", 1)
+		}
 		if treasury < 3050 {
 			want, wantTreasury = strings.Replace(want, " running 5016:4 | 5073:70", " running |", 1), treasury
 		}

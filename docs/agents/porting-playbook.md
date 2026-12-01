@@ -447,6 +447,16 @@ stadium spectator's `ObserverReturn` through the same leave as `RequestOlympiadO
 `ObserverEnd`, and the player returns to where it left. Tower observers keep the reference path.
 Pinned by `TestOlympiadSpectatorObserverReturnLeavesStadium` (`tests/olympiad`).
 
+**Parity exception: manor refund and cost products are 64-bit** (#5115). The reference multiplies two
+32-bit values for each crop's rollover refund (amount left times price) and for each product of the
+manor cost (seed reference price or crop price times start amount), so above crop rate ~190 the
+biggest shipped crop wraps negative: the castle's seed income drops the whole refund, and the admin
+manor page shows a negative cost. Go takes each product in 64 bits (`castlemanor.Manager.rolloverLocked`,
+`listCost`); seed income still caps at the 32-bit maximum. The wrapped reference values stay in
+`testdata/manor.golden`, with Go's expectations in `costDivergences` and the `30000/30000/100000`
+rollover case. Pinned by `TestManorCostIsExactPastThe32BitRange` and
+`TestRolloverRefundsPastThe32BitRange` (`internal/gameserver/castlemanor`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
