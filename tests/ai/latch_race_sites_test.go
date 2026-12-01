@@ -113,8 +113,9 @@ func TestRoyalRushKeyBoxRacingTalksGiveOneKey(t *testing.T) {
 // TestStatueOfShilenRacingLeadersAdmitOneParty (#5095): 128 entries raised
 // together by a party leader holding one Gazkh admit the party once, its
 // Gazkh taken and the nest's makers told once; every other entry finds the
-// statue busy (statue_of_shilen006.htm) or, run after the winner paid, the
-// Gazkh gone (statue_of_shilen003.htm).
+// statue busy (statue_of_shilen006.htm) or, run after the winner paid and
+// teleported the party, the Gazkh gone (statue_of_shilen003.htm) or a member
+// out of range (party_range.htm).
 func TestStatueOfShilenRacingLeadersAdmitOneParty(t *testing.T) {
 	const tries = 128
 	nest := sailrenNest(t)
@@ -127,8 +128,9 @@ func TestStatueOfShilenRacingLeadersAdmitOneParty(t *testing.T) {
 	statue := script.NPCOf(soleBaiumNPC(t, w.baiumWorld, sailrenStatueID))
 	pages := raceEvents(t, w.srv, w.player.ObjectID(), "StatueOfShilen", statue, "enter", tries)
 	in, busy, paid := count(pages, ""), count(pages, "statue_of_shilen006.htm"), count(pages, "statue_of_shilen003.htm")
-	if in != 1 || busy+paid != tries-1 {
-		t.Fatalf("%d entries admitted, %d found the statue busy and %d the Gazkh gone, want 1 and %d in all (pages %v)", in, busy, paid, tries-1, pages)
+	moved := count(pages, "party_range.htm")
+	if in != 1 || busy+paid+moved != tries-1 {
+		t.Fatalf("%d entries admitted, %d found the statue busy, %d the Gazkh gone and %d the party moved, want 1 and %d in all (pages %v)", in, busy, paid, moved, tries-1, pages)
 	}
 	told := 0
 	for _, line := range w.log.take() {

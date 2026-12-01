@@ -19,6 +19,9 @@ func TestPetitionSaveIsOneTransaction(t *testing.T) {
 	r := boot(t)
 	r.enterAll(t)
 	r.submit(t)
+	// The submit's own write is queued on the persistence lanes; let it land
+	// first so it cannot overwrite the rows this test stores directly.
+	r.srv.FlushPersistence(t)
 	ctx := context.Background()
 	store := gamesql.NewPetitionStore(r.srv.DB)
 
