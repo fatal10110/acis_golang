@@ -3,9 +3,10 @@
 // waiting for an answer.
 //
 // Relations live in memory for the whole run. They are loaded once at boot
-// from character_relations, and the pairs changed during the run are
-// written back at shutdown (see Manager.Changes), so a change made during
-// the run reaches the table only then.
+// from character_relations; a Manager built WithStore queues each change's
+// row on the persistence lanes as it is made, and the pairs changed during
+// the run are written once more at shutdown (see Manager.Changes) as a final
+// flush (parity exception, #4706).
 //
 // Other systems ask this package two questions about a message or request
 // one player sends another: Manager.IsBlocked (is the sender on the
@@ -15,9 +16,37 @@ package relation
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"sync"
+	"time"
+
+	"github.com/rs/zerolog"
 )
+
+// writeTimeout bounds one queued relation write.
+const writeTimeout = 10 * time.Second
+
+// Store writes relation rows: a row with flags is inserted or has its flags
+// replaced, a row with none (Relation 0) is deleted.
+type Store interface {
+	Save(ctx context.Context, rows []Row) error
+}
+
+// Writer runs persistence jobs, those queued for one owner in order.
+type Writer interface {
+	Enqueue(ownerID int32, job func()) bool
+}
+
+// Option configures a Manager.
+type Option func(*Manager)
+
+// WithStore has the manager write each changed pair's row to store as the
+// change is made, queued on writes under the pair's lower id. A nil writes
+// runs the write at once.
+func WithStore(store Store, writes Writer, log zerolog.Logger) Option {
+	return func(m *Manager) { m.store, m.writes, m.log = store, writes, log }
+}
 
 // The relation flags stored for one pair of characters. A pair is keyed by
 // its lower id first, so the two block flags say which side does the
@@ -64,17 +93,25 @@ type Manager struct {
 	// costs that list, not every pair held.
 	friends map[int32]map[int32]struct{}
 	blocks  map[int32]map[int32]struct{}
+
+	store  Store
+	writes Writer
+	log    zerolog.Logger
 }
 
 // NewManager returns a manager holding rows, given in the order they are
 // stored (the order the lists are gathered in depends on it). A pair listed
 // twice, in either order, keeps the first row's flags.
-func NewManager(rows []Row) *Manager {
+func NewManager(rows []Row, opts ...Option) *Manager {
 	m := &Manager{
 		relations: make(map[pair]int32, len(rows)),
 		changed:   make(map[pair]struct{}),
 		friends:   make(map[int32]map[int32]struct{}),
 		blocks:    make(map[int32]map[int32]struct{}),
+		log:       zerolog.Nop(),
+	}
+	for _, opt := range opts {
+		opt(m)
 	}
 	for _, r := range rows {
 		k := makePair(r.CharID, r.FriendID)
@@ -222,6 +259,7 @@ func (m *Manager) update(a, b, flag int32, set bool) bool {
 			m.relations[k] = rel | flag
 			m.changed[k] = struct{}{}
 			m.index(k, rel, rel|flag)
+			m.writeLocked(k, rel|flag)
 		}
 		m.order.update(k, !ok)
 		return true
@@ -232,14 +270,44 @@ func (m *Manager) update(a, b, flag int32, set bool) bool {
 	m.relations[k] = rel &^ flag
 	m.changed[k] = struct{}{}
 	m.index(k, rel, rel&^flag)
+	m.writeLocked(k, rel&^flag)
 	m.order.update(k, false)
 	return true
+}
+
+// writeLocked queues k's row with flags rel, 0 deleting it; m.mu is held.
+// Every change of k queues under k's lower id while holding mu, so k's
+// writes land in the order the changes were made and an older row never
+// lands after a newer one. Enqueue only appends to the lane, so holding mu
+// across it blocks nothing.
+func (m *Manager) writeLocked(k pair, rel int32) {
+	if m.store == nil {
+		return
+	}
+	row := Row{CharID: k.low, FriendID: k.high, Relation: rel}
+	store, log := m.store, m.log
+	job := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+		defer cancel()
+		if err := store.Save(ctx, []Row{row}); err != nil {
+			log.Error().Err(err).Int32("char_id", row.CharID).Int32("friend_id", row.FriendID).Msg("relation: write character relation")
+		}
+	}
+	if m.writes == nil {
+		job()
+		return
+	}
+	if !m.writes.Enqueue(k.low, job) {
+		log.Error().Int32("char_id", row.CharID).Int32("friend_id", row.FriendID).Msg("relation: write character relation: write dropped")
+	}
 }
 
 // Changes returns every pair whose flags changed since load, lower id
 // first, sorted by that pair: the ones with flags to upsert and the cleared
 // ones (Relation 0) whose rows to delete. A pair stays listed after it is
-// saved, so a later save writes it again.
+// saved, so a later save writes it again: the shutdown flush rewrites each
+// changed pair as it stands, so a pair cleared during the run is deleted
+// again rather than put back.
 func (m *Manager) Changes() []Row {
 	m.mu.RLock()
 	rows := make([]Row, 0, len(m.changed))

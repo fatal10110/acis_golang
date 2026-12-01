@@ -2180,7 +2180,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if err != nil {
 		t.Fatalf("load character relations: %v", err)
 	}
-	relations := relation.NewManager(loadedRelations)
+	relations := relation.NewManager(loadedRelations, relation.WithStore(relationRows, graph.Persist, o.log))
 	crests := o.crests
 	if crests == nil {
 		crests = datacache.NewCrestsIn("")
@@ -2544,10 +2544,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		gclConfig.CharacterEdits = faultyCharacterNameStore{CharacterStore: chars, fault: o.characterNameFault}
 	}
 	gclConfig.Punishments = chars
-	petitions := bootPetitions(t, graph.Petitions, chars, ids, o.petitionConfig)
+	petitions := bootPetitions(t, graph.Petitions, chars, ids, o.petitionConfig, graph.Persist, o.log)
 	petitionRows := graph.Petitions
 	gclConfig.Petitions = petitions
-	couples := bootWedding(t, graph.Couples, ids, o.weddingConfig, o.tradeClock)
+	couples := bootWedding(t, graph.Couples, ids, o.weddingConfig, o.tradeClock, graph.Persist, o.log)
 	coupleRows := graph.Couples
 	gclConfig.Wedding = couples
 	gclConfig.Macros = graph.Macros

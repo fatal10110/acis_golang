@@ -6,7 +6,9 @@ import (
 	"time"
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
+	"github.com/rs/zerolog"
 )
 
 // WithPetitionConfig replaces the shipped petition settings.
@@ -14,8 +16,9 @@ func WithPetitionConfig(cfg petition.Config) Option {
 	return func(o *options) { o.petitionConfig = &cfg }
 }
 
-// bootPetitions loads the petitions stored in store as the boot path does.
-func bootPetitions(t *testing.T, store *gamesql.PetitionStore, chars *gamesql.CharacterStore, ids petition.IDs, cfg *petition.Config) *petition.Manager {
+// bootPetitions loads the petitions stored in store as the boot path does,
+// writing each change on worker's lanes.
+func bootPetitions(t *testing.T, store *gamesql.PetitionStore, chars *gamesql.CharacterStore, ids petition.IDs, cfg *petition.Config, worker *persist.Worker, log zerolog.Logger) *petition.Manager {
 	t.Helper()
 	records, err := store.Load(context.Background())
 	if err != nil {
@@ -29,7 +32,7 @@ func bootPetitions(t *testing.T, store *gamesql.PetitionStore, chars *gamesql.Ch
 	if cfg != nil {
 		config = *cfg
 	}
-	return petition.NewManager(config, ids, time.Now, records, names)
+	return petition.NewManager(config, ids, time.Now, records, names, petition.WithStore(store, worker, log))
 }
 
 // SavePetitions writes every petition to the petition tables, as the
