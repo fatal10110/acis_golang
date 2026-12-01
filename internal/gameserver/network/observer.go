@@ -105,10 +105,19 @@ func (l *GameClientLink) enterObserverMode(live *livePlayer, loc observer.Locati
 // viewpoint its client has not yet reported landed: the jump back would be
 // refused while that one is in flight, leaving it at the viewpoint as a
 // plain player.
+//
+// A stadium spectator leaves as through its spectator window, its stadium
+// cleared and its client taken out of spectating mode: a parity exception
+// (#4955, porting-playbook) to the viewpoint leave, which would keep both.
 func (l *GameClientLink) observerReturn(live *livePlayer) {
-	if live.ObserverMode() && !live.Teleporting() {
-		l.leaveObserverMode(live)
+	if !live.ObserverMode() || live.Teleporting() {
+		return
 	}
+	if live.OlympiadGameID() >= 0 {
+		l.leaveOlympiadObserverMode(live)
+		return
+	}
+	l.leaveObserverMode(live)
 }
 
 // leaveObserverMode brings observer live back to the position it left to
