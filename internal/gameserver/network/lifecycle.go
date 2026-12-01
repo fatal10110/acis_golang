@@ -116,7 +116,7 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 	if l.roster == nil && l.skills == nil {
 		return
 	}
-	roster, skills, log := l.roster, l.skills, l.log
+	roster, skills, held, log := l.roster, l.skills, l.charSaves, l.log
 	character := live.Character
 	charState := live.characterSaveState()
 	l.gmOffLeaveState(live, &charState)
@@ -130,8 +130,15 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
 		defer cancel()
 		if roster != nil {
+			// A row that does not land is held and written again rather
+			// than dropped (parity exception #4674): the next selection of
+			// the character writes it before reading the row, and until
+			// then the retry tick does.
 			if err := roster.SaveOffline(ctx, charState); err != nil {
-				log.Error().Err(err).Int32("object_id", charState.ID).Msg("save player")
+				held.Keep(charState)
+				log.Error().Err(err).Int32("object_id", charState.ID).Msg("save player; held for retry")
+			} else {
+				held.Written(charState.ID)
 			}
 		}
 		if err := skills.Save(ctx, skillState); err != nil {

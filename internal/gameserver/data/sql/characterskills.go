@@ -45,7 +45,41 @@ func (s *CharacterSkillStore) ListKnownSkills(ctx context.Context, charObjID int
 
 // SetKnownSkill persists one learned skill level for one character class.
 func (s *CharacterSkillStore) SetKnownSkill(ctx context.Context, charObjID int32, classIndex int32, skillID int, level int) error {
-	_, err := s.db.ExecContext(ctx,
+	return setKnownSkill(ctx, s.db, charObjID, classIndex, skillID, level)
+}
+
+// SetKnownSkillPaid persists one learned skill level together with the level,
+// exp and sp of the class that paid for it, as one transaction: the
+// characters row for the base class (class index 0), the class's
+// character_subclasses row otherwise. Either both land or neither does, so a
+// later load never finds the skill without its cost taken, or the cost taken
+// without the skill.
+func (s *CharacterSkillStore) SetKnownSkillPaid(ctx context.Context, charObjID int32, classIndex int32, skillID int, level int, paid player.Progression) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("set paid skill %d for character %d: begin: %w", skillID, charObjID, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setKnownSkill(ctx, tx, charObjID, classIndex, skillID, level); err != nil {
+		return err
+	}
+	query := `UPDATE characters SET level = ?, exp = ?, sp = ? WHERE obj_Id = ?`
+	args := []any{paid.CharLevel, paid.Exp, paid.SP, charObjID}
+	if classIndex > 0 {
+		query = `UPDATE character_subclasses SET level = ?, exp = ?, sp = ? WHERE char_obj_id = ? AND class_index = ?`
+		args = append(args, classIndex)
+	}
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("set paid skill %d for character %d class %d: progression: %w", skillID, charObjID, classIndex, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("set paid skill %d for character %d: commit: %w", skillID, charObjID, err)
+	}
+	return nil
+}
+
+func setKnownSkill(ctx context.Context, db execer, charObjID int32, classIndex int32, skillID int, level int) error {
+	_, err := db.ExecContext(ctx,
 		`INSERT INTO character_skills (char_obj_id, skill_id, skill_level, class_index)
 		 VALUES (?, ?, ?, ?)
 		 ON DUPLICATE KEY UPDATE skill_level = VALUES(skill_level)`,

@@ -367,8 +367,11 @@ type GameClientLink struct {
 	// itemWrites orders the writes of one items row against each other, which
 	// the lanes alone cannot: a row outlives its owner's lane (see
 	// applyPersistActions).
-	itemWrites   *persist.Order
-	persistWait  time.Duration
+	itemWrites  *persist.Order
+	persistWait time.Duration
+	// charSaves holds the character saves a session's end could not land,
+	// for a retry; nil drops them, logged.
+	charSaves    *manager.CharacterSaves
 	queues       Queues
 	restarts     *restart.Table
 	observers    *observer.Table
@@ -630,6 +633,9 @@ type GameClientLinkConfig struct {
 	// PersistWait bounds how long a connection waits for queued saves before
 	// reading rows back; zero means LivePlayerPersistWait.
 	PersistWait time.Duration
+	// CharacterSaves holds the character saves a session's end could not
+	// land and writes them again; nil drops a failed one, logged.
+	CharacterSaves *manager.CharacterSaves
 	// Olympiad holds the nobles' Olympiad records. Nil is tolerated
 	// (tests) and holds none.
 	Olympiad *olympiad.Olympiad
@@ -915,6 +921,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		persist:          cfg.Persist,
 		itemWrites:       cfg.ItemWrites,
 		persistWait:      cfg.PersistWait,
+		charSaves:        cfg.CharacterSaves,
 		queues:           cfg.Queues,
 		restarts:         cfg.Restarts,
 		clanHallData:     cfg.ClanHallData,

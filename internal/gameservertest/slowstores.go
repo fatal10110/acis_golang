@@ -112,6 +112,11 @@ func (s slowCharacterSkillStore) SetKnownSkill(ctx context.Context, charObjID, c
 	return s.CharacterSkillStore.SetKnownSkill(ctx, charObjID, classIndex, skillID, level)
 }
 
+func (s slowCharacterSkillStore) SetKnownSkillPaid(ctx context.Context, charObjID, classIndex int32, skillID, level int, paid player.Progression) error {
+	time.Sleep(s.delay)
+	return s.CharacterSkillStore.SetKnownSkillPaid(ctx, charObjID, classIndex, skillID, level, paid)
+}
+
 func (s slowCharacterSkillStore) DeleteKnownSkill(ctx context.Context, charObjID, classIndex int32, skillID int) error {
 	time.Sleep(s.delay)
 	return s.CharacterSkillStore.DeleteKnownSkill(ctx, charObjID, classIndex, skillID)

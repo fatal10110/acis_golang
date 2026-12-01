@@ -451,21 +451,30 @@ func provideItemInstances(pool *sql.DB, data *app.Data, worker *persist.Worker, 
 	return task.NewItemInstances(gamesql.NewItemFlushStore(pool), data.Items, worker, writes, log)
 }
 
+// provideCharacterSaves holds the character saves a session's end could not
+// land, written again through roster on the characters' persistence lanes.
+func provideCharacterSaves(roster *manager.Roster, worker *persist.Worker, log zerolog.Logger) *manager.CharacterSaves {
+	return manager.NewCharacterSaves(roster, worker, log)
+}
+
 // startItemInstances launches the persistence tick and, at shutdown, forces
 // one final save of whatever is still pending. Beside it, the quest
-// journals that left the world still owing writes get their last drain,
-// which the persistence worker's close runs.
-func startItemInstances(lc fx.Lifecycle, items *task.ItemInstances, journals *script.Quests, worker *persist.Worker, log zerolog.Logger) {
+// journals that left the world still owing writes get their last drain, and
+// the held character saves their last retry, both of which the persistence
+// worker's close runs.
+func startItemInstances(lc fx.Lifecycle, items *task.ItemInstances, journals *script.Quests, held *manager.CharacterSaves, worker *persist.Worker, log zerolog.Logger) {
 	// Appended first so fx's reverse stop order runs it after the ticker
 	// has stopped: the final save then sees a pending set nothing else is
 	// still draining.
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {
 			journals.DrainSealed()
+			held.Retry()
 			return drainItemInstances(ctx, items, worker, log, task.ItemInstanceSaveTimeout)
 		},
 	})
 	startTicker(lc, log, items.Start)
+	startTicker(lc, log, held.Start)
 }
 
 // drainItemInstances runs the shutdown item flush: a final save, a drain of

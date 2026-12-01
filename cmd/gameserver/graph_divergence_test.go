@@ -51,6 +51,7 @@ var notShared = []string{
 	"*main.npcRespawnEffects",
 	"*main.serverSession",
 	"*main.worldDecayEffects",
+	"*manager.CharacterSaves",
 	"*manager.Npcs",
 	"*manager.Roster",
 	"*manager.Spawns",

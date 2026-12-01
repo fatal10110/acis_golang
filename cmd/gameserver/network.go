@@ -138,6 +138,7 @@ type gameClientLinkDeps struct {
 	PetCfg           pet.Config
 	PetStore         *gamesql.PetStore
 	Worker           *persist.Worker
+	CharacterSaves   *manager.CharacterSaves
 	ItemWrites       *persist.Order
 	Pool             *sim.Pool
 	Relations        *relation.Manager
@@ -211,6 +212,7 @@ func provideGameClientLink(d gameClientLinkDeps) (*network.GameClientLink, error
 		ShadowItems:   d.ShadowItems,
 
 		Persist:          d.Worker,
+		CharacterSaves:   d.CharacterSaves,
 		ItemWrites:       d.ItemWrites,
 		Queues:           d.Pool,
 		Restarts:         d.Data.Restarts,
