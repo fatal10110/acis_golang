@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -70,7 +70,7 @@ func (l *GameClientLink) beginChangePetName(live *livePlayer, req clientpackets.
 	if !ok {
 		return nil
 	}
-	if n := commons.UTF16Len(req.Name); n < 1 || n > 16 {
+	if n := utf16.Len(req.Name); n < 1 || n > 16 {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNamingCharnameUpTo16Chars))
 		return nil
 	}

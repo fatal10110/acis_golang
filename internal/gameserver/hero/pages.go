@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 )
 
 // The entries a diary page and a fight history page show.
@@ -40,7 +40,7 @@ func (m *Manager) DiaryPage(template, heroName string, heroClass, objectID, page
 	if !ok {
 		return "", false
 	}
-	if html, ok = replacePlaceholder(html, "%message%", commons.HTMLText(message)); !ok {
+	if html, ok = replacePlaceholder(html, "%message%", htmltext.Escape(message)); !ok {
 		return "", false
 	}
 	if len(entries) == 0 {

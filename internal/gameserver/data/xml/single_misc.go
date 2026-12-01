@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
@@ -371,7 +371,7 @@ func buildAccessLevel(a *attrValues) (admin.AccessLevel, error) {
 	}
 	// A color is the hex digits of an int32 literal with its "0x" left off.
 	for _, c := range [...]struct{ key, value string }{{"nameColor", l.NameColor}, {"titleColor", l.TitleColor}} {
-		if _, err := commons.DecodeInt32("0x" + c.value); err != nil {
+		if _, err := textfmt.DecodeInt32("0x" + c.value); err != nil {
 			a.fail(fmt.Errorf("%s: %w", c.key, err))
 		}
 	}

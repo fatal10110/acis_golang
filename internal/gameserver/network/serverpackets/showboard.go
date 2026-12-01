@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 )
 
@@ -90,13 +90,13 @@ const (
 // reaches the client as its two halves, one ending a part and one starting
 // the next.
 func FramesShowBoardPage(html string) []wire.Frame {
-	units := commons.UTF16Units(html)
+	units := utf16.Units(html)
 	n := len(units)
 	if n >= showBoardPageLength {
 		return nil
 	}
 	part := func(id string, from, to int) wire.Frame {
-		return frameShowBoardUnits(append(commons.UTF16Units(id+showBoardSeparator), units[from:to]...))
+		return frameShowBoardUnits(append(utf16.Units(id+showBoardSeparator), units[from:to]...))
 	}
 	switch {
 	case n < showBoardPartLength:
@@ -124,7 +124,7 @@ func FramesShowBoardPage(html string) []wire.Frame {
 // reports false, building nothing, for a page of 8180 UTF-16 code units or
 // more.
 func FrameShowBoardEdit(html string) (wire.Frame, bool) {
-	if commons.UTF16Len(html) >= showBoardEditLength {
+	if utf16.Len(html) >= showBoardEditLength {
 		return wire.Frame{}, false
 	}
 	return FrameShowBoard("1001", html), true

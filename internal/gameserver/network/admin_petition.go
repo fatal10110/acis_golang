@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
+
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
@@ -31,7 +33,7 @@ func (l *GameClientLink) adminPetition(gm *livePlayer, line string) {
 	if len(args) > 0 {
 		if handleradmin.IsDigits(args[0]) {
 			var ok bool
-			if page, ok = commons.ParseInt32(args[0]); !ok {
+			if page, ok = textfmt.ParseInt32(args[0]); !ok {
 				// A page number past the int range opens nothing.
 				return
 			}
@@ -49,7 +51,7 @@ func (l *GameClientLink) adminPetitionAction(gm *livePlayer, action string, args
 		if len(args) == 0 {
 			return 0, false
 		}
-		return commons.ParseInt32(args[0])
+		return textfmt.ParseInt32(args[0])
 	}
 	pres := petitionPresence{l}
 	switch action {
@@ -207,7 +209,7 @@ func (l *GameClientLink) showPetition(gm *livePlayer, id int32) {
 		// Player-written text reaches a GM's window with its link words
 		// stripped, never raw: a petition must not plant a working link
 		// in front of a GM (parity exception, #5010).
-		{"%content%", commons.StripLinkWords(commons.HTMLValue(d.Content))},
+		{"%content%", htmltext.StripLinkWords(htmltext.Value(d.Content))},
 	} {
 		html = strings.ReplaceAll(html, r.key, r.value)
 	}
@@ -219,7 +221,7 @@ func (l *GameClientLink) showPetition(gm *livePlayer, id int32) {
 		html = strings.ReplaceAll(html, "%rate%", d.Rate.Desc())
 		// Feedback is player-written too: stripped like %content%
 		// (parity exception, #5010).
-		html = strings.ReplaceAll(html, "%feedback%", commons.StripLinkWords(commons.HTMLValue(d.Feedback)))
+		html = strings.ReplaceAll(html, "%feedback%", htmltext.StripLinkWords(htmltext.Value(d.Feedback)))
 	default:
 		html = strings.ReplaceAll(html, "%buttonsOrFeedback%", "")
 	}

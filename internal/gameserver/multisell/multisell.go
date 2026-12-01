@@ -8,7 +8,7 @@ import (
 	"math"
 	"sync/atomic"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
@@ -69,7 +69,7 @@ func (s *Service) Open(c *player.Character, name string, npcID int, inventoryOnl
 	if s.lists == nil {
 		return nil
 	}
-	tmpl, ok := s.lists.Get(commons.LegacyStringHash(name))
+	tmpl, ok := s.lists.Get(textfmt.LegacyStringHash(name))
 	if !ok || !tmpl.NPCAllowed(int32(npcID)) {
 		return nil
 	}

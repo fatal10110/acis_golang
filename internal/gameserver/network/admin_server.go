@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -67,7 +67,7 @@ func (l *GameClientLink) adminServer(gm *livePlayer, line string) {
 		if len(args) < 2 {
 			return 0, false
 		}
-		return commons.ParseInt32(args[1])
+		return textfmt.ParseInt32(args[1])
 	}
 	usage := false
 	switch args[0] {

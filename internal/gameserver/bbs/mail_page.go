@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 )
 
 // The mail board's pages, under the board's page folder.
@@ -111,7 +111,7 @@ func RenderMailList(page string, box []Mail, q MailQuery, writer func(int32) str
 		if mail.Unread {
 			rows.WriteString(`<font color="LEVEL">`)
 		}
-		rows.WriteString(commons.HTMLText(ellipsize(mail.Subject, subjectListLength)))
+		rows.WriteString(htmltext.Escape(ellipsize(mail.Subject, subjectListLength)))
 		if mail.Unread {
 			rows.WriteString(`</font>`)
 		}
@@ -178,21 +178,21 @@ func mailPager(q MailQuery, shown, pages int) string {
 // sender. The message's line breaks become <br> before the markup is
 // escaped, so they show as text, as the line breaks stored at send do.
 func RenderMailView(page string, mail Mail, writer string) string {
-	page = strings.ReplaceAll(page, "%maillink%", folders[mail.Folder].link+"&nbsp;&gt;&nbsp;"+commons.HTMLText(mail.Subject))
+	page = strings.ReplaceAll(page, "%maillink%", folders[mail.Folder].link+"&nbsp;&gt;&nbsp;"+htmltext.Escape(mail.Subject))
 	page = strings.ReplaceAll(page, "%writer%", writer)
 	page = strings.ReplaceAll(page, "%sentDate%", mail.SentText())
-	page = strings.ReplaceAll(page, "%receiver%", commons.HTMLText(mail.Recipients))
+	page = strings.ReplaceAll(page, "%receiver%", htmltext.Escape(mail.Recipients))
 	page = strings.ReplaceAll(page, "%delDate%", "Unknown")
-	page = strings.ReplaceAll(page, "%title%", commons.HTMLText(mail.Subject))
-	page = strings.ReplaceAll(page, "%mes%", commons.HTMLText(strings.ReplaceAll(mail.Message, "\r\n", "<br>")))
+	page = strings.ReplaceAll(page, "%title%", htmltext.Escape(mail.Subject))
+	page = strings.ReplaceAll(page, "%mes%", htmltext.Escape(strings.ReplaceAll(mail.Message, "\r\n", "<br>")))
 	return strings.ReplaceAll(page, "%mailId%", strconv.Itoa(int(mail.ID)))
 }
 
 // RenderMailReply fills page, the reply form, for a reply to mail;
 // recipients is the list the reply goes to.
 func RenderMailReply(page string, mail Mail, recipients string) string {
-	link := folders[mail.Folder].link + `&nbsp;&gt;&nbsp;<a action="bypass _bbsmail;view;` + strconv.Itoa(int(mail.ID)) + `">` + commons.HTMLText(mail.Subject) + "</a>&nbsp;&gt;&nbsp;"
+	link := folders[mail.Folder].link + `&nbsp;&gt;&nbsp;<a action="bypass _bbsmail;view;` + strconv.Itoa(int(mail.ID)) + `">` + htmltext.Escape(mail.Subject) + "</a>&nbsp;&gt;&nbsp;"
 	page = strings.ReplaceAll(page, "%maillink%", link)
-	page = strings.ReplaceAll(page, "%recipients%", commons.HTMLText(recipients))
+	page = strings.ReplaceAll(page, "%recipients%", htmltext.Escape(recipients))
 	return strings.ReplaceAll(page, "%mailId%", strconv.Itoa(int(mail.ID)))
 }

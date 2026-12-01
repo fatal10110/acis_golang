@@ -67,7 +67,7 @@ OVERRIDES = {
 RULES = [
 # ---------------- A0 foundation ----------------
 ('P01','A0','Commons: wire, crypt, netutil, ids, scheduler, rnd, hashorder','net.sf.l2j.commons.* (mmocore, crypt, random, pool, data)','commons oracle tests',
- ['internal/commons/'],[]),
+ ['internal/commons/','internal/gameserver/htmltext/'],[]),
 ('P02','A0','Config loading & defaults','net.sf.l2j.Config + config/*.properties','internal/config cases, config keys reference test',
  ['internal/config/'],cmd('config','config_keys')),
 ('P03','A0','Login server: auth, crypt, server list, accounts','net.sf.l2j.loginserver.*','internal/loginserver tests',

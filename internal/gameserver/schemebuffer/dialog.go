@@ -5,7 +5,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
+
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 )
 
@@ -261,7 +263,7 @@ func (d dialog) create(args []string) Reply {
 		return Reply{Message: nameNotice}
 	}
 	name := args[0]
-	if commons.UTF16Len(name) > 14 || strings.ContainsFunc(name, linkBreaking) {
+	if utf16.Len(name) > 14 || strings.ContainsFunc(name, linkBreaking) {
 		return Reply{Message: nameNotice}
 	}
 	if o := d.m.owners[d.talker.ObjectID]; o != nil {
@@ -319,7 +321,7 @@ func (d dialog) schemesPage() string {
 		b.WriteString(`<a action="bypass npc_%objectId%_deletescheme ` + s.name + `">Delete</a><br>`)
 	}
 	html := d.page(d.path(1))
-	html = strings.ReplaceAll(html, "%schemes%", commons.HTMLValue(b.String()))
+	html = strings.ReplaceAll(html, "%schemes%", htmltext.Value(b.String()))
 	html = strings.ReplaceAll(html, "%max_schemes%", strconv.Itoa(d.m.cfg.MaxSchemes))
 	return d.fillObjectID(html)
 }
@@ -338,10 +340,10 @@ func (d dialog) editPage(group, name string, pageNo int) (string, bool) {
 		return "", false
 	}
 	html := d.page(d.path(2))
-	html = strings.ReplaceAll(html, "%schemename%", commons.HTMLValue(name))
+	html = strings.ReplaceAll(html, "%schemename%", htmltext.Value(name))
 	html = strings.ReplaceAll(html, "%count%", strconv.Itoa(count)+" / "+strconv.Itoa(d.talker.MaxBuffCount))
-	html = strings.ReplaceAll(html, "%typesframe%", commons.HTMLValue(types))
-	html = strings.ReplaceAll(html, "%skilllistframe%", commons.HTMLValue(list))
+	html = strings.ReplaceAll(html, "%typesframe%", htmltext.Value(types))
+	html = strings.ReplaceAll(html, "%skilllistframe%", htmltext.Value(list))
 	return d.fillObjectID(html), true
 }
 

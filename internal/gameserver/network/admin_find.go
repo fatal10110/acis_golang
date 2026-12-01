@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -52,7 +52,7 @@ func (l *GameClientLink) adminFind(gm *livePlayer, line string) {
 			// The name is matched as typed against lower-cased names.
 			l.findPlayers(gm, 1, nameIPOrPage)
 		default:
-			if page, ok := commons.ParseInt32(nameIPOrPage); !ok || !l.findPlayers(gm, int(page), search) {
+			if page, ok := textfmt.ParseInt32(nameIPOrPage); !ok || !l.findPlayers(gm, int(page), search) {
 				sendText(gm, "Usage: //find player name")
 				l.findPlayers(gm, 1, "")
 			}
@@ -75,7 +75,7 @@ func (l *GameClientLink) adminFind(gm *livePlayer, line string) {
 		l.findAccount(gm, name)
 	case "dualbox":
 		multibox := int32(2)
-		if n, ok := commons.ParseInt32(nameIPOrPage); ok {
+		if n, ok := textfmt.ParseInt32(nameIPOrPage); ok {
 			if n < 1 {
 				sendText(gm, "Usage: //find dualbox [number > 0]")
 				return
@@ -97,7 +97,7 @@ func (l *GameClientLink) adminFind(gm *livePlayer, line string) {
 		// when it shows no page.
 		rest := textAfter(line, param)
 		if handleradmin.IsDigits(nameIPOrPage) {
-			if page, ok := commons.ParseInt32(nameIPOrPage); ok && list(gm, int(page), textAfter(line, nameIPOrPage)) {
+			if page, ok := textfmt.ParseInt32(nameIPOrPage); ok && list(gm, int(page), textAfter(line, nameIPOrPage)) {
 				return
 			}
 		}

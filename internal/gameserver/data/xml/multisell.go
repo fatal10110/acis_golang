@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 )
@@ -68,7 +68,7 @@ func LoadMultiSellLists(dir string, items *item.Table) (*multisell.Table, error)
 }
 
 func buildMultiSellList(path string, file multiSellFile, items *item.Table) (*multisell.List, error) {
-	id := commons.LegacyStringHash(multisellFilenameXML.ReplaceAllString(filepath.Base(path), ""))
+	id := textfmt.LegacyStringHash(multisellFilenameXML.ReplaceAllString(filepath.Base(path), ""))
 	attrs := newAttrValues(foldAttrs(file.Attrs), "")
 
 	list := &multisell.List{

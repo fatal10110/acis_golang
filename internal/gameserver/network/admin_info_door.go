@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
@@ -37,7 +37,7 @@ func (l *GameClientLink) doorInfoPage(d *door.Object) string {
 		"%pdef%", strconv.Itoa(d.PhysicalDefence()),
 		"%mdef%", strconv.Itoa(d.MagicDefence()),
 		"%spawn%", strconv.Itoa(x)+", "+strconv.Itoa(y)+", "+strconv.Itoa(z)+", "+strconv.Itoa(d.Heading()),
-		"%height%", commons.FormatDouble(float64(d.Height())),
+		"%height%", textfmt.FormatDouble(float64(d.Height())),
 	)
 }
 

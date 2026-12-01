@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 )
 
 // attrModeCorpus covers each parse mode's edges: empty, padding, sign,
@@ -28,7 +28,7 @@ var preRefactor = map[string]func(raw string) (any, error){
 	"decimal":   func(raw string) (any, error) { return strconv.Atoi(raw) },
 	"decimal32": func(raw string) (any, error) { n, err := strconv.ParseInt(raw, 10, 32); return int32(n), err },
 	"decimal64": func(raw string) (any, error) { return strconv.ParseInt(raw, 10, 64) },
-	"literal32": func(raw string) (any, error) { return commons.DecodeInt32(raw) },
+	"literal32": func(raw string) (any, error) { return textfmt.DecodeInt32(raw) },
 	"float64":   func(raw string) (any, error) { return strconv.ParseFloat(raw, 64) },
 	"float32":   func(raw string) (any, error) { n, err := strconv.ParseFloat(raw, 32); return float32(n), err },
 	"bool":      func(raw string) (any, error) { return strings.EqualFold(raw, "true"), nil },

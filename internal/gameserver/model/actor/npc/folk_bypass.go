@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
@@ -721,14 +721,14 @@ func isCtrlOrSpace(r rune) bool { return r <= ' ' }
 // bound that splits such a character leaves its half as U+FFFD, which no
 // number reads.
 func commandChars(command string, begin, end int) (string, bool) {
-	units := commons.UTF16Units(command)
+	units := utf16.Units(command)
 	if end < 0 {
 		end = len(units)
 	}
 	if begin > end || end > len(units) {
 		return "", false
 	}
-	return commons.UTF16String(units[begin:end]), true
+	return utf16.String(units[begin:end]), true
 }
 
 // olympiadCommand answers an Olympiad manager's "Olympiad <n>" command,

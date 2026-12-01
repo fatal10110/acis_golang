@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
 // OpcodeNpcHtmlMessage is the wire opcode for NpcHtmlMessage.
@@ -22,7 +22,7 @@ func NpcHtmlBody(html string) string {
 	if len(html) <= maxNpcHTML {
 		return html
 	}
-	if commons.UTF16Len(html) > maxNpcHTML {
+	if utf16.Len(html) > maxNpcHTML {
 		return "<html><body>Html was too long.</body></html>"
 	}
 	return html

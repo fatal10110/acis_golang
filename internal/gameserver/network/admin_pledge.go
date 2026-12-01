@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
@@ -112,7 +112,7 @@ func (l *GameClientLink) adminPledgeLevel(gm *livePlayer, cl *clan.Clan, args []
 	var level int32
 	ok := len(args) > 0
 	if ok {
-		level, ok = commons.ParseInt32(args[0])
+		level, ok = textfmt.ParseInt32(args[0])
 	}
 	switch {
 	case !ok:
@@ -167,7 +167,7 @@ func (l *GameClientLink) adminPledgeReputation(gm, target *livePlayer, cl *clan.
 	var points int32
 	ok := len(args) > 0
 	if ok {
-		points, ok = commons.ParseInt32(args[0])
+		points, ok = textfmt.ParseInt32(args[0])
 	}
 	if !ok {
 		sendText(gm, "Invalid number parameter for //pledge rep.")

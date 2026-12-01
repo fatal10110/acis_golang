@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -47,7 +47,7 @@ func (l *GameClientLink) adminSkill(gm *livePlayer, line string) {
 		if !ok || !handleradmin.IsDigits(tok) {
 			return true
 		}
-		n, ok := commons.ParseInt32(tok)
+		n, ok := textfmt.ParseInt32(tok)
 		page = int(n)
 		return ok
 	}
@@ -69,7 +69,7 @@ func (l *GameClientLink) adminSkill(gm *livePlayer, line string) {
 			}
 		default:
 			if handleradmin.IsDigits(param) {
-				n, ok := commons.ParseInt32(param)
+				n, ok := textfmt.ParseInt32(param)
 				if !ok {
 					return
 				}
@@ -96,13 +96,13 @@ func (l *GameClientLink) adminSkillSet(gm, target *livePlayer, next func() (stri
 	if param == "all" {
 		return onPlayer(gm, target, func() { l.rewardAdminSkills(gm, target) })
 	}
-	id, ok := commons.ParseInt32(param)
+	id, ok := textfmt.ParseInt32(param)
 	if !ok {
 		sendText(gm, usage)
 		return true
 	}
 	levelParam, _ := next()
-	level, ok := commons.ParseInt32(levelParam)
+	level, ok := textfmt.ParseInt32(levelParam)
 	if !ok {
 		sendText(gm, usage)
 		return true
@@ -128,7 +128,7 @@ func (l *GameClientLink) adminSkillRemove(gm, target *livePlayer, next func() (s
 	if param == "all" {
 		return onPlayer(gm, target, func() { l.removeAdminSkills(gm, target) })
 	}
-	id, ok := commons.ParseInt32(param)
+	id, ok := textfmt.ParseInt32(param)
 	if !ok {
 		sendText(gm, usage)
 		return true

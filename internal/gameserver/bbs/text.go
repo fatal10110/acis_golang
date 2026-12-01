@@ -3,7 +3,7 @@ package bbs
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
 // Text lengths and cuts on the board count UTF-16 code units, the unit the
@@ -15,14 +15,14 @@ func trimOr(s string, max int, fallback string) string {
 	if s == "" {
 		return fallback
 	}
-	return commons.UTF16Cut(s, max)
+	return utf16.Cut(s, max)
 }
 
 // ellipsize cuts s longer than max UTF-16 code units to max-3 of them and
 // appends "...".
 func ellipsize(s string, max int) string {
-	if commons.UTF16Len(s) > max {
-		return commons.UTF16Cut(s, max-3) + "..."
+	if utf16.Len(s) > max {
+		return utf16.Cut(s, max-3) + "..."
 	}
 	return s
 }

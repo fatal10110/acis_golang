@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/rs/zerolog"
 )
 
@@ -65,7 +65,7 @@ func TestLoadMultiSellLists(t *testing.T) {
 		t.Fatalf("table.Count() = %d, want %d", got, want)
 	}
 
-	id := commons.LegacyStringHash("1005")
+	id := textfmt.LegacyStringHash("1005")
 	list, ok := table.Get(id)
 	if !ok {
 		t.Fatalf("list %d not loaded", id)
@@ -122,14 +122,14 @@ func TestLoadMultiSellListsFilenameKeying(t *testing.T) {
 		t.Fatalf("LoadMultiSellLists(%q): %v", dir, err)
 	}
 
-	want := commons.LegacyStringHash("foo")
+	want := textfmt.LegacyStringHash("foo")
 	if _, ok := table.Get(want); !ok {
 		t.Fatalf("list keyed by %d (hash of bare filename) not found", want)
 	}
-	if _, ok := table.Get(commons.LegacyStringHash("foo.xml")); ok {
+	if _, ok := table.Get(textfmt.LegacyStringHash("foo.xml")); ok {
 		t.Fatal("list was keyed after only one .xml replacement")
 	}
-	if _, ok := table.Get(commons.LegacyStringHash(filepath.Join(dir, "foo.xml.xml"))); ok {
+	if _, ok := table.Get(textfmt.LegacyStringHash(filepath.Join(dir, "foo.xml.xml"))); ok {
 		t.Fatal("list was keyed by path, want bare filename only")
 	}
 }
@@ -217,7 +217,7 @@ func TestLoadMultiSellListsDatapackSmoke(t *testing.T) {
 		t.Fatalf("table.Count() = %d, want %d", got, want)
 	}
 
-	id := commons.LegacyStringHash("1000")
+	id := textfmt.LegacyStringHash("1000")
 	list, ok := table.Get(id)
 	if !ok {
 		t.Fatalf("list 1000 (id %d) not loaded", id)
@@ -292,7 +292,7 @@ func TestMultiSellNPCTextIsStrictDecimal(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadMultiSellLists(%s): %v", tc.npc, err)
 			}
-			list, _ := table.Get(commons.LegacyStringHash("1"))
+			list, _ := table.Get(textfmt.LegacyStringHash("1"))
 			if len(list.NPCIDs) != 1 || list.NPCIDs[0] != tc.want {
 				t.Fatalf("LoadMultiSellLists(%s) npcs = %v, want [%d]", tc.npc, list.NPCIDs, tc.want)
 			}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
 // Command types a macro line can carry.
@@ -170,7 +170,7 @@ func (l *List) Check(m Macro, commandText int) Refusal {
 		return NameMissing
 	case l.nameTaken(m):
 		return NameTaken
-	case commons.UTF16Len(m.Description) > maxDescription:
+	case utf16.Len(m.Description) > maxDescription:
 		return DescriptionTooLong
 	}
 	return Accepted
@@ -253,7 +253,7 @@ func EncodeCommands(cmds []Command) string {
 		sb.WriteByte(';')
 	}
 	full := sb.String()
-	return trimSplitEscape(commons.UTF16Cut(full, maxStoredCommands), full)
+	return trimSplitEscape(utf16.Cut(full, maxStoredCommands), full)
 }
 
 // writeEscaped writes text with its separators escaped. A backslash is
@@ -373,7 +373,7 @@ func tokens(s string, sep byte) []string {
 // matching on equal code points, equal upper cases, or equal lower cases
 // of the upper cases; strings of different UTF-16 length never match.
 func equalFoldUTF16(a, b string) bool {
-	if commons.UTF16Len(a) != commons.UTF16Len(b) {
+	if utf16.Len(a) != utf16.Len(b) {
 		return false
 	}
 	ra, rb := []rune(a), []rune(b)

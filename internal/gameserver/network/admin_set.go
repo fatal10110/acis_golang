@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -65,7 +65,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		l.adminSetName(gm, value, hasValue)
 	case "color":
 		edit(func() {
-			color, err := commons.DecodeInt32("0x" + value)
+			color, err := textfmt.DecodeInt32("0x" + value)
 			if !hasValue || err != nil {
 				sendText(gm, "Usage: //set color <number>")
 				return
@@ -82,7 +82,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 			color, ok := int32(0), false
 			if len(line) >= len("admin_set tcolor") {
 				var err error
-				color, err = commons.DecodeInt32("0x" + line[len("admin_set tcolor"):])
+				color, err = textfmt.DecodeInt32("0x" + line[len("admin_set tcolor"):])
 				ok = err == nil
 			}
 			if !ok {
@@ -106,7 +106,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		})
 	case "karma":
 		edit(func() {
-			karma, ok := commons.ParseInt32(value)
+			karma, ok := textfmt.ParseInt32(value)
 			if !ok {
 				sendText(gm, "Usage: //set karma <number>")
 				return
@@ -120,7 +120,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		})
 	case "level":
 		edit(func() {
-			level, ok := commons.ParseInt32(value)
+			level, ok := textfmt.ParseInt32(value)
 			if !ok {
 				sendText(gm, "Usage: //set level <number>")
 				return
@@ -144,7 +144,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		})
 	case "rec":
 		edit(func() {
-			rec, ok := commons.ParseInt32(value)
+			rec, ok := textfmt.ParseInt32(value)
 			if !ok {
 				sendText(gm, "Usage: //set rec <number>")
 				return
@@ -155,7 +155,7 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		})
 	case "sp":
 		edit(func() {
-			sp, ok := commons.ParseInt32(value)
+			sp, ok := textfmt.ParseInt32(value)
 			if !ok {
 				sendText(gm, "Usage: //set sp <number>")
 				return

@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
@@ -776,11 +776,11 @@ func commandNumber(command string, begin int) (int, bool) {
 // as the client encodes them: one per UTF-16 unit. ok is false when command
 // is shorter than begin.
 func commandChars(command string, begin int) (string, bool) {
-	units := commons.UTF16Units(command)
+	units := utf16.Units(command)
 	if begin > len(units) {
 		return "", false
 	}
-	return commons.UTF16String(units[begin:]), true
+	return utf16.String(units[begin:]), true
 }
 
 // isCtrlOrSpace is what a trim strips: every character up to and including

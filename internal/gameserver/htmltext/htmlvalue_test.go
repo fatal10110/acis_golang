@@ -1,4 +1,4 @@
-package commons
+package htmltext
 
 import "testing"
 
@@ -21,8 +21,8 @@ func TestHTMLValue(t *testing.T) {
 		{`end\`, `end\`},
 		{`end\\\`, `end\\`},
 	} {
-		if got := HTMLValue(tc.in); got != tc.want {
-			t.Errorf("HTMLValue(%q) = %q, want %q", tc.in, got, tc.want)
+		if got := Value(tc.in); got != tc.want {
+			t.Errorf("Value(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
 }

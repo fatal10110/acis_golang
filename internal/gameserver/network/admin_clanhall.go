@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
@@ -51,7 +51,7 @@ func (l *GameClientLink) adminClanHall(gm *livePlayer, line string) {
 		ok   bool
 	)
 	if n := len(args); n >= 1 && n <= 3 {
-		id, valid := commons.ParseInt32(args[n-1])
+		id, valid := textfmt.ParseInt32(args[n-1])
 		if !valid {
 			sendText(gm, adminClanHallUsage)
 			return

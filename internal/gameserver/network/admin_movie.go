@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
@@ -194,7 +194,7 @@ func sequenceID(args []string) (int32, bool) {
 	if len(args) == 0 {
 		return 0, false
 	}
-	return commons.ParseInt32(args[0])
+	return textfmt.ParseInt32(args[0])
 }
 
 // addSequence answers //sequence add [id [dist yaw pitch time duration turn
@@ -207,7 +207,7 @@ func (l *GameClientLink) addSequence(gm *livePlayer, args []string) {
 		l.sendFilePage(gm, 0, adminFile("movie/add_sequence.htm"), l.adminPage("movie/add_sequence.htm", true), 0)
 		return
 	}
-	id, ok := commons.ParseInt32(args[0])
+	id, ok := textfmt.ParseInt32(args[0])
 	if !ok {
 		l.sendMoviePanel(gm)
 		return
@@ -235,7 +235,7 @@ func (l *GameClientLink) addSequence(gm *livePlayer, args []string) {
 	}
 	var v [8]int32
 	for i, text := range values {
-		if v[i], ok = commons.ParseInt32(text); !ok {
+		if v[i], ok = textfmt.ParseInt32(text); !ok {
 			l.sendMoviePanel(gm)
 			return
 		}

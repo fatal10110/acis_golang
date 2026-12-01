@@ -1,4 +1,4 @@
-package commons
+package textfmt
 
 import (
 	"bufio"
@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 )
 
 // TestFormatMatchesReferenceProbe replays testdata/format.golden, the output
@@ -49,10 +51,10 @@ func TestFormatMatchesReferenceProbe(t *testing.T) {
 			}
 		case kind == "html" && len(fields) == 3:
 			in := unhex(t, line, fields[1])
-			got := HTMLValue(in)
+			got := htmltext.Value(in)
 			if fields[2] == "EXC" {
 				// The reference throws on these values and the page is not sent;
-				// HTMLValue keeps the page by reading the backslash as quoting
+				// htmltext.Value keeps the page by reading the backslash as quoting
 				// the next character and a trailing one as itself.
 				if !strings.Contains(in, `\`) {
 					t.Errorf("line %d: %q has no backslash yet the reference rejects it", line, in)
@@ -60,7 +62,7 @@ func TestFormatMatchesReferenceProbe(t *testing.T) {
 				continue
 			}
 			if want := unhex(t, line, fields[2]); got != want {
-				t.Errorf("line %d: HTMLValue(%q) = %q, want %q", line, in, got, want)
+				t.Errorf("line %d: htmltext.Value(%q) = %q, want %q", line, in, got, want)
 			}
 		default:
 			t.Fatalf("malformed golden line %d %q", line, sc.Text())

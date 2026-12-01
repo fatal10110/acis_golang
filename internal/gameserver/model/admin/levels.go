@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/rs/zerolog"
 )
 
@@ -63,7 +63,7 @@ func color(hex string, fallback int32) int32 {
 	if hex == "" {
 		return fallback
 	}
-	v, err := commons.DecodeInt32("0x" + hex)
+	v, err := textfmt.DecodeInt32("0x" + hex)
 	if err != nil {
 		return fallback
 	}

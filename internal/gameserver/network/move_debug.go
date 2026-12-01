@@ -3,7 +3,7 @@ package network
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
@@ -125,7 +125,7 @@ func (l *GameClientLink) drawValidatedPosition(live *livePlayer, at location.Loc
 		return
 	}
 	name := "MOVE" + strconv.Itoa(int(live.ObjectID()))
-	desc := "speed=" + commons.FormatFloat(speed) + " desync=" + commons.FormatDouble(desync)
+	desc := "speed=" + textfmt.FormatFloat(speed) + " desync=" + textfmt.FormatDouble(desync)
 	moveDebugViewers(l.world, live, func(gm *livePlayer) {
 		d := gm.drawing(name)
 		d.AddPoint(serverpackets.PrimitivePoint{Name: desc, Color: serverpackets.PrimitiveGreen, NameColored: true, X: int32(at.X), Y: int32(at.Y), Z: int32(at.Z)})

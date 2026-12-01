@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -41,7 +41,7 @@ func (l *GameClientLink) adminSpawn(gm *livePlayer, line string) {
 	}
 	respawn := time.Minute
 	if len(args) > 1 {
-		secs, ok := commons.ParseInt32(args[1])
+		secs, ok := textfmt.ParseInt32(args[1])
 		if !ok {
 			l.sendAdminFile(gm, "spawns.htm")
 			return
@@ -51,7 +51,7 @@ func (l *GameClientLink) adminSpawn(gm *livePlayer, line string) {
 	var tmpl *npc.Template
 	ok := false
 	if idOrName := args[0]; handleradmin.IsDigits(idOrName) {
-		id, valid := commons.ParseInt32(idOrName)
+		id, valid := textfmt.ParseInt32(idOrName)
 		if !valid {
 			l.sendAdminFile(gm, "spawns.htm")
 			return
@@ -138,7 +138,7 @@ func (l *GameClientLink) adminListSpawns(gm *livePlayer, line string) {
 	args := handleradmin.Args(line)
 	page := int32(1)
 	if len(args) > 1 {
-		p, ok := commons.ParseInt32(args[1])
+		p, ok := textfmt.ParseInt32(args[1])
 		if !ok {
 			return
 		}
@@ -154,7 +154,7 @@ func (l *GameClientLink) adminListSpawns(gm *livePlayer, line string) {
 		}
 		npcID = int32(inst.Template.ID)
 	case handleradmin.IsDigits(args[0]):
-		id, ok := commons.ParseInt32(args[0])
+		id, ok := textfmt.ParseInt32(args[0])
 		if !ok {
 			return
 		}

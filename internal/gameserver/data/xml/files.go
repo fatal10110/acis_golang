@@ -96,7 +96,7 @@ func (c *coord32) UnmarshalXMLAttr(attr xml.Attr) error {
 }
 
 // literal32 is an int32 attribute written as an integer literal: decimal,
-// "0x"/"#" hex, or leading-zero octal, parsed by commons.DecodeInt32 ("010"
+// "0x"/"#" hex, or leading-zero octal, parsed by textfmt.DecodeInt32 ("010"
 // is 8, not 10). Like coord32 it rejects empty, padded, malformed and
 // out-of-range values; declare a required attribute as *literal32.
 type literal32 int32

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -242,10 +242,10 @@ func (d chamberlainDialog) manageVault(val string, rest []string) bool {
 		}
 	}
 	d.send(file,
-		"%tax_income%", commons.FormatNumber(d.c.Treasury()),
-		"%tax_income_reserved%", commons.FormatNumber(d.c.TaxRevenue()),
-		"%seed_income%", commons.FormatNumber(d.c.SeedIncome()),
-		"%withdraw_amount%", commons.FormatNumber(int64(amount)))
+		"%tax_income%", textfmt.FormatNumber(d.c.Treasury()),
+		"%tax_income_reserved%", textfmt.FormatNumber(d.c.TaxRevenue()),
+		"%seed_income%", textfmt.FormatNumber(d.c.SeedIncome()),
+		"%withdraw_amount%", textfmt.FormatNumber(int64(amount)))
 	return true
 }
 

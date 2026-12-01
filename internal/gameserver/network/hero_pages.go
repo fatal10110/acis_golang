@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -104,7 +104,7 @@ func heroPageParam(token string) (int32, bool) {
 // write one, of at most 300 characters; anything else is dropped without
 // an answer, as the request expects none.
 func (l *GameClientLink) writeHeroWords(live *livePlayer, req clientpackets.RequestWriteHeroWords) {
-	if l.heroes == nil || !live.IsHero() || commons.UTF16Len(req.Message) > maxHeroWordsLength {
+	if l.heroes == nil || !live.IsHero() || utf16.Len(req.Message) > maxHeroWordsLength {
 		return
 	}
 	l.heroes.SetMessage(live.ObjectID(), req.Message)

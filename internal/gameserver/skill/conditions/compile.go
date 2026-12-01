@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -379,9 +379,9 @@ func DecodeRace(v string) (int, error) {
 }
 
 // DecodeInt reads an int32 integer literal: decimal, "0x"/"#" hex or
-// leading-zero octal (see commons.DecodeInt32).
+// leading-zero octal (see textfmt.DecodeInt32).
 func DecodeInt(v string) (int, error) {
-	n, err := commons.DecodeInt32(v)
+	n, err := textfmt.DecodeInt32(v)
 	return int(n), err
 }
 

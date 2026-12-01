@@ -1,7 +1,7 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 )
@@ -14,7 +14,7 @@ func (l *GameClientLink) adminMainPage(gm *livePlayer, line string) {
 	if args := handleradmin.Args(line); len(args) > 0 {
 		param := args[0]
 		if handleradmin.IsDigits(param) {
-			mode, ok := commons.ParseInt32(param)
+			mode, ok := textfmt.ParseInt32(param)
 			if !ok {
 				// A panel number past the int range opens nothing.
 				return
@@ -53,7 +53,7 @@ func (l *GameClientLink) adminSystemMessage(gm *livePlayer, line string) {
 		sendText(gm, "Usage: //msg sysMsgId")
 		return
 	}
-	id, ok := commons.ParseInt32(args[0])
+	id, ok := textfmt.ParseInt32(args[0])
 	if !ok {
 		sendText(gm, "Usage: //msg sysMsgId")
 		return
