@@ -744,7 +744,7 @@ func BenchmarkSessionSendAuthLoginFailFrame(b *testing.B) {
 func benchmarkUserInfoSnapshot() serverpackets.UserInfoSnapshot {
 	c := &player.Character{}
 	c.SetName("Benchmark")
-	return serverpackets.UserInfoSnapshot{Character: c}
+	return serverpackets.UserInfoSnapshot{Player: c.UserInfo()}
 }
 
 func BenchmarkSessionSendUserInfoFrame(b *testing.B) {

@@ -28,9 +28,9 @@ func bodyBlock(c *player.Character, radius, height float64) []byte {
 func bodyFrames(t *testing.T, c *player.Character) map[string][]byte {
 	t.Helper()
 	return map[string][]byte{
-		"CharInfo":            framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c})),
-		"UserInfo":            framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c})),
-		"GMViewCharacterInfo": framePayload(t, FrameGMViewCharacterInfo(UserInfoSnapshot{Character: c})),
+		"CharInfo":            framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()})),
+		"UserInfo":            framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()})),
+		"GMViewCharacterInfo": framePayload(t, FrameGMViewCharacterInfo(UserInfoSnapshot{Player: c.UserInfo()})),
 	}
 }
 
@@ -91,7 +91,7 @@ func TestPlayerFramesWriteBaseClassAndMountCollision(t *testing.T) {
 func TestFrameUserInfoBonusSlotsIgnoreTheRightHand(t *testing.T) {
 	c := &player.Character{ID: 0x10000001, Race: player.RaceHuman}
 	c.SetName("U")
-	got := framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+	got := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 
 	// opcode, x/y/z/heading/object id, "U\x00", race/sex/class/level, exp,
 	// six attributes, HP/MP/SP/weight/weight-limit words.

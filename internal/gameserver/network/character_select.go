@@ -144,7 +144,7 @@ func (l *GameClientLink) selectCharacter(ctx context.Context, cs *connState, slo
 	session.SendFrame(ssqSkyFrame(l.sevenSigns))
 	client.SetState(StateEntering)
 	session.SendFrame(serverpackets.FrameCharSelected(serverpackets.CharSelectedSnapshot{
-		Character: c, SessionID: client.SessionKey().PlayKey1,
+		Player: c.SelectedInfo(), SessionID: client.SessionKey().PlayKey1,
 		GameTime: l.gameTime(),
 	}))
 	// From here on lookups by name and id find the character, as the world

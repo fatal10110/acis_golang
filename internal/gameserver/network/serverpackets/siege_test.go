@@ -22,7 +22,9 @@ func TestUserInfoSiegeRelation(t *testing.T) {
 		{false, player.SiegeStateDefender, 0x80},
 		{true, player.SiegeStateDefender, 0xc0},
 	} {
-		if got := userInfoRelation(tc.leader, tc.state); got != tc.want {
+		c := &player.Character{}
+		c.SetSiegeState(tc.state)
+		if got := userInfoRelation(tc.leader, c.UserInfo()); got != tc.want {
 			t.Errorf("userInfoRelation(%t, %d) = %#x, want %#x", tc.leader, tc.state, got, tc.want)
 		}
 	}

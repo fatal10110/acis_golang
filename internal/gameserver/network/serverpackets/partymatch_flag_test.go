@@ -13,10 +13,10 @@ import (
 func TestPartyRoomFlag(t *testing.T) {
 	encoders := map[string]func(*player.Character) []byte{
 		"UserInfo": func(c *player.Character) []byte {
-			return framePayload(t, FrameUserInfo(UserInfoSnapshot{Character: c}))
+			return framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 		},
 		"CharInfo": func(c *player.Character) []byte {
-			return framePayload(t, FrameCharInfo(CharInfoSnapshot{Character: c}))
+			return framePayload(t, FrameCharInfo(CharInfoSnapshot{Player: c.CharInfo()}))
 		},
 	}
 	for name, encode := range encoders {

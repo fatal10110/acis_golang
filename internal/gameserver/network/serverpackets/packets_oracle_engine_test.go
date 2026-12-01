@@ -124,7 +124,7 @@ func addCharSelectedCases(m map[string]func() wire.Frame) {
 				INT: oracleAttr(v[0] + 1), STR: oracleAttr(v[1] + 2), CON: oracleAttr(v[2] + 3),
 				MEN: oracleAttr(v[3] + 4), DEX: oracleAttr(v[4] + 5), WIT: oracleAttr(v[5] + 6),
 			}, nil)
-			return FrameCharSelected(CharSelectedSnapshot{Character: c, SessionID: v[2], GameTime: v[6] ^ v[7]})
+			return FrameCharSelected(CharSelectedSnapshot{Player: c.SelectedInfo(), SessionID: v[2], GameTime: v[6] ^ v[7]})
 		}
 	}
 	// A character whose live funcs move its attributes off the class
@@ -142,7 +142,7 @@ func addCharSelectedCases(m map[string]func() wire.Frame) {
 			{Stat: stat.StatDEX, Op: effect.OpSub, Value: 2},
 			{Stat: stat.StatWIT, Op: effect.OpAdd, Value: 4.75},
 		})
-		return FrameCharSelected(CharSelectedSnapshot{Character: c, SessionID: v[2], GameTime: v[6] ^ v[7]})
+		return FrameCharSelected(CharSelectedSnapshot{Player: c.SelectedInfo(), SessionID: v[2], GameTime: v[6] ^ v[7]})
 	}
 }
 

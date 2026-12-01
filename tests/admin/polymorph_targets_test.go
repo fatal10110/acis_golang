@@ -39,7 +39,7 @@ func TestAdminPolymorphSpawnProtectionEnds(t *testing.T) {
 		return f[0] != serverpackets.OpcodeSystemMessage
 	}), actedNotice)
 
-	want := serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, gmID), polymorphForm).Bytes()[2:]
+	want := serverpackets.FramePcMorphInfo(onlineCharacter(t, srv, gmID).MorphInfo(polymorphForm)).Bytes()[2:]
 	var shown [][]byte
 	for _, f := range settle(t, watcher) {
 		switch f[0] {

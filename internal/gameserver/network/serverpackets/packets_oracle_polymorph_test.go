@@ -20,7 +20,7 @@ func oraclePolymorphCases() map[string]func() wire.Frame {
 		}
 		m["PcMorphInfo"+n] = func() wire.Frame {
 			o, form := morphed()
-			return FramePcMorphInfo(o.c, form)
+			return FramePcMorphInfo(o.c.MorphInfo(form))
 		}
 		m["UserInfo/polymorph"+n] = func() wire.Frame {
 			o, _ := morphed()
@@ -43,7 +43,7 @@ func oraclePolymorphCases() map[string]func() wire.Frame {
 		o.c.SetInCombat(true)
 		o.c.MarkDead()
 		o.c.StartAbnormalEffect(0x2040)
-		return FramePcMorphInfo(o.c, form)
+		return FramePcMorphInfo(o.c.MorphInfo(form))
 	}
 	return m
 }
