@@ -55,7 +55,7 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },
-			provideSimPool,
+			app.NewSimPool,
 			gamesql.NewGroundItemStore,
 			provideGroundItems,
 			func() (*failingComponent, error) {
@@ -90,7 +90,7 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },
-			provideSimPool,
+			app.NewSimPool,
 			gamesql.NewGroundItemStore,
 			provideGroundItems,
 		),

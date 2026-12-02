@@ -14,7 +14,9 @@ import (
 )
 
 // bootOverrides are the types the test harness supplies in place of the
-// production provider: its seams.
+// production provider: its seams. Boot also decorates two shared values
+// without replacing their providers: the game clock and the effect
+// context's night source (gameservertest's clockSeams).
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
 	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
@@ -43,7 +45,6 @@ var notShared = []string{
 	"*festival.Manager",
 	"*fishchamp.Championship",
 	"*hero.Manager",
-	"*idfactory.Allocator",
 	"*lottery.Lottery",
 	"*main.clientBans",
 	"*main.doorTimerEffects",
@@ -60,7 +61,6 @@ var notShared = []string{
 	"*merchant.Stock",
 	"*network.GameClientLink",
 	"*network.LoginStatus",
-	"*network.TaskEffects",
 	"*olympiad.Olympiad",
 	"*petition.Manager",
 	"*raidpoint.Points",
@@ -76,31 +76,20 @@ var notShared = []string{
 	"*sevensigns.State",
 	"*shutdown.Countdown",
 	"*siege.Engine",
-	"*sim.Pool",
 	"*skill.Persistence",
-	"*task.AI",
 	"*task.AttackStance",
 	"*task.Autosave",
 	"*task.Decay",
 	"*task.Door",
 	"*task.DoorRegen",
-	"*task.Effects",
-	"*task.GameClock",
 	"*task.GroundItems",
-	"*task.InventoryUpdates",
 	"*task.ItemInstances",
-	"*task.NPCRegen",
-	"*task.PlayerClock",
-	"*task.PositionUpdates",
 	"*task.PvPFlags",
 	"*task.Respawn",
-	"*task.ShadowItems",
 	"*task.Walker",
 	"*task.Water",
 	"*wedding.Manager",
-	"*world.State",
 	"clan.Config",
-	"effect.Env",
 	"main.chatLogger",
 	"main.communityBoard",
 	"main.gmAuditLogger",

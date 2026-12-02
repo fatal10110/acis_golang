@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
 
@@ -186,10 +184,11 @@ func (q *queues) pass(deadline <-chan time.Time) (barriers uint64, err error) {
 }
 
 // startQueues starts the executor WithRealPool or SimExecutorEnv selects, in
-// that order of precedence, and stops it on cleanup.
+// that order of precedence, and stops it on cleanup. The pool executor is
+// pool, the shared graph's; the inline executor leaves it unused.
 // Register it before anything whose cleanup still posts to queues (the
 // listener, whose connection handlers detach players on their queues).
-func startQueues(tb testing.TB, log zerolog.Logger, realPool bool, start time.Time) *queues {
+func startQueues(tb testing.TB, pool *sim.Pool, realPool bool, start time.Time) *queues {
 	tb.Helper()
 	mode := os.Getenv(SimExecutorEnv)
 	if realPool {
@@ -197,7 +196,6 @@ func startQueues(tb testing.TB, log zerolog.Logger, realPool bool, start time.Ti
 	}
 	switch mode {
 	case "pool":
-		pool := sim.NewPool(0, log)
 		pool.Start(context.Background())
 		cleanup(tb, func() {
 			ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)
