@@ -79,6 +79,13 @@ type Writer interface {
 	Enqueue(ownerID int32, job func()) bool
 }
 
+// HeldSaves writes a character's row save its last session's end could not
+// land ahead of an edit of the stored row, so a later retry of that older
+// copy cannot undo the edit.
+type HeldSaves interface {
+	WriteAhead(objectID int32)
+}
+
 // Roll returns a random int in [0, n).
 type Roll func(n int) int
 
@@ -86,8 +93,10 @@ type Roll func(n int) int
 type Manager struct {
 	store  Store
 	writes Writer
-	log    zerolog.Logger
-	now    func() time.Time
+	// held is set before the manager is in use (SetHeldSaves).
+	held HeldSaves
+	log  zerolog.Logger
+	now  func() time.Time
 
 	// mu guards the weapons and every weapon's state; a write is queued
 	// while it is held, so the lane order is the order the weapons changed
@@ -144,6 +153,14 @@ func New(table *entity.CursedWeaponTable, store Store, writes Writer, log zerolo
 	m := &Manager{store: store, writes: writes, log: log, now: now}
 	m.byID, m.order = weapons(table)
 	return m
+}
+
+// SetHeldSaves has a former holder's release write the holder's held row
+// save ahead of it. Call it before the manager is in use.
+func (m *Manager) SetHeldSaves(held HeldSaves) {
+	if m != nil {
+		m.held = held
+	}
 }
 
 // weapons returns the weapons of table, none of them out yet, by id and in
@@ -822,8 +839,17 @@ func (m *Manager) writeOnLocked(lane int32, what string, fn func(context.Context
 	if m.store == nil {
 		return
 	}
-	store, log := m.store, m.log
+	store, log, held := m.store, m.log, m.held
 	job := persist.ServiceJob(log, "cursed weapons: "+what, func(ctx context.Context) error { return fn(ctx, store) })
+	if lane != writeLane && held != nil {
+		// A write on a character's lane edits its stored row: the save its
+		// last session's end could not land goes first.
+		write := job
+		job = func() {
+			held.WriteAhead(lane)
+			write()
+		}
+	}
 	if m.writes == nil {
 		job()
 		return

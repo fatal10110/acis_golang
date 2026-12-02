@@ -75,9 +75,11 @@ type IDAllocator interface {
 // Service runs the clan rules against the registry and queues the rows
 // they change.
 type Service struct {
-	table   *Table
-	store   Store
-	writes  Writer
+	table  *Table
+	store  Store
+	writes Writer
+	// held is set before the service is in use (SetHeldSaves).
+	held    HeldSaves
 	ids     IDAllocator
 	cfg     Config
 	log     zerolog.Logger
@@ -105,6 +107,10 @@ func NewService(table *Table, store Store, writes Writer, ids IDAllocator, cfg C
 	return &Service{table: table, store: store, writes: writes, ids: ids, cfg: cfg, log: log, invites: NewInvites(now)}
 }
 
+// SetHeldSaves has the removal of a member write the member's held row save
+// ahead of it. Call it before the service is in use.
+func (s *Service) SetHeldSaves(held HeldSaves) { s.held = held }
+
 // Table is the registry the service runs on.
 func (s *Service) Table() *Table { return s.table }
 
@@ -116,11 +122,27 @@ func (s *Service) Invites() *Invites { return s.invites }
 // an older row snapshot never lands after a newer one. Enqueue only appends
 // to the lane, so holding mu across it blocks nothing.
 func (s *Service) write(ownerID int32, what string, fn func(context.Context, Store) error) {
+	s.queue(ownerID, what, nil, fn)
+}
+
+// writeRow is write for an edit of objectID's character row that a retry
+// of the row save its last session's end could not land would undo: that
+// save, if held, is written first.
+func (s *Service) writeRow(objectID int32, what string, fn func(context.Context, Store) error) {
+	s.queue(objectID, what, s.held, fn)
+}
+
+// queue queues fn on ownerID's lane, after ahead writes ownerID's held row
+// save when ahead is not nil.
+func (s *Service) queue(ownerID int32, what string, ahead HeldSaves, fn func(context.Context, Store) error) {
 	if s.store == nil {
 		return
 	}
 	store, log := s.store, s.log
 	job := func() {
+		if ahead != nil {
+			ahead.WriteAhead(ownerID)
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
 		defer cancel()
 		if err := fn(ctx, store); err != nil {

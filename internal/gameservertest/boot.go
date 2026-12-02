@@ -2383,6 +2383,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		roster.SetAccessLevels(o.admin, o.log)
 	}
 	characterSaves := gamemanager.NewCharacterSaves(roster, persistWorker, o.log)
+	cursedState.SetHeldSaves(characterSaves)
 	effects.SetAutosave(roster, o.skills, petStore, persistWorker, zerolog.Nop())
 	autosaveClock := &autosaveClock{now: time.Now()}
 	autosave, err := task.NewAutosave(effects, autosaveClock.Now)
@@ -2511,6 +2512,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		clanConfig = *o.clanConfig
 	}
 	gclConfig.Clans = clan.NewService(clan.NewTable(), clanStore, persistWorker, ids, clanConfig, o.clanClock, o.log)
+	gclConfig.Clans.SetHeldSaves(characterSaves)
 	gclConfig.Castles = newCastles(db, o.castles, gclConfig.Clans, persistWorker, o.log)
 	// The mail is restored once the characters are seeded, below.
 	mailStore := gamesql.NewMailStore(db)
