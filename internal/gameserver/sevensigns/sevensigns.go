@@ -259,8 +259,9 @@ type State struct {
 // changes through out (nil announces nothing). Its period changes run on
 // queue and save through writes. now supplies wall time; afterFunc
 // schedules the next transition timer (both overridden in tests; nil falls
-// back to queue's clock and timers, the wall clock with no queue). A nil queue runs every step on the
-// goroutine finishing the one before, a nil writes saves there too.
+// back to queue's clock and timers, the wall clock with no queue). A nil
+// queue runs every step on the goroutine finishing the one before, a nil
+// writes saves there too.
 func NewState(store Store, out Broadcaster, log zerolog.Logger, now func() time.Time, queue *sim.Queue, writes Writer, afterFunc func(time.Duration, func()) Timer) *State {
 	if now == nil {
 		now = func() time.Time { return sim.ClockNow(queue) }
