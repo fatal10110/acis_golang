@@ -26,6 +26,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
@@ -258,11 +259,12 @@ type State struct {
 // changes through out (nil announces nothing). Its period changes run on
 // queue and save through writes. now supplies wall time; afterFunc
 // schedules the next transition timer (both overridden in tests; nil falls
-// back to time.Now and queue's timers). A nil queue runs every step on the
-// goroutine finishing the one before, a nil writes saves there too.
+// back to queue's clock and timers, the wall clock with no queue). A nil
+// queue runs every step on the goroutine finishing the one before, a nil
+// writes saves there too.
 func NewState(store Store, out Broadcaster, log zerolog.Logger, now func() time.Time, queue *sim.Queue, writes Writer, afterFunc func(time.Duration, func()) Timer) *State {
 	if now == nil {
-		now = time.Now
+		now = func() time.Time { return sim.ClockNow(queue) }
 	}
 	if afterFunc == nil {
 		afterFunc = func(d time.Duration, fn func()) Timer { return queue.After(d, fn) }
@@ -711,9 +713,9 @@ func nextPeriodChange(period Period, now time.Time) time.Time {
 }
 
 // periodBoundary is the time of day a major period changes, 18:00 local,
-// on the date days after now's.
+// on the date days after now's, on now's clock.
 func periodBoundary(now time.Time, days int) time.Time {
-	return time.Date(now.Year(), now.Month(), now.Day(), periodStartHour, periodStartMin, 0, 0, now.Location()).AddDate(0, 0, days)
+	return commons.CalendarDate(now.Year(), now.Month(), now.Day()+days, periodStartHour, periodStartMin, 0, 0, now.Location())
 }
 
 // changeAlreadyDue reports whether the active period ended while the server
