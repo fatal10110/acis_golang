@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 )
 
@@ -65,8 +64,8 @@ type Player interface {
 	GM() bool
 	// Online reports whether the player's client is still connected.
 	Online() bool
-	// Race is the player character's race.
-	Race() player.Race
+	// Race is the player character's race ordinal.
+	Race() int
 	// ClanID is the player's clan id, 0 when clanless.
 	ClanID() int32
 }

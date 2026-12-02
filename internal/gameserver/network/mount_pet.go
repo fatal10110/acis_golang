@@ -142,7 +142,7 @@ func (l *GameClientLink) mountPet(live *livePlayer, p *summon.Actor) {
 	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 	live.Character.StartPetMountFeed(p.Fed(), collar)
 	l.broadcastLiveFrame(live, func() wire.Frame {
-		return serverpackets.FrameRide(live.ObjectID(), npcID)
+		return serverpackets.FrameRide(live.ObjectID(), player.MountTypeOf(npcID), npcID)
 	})
 	l.broadcastCharacterInfo(live)
 	p.Unsummon()
