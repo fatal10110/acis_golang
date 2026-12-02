@@ -242,13 +242,13 @@ func (m *Manager) highScores(g Guide, objectID int32) GuideReply {
 		score Score
 	}{{"Dawn", dawn}, {"Dusk", dusk}} {
 		if side.score.Score > 0 {
-			b.WriteString(side.name + ": " + scoreDate(side.score.Date) + ". Score " + strconv.Itoa(side.score.Score) + "<br>" + side.score.Members + "<br>")
+			b.WriteString(side.name + ": " + scoreDate(time.UnixMilli(side.score.Date)) + ". Score " + strconv.Itoa(side.score.Score) + "<br>" + side.score.Members + "<br>")
 		} else {
 			b.WriteString(side.name + ": No record exists. Score 0<br>")
 		}
 	}
 	if okOverall {
-		b.WriteString("Consecutive top scores: " + scoreDate(overall.Date) + ". Score " + strconv.Itoa(overall.Score) + "<br>Affilated side: " + childrenOfDusk + "<br>" + overall.Members + "<br>")
+		b.WriteString("Consecutive top scores: " + scoreDate(time.UnixMilli(overall.Date)) + ". Score " + strconv.Itoa(overall.Score) + "<br>Affilated side: " + childrenOfDusk + "<br>" + overall.Members + "<br>")
 	} else {
 		b.WriteString("Consecutive top scores: No record exists. Score 0<br>")
 	}
@@ -256,10 +256,9 @@ func (m *Manager) highScores(g Guide, objectID int32) GuideReply {
 	return GuideReply{HTML: b.String()}
 }
 
-// scoreDate writes a score's date, in Unix milliseconds, as year/month/day
-// in the server's time zone, the month counted from 0 for January.
-func scoreDate(millis int64) string {
-	t := time.UnixMilli(millis).In(time.Local)
+// scoreDate writes a score's date as year/month/day on t's clock (the
+// server's zone for a stored instant), the month counted from 0 for January.
+func scoreDate(t time.Time) string {
 	return strconv.Itoa(t.Year()) + "/" + strconv.Itoa(int(t.Month())-1) + "/" + strconv.Itoa(t.Day())
 }
 

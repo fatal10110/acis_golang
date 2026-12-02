@@ -187,14 +187,20 @@ func (c *Castle) SetSiegeHour(hour int) bool {
 	if c.regTimeOver {
 		return false
 	}
-	t := time.UnixMilli(c.siegeDate)
-	t = time.Date(t.Year(), t.Month(), t.Day(), hour, t.Minute(), t.Second(), t.Nanosecond(), t.Location())
-	c.siegeDate, c.regTimeOver = t.UnixMilli(), true
+	c.siegeDate, c.regTimeOver = siegeHourAt(time.UnixMilli(c.siegeDate), hour).UnixMilli(), true
 	date := c.siegeDate
 	c.write("update siege info", func(ctx context.Context, st Store) error {
 		return st.UpdateSiegeInfo(ctx, c.id(), date, true)
 	})
 	return true
+}
+
+// siegeHourAt is date moved to hour on its day, its minute, second and
+// fraction kept, on date's clock (resolved as commons.CalendarDate does): an
+// hour past 23 rolls into the next day, a negative one into the day before.
+func siegeHourAt(date time.Time, hour int) time.Time {
+	y, m, d := date.Date()
+	return commons.CalendarDate(y, m, d, hour, date.Minute(), date.Second(), date.Nanosecond(), date.Location())
 }
 
 // SaveSiegeInfo stores the siege date and whether it is still open to

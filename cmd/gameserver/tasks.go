@@ -145,7 +145,7 @@ func provideSevenSignsQueue(pool *sim.Pool) sevenSignsQueue {
 // the gameserver database on worker, announcing period changes to every
 // player in state and running them on queue.
 func provideSevenSignsState(db *sql.DB, queue sevenSignsQueue, worker *persist.Worker, state *world.State, log zerolog.Logger) *sevensigns.State {
-	return sevensigns.NewState(gamesql.NewSevenSignsStore(db), network.NewSevenSignsBroadcaster(state), log, time.Now, queue.Queue, worker, nil)
+	return sevensigns.NewState(gamesql.NewSevenSignsStore(db), network.NewSevenSignsBroadcaster(state), log, nil, queue.Queue, worker, nil)
 }
 
 // stopSevenSigns stops the period-change timer and the festival's, each
