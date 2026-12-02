@@ -189,7 +189,7 @@ func oracleSlot(v [10]int32, objectID int32, name string, accessLevel int32, las
 	}
 	slot := CharacterSlot{
 		Name: name, ObjectID: objectID, ClanID: v[2],
-		Sex: player.Sex(v[3] & 1), Race: player.Race(v[3] & 7), BaseClassID: baseClass, ClassID: classID,
+		Sex: v[3] & 1, Race: v[3] & 7, BaseClassID: baseClass, ClassID: classID,
 		X: v[5], Y: v[6], Z: v[7],
 		CurHP: float64(v[3]) + 0.5, CurMP: float64(v[5]) + 0.25, MaxHP: float64(v[2]), MaxMP: float64(v[4]),
 		SP: v[4] ^ v[5], Exp: int64(v[0])*1000003 + int64(v[1]), Level: v[1],

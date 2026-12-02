@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -119,7 +120,7 @@ func oracleMiscCases() map[string]func() wire.Frame {
 	}
 	m["VersionCheck/cipher"] = func() wire.Frame { return FrameVersionCheck(key, true) }
 	m["VersionCheck/plain"] = func() wire.Frame { return FrameVersionCheck(key, false) }
-	m["NewCharacterSuccess"] = func() wire.Frame { return mustFrame(FrameNewCharacterSuccess(oracleRootTemplates())) }
+	m["NewCharacterSuccess"] = func() wire.Frame { return mustFrame(FrameNewCharacterSuccess(oracleRootClasses())) }
 
 	a, b := strings.Repeat("a", 4090), strings.Repeat("b", 4090)
 	for name, html := range map[string]string{
@@ -185,20 +186,26 @@ func oracleStorageCharacter(race player.Race) *player.Character {
 	return c
 }
 
-// oracleRootTemplates holds the nine root professions with the probe's base
+// oracleRootClasses resolves the nine root professions with the probe's base
 // stats: the k-th root (in creation screen order) has STR 10+k, DEX 20+k,
 // CON 30+k, INT 40+k, WIT 50+k and MEN 60+k.
-func oracleRootTemplates() *player.TemplateTable {
-	templates := map[int]*player.Template{}
+func oracleRootClasses() func(classID int) (CreationClass, error) {
+	classes := map[int]CreationClass{}
 	for k, id := range []int{0, 10, 18, 25, 31, 38, 44, 49, 53} {
-		templates[id] = &player.Template{
-			ID: id, BaseLevel: 1,
+		race, ok := player.ClassRace(id)
+		if !ok {
+			panic(fmt.Sprintf("profession %d has no known race", id))
+		}
+		classes[id] = CreationClass{
+			Race: int32(race), ClassID: int32(id),
 			STR: 10 + k, DEX: 20 + k, CON: 30 + k, INT: 40 + k, WIT: 50 + k, MEN: 60 + k,
 		}
 	}
-	table, err := player.NewTemplateTable(templates)
-	if err != nil {
-		panic(err)
+	return func(id int) (CreationClass, error) {
+		c, ok := classes[id]
+		if !ok {
+			return CreationClass{}, fmt.Errorf("profession %d not loaded", id)
+		}
+		return c, nil
 	}
-	return table
 }

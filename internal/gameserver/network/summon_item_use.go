@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	skillref "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -313,7 +314,7 @@ func (l *GameClientLink) mountWyvern(live *livePlayer, npcID, controlItemID int3
 	}
 	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 	l.broadcastLiveFrame(live, func() wire.Frame {
-		return serverpackets.FrameRide(live.ObjectID(), npcID)
+		return serverpackets.FrameRide(live.ObjectID(), player.MountTypeOf(npcID), npcID)
 	})
 	l.broadcastCharacterInfo(live)
 	live.Character.StartMountFeed()

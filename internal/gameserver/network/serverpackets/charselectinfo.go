@@ -1,10 +1,7 @@
 package serverpackets
 
 import (
-	"time"
-
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 )
 
@@ -43,8 +40,7 @@ type CharacterSlot struct {
 	ObjectID int32
 	ClanID   int32
 
-	Sex  player.Sex
-	Race player.Race
+	Sex, Race int32
 	// BaseClassID is the class shown on the character model; ClassID the
 	// class played.
 	BaseClassID, ClassID int32
@@ -70,37 +66,6 @@ type CharacterSlot struct {
 	DeleteTimerSeconds int32
 
 	Paperdoll [item.PaperdollSlots]item.PaperdollEntry
-}
-
-// NewCharacterSlot builds a CharacterSlot from a persisted character and
-// its items, resolving the deletion countdown display as of now.
-func NewCharacterSlot(c *player.Character, items []*item.Instance, now time.Time) CharacterSlot {
-	x, y, z := c.Position()
-	resources := c.ResourceValues()
-	slot := CharacterSlot{
-		Name: c.CharacterName(), ObjectID: c.ObjectID(), ClanID: c.ClanID(),
-		Sex: c.Sex(), Race: c.Race, BaseClassID: int32(c.BaseClassID()), ClassID: int32(c.ClassID()),
-		X: int32(x), Y: int32(y), Z: int32(z),
-		CurHP: resources.CurrentHP, CurMP: resources.CurrentMP, MaxHP: resources.MaxHP, MaxMP: resources.MaxMP,
-		SP: int32(c.SP), Exp: c.Exp, Level: int32(c.CharLevel),
-		Karma: int32(c.Karma()), PKKills: int32(c.PKKills), PvPKills: int32(c.PvPKills),
-		HairStyle: int32(c.HairStyle), HairColor: int32(c.HairColor), Face: int32(c.Face),
-		AccessLevel: int32(c.AccessLevel),
-		LastAccess:  c.LastAccess,
-		Paperdoll:   item.Paperdoll(items),
-	}
-
-	switch {
-	case c.AccessLevel < 0:
-		slot.DeleteTimerSeconds = -1
-	case c.DeleteAt > 0:
-		remaining := (c.DeleteAt - now.UnixMilli()) / 1000
-		if remaining < 0 {
-			remaining = 0
-		}
-		slot.DeleteTimerSeconds = int32(remaining)
-	}
-	return slot
 }
 
 // FrameCharSelectInfo builds the CharSelectInfo packet listing slots for
@@ -134,8 +99,8 @@ func writeCharSelectInfo(w *wire.Writer, loginName string, sessionID int32, slot
 		w.WriteInt32(s.ClanID)
 		w.WriteInt32(0) // builder level: GM builder mode is not modeled
 
-		w.WriteInt32(int32(s.Sex))
-		w.WriteInt32(int32(s.Race))
+		w.WriteInt32(s.Sex)
+		w.WriteInt32(s.Race)
 		w.WriteInt32(s.BaseClassID)
 
 		w.WriteInt32(1)
