@@ -185,7 +185,7 @@ func (w *folkWorld) assertWyvernRide(t *testing.T, frames [][]byte, f *npc.Folk,
 	if !bytes.Equal(frames[3], frameBody(serverpackets.FrameDismount(w.player))) {
 		t.Fatalf("first Ride = %x, want the dismount", frames[3])
 	}
-	if !bytes.Equal(frames[8], frameBody(serverpackets.FrameRide(w.player, player.WyvernNPCID))) {
+	if !bytes.Equal(frames[8], frameBody(serverpackets.FrameRide(w.player, player.MountTypeWyvern, player.WyvernNPCID))) {
 		t.Fatalf("second Ride = %x, want the wyvern mount", frames[8])
 	}
 	c := w.rider(t)
@@ -339,7 +339,7 @@ func TestClanHallDoormanWyvernRide(t *testing.T) {
 				rides = append(rides, fr)
 			}
 		}
-		want := [][]byte{frameBody(serverpackets.FrameDismount(w.player)), frameBody(serverpackets.FrameRide(w.player, player.WyvernNPCID))}
+		want := [][]byte{frameBody(serverpackets.FrameDismount(w.player)), frameBody(serverpackets.FrameRide(w.player, player.MountTypeWyvern, player.WyvernNPCID))}
 		if !slices.EqualFunc(rides, want, bytes.Equal) {
 			t.Fatalf("bystander Rides = %x, want the dismount then the wyvern", rides)
 		}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
 // OpcodeNewCharacterSuccess is the wire opcode for NewCharacterSuccess,
@@ -17,40 +16,43 @@ const OpcodeNewCharacterSuccess = 0x17
 // duplication is the client's own contract, not a mistake introduced here.
 var creationScreenClassIDs = [...]int{0, 0, 10, 18, 25, 31, 38, 44, 49, 53}
 
+// CreationClass is one profession row of the creation screen: the race of
+// its line, its id and its base stats.
+type CreationClass struct {
+	Race, ClassID                int32
+	STR, DEX, CON, INT, WIT, MEN int
+}
+
 // FrameNewCharacterSuccess builds the NewCharacterSuccess packet as an owned
-// frame, looking up each creation-screen profession in templates. It returns
-// an error if templates is missing one of them or can't resolve its race. On
-// error no frame is returned and nothing needs releasing.
-func FrameNewCharacterSuccess(templates *player.TemplateTable) (wire.Frame, error) {
+// frame, resolving each creation-screen profession id through class. The
+// first error class returns aborts the build: no frame is returned and
+// nothing needs releasing.
+func FrameNewCharacterSuccess(class func(classID int) (CreationClass, error)) (wire.Frame, error) {
 	w := newFrameWriter(OpcodeNewCharacterSuccess)
-	if err := writeNewCharacterSuccess(w, templates); err != nil {
+	if err := writeNewCharacterSuccess(w, class); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-func writeNewCharacterSuccess(w *wire.Writer, templates *player.TemplateTable) error {
+func writeNewCharacterSuccess(w *wire.Writer, class func(classID int) (CreationClass, error)) error {
 	w.WriteInt32(int32(len(creationScreenClassIDs)))
 
 	for _, id := range creationScreenClassIDs {
-		tmpl, ok := templates.Get(id)
-		if !ok {
-			return fmt.Errorf("serverpackets: NewCharacterSuccess: profession %d not loaded", id)
-		}
-		race, ok := player.ClassRace(tmpl.ID)
-		if !ok {
-			return fmt.Errorf("serverpackets: NewCharacterSuccess: profession %d has no known race", tmpl.ID)
+		row, err := class(id)
+		if err != nil {
+			return fmt.Errorf("serverpackets: NewCharacterSuccess: %w", err)
 		}
 
-		w.WriteInt32(int32(race))
-		w.WriteInt32(int32(tmpl.ID))
-		writeBaseStat(w, tmpl.STR)
-		writeBaseStat(w, tmpl.DEX)
-		writeBaseStat(w, tmpl.CON)
-		writeBaseStat(w, tmpl.INT)
-		writeBaseStat(w, tmpl.WIT)
-		writeBaseStat(w, tmpl.MEN)
+		w.WriteInt32(row.Race)
+		w.WriteInt32(row.ClassID)
+		writeBaseStat(w, row.STR)
+		writeBaseStat(w, row.DEX)
+		writeBaseStat(w, row.CON)
+		writeBaseStat(w, row.INT)
+		writeBaseStat(w, row.WIT)
+		writeBaseStat(w, row.MEN)
 	}
 	return nil
 }

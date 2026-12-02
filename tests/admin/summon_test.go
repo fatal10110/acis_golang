@@ -164,7 +164,7 @@ func assertMounted(t *testing.T, srv *gameservertest.Server, frames [][]byte, wa
 	if got := testsupport.FrameOpcodes(frames); !bytes.Equal(got, want) {
 		t.Fatalf("frames = %x, want %x", got, want)
 	}
-	if !bytes.Equal(frames[rideAt], frameBytes(serverpackets.FrameRide(gmID, npcID))) {
+	if !bytes.Equal(frames[rideAt], frameBytes(serverpackets.FrameRide(gmID, player.MountTypeOf(npcID), npcID))) {
 		t.Fatalf("Ride = %x, want mounting %d", frames[rideAt], npcID)
 	}
 	c := liveCharacter(t, srv, gmID)

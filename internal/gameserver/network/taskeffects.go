@@ -143,7 +143,7 @@ func (a *playerZones) Position() location.Location { return a.live.CurrentLocati
 func (a *playerZones) Class() zone.Class           { return zone.ClassPlayer }
 func (a *playerZones) GM() bool                    { return a.live.accessLevel().IsGM }
 func (a *playerZones) Online() bool                { return !a.live.detached() }
-func (a *playerZones) Race() player.Race           { return a.live.Character.Race }
+func (a *playerZones) Race() int                   { return int(a.live.Character.Race) }
 func (a *playerZones) ClanID() int32               { return a.live.Character.ClanID() }
 func (a *playerZones) SiegeState() int32           { return a.live.Character.SiegeState() }
 
