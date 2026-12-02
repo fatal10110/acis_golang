@@ -16,10 +16,10 @@ import (
 // pool while another goroutine keeps flushing the item persister and running
 // the inventory-update tick. Inventory updates go out on that tick, apart from
 // the trade's own result packets, so the test's tick can flush one ahead of
-// SendTradeDone; the result is read past them. The settlement's check reads only what it was
-// handed before the exchange locked both inventories, and the persister never
-// waits on a container, so the trade, the flushes and the ticks all finish,
-// and the rows end as the trade left them.
+// SendTradeDone; the result is read past them. The settlement's check reads
+// only what it was handed before the exchange locked both inventories, and the
+// persister never waits on a container, so the trade, the flushes and the
+// ticks all finish, and the rows end as the trade left them.
 func TestTradeSettlesWhileTheItemPersisterFlushes(t *testing.T) {
 	t.Parallel()
 	h := bootTraders(t, gameservertest.WithRealPool())
