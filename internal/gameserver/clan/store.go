@@ -83,3 +83,10 @@ type Store interface {
 type Writer interface {
 	Enqueue(ownerID int32, job func()) bool
 }
+
+// HeldSaves writes a character's row save its last session's end could not
+// land ahead of an edit of the stored row, so a later retry of that older
+// copy cannot undo the edit.
+type HeldSaves interface {
+	WriteAhead(objectID int32)
+}

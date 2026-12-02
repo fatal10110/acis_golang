@@ -363,7 +363,7 @@ func (s *Service) removeLocked(cl *Clan, objectID int32, joinExpiry int64, live 
 	if live == nil {
 		m.Entering = s.entries.depart(row)
 	}
-	s.write(objectID, "remove clan member", func(ctx context.Context, st Store) error { return st.RemoveMembership(ctx, row) })
+	s.writeRow(objectID, "remove clan member", func(ctx context.Context, st Store) error { return st.RemoveMembership(ctx, row) })
 	return m, true
 }
 

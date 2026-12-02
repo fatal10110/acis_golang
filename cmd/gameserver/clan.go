@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
+	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -57,9 +58,10 @@ func loadClanConfig(paths app.Paths, log zerolog.Logger) (clan.Config, error) {
 // its clan hall among the loaded halls, clears the crest ids
 // whose image the crest cache does not hold and the alliances whose
 // leading clan no longer exists, and returns the clan service
-// writing through the persistence worker. A stored clan skill whose
-// definition is not loaded is skipped.
-func provideClans(ctx app.BootContext, pool *sql.DB, ids *idfactory.Allocator, worker *persist.Worker, cfg clan.Config, crests *datacache.Crests, data *app.Data, log zerolog.Logger) (*clan.Service, error) {
+// writing through the persistence worker; a member's removal writes the
+// member's held row save ahead of it. A stored clan skill whose definition
+// is not loaded is skipped.
+func provideClans(ctx app.BootContext, pool *sql.DB, ids *idfactory.Allocator, worker *persist.Worker, held *manager.CharacterSaves, cfg clan.Config, crests *datacache.Crests, data *app.Data, log zerolog.Logger) (*clan.Service, error) {
 	store := gamesql.NewClanStore(pool)
 	now := time.Now()
 	if err := store.DeleteExpiredWars(ctx, now.UnixMilli()); err != nil {
@@ -85,6 +87,7 @@ func provideClans(ctx app.BootContext, pool *sql.DB, ids *idfactory.Allocator, w
 	})
 	log.Info().Int("clans", table.Len()).Msg("clans loaded")
 	service := clan.NewService(table, store, worker, ids, cfg, time.Now, log)
+	service.SetHeldSaves(held)
 	service.StoreRestoredReputations(clamped)
 	service.DropMissingCrests(crests)
 	service.DropDanglingAlliances()
