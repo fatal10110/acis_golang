@@ -2150,7 +2150,19 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if itemTemplates == nil {
 		itemTemplates = ItemTemplates()
 	}
-	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o)))
+	gameNow := o.gameClockNow
+	var drivenNow atomic.Pointer[func() time.Time]
+	if !o.drivenStart.IsZero() {
+		// The sim clock exists once the queues start: until then the
+		// clock reads its start.
+		gameNow = func() time.Time {
+			if f := drivenNow.Load(); f != nil {
+				return (*f)()
+			}
+			return o.drivenStart
+		}
+	}
+	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o)), clockSeams(gameNow, o.night))
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
@@ -2225,8 +2237,8 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// production's link holder does while the login server is away.
 	loginLinkDown := new(atomic.Bool)
 
-	state := world.New()
-	taskEffects := task.NewEffects()
+	state := graph.State
+	taskEffects := graph.Effects
 	// Registered early so it runs last (t.Cleanup is LIFO): everything
 	// else this Boot registers for cleanup — including the connection
 	// teardown that Untracks a logged-out player's effect list — gets to
@@ -2235,30 +2247,12 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// never decayed or despawned), so the next Boot in this process starts
 	// from an empty registry instead of also ticking this test's leftovers.
 	cleanup(t, taskEffects.Reset)
-	effectEnv := effect.Env{Activity: taskEffects, KeepLesser: !o.cancelLesserEffect, Night: o.night}
+	effectEnv := graph.EffectEnv
 	groundStore := graph.GroundItems
-	gameNow := o.gameClockNow
-	var drivenNow atomic.Pointer[func() time.Time]
-	if !o.drivenStart.IsZero() {
-		// The sim clock exists once the queues start: until then the
-		// clock reads its start.
-		gameNow = func() time.Time {
-			if f := drivenNow.Load(); f != nil {
-				return (*f)()
-			}
-			return o.drivenStart
-		}
-	}
-	clock := task.NewGameClock(gameNow)
-	playerClock, err := task.NewPlayerClock(clock, state, network.NewPlayerClockEffects(state))
-	if err != nil {
-		t.Fatalf("new player clock: %v", err)
-	}
-	effects := network.NewTaskEffects(state)
-	shadowItems, err := task.NewShadowItems(effects)
-	if err != nil {
-		t.Fatalf("new shadow items: %v", err)
-	}
+	clock := graph.GameClock
+	playerClock := graph.PlayerClock
+	effects := graph.TaskEffects
+	shadowItems := graph.ShadowItems
 	class0 := ClassTemplate()
 	if o.classTemplate != nil {
 		class0 = o.classTemplate
@@ -2277,7 +2271,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	boats := bootBoats(t, o.boats, ids, state)
 	derbyTrack := bootDerbyTrack(t, o.derby, db, ids, state, o.zones, o.log)
-	inventoryUpdates := task.NewInventoryUpdates()
+	inventoryUpdates := graph.InventoryUpdates
 	persistWorker := graph.Persist
 	if cursed != nil {
 		cursedState = cursedweapon.New(cursed, gamesql.NewCursedWeaponStore(db), persistWorker, o.log, o.cursedWeaponClock)
@@ -2292,7 +2286,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// Registered after the persistence worker and before the listener, so
 	// it stops once every connection has detached on its queue and before
 	// the worker drains.
-	queues := startQueues(t, o.log, o.realPool, o.drivenStart)
+	queues := startQueues(t, graph.Pool, o.realPool, o.drivenStart)
 	groundItems := task.NewGroundItems(state, task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: cmp.Or(o.dropMultiplier, 1)}, time.Now, queues.NewQueue("ground-items"))
 	if !o.drivenStart.IsZero() {
 		now := time.Now
@@ -2395,13 +2389,12 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if err != nil {
 		t.Fatalf("new autosave: %v", err)
 	}
-	positions := task.NewPositionUpdates(state)
+	positions := graph.PositionUpdates
 	var ai *task.AI
-	if o.handAI {
-		ai = task.NewAI(state, o.log)
+	if o.handAI || o.productionTickers {
+		ai = graph.AI
 	}
 	if o.productionTickers {
-		ai = task.NewAI(state, o.log)
 		if o.attackStance == nil && o.attackStanceNow == nil {
 			o.attackStanceNow = time.Now
 		}
@@ -2698,7 +2691,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			inventoryUpdates.Start,
 			itemInstances.Start,
 			ai.Start,
-			task.NewNPCRegen(state).Start,
+			graph.NPCRegen.Start,
 		} {
 			cleanup(t, start(o.log).StopAndWait)
 		}

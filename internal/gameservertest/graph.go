@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
@@ -13,6 +14,11 @@ import (
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/conditions"
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
 // BootGraph is the shared provider graph Boot builds its server from, with
@@ -51,6 +57,19 @@ type graphValues struct {
 	ItemWrites *persist.Order
 	Sessions   *network.SessionValidator
 
+	State            *world.State
+	Pool             *sim.Pool
+	GameClock        *task.GameClock
+	PlayerClock      *task.PlayerClock
+	TaskEffects      *network.TaskEffects
+	ShadowItems      *task.ShadowItems
+	Effects          *task.Effects
+	EffectEnv        effect.Env
+	AI               *task.AI
+	InventoryUpdates *task.InventoryUpdates
+	PositionUpdates  *task.PositionUpdates
+	NPCRegen         *task.NPCRegen
+
 	Config   app.ServerConfig
 	Gameplay app.GameplayConfig
 	Data     *app.Data
@@ -67,11 +86,26 @@ type bootGraph struct {
 	stop func()
 }
 
-// buildGraph builds and starts BootGraph over db, log and roots.
-func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots) bootGraph {
+// clockSeams are Boot's decorations of the shared graph's clocks: the game
+// clock reads now (WithGameClockNow or the driven clock; nil is the wall
+// clock), and effect conditions read night (WithNight) instead of it, so a
+// test's day and night never follow the wall clock unless it asks.
+func clockSeams(now func() time.Time, night conditions.NightSource) fx.Option {
+	return fx.Decorate(
+		func(*task.GameClock) *task.GameClock { return task.NewGameClock(now) },
+		func(env effect.Env) effect.Env {
+			env.Night = night
+			return env
+		},
+	)
+}
+
+// buildGraph builds and starts BootGraph over db, log and roots, with seams
+// decorating its values.
+func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots, seams ...fx.Option) bootGraph {
 	t.Helper()
 	var values graphValues
-	graph := fx.New(BootGraph(db, log, roots), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }))
+	graph := fx.New(BootGraph(db, log, roots), fx.Options(seams...), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }))
 	if err := graph.Err(); err != nil {
 		t.Fatalf("build the shared provider graph: %v", err)
 	}

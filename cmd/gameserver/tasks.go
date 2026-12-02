@@ -20,7 +20,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/rs/zerolog"
@@ -51,16 +50,6 @@ func startTicker(lc fx.Lifecycle, log zerolog.Logger, start func(zerolog.Logger)
 			return nil
 		},
 	})
-}
-
-func provideWorldState() *world.State {
-	return world.New()
-}
-
-// provideSimPool returns the worker pool every live actor's queue drains on,
-// one worker per GOMAXPROCS.
-func provideSimPool(log zerolog.Logger) *sim.Pool {
-	return sim.NewPool(0, log)
 }
 
 // startSimPool starts the actor queues' workers and stops them on shutdown.
@@ -141,10 +130,6 @@ func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store 
 			return nil
 		},
 	})
-}
-
-func provideGameClock() *task.GameClock {
-	return task.NewGameClock(time.Now)
 }
 
 // sevenSignsQueue is the service queue the Seven Signs period changes and
@@ -231,10 +216,6 @@ func startGameClock(lc fx.Lifecycle, clock *task.GameClock, log zerolog.Logger) 
 	startTicker(lc, log, clock.Start)
 }
 
-func providePlayerClock(clock *task.GameClock, state *world.State) (*task.PlayerClock, error) {
-	return task.NewPlayerClock(clock, state, network.NewPlayerClockEffects(state))
-}
-
 // startPlayerClock forces PlayerClock construction before startGameClock
 // launches the ticker; PlayerClock itself registers listeners on GameClock.
 func startPlayerClock(_ *task.PlayerClock) {}
@@ -252,20 +233,12 @@ func startWalker(lc fx.Lifecycle, walker *task.Walker, log zerolog.Logger) {
 	startTicker(lc, log, walker.Start)
 }
 
-func provideTaskEffects(state *world.State) *network.TaskEffects {
-	return network.NewTaskEffects(state)
-}
-
 func provideWater(effects *network.TaskEffects) (*task.Water, error) {
 	return task.NewWater(effects, time.Now)
 }
 
 func startWater(lc fx.Lifecycle, water *task.Water, log zerolog.Logger) {
 	startTicker(lc, log, water.Start)
-}
-
-func provideShadowItems(effects *network.TaskEffects) (*task.ShadowItems, error) {
-	return task.NewShadowItems(effects)
 }
 
 func startShadowItems(lc fx.Lifecycle, items *task.ShadowItems, log zerolog.Logger) {
@@ -428,16 +401,8 @@ func startRespawnTask(lc fx.Lifecycle, r *task.Respawn, log zerolog.Logger) {
 	startTicker(lc, log, r.Start)
 }
 
-func provideAI(state *world.State, log zerolog.Logger) *task.AI {
-	return task.NewAI(state, log)
-}
-
 func startAI(lc fx.Lifecycle, ai *task.AI, log zerolog.Logger) {
 	startTicker(lc, log, ai.Start)
-}
-
-func provideInventoryUpdates() *task.InventoryUpdates {
-	return task.NewInventoryUpdates()
 }
 
 func startInventoryUpdates(lc fx.Lifecycle, updates *task.InventoryUpdates, log zerolog.Logger) {
@@ -510,31 +475,12 @@ func drainItemInstances(ctx context.Context, items *task.ItemInstances, worker *
 	return nil
 }
 
-func providePositionUpdates(state *world.State) *task.PositionUpdates {
-	return task.NewPositionUpdates(state)
-}
-
 func startPositionUpdates(lc fx.Lifecycle, positions *task.PositionUpdates, log zerolog.Logger) {
 	startTicker(lc, log, positions.Start)
 }
 
-func provideEffects() *task.Effects {
-	return task.NewEffects()
-}
-
-// provideEffectEnv builds the context every effect list on this server
-// shares: the effect ticker, the CancelLesserEffect switch, and the in-game
-// clock <game night=.../> stat conditions and melee hit chance read.
-func provideEffectEnv(effects *task.Effects, clock *task.GameClock, gameplay app.GameplayConfig) effect.Env {
-	return effect.Env{Activity: effects, KeepLesser: !gameplay.CancelLesserEffect, Night: clock}
-}
-
 func startEffects(lc fx.Lifecycle, effects *task.Effects, log zerolog.Logger) {
 	startTicker(lc, log, effects.Start)
-}
-
-func provideNPCRegen(state *world.State) *task.NPCRegen {
-	return task.NewNPCRegen(state)
 }
 
 func startNPCRegen(lc fx.Lifecycle, regen *task.NPCRegen, log zerolog.Logger) {
