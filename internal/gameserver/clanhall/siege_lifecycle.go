@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
@@ -15,8 +16,10 @@ import (
 const registrationCloseMs = 3_600_000
 
 // NextSiegeDate is a hall's siege date set from now: schedule's days,
-// months and years ahead, in that order, at schedule's hour and minute on
-// now's clock, second 0, now's millisecond kept. schedule is the hall's
+// months and years after now's date, in that order, at schedule's hour and
+// minute on now's clock (resolved as commons.CalendarDate does), second 0,
+// now's millisecond kept. The steps move the date alone, so a step landing
+// where the clock changes offset keeps its day. schedule is the hall's
 // scheduleConfig (days;months;years;hour;minute); a missing value counts as
 // 0.
 func NextSiegeDate(now time.Time, schedule []int) time.Time {
@@ -26,22 +29,20 @@ func NextSiegeDate(now time.Time, schedule []int) time.Time {
 		}
 		return 0
 	}
-	t := now.AddDate(0, 0, at(0))
-	t = addMonths(t, at(1))
-	t = addMonths(t, 12*at(2))
-	ms := t.Nanosecond() / int(time.Millisecond) * int(time.Millisecond)
-	return time.Date(t.Year(), t.Month(), t.Day(), at(3), at(4), 0, ms, t.Location())
+	y, m, d := now.Date()
+	y, m, d = time.Date(y, m, d+at(0), 0, 0, 0, 0, time.UTC).Date()
+	y, m, d = addMonths(y, m, d, at(1))
+	y, m, d = addMonths(y, m, d, 12*at(2))
+	ms := now.Nanosecond() / int(time.Millisecond) * int(time.Millisecond)
+	return commons.CalendarDate(y, m, d, at(3), at(4), 0, ms, now.Location())
 }
 
-// addMonths moves t n months, the day pinned to the last of the month it
-// lands in when that month is shorter.
-func addMonths(t time.Time, n int) time.Time {
-	if n == 0 {
-		return t
-	}
-	first := time.Date(t.Year(), t.Month(), 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location()).AddDate(0, n, 0)
+// addMonths moves the date y-m-d n months, the day pinned to the last of
+// the month it lands in when that month is shorter.
+func addMonths(y int, m time.Month, d, n int) (int, time.Month, int) {
+	first := time.Date(y, m+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
 	last := first.AddDate(0, 1, -1).Day()
-	return first.AddDate(0, 0, min(t.Day(), last)-1)
+	return first.Year(), first.Month(), min(d, last)
 }
 
 // decide runs step deciding under the halls' mu, then runs the world
@@ -319,7 +320,7 @@ func (hs *Halls) releaseAttackersLocked(h *hall, fx *sim.Effects) {
 // updateNextSiegeLocked sets h's next siege date from now and stores the
 // hall's row.
 func (hs *Halls) updateNextSiegeLocked(h *hall) {
-	next := NextSiegeDate(time.UnixMilli(hs.nowLocked()), h.data.ScheduleConfig).UnixMilli()
+	next := NextSiegeDate(sim.ClockNow(hs.queue), h.data.ScheduleConfig).UnixMilli()
 	hs.setSiege(func() { h.siege.next = next })
 	hs.updateLocked(h)
 }
