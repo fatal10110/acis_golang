@@ -178,14 +178,33 @@ func TestQ242AnsweredUnicornLeaves(t *testing.T) {
 		t.Fatalf("%d pure white unicorns at the fallen one's spot, want 1", len(pure))
 	}
 	w.roles[pure[0].ObjectID()], w.npcs["pure"] = "pure", pure[0].ObjectID()
-	if got := w.talk(t, "pure"); !shows(got, "31747-01.htm") {
+	talked := time.Now() // the talk's timer starts after this
+	got := w.talk(t, "pure")
+	replied := time.Now() // the timer was set before the reply came back
+	if !shows(got, "31747-01.htm") {
 		t.Fatalf("pure: got %q, want 31747-01.htm", got)
 	}
 	if rows := questRows(t, w.srv, w.player, q242Name); rows["<cond>"] != "11" {
 		t.Fatalf("rows %v, want cond 11", rows)
 	}
-	w.advance(t, 2900*time.Millisecond)
-	w.wantUnicorns(t, "2.9 s after the talk", 1)
-	w.advance(t, 200*time.Millisecond)
-	w.wantUnicorns(t, "3.1 s after the talk", 0)
+	if w.srv.DrivesClock() {
+		w.advance(t, 2900*time.Millisecond)
+		w.wantUnicorns(t, "2.9 s after the talk", 1)
+		w.advance(t, 200*time.Millisecond)
+		w.wantUnicorns(t, "3.1 s after the talk", 0)
+		return
+	}
+	// On the real pool the timer runs on the wall clock, set somewhere
+	// between talked and replied, and a loaded run can take longer than the
+	// 100 ms margin to get here. So sleep only up to talked+2.9 s, and hold
+	// the unicorn to stand only while the wall clock is short of talked+3 s,
+	// a time the timer cannot come due before. Then advance to replied+3 s,
+	// by which the timer is due, and hold it gone.
+	w.advance(t, max(0, 2900*time.Millisecond-time.Since(talked)))
+	standing := len(npcsOf(w.srv, q242Pure))
+	if time.Since(talked) < 3*time.Second && standing != 1 {
+		t.Fatalf("under 3 s after the talk: %d pure white unicorns, want 1", standing)
+	}
+	w.advance(t, max(0, 3*time.Second-time.Since(replied)))
+	w.wantUnicorns(t, "3 s after the reply", 0)
 }
