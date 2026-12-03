@@ -387,7 +387,10 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	active := live.storage.active
 	f := live.currentFolk.Load()
 	keeper := f != nil && f.Warehouse()
-	if (!keeper || !interactInRange(live, f, interactionDistance)) && !live.accessLevel().IsGM {
+	// The reach refusal stays silent ahead of the access refusal;
+	// SendPackage refuses both again.
+	atKeeper := keeper && interactInRange(live, f, interactionDistance)
+	if !invops.MayReachFreight(live.accessLevel(), atKeeper) {
 		return
 	}
 	// The access refusal answers after the keeper check and before the
@@ -412,7 +415,7 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	end := l.belongings.itemInstances.BeginOperation(live.ObjectID(), active.store.OwnerID())
 	defer end()
 	res, outcome, err := l.inventory.SendPackage(inv, active.store, storeMoves(req.Items), l.itemHolder(live),
-		len(req.Items)*freight.Price, active.fits, live.accessLevel())
+		len(req.Items)*freight.Price, active.fits, atKeeper, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("package send")
 	}

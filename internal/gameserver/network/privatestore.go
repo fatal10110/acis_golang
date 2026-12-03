@@ -296,9 +296,11 @@ func (l *GameClientLink) setSellStoreList(live *livePlayer, req clientpackets.Se
 		live.SetOperateType(privatestore.OperateNone)
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
-		live.SetOperateType(privatestore.OperateNone)
-		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+	// The access refusal answers after the silent row check and before the
+	// store's own conditions; FillSell refuses the same rights again.
+	rights := live.accessLevel()
+	if !privatestore.MayDeal(rights) {
+		refuseStoreList(live)
 		return
 	}
 	if ok, _ := l.canOpenPrivateStore(live, false); !ok {
@@ -309,7 +311,12 @@ func (l *GameClientLink) setSellStoreList(live *livePlayer, req clientpackets.Se
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageIncorrectItemCount))
 		return
 	}
-	if store.FillSell(inv, rows, req.Packaged, inv.Adena()) != privatestore.FillOK {
+	switch store.FillSell(inv, rows, req.Packaged, inv.Adena(), rights) {
+	case privatestore.FillOK:
+	case privatestore.FillNotAuthorized:
+		refuseStoreList(live)
+		return
+	default:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageExceededTheMaximum))
 		l.sendSellManageList(live, req.Packaged)
 		return
@@ -343,9 +350,10 @@ func (l *GameClientLink) setBuyStoreList(live *livePlayer, req clientpackets.Set
 		live.SetOperateType(privatestore.OperateNone)
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
-		live.SetOperateType(privatestore.OperateNone)
-		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+	// Where the access refusal answers: see setSellStoreList.
+	rights := live.accessLevel()
+	if !privatestore.MayDeal(rights) {
+		refuseStoreList(live)
 		return
 	}
 	if ok, _ := l.canOpenPrivateStore(live, false); !ok {
@@ -356,7 +364,10 @@ func (l *GameClientLink) setBuyStoreList(live *livePlayer, req clientpackets.Set
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageIncorrectItemCount))
 		return
 	}
-	switch store.FillBuy(inv.Templates(), rows, inv.Adena()) {
+	switch store.FillBuy(inv.Templates(), rows, inv.Adena(), rights) {
+	case privatestore.FillNotAuthorized:
+		refuseStoreList(live)
+		return
 	case privatestore.FillExceeded:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageExceededTheMaximum))
 		l.sendBuyManageList(live)
@@ -369,6 +380,13 @@ func (l *GameClientLink) setBuyStoreList(live *livePlayer, req clientpackets.Set
 	l.openStore(live, privatestore.OperateBuy, func() wire.Frame {
 		return serverpackets.FramePrivateStoreMsgBuy(live.ObjectID(), store.BuyTitle())
 	})
+}
+
+// refuseStoreList answers a store list from a player whose access level
+// forbids running a store: the store closes and the player is told why.
+func refuseStoreList(live *livePlayer) {
+	live.SetOperateType(privatestore.OperateNone)
+	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 }
 
 // openStore stops live, sits it down and opens its store as operate: the
@@ -416,7 +434,10 @@ func (l *GameClientLink) buyFromStore(live *livePlayer, req clientpackets.Reques
 	if op := owner.OperateType(); op != privatestore.OperateSell && op != privatestore.OperatePackageSell {
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
+	// The access refusal answers after the silent owner and store checks;
+	// Buy refuses the same rights again.
+	rights := live.accessLevel()
+	if !privatestore.MayDeal(rights) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
@@ -426,7 +447,7 @@ func (l *GameClientLink) buyFromStore(live *livePlayer, req clientpackets.Reques
 	}
 	end := l.belongings.itemInstances.BeginOperation(live.ObjectID(), owner.ObjectID())
 	defer end()
-	deal, err := owner.PrivateStore().Buy(l.inventory, l.storeTrader(owner), l.storeTrader(live), rows)
+	deal, err := owner.PrivateStore().Buy(l.inventory, l.storeTrader(owner), l.storeTrader(live), rows, rights)
 	l.applyPersistActions(deal.Persist)
 	end()
 	if err != nil {
@@ -453,7 +474,9 @@ func (l *GameClientLink) sellToStore(live *livePlayer, req clientpackets.Request
 	if !ok || owner.OperateType() != privatestore.OperateBuy {
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
+	// Where the access refusal answers: see buyFromStore.
+	rights := live.accessLevel()
+	if !privatestore.MayDeal(rights) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
@@ -463,7 +486,7 @@ func (l *GameClientLink) sellToStore(live *livePlayer, req clientpackets.Request
 	}
 	end := l.belongings.itemInstances.BeginOperation(live.ObjectID(), owner.ObjectID())
 	defer end()
-	deal, err := owner.PrivateStore().Sell(l.inventory, l.storeTrader(owner), l.storeTrader(live), rows)
+	deal, err := owner.PrivateStore().Sell(l.inventory, l.storeTrader(owner), l.storeTrader(live), rows, rights)
 	l.applyPersistActions(deal.Persist)
 	end()
 	if err != nil {
@@ -492,6 +515,8 @@ func (l *GameClientLink) answerDeal(live *livePlayer, deal privatestore.Deal) bo
 		msg = serverpackets.SystemMessageWeightLimitExceeded
 	case privatestore.DealSlotsFull:
 		msg = serverpackets.SystemMessageSlotsFull
+	case privatestore.DealNotAuthorized:
+		msg = serverpackets.SystemMessageNotAuthorizedToDoThat
 	}
 	if msg != 0 {
 		live.SendFrame(serverpackets.FrameSystemMessage(msg))

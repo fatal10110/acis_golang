@@ -132,6 +132,13 @@ func MayUseStore(rights admin.AccessLevel, private bool) bool {
 	return private || rights.AllowTransaction
 }
 
+// MayReachFreight reports whether a holder under rights may send a package:
+// one standing at a warehouse keeper may, and a game master may from
+// anywhere.
+func MayReachFreight(rights admin.AccessLevel, atKeeper bool) bool {
+	return atKeeper || rights.IsGM
+}
+
 // Deposit moves rows from inv into store for fee adena: a private
 // warehouse when private, otherwise a public one (freight). Every row must
 // name an item the holder may let go of, or nothing happens. fits reports
@@ -188,9 +195,15 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 // not let go of is left out, its fee still charged; a row naming a
 // non-tradable or quest item refuses the whole package. fits reports
 // whether the slots the rows need fit in store. A hero item is never sent,
-// its fee kept, and a worn item is taken off first. rights is the holder's
-// access level, checked first: a freight is a shared store.
-func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+// its fee kept, and a worn item is taken off first. atKeeper reports that
+// the holder stands at a warehouse keeper and rights is its access level,
+// checked first: a holder out of a keeper's reach is dropped (see
+// MayReachFreight), then one without the transaction right is refused, a
+// freight being a shared store.
+func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool, atKeeper bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+	if !MayReachFreight(rights, atKeeper) {
+		return Result{}, StoreDropped, nil
+	}
 	if !MayUseStore(rights, false) {
 		return Result{}, StoreNotAuthorized, nil
 	}

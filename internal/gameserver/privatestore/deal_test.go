@@ -6,9 +6,13 @@ import (
 	"testing"
 
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
+
+// allowed is an access level holding the transaction right.
+var allowed = admin.AccessLevel{AllowTransaction: true}
 
 const (
 	potionID int32 = 40
@@ -109,7 +113,7 @@ func TestConcurrentBuysNeverOversell(t *testing.T) {
 		ownerInv := w.inventory(t, [2]int32{potionID, 50})
 		stack := ownerInv.ItemByTemplateID(potionID)
 		var s Store
-		if got := s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: listed, Price: price}}, false, 0); got != FillOK {
+		if got := s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: listed, Price: price}}, false, 0, allowed); got != FillOK {
 			t.Fatalf("FillSell = %d", got)
 		}
 		s.SetOperateType(OperateSell)
@@ -120,7 +124,7 @@ func TestConcurrentBuysNeverOversell(t *testing.T) {
 
 		var done atomic.Int32
 		race(buyers, func(i int) {
-			deal, err := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInvs[i]}, []PurchaseRow{{ObjectID: stack.ObjectID, Count: perBuy, Price: price}})
+			deal, err := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInvs[i]}, []PurchaseRow{{ObjectID: stack.ObjectID, Count: perBuy, Price: price}}, allowed)
 			if err != nil {
 				t.Errorf("Buy: %v", err)
 			}
@@ -162,7 +166,7 @@ func TestConcurrentBuysSellOutOnce(t *testing.T) {
 	ownerInv := w.inventory(t, [2]int32{potionID, listed})
 	stack := ownerInv.ItemByTemplateID(potionID)
 	var s Store
-	s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: listed, Price: price}}, false, 0)
+	s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: listed, Price: price}}, false, 0, allowed)
 	s.SetOperateType(OperateSell)
 	buyerInvs := make([]*itemcontainer.Inventory, buyers)
 	for i := range buyerInvs {
@@ -170,7 +174,7 @@ func TestConcurrentBuysSellOutOnce(t *testing.T) {
 	}
 	var done, emptied atomic.Int32
 	race(buyers, func(i int) {
-		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInvs[i]}, []PurchaseRow{{ObjectID: stack.ObjectID, Count: 1, Price: price}})
+		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInvs[i]}, []PurchaseRow{{ObjectID: stack.ObjectID, Count: 1, Price: price}}, allowed)
 		if deal.Status == DealDone {
 			done.Add(1)
 		}
@@ -204,7 +208,7 @@ func TestConcurrentSellsNeverOverfill(t *testing.T) {
 		w := newDealWorld()
 		ownerInv := w.inventory(t, [2]int32{item.AdenaID, wallet}, [2]int32{potionID, 1})
 		var s Store
-		if got := s.FillBuy(w.templates, []BuyRow{{TemplateID: potionID, Count: wanted, Price: price}}, wallet); got != FillOK {
+		if got := s.FillBuy(w.templates, []BuyRow{{TemplateID: potionID, Count: wanted, Price: price}}, wallet, allowed); got != FillOK {
 			t.Fatalf("FillBuy = %d", got)
 		}
 		s.SetOperateType(OperateBuy)
@@ -215,7 +219,7 @@ func TestConcurrentSellsNeverOverfill(t *testing.T) {
 		var done atomic.Int32
 		race(sellers, func(i int) {
 			stack := sellerInvs[i].ItemByTemplateID(potionID)
-			deal, err := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInvs[i]}, []SaleRow{{ObjectID: stack.ObjectID, ItemID: potionID, Count: perSell, Price: price}})
+			deal, err := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInvs[i]}, []SaleRow{{ObjectID: stack.ObjectID, ItemID: potionID, Count: perSell, Price: price}}, allowed)
 			if err != nil {
 				t.Errorf("Sell: %v", err)
 			}
@@ -259,19 +263,19 @@ func TestDealsNeedTheStoreOpen(t *testing.T) {
 	sellerInv := w.inventory(t, [2]int32{potionID, 2})
 	for _, op := range []OperateType{OperateNone, OperateSellManage, OperateBuy, OperateManufacture} {
 		var s Store
-		s.FillSell(ownerInv, []SellRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}}, true, 0)
+		s.FillSell(ownerInv, []SellRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}}, true, 0, allowed)
 		s.SetOperateType(op)
-		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, []PurchaseRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}})
+		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, []PurchaseRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}}, allowed)
 		if deal.Status != DealRefused || s.OperateType() != op {
 			t.Fatalf("buy from a store in %d: status %d, operate now %d", op, deal.Status, s.OperateType())
 		}
 	}
 	for _, op := range []OperateType{OperateNone, OperateBuyManage, OperateSell} {
 		var s Store
-		s.FillBuy(w.templates, []BuyRow{{TemplateID: potionID, Count: 2, Price: 1}}, 500)
+		s.FillBuy(w.templates, []BuyRow{{TemplateID: potionID, Count: 2, Price: 1}}, 500, allowed)
 		s.SetOperateType(op)
 		stack := sellerInv.ItemByTemplateID(potionID)
-		deal, _ := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInv}, []SaleRow{{ObjectID: stack.ObjectID, ItemID: potionID, Count: 2, Price: 1}})
+		deal, _ := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInv}, []SaleRow{{ObjectID: stack.ObjectID, ItemID: potionID, Count: 2, Price: 1}}, allowed)
 		if deal.Status != DealRefused || s.OperateType() != op {
 			t.Fatalf("sell to a store in %d: status %d, operate now %d", op, deal.Status, s.OperateType())
 		}
@@ -293,13 +297,13 @@ func TestDealDivergences(t *testing.T) {
 		stack := ownerInv.ItemByTemplateID(potionID)
 		buyerInv := w.inventory(t, [2]int32{item.AdenaID, 100})
 		var s Store
-		s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: 3, Price: 1}}, false, 0)
+		s.FillSell(ownerInv, []SellRow{{ObjectID: stack.ObjectID, Count: 3, Price: 1}}, false, 0, allowed)
 		s.SetOperateType(OperateSell)
 		for _, rows := range [][]PurchaseRow{
 			{{ObjectID: stack.ObjectID, Count: 4, Price: 1}},
 			{{ObjectID: stack.ObjectID, Count: 2, Price: 1}, {ObjectID: stack.ObjectID, Count: 2, Price: 1}},
 		} {
-			if deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, rows); deal.Status != DealRefused {
+			if deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, rows, allowed); deal.Status != DealRefused {
 				t.Fatalf("rows %+v: status %d", rows, deal.Status)
 			}
 		}
@@ -314,14 +318,14 @@ func TestDealDivergences(t *testing.T) {
 		sword := sellerInv.ItemByTemplateID(swordID)
 		potion := sellerInv.ItemByTemplateID(potionID)
 		var s Store
-		s.FillBuy(w.templates, []BuyRow{{TemplateID: swordID, Enchant: 3, Count: 1, Price: 10}, {TemplateID: potionID, Count: 2, Price: 1}}, 1000)
+		s.FillBuy(w.templates, []BuyRow{{TemplateID: swordID, Enchant: 3, Count: 1, Price: 10}, {TemplateID: potionID, Count: 2, Price: 1}}, 1000, allowed)
 		s.SetOperateType(OperateBuy)
 		for name, rows := range map[string][]SaleRow{
 			"a +0 sword claimed +3":    {{ObjectID: sword.ObjectID, ItemID: swordID, Enchant: 3, Count: 1, Price: 10}},
 			"a +0 sword offered as +0": {{ObjectID: sword.ObjectID, ItemID: swordID, Count: 1, Price: 10}},
 			"more than still wanted":   {{ObjectID: potion.ObjectID, ItemID: potionID, Count: 3, Price: 1}},
 		} {
-			if deal, _ := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInv}, rows); deal.Status != DealRefused {
+			if deal, _ := s.Sell(w.svc, Trader{Inv: ownerInv}, Trader{Inv: sellerInv}, rows, allowed); deal.Status != DealRefused {
 				t.Fatalf("%s: status %d", name, deal.Status)
 			}
 		}
@@ -336,17 +340,17 @@ func TestDealDivergences(t *testing.T) {
 		sword := ownerInv.ItemByTemplateID(swordID)
 		buyerInv := w.inventory(t, [2]int32{item.AdenaID, 100})
 		var s Store
-		s.FillSell(ownerInv, []SellRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}}, true, 0)
+		s.FillSell(ownerInv, []SellRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}}, true, 0, allowed)
 		s.SetOperateType(OperatePackageSell)
 		for _, rows := range [][]PurchaseRow{
 			{{ObjectID: potion.ObjectID, Count: 4, Price: 1}},
 			{{ObjectID: potion.ObjectID, Count: 3, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}},
 		} {
-			if deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, rows); deal.Status != DealRefused {
+			if deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, rows, allowed); deal.Status != DealRefused {
 				t.Fatalf("rows %+v: status %d", rows, deal.Status)
 			}
 		}
-		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, []PurchaseRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}})
+		deal, _ := s.Buy(w.svc, Trader{Inv: ownerInv}, Trader{Inv: buyerInv}, []PurchaseRow{{ObjectID: potion.ObjectID, Count: 4, Price: 1}, {ObjectID: sword.ObjectID, Count: 1, Price: 1}}, allowed)
 		if deal.Status != DealDone || !deal.Emptied || held(buyerInv, item.AdenaID) != 95 {
 			t.Fatalf("whole package: status %d emptied %v buyer adena %d", deal.Status, deal.Emptied, held(buyerInv, item.AdenaID))
 		}

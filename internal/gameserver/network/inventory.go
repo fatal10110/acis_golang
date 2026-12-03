@@ -594,7 +594,8 @@ func (l *GameClientLink) dropLiveItem(live *livePlayer, req clientpackets.Reques
 		return
 	}
 	count := int(req.Count)
-	refused := l.boundItems(live, live.Inventory())(req.ObjectID) || (l.playerConfig().DiscardItemDisabled && !live.accessLevel().IsGM)
+	rights := live.accessLevel()
+	refused := l.boundItems(live, live.Inventory())(req.ObjectID) || !invops.MayDiscard(rights, l.playerConfig().DiscardItemDisabled)
 	switch l.inventory.DropItemFailure(inv, req.ObjectID, count, refused) {
 	case invops.DropOK:
 	case invops.DropCannotDiscard:
@@ -606,7 +607,10 @@ func (l *GameClientLink) dropLiveItem(live *livePlayer, req clientpackets.Reques
 		live.SendFrame(serverpackets.FrameActionFailed())
 		return
 	}
-	if !live.accessLevel().AllowTransaction {
+	// The access refusal answers after the item's own checks and before
+	// the player's state and the distance; Discard refuses the same rights
+	// again.
+	if !invops.MayDrop(rights) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
 	}
@@ -623,7 +627,18 @@ func (l *GameClientLink) dropLiveItem(live *livePlayer, req clientpackets.Reques
 		return
 	}
 
-	if _, ok := l.dropToGround(live, inv, req.ObjectID, count, int(req.X), int(req.Y), int(req.Z)); !ok {
+	res, failure, err := l.inventory.Discard(inv, req.ObjectID, count, rights)
+	if err != nil {
+		l.log.Error().Err(err).Msg("allocate dropped item id")
+	}
+	switch failure {
+	case invops.DropOK:
+		if _, ok := l.landDropped(live, inv, res, int(req.X), int(req.Y), int(req.Z)); !ok {
+			live.SendFrame(serverpackets.FrameActionFailed())
+		}
+	case invops.DropNotAuthorized:
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
+	default:
 		live.SendFrame(serverpackets.FrameActionFailed())
 	}
 }
@@ -642,6 +657,14 @@ func (l *GameClientLink) dropToGround(live *livePlayer, inv *itemcontainer.Inven
 	if !ok {
 		return nil, false
 	}
+	return l.landDropped(live, inv, res, x, y, z)
+}
+
+// landDropped puts on the ground what a drop took out of live's inv, at the
+// point geodata lets it reach on the way from live to (x, y, z), and returns
+// it there, reporting false when it cannot. A worn item's stat functions,
+// item skills and shot charges leave with it.
+func (l *GameClientLink) landDropped(live *livePlayer, inv *itemcontainer.Inventory, res invops.DropResult, x, y, z int) (*grounditem.Item, bool) {
 	for _, unequipped := range res.Changed {
 		unequipped.UnchargeAllShots()
 	}
