@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
@@ -53,6 +54,9 @@ const (
 	DealWeightExceeded
 	// DealSlotsFull refused a deal the receiving side has no slots for.
 	DealSlotsFull
+	// DealNotAuthorized refused a deal whose requester's access level
+	// forbids dealing with a store.
+	DealNotAuthorized
 )
 
 // Moved is one row a deal handed over: the item, how many units and its
@@ -86,7 +90,10 @@ type Deal struct {
 // stackable row always counting one. All of it is checked against both
 // inventories as the moves find them, so the deal moves everything or
 // nothing. A deal that would pay more than the largest int32 is refused.
-func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow) (Deal, error) {
+//
+// rights is the buyer's access level, checked once the store is known to be
+// selling and before anything about the rows.
+func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow, rights admin.AccessLevel) (Deal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if owner.Inv == nil || buyer.Inv == nil || owner.Inv == buyer.Inv || len(rows) == 0 {
@@ -98,6 +105,9 @@ func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow
 	operate := s.OperateType()
 	if operate != OperateSell && operate != OperatePackageSell {
 		return Deal{}, nil
+	}
+	if !MayDeal(rights) {
+		return Deal{Status: DealNotAuthorized}, nil
 	}
 	if operate == OperatePackageSell && len(s.sell) > len(rows) {
 		return Deal{}, nil
@@ -201,7 +211,10 @@ func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow
 // everything or nothing. A deal that would pay more than the largest int32
 // is refused. Each sold row's units come off the first buy row wanting that
 // item, whatever its enchant and price (see takeBoughtLocked).
-func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow) (Deal, error) {
+//
+// rights is the seller's access level, checked once the store is known to
+// be buying and before anything about the rows.
+func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow, rights admin.AccessLevel) (Deal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if owner.Inv == nil || seller.Inv == nil || owner.Inv == seller.Inv || len(rows) == 0 {
@@ -210,6 +223,9 @@ func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow) 
 	// The store must still be buying as the deal starts; see Buy.
 	if s.OperateType() != OperateBuy {
 		return Deal{}, nil
+	}
+	if !MayDeal(rights) {
+		return Deal{Status: DealNotAuthorized}, nil
 	}
 	templates := owner.Inv.Templates()
 	var total, weight int64

@@ -35,7 +35,7 @@ func TestStoreTransfersRefuseForbiddenRights(t *testing.T) {
 			return out
 		}, true},
 		{"package", func(r admin.AccessLevel) StoreOutcome {
-			_, out, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, fits, r)
+			_, out, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, fits, true, r)
 			return out
 		}, true},
 	} {

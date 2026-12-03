@@ -3,6 +3,7 @@ package privatestore
 import (
 	"math"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 )
 
@@ -40,7 +41,15 @@ const (
 	// FillPriceAboveAdena means a buy list would cost more than the owner
 	// holds.
 	FillPriceAboveAdena
+	// FillNotAuthorized means the owner's access level forbids running a
+	// store; nothing went on the list.
+	FillNotAuthorized
 )
+
+// MayDeal reports whether a player under rights may run a private store or
+// deal with one: an access level without the transaction right may neither
+// list a store nor buy from or sell into one.
+func MayDeal(rights admin.AccessLevel) bool { return rights.AllowTransaction }
 
 // ClearSell empties the sell list and its package flag. Its title stays.
 func (s *Store) ClearSell() {
@@ -93,8 +102,12 @@ func CanPassBuy(inv Holdings, rows []BuyRow) bool {
 // quest item, is worn, or is short of the units asked fails the fill, as
 // does a row or a running total (the owner's adena plus every row's price)
 // past the largest int32; the rows listed before the failing one stay.
-// A row naming an item already listed adds its count to that row.
-func (s *Store) FillSell(inv Holdings, rows []SellRow, packaged bool, adena int) FillStatus {
+// A row naming an item already listed adds its count to that row. rights is
+// the owner's access level, checked first.
+func (s *Store) FillSell(inv Holdings, rows []SellRow, packaged bool, adena int, rights admin.AccessLevel) FillStatus {
+	if !MayDeal(rights) {
+		return FillNotAuthorized
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.packaged = packaged
@@ -160,8 +173,11 @@ func (s *Store) addSellLocked(inv Holdings, row SellRow) bool {
 // an item that does not stack, or a price past the largest int32 fails the
 // fill, as does a running total past it; the rows listed before stay. A
 // list costing more than adena reports FillPriceAboveAdena with every row
-// listed.
-func (s *Store) FillBuy(templates *item.Table, rows []BuyRow, adena int) FillStatus {
+// listed. rights is the owner's access level, checked first.
+func (s *Store) FillBuy(templates *item.Table, rows []BuyRow, adena int, rights admin.AccessLevel) FillStatus {
+	if !MayDeal(rights) {
+		return FillNotAuthorized
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var total int64

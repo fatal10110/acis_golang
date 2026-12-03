@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -129,8 +130,9 @@ type BuyRow struct {
 type BuyOutcome int
 
 const (
-	// BuyDropped refuses the purchase with no answer: an item not on the
-	// list, an unpriced item for a player who is not a GM, rows of a limited
+	// BuyDropped refuses the purchase with no answer: a list no NPC sells
+	// for a player who is not a GM, an item not on the list, an unpriced
+	// item for a player who is not a GM, rows of a limited
 	// item adding up to more than its remaining stock, or a total price
 	// overflowing the adena range.
 	BuyDropped BuyOutcome = iota
@@ -160,7 +162,8 @@ type Purchase struct {
 }
 
 // Buy sells rows of list to the owner of inv at taxRate on top of the list
-// prices; gm lets a GM take unpriced items. The rows are all checked
+// prices; gm lets a GM buy from a list no NPC sells and take unpriced
+// items. The rows are all checked
 // before anything changes: each item must be on the list, a non-stackable
 // one bought singly, the rows of a limited one within its remaining count
 // together, each row's taxed price and weight within the int32 range, and
@@ -173,6 +176,12 @@ type Purchase struct {
 // charged for an item it does not get. A reload never lands between the
 // checks and the sale.
 func (s *Service) Buy(inv *itemcontainer.Inventory, list buylist.List, rows []BuyRow, taxRate float64, gm bool) (Purchase, error) {
+	// A list no NPC sells opens only through a GM's buy command; anyone
+	// else naming it is refused, or any client could buy from a GM list by
+	// its id (parity exception #4829).
+	if list.NPCID <= 0 && !gm {
+		return Purchase{}, nil
+	}
 	s.reloadMu.RLock()
 	defer s.reloadMu.RUnlock()
 	var subtotal, slots, weight int64
@@ -285,8 +294,9 @@ func (s *Service) Buy(inv *itemcontainer.Inventory, list buylist.List, rows []Bu
 type TryOnOutcome int
 
 const (
-	// TryOnDropped refuses the try-on with no answer: an item not on the
-	// list, or a total price overflowing the adena range.
+	// TryOnDropped refuses the try-on with no answer: a merchant out of
+	// reach of a player who is not a GM, an item not on the list, or a total
+	// price overflowing the adena range.
 	TryOnDropped TryOnOutcome = iota
 	// TryOnSameSlot names two items for one paperdoll slot.
 	TryOnSameSlot
@@ -314,8 +324,13 @@ type TryOn struct {
 // TryOn charges the owner of inv WearPrice for each item of itemIDs that
 // goes on a paperdoll slot, to show those items worn for a while. Every
 // item must be on list; one no slot takes is skipped and costs nothing,
-// and two taking one slot refuse the try-on.
-func (s *Service) TryOn(inv *itemcontainer.Inventory, list buylist.List, itemIDs []int32) TryOn {
+// and two taking one slot refuse the try-on. inReach reports that the
+// merchant is within the owner's interaction distance; rights is the
+// owner's access level, and a game master tries on out of reach too.
+func (s *Service) TryOn(inv *itemcontainer.Inventory, list buylist.List, itemIDs []int32, inReach bool, rights admin.AccessLevel) TryOn {
+	if !inReach && !rights.IsGM {
+		return TryOn{}
+	}
 	var res TryOn
 	var taken [item.PaperdollSlots]bool
 	var total int64

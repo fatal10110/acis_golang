@@ -98,14 +98,9 @@ func (l *GameClientLink) requestBuyItem(live *livePlayer, req clientpackets.Requ
 		taxRate float64
 		taxedBy *castle.Castle
 	)
-	switch {
-	case list.NPCID <= 0 && !live.accessLevel().IsGM:
-		// A list no NPC sells opens only through //buy; anyone else
-		// sending it is refused, unanswered like the other refusals:
-		// otherwise any client could buy from a GM list by its id (parity
-		// exception #4829).
-		return
-	case list.NPCID > 0:
+	// A list no NPC sells needs no seller; Buy refuses it to anyone but a
+	// GM, unanswered like the other refusals.
+	if list.NPCID > 0 {
 		f, _ := live.Target().(*npc.Folk)
 		if f == nil || !(f.Merchant() || f.MercenaryManager()) || !list.AllowsNPC(f.NpcID()) || !l.playerCanDoInteract(live, f) ||
 			f.BuyRefused(l.residenceTalk(live, f)) {
@@ -186,7 +181,7 @@ func (l *GameClientLink) requestPreviewItem(live *livePlayer, req clientpackets.
 		return
 	}
 	f, _ := live.Target().(*npc.Folk)
-	if f == nil || !f.Merchant() || (!live.accessLevel().IsGM && !interactInRange(live, f, interactionDistance)) {
+	if f == nil || !f.Merchant() {
 		return
 	}
 	list, ok := l.merchant.List(int(req.ListID))
@@ -194,7 +189,7 @@ func (l *GameClientLink) requestPreviewItem(live *livePlayer, req clientpackets.
 	if !ok || inv == nil {
 		return
 	}
-	res := l.merchant.TryOn(inv, list, req.Items)
+	res := l.merchant.TryOn(inv, list, req.Items, interactInRange(live, f, interactionDistance), live.accessLevel())
 	switch res.Outcome {
 	case merchant.TryOnSameSlot:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageYouCanNotTryThoseItemsOnAtTheSameTime))

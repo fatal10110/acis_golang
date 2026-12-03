@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
@@ -158,7 +159,21 @@ const (
 	// DropNoop means the request is ignored: a quest item, a negative
 	// count, or several units of an unstackable item.
 	DropNoop
+	// DropNotAuthorized means the holder's access level forbids dropping
+	// items; nothing moved.
+	DropNotAuthorized
 )
+
+// MayDiscard reports whether a holder under rights may drop items at all on
+// a server whose discard rule is discardDisabled: a server allowing no
+// discards still lets a game master drop.
+func MayDiscard(rights admin.AccessLevel, discardDisabled bool) bool {
+	return !discardDisabled || rights.IsGM
+}
+
+// MayDrop reports whether a holder under rights may drop an item on the
+// ground: an access level without the transaction right may not.
+func MayDrop(rights admin.AccessLevel) bool { return rights.AllowTransaction }
 
 // DropItemFailure classifies a drop request without mutating inv, in the
 // order its checks answer: whether the item can be discarded at all comes
@@ -190,7 +205,23 @@ func (s *Service) DropItemFailure(inv *itemcontainer.Inventory, objectID int32, 
 	return DropOK
 }
 
-// DropItem removes count units from inv for a world drop.
+// Discard removes count units from inv for a drop its holder asks for.
+// rights is the holder's access level, checked first: without the
+// transaction right nothing moves and the drop reports DropNotAuthorized.
+// Any other refusal reports DropNoop.
+func (s *Service) Discard(inv *itemcontainer.Inventory, objectID int32, count int, rights admin.AccessLevel) (DropResult, DropFailure, error) {
+	if !MayDrop(rights) {
+		return DropResult{}, DropNotAuthorized, nil
+	}
+	res, ok, err := s.dropItem(inv, objectID, count, false)
+	if !ok {
+		return res, DropNoop, err
+	}
+	return res, DropOK, err
+}
+
+// DropItem removes count units from inv for a world drop the server makes
+// on the holder's behalf, which no access level refuses.
 func (s *Service) DropItem(inv *itemcontainer.Inventory, objectID int32, count int) (DropResult, bool, error) {
 	return s.dropItem(inv, objectID, count, false)
 }
