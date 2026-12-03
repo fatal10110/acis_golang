@@ -47,8 +47,9 @@ func (f KillLevelFalloff) multiplier(levelDiff int) (float64, bool) {
 //
 // levelDiff is the attacker's level minus the victim's. Once it exceeds
 // the falloff's level gap, both exp and sp are scaled down by its factor
-// raised to the number of levels past the gap — unlike the drop-rate level penalty, this falloff has no floor, so a large
-// enough gap yields zero reward. A non-positive resulting exp also zeroes
+// raised to the number of levels past the gap — unlike the drop-rate level
+// penalty, this falloff has no floor, so a large enough gap yields zero
+// reward. A non-positive resulting exp also zeroes
 // sp, matching the reward always granting sp alongside a nonzero exp only.
 //
 // The returned values are narrowed through the legacy signed 32-bit reward
