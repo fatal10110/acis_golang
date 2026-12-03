@@ -79,15 +79,16 @@ func (s *Server) SpawnHostileNPCTemplateAt(t *testing.T, tmpl *npc.Template, at 
 const fixturePartyRange = 1500
 
 // fixtureKillRewards are the fixture kill reward settings: the suite's
-// exp/sp rates, stock x1 drop rates, MultipleItemDrop (on as shipped unless
-// WithSingleItemDrop), the stock party range
-// and party exp rules, and the suite's drop gates.
+// exp/sp rates and level falloff, stock x1 drop rates, MultipleItemDrop (on
+// as shipped unless WithSingleItemDrop), the stock party range and party
+// exp rules, and the suite's drop gates.
 func fixtureKillRewards(o *options) gamemanager.KillRewardSettings {
 	return gamemanager.KillRewardSettings{
 		Rates:             item.Rates{Spoil: 1, Currency: 1, Item: 1, ItemRaid: 1, Herb: 1},
 		PartyRange:        cmp.Or(o.partyRange, fixturePartyRange),
 		RateXP:            o.rateXP,
 		RateSP:            o.rateSP,
+		KillFalloff:       o.killFalloff,
 		PartyXP:           player.PartyXPRules{Cutoff: player.PartyXPCutoffLevel, CutoffLevel: 20, CutoffPercent: 3, RateXP: 1, RateSP: 1},
 		DeepBlueDropRules: o.deepBlueDropRules,
 		AutoLoot:          o.autoLoot,

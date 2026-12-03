@@ -970,6 +970,10 @@ func loadKillRewardSettings(paths app.Paths, serverProps *config.Properties, log
 	if err != nil {
 		return manager.KillRewardSettings{}, err
 	}
+	falloff, err := killLevelFalloff(serverProps)
+	if err != nil {
+		return manager.KillRewardSettings{}, err
+	}
 	partyXP, err := partyXPRules(playersProps, serverProps)
 	if err != nil {
 		return manager.KillRewardSettings{}, err
@@ -991,8 +995,29 @@ func loadKillRewardSettings(paths app.Paths, serverProps *config.Properties, log
 		PartyRange:        partyRange,
 		RateXP:            rateXP,
 		RateSP:            rateSP,
+		KillFalloff:       falloff,
 		PartyXP:           partyXP,
 	}, nil
+}
+
+// killLevelFalloff reads the kill exp/sp level falloff: a level gap of 0 or
+// more and a per-level factor in (0, 1], the stock 5 and 5/6 when missing.
+func killLevelFalloff(serverProps *config.Properties) (player.KillLevelFalloff, error) {
+	gap, err := serverProps.Int("KillLevelPenaltyLevelGap", player.DefaultKillLevelGap)
+	if err != nil {
+		return player.KillLevelFalloff{}, err
+	}
+	if gap < 0 {
+		return player.KillLevelFalloff{}, fmt.Errorf("KillLevelPenaltyLevelGap: %d must be 0 or more", gap)
+	}
+	factor, err := serverProps.Float64("KillLevelPenaltyFactor", player.DefaultKillLevelFactor)
+	if err != nil {
+		return player.KillLevelFalloff{}, err
+	}
+	if !(factor > 0 && factor <= 1) {
+		return player.KillLevelFalloff{}, fmt.Errorf("KillLevelPenaltyFactor: %v is outside (0, 1]", factor)
+	}
+	return player.KillLevelFalloff{LevelGap: gap, Factor: factor}, nil
 }
 
 // partyXPRules reads how a party shares a kill: the cutoff from the players
