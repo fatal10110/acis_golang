@@ -28,8 +28,8 @@ func shotSkillsOf(frames [][]byte, id int32) []int32 {
 
 // TestFolkRunsTheWarriorAggressiveChain binds the WarriorAggressive chain
 // to a civilian NPC whose template gives it one soulshot and a 100 percent
-// soulshot rate, each hook of the chain wrapped to log once the chain's own
-// hook returned. Seen, the NPC attacks the character. Its swing ends, and
+// soulshot rate and every combat draw 0, each hook of the chain wrapped to
+// log once the chain's own hook returned. Seen, the NPC attacks the character. Its swing ends, and
 // no attack-finished hook runs: a civilian NPC's attack reports no end.
 // Hit, it runs the chain's attacked hook to its end, which charges its one
 // soulshot, shown to the character as the 2154 self-cast; the next of its
@@ -65,6 +65,18 @@ func TestFolkRunsTheWarriorAggressiveChain(t *testing.T) {
 	tmpl.AIParams = npc.AIParams{"SoulShot": "1", "SoulShotRate": "100"}
 	f := srv.SpawnFolkNPCAt(t, tmpl, location.Location{X: at.X + 40, Y: at.Y, Z: at.Z})
 	id := f.ObjectID()
+	// Every combat draw of the NPC is 0, so each of its swings connects (a
+	// hit rate is never under 300 per mille). Unpinned, the level 1 NPC
+	// misses the level 20 character often enough that 13 swings in a row
+	// missed and spent no soulshot inside the 30 s the loop below allows.
+	pinned := make(chan struct{})
+	if !f.Queue().Post(func() {
+		f.SetRollSource(func(int) int { return 0 })
+		close(pinned)
+	}) {
+		t.Fatal("the NPC's queue is closed")
+	}
+	<-pinned
 	srv.ReadQueued(t, srv.Client)
 
 	swings := framesOf(cycle(t, srv), serverpackets.OpcodeAttack, id)
