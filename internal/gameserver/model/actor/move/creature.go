@@ -1445,6 +1445,10 @@ func (m *CreatureMove) openStepLocked(passed float64, moveType MoveType, maxZ in
 	if !m.playerStepsLocked() {
 		accurate[2] = float64(floor.Z)
 	}
+	if reached {
+		// The leg's end snaps to the destination's floor; keep it on this one.
+		m.destination.Z = floor.Z
+	}
 	return floor, accurate, reached, true
 }
 

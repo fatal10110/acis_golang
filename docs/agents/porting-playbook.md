@@ -457,6 +457,18 @@ manor page shows a negative cost. Go takes each product in 64 bits (`castlemanor
 rollover case. Pinned by `TestManorCostIsExactPastThe32BitRange` and
 `TestRolloverRefundsPastThe32BitRange` (`internal/gameserver/castlemanor`).
 
+**Parity exception: a ground mover off every layer steps onto the floor it stands over** (#5637).
+The reference reads a ground step's floor at the mover's height plus 16 and checks the line from the
+layer nearest its own height, so a mover standing on no layer whose biased read finds the layer above
+(a swimmer risen past its water zone's top under a deck: seabed -3904, deck -3568, rising to -3751)
+fails every step and stays stranded until it teleports. Go applies it to every ground mover that is
+off every layer (`Height` at its own height differs from it) and whose biased step is closed: the step
+retries on the layer nearest its own height, capped like any step, and goes only when that line is
+open too; a step that ends the leg keeps that floor (`CreatureMove.openStepLocked`). A mover standing
+on a layer keeps the closed step. Pinned by `TestSwimmerRisenUnderADeckWalksOnTheFloor`,
+`TestSwimmerRisenUnderADeckStaysBlockedByWalls` (`tests/character`) and
+`TestOffLayerReachedStepEndsOnTheFloor` (`internal/gameserver/model/actor/move`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
