@@ -136,15 +136,18 @@ func TestKillRewardExpAndSp(t *testing.T) {
 		{"negative total damage yields no reward", 1000, 100, 0, 0, -1, 0, 0},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			gotExp, gotSp := KillRewardExpAndSp(tt.expReward, tt.spReward, tt.damage, tt.totalDamage, tt.levelDiff)
-			if gotExp != tt.wantExp || gotSp != tt.wantSp {
-				t.Errorf("KillRewardExpAndSp(%v, %v, %v, %v, %v) = (%d, %d), want (%d, %d)",
-					tt.expReward, tt.spReward, tt.damage, tt.totalDamage, tt.levelDiff,
-					gotExp, gotSp, tt.wantExp, tt.wantSp)
-			}
-		})
+	// The zero falloff and the configured defaults are both the stock one.
+	for _, falloff := range []KillLevelFalloff{{}, {LevelGap: DefaultKillLevelGap, Factor: DefaultKillLevelFactor}} {
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				gotExp, gotSp := KillRewardExpAndSp(tt.expReward, tt.spReward, tt.damage, tt.totalDamage, tt.levelDiff, falloff)
+				if gotExp != tt.wantExp || gotSp != tt.wantSp {
+					t.Errorf("KillRewardExpAndSp(%v, %v, %v, %v, %v, %+v) = (%d, %d), want (%d, %d)",
+						tt.expReward, tt.spReward, tt.damage, tt.totalDamage, tt.levelDiff, falloff,
+						gotExp, gotSp, tt.wantExp, tt.wantSp)
+				}
+			})
+		}
 	}
 }
 
@@ -152,7 +155,7 @@ func TestKillRewardExpAndSp(t *testing.T) {
 // criterion that a sole attacker dealing all the damage, at or below the
 // falloff threshold, receives the template's full reward.
 func TestKillRewardExpAndSp_FullShareMatchesTemplate(t *testing.T) {
-	exp, sp := KillRewardExpAndSp(4000, 250, 77, 77, 0)
+	exp, sp := KillRewardExpAndSp(4000, 250, 77, 77, 0, KillLevelFalloff{})
 	if exp != 4000 || sp != 250 {
 		t.Errorf("got (%d, %d), want (4000, 250)", exp, sp)
 	}

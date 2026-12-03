@@ -28,11 +28,14 @@ var acceptFilterKeys = []string{
 }
 
 // ownKeys are read keys the reference loader has no counterpart for:
-// settings of mechanisms only this server has, and MaxConnections, the
-// database pool size.
+// settings of mechanisms only this server has, MaxConnections, the
+// database pool size, and owner-requested parity exceptions whose shipped
+// defaults reproduce the reference behavior (the kill reward level
+// falloff, #5638).
 var ownKeys = map[string][]string{
 	"loginserver.properties": append(slices.Clone(acceptFilterKeys), "MaxConnections"),
-	"server.properties":      append(slices.Clone(acceptFilterKeys), "MaxConnections"),
+	"server.properties": append(slices.Clone(acceptFilterKeys), "MaxConnections",
+		"KillLevelPenaltyFactor", "KillLevelPenaltyLevelGap"),
 }
 
 // referenceKeys reads testdata/reference_keys.golden: the keys the

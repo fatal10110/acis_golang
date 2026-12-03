@@ -25,6 +25,10 @@ type KillRewardSettings struct {
 	// RateXP and RateSP scale every kill's exp and sp reward before it is
 	// split between the attackers.
 	RateXP, RateSP float64
+	// KillFalloff is how a kill's exp and sp fall off as its attacker, or
+	// a party's top member, outlevels the victim; the zero value is the
+	// stock falloff.
+	KillFalloff player.KillLevelFalloff
 	// PartyXP are the rules a party shares a kill's exp and sp by.
 	PartyXP player.PartyXPRules
 }

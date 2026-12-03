@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
+	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -14,12 +15,15 @@ import (
 
 // provideCursedWeapons returns the cursed weapons' lifecycle, persisting
 // through the gameserver database on worker's lanes, or nil when cursed
-// weapons are disabled.
-func provideCursedWeapons(db *sql.DB, data *app.Data, worker *persist.Worker, log zerolog.Logger) *cursedweapon.Manager {
+// weapons are disabled. A former holder's release writes the holder's held
+// row save ahead of it.
+func provideCursedWeapons(db *sql.DB, data *app.Data, worker *persist.Worker, held *manager.CharacterSaves, log zerolog.Logger) *cursedweapon.Manager {
 	if data.CursedWeapons == nil {
 		return nil
 	}
-	return cursedweapon.New(data.CursedWeapons, gamesql.NewCursedWeaponStore(db), worker, log, nil)
+	weapons := cursedweapon.New(data.CursedWeapons, gamesql.NewCursedWeaponStore(db), worker, log, nil)
+	weapons.SetHeldSaves(held)
+	return weapons
 }
 
 // startCursedWeapons restores the held cursed weapons before any character

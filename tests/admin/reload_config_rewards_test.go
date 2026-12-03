@@ -114,9 +114,15 @@ func TestAdminReloadConfigKillRewardsRaceFree(t *testing.T) {
 // was told it earned and how many weapons the kill dropped.
 func killRewardDummy(t *testing.T, srv *gameservertest.Server, killerID int32, id int) (exp, sp int32, weapons int) {
 	t.Helper()
+	return killRewardMonster(t, srv, killerID, reloadRewardMonster(id))
+}
+
+// killRewardMonster is killRewardDummy for any monster template.
+func killRewardMonster(t *testing.T, srv *gameservertest.Server, killerID int32, tmpl *npc.Template) (exp, sp int32, weapons int) {
+	t.Helper()
 	before := groundCount(srv, rewardWeaponID)
 	x, y, z := srv.PlayerPosition(t, killerID)
-	monster := srv.SpawnHostileNPCTemplateAt(t, reloadRewardMonster(id), location.Location{X: x + 50, Y: y, Z: z})
+	monster := srv.SpawnHostileNPCTemplateAt(t, tmpl, location.Location{X: x + 50, Y: y, Z: z})
 	srv.Settle(t)
 	drain(t, srv.Client)
 	if !monster.TakeDamage(1_000_000, onlineCharacter(t, srv, killerID)) {

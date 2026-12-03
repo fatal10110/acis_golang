@@ -32,13 +32,15 @@ func TestPartyKillPool(t *testing.T) {
 		{"int32 ceiling reward", 2147483647, 250, 999, 1000, 0, 2143190826, 248},
 		{"fractional damage one past the falloff", 73123, 4567, 333.5, 1000.25, 6, 6774, 422},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			exp, sp := PartyKillPool(tt.expReward, tt.spReward, tt.partyDamage, tt.totalDamage, tt.levelDiff)
-			if exp != tt.wantExp || sp != tt.wantSp {
-				t.Fatalf("PartyKillPool = (%d, %d), want (%d, %d)", exp, sp, tt.wantExp, tt.wantSp)
-			}
-		})
+	for _, falloff := range []KillLevelFalloff{{}, {LevelGap: DefaultKillLevelGap, Factor: DefaultKillLevelFactor}} {
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				exp, sp := PartyKillPool(tt.expReward, tt.spReward, tt.partyDamage, tt.totalDamage, tt.levelDiff, falloff)
+				if exp != tt.wantExp || sp != tt.wantSp {
+					t.Fatalf("PartyKillPool(%+v) = (%d, %d), want (%d, %d)", falloff, exp, sp, tt.wantExp, tt.wantSp)
+				}
+			})
+		}
 	}
 }
 
