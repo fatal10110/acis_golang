@@ -282,7 +282,7 @@ func (d *deathRewards) grantSolo(s *KillRewardSettings, entry playerRewardEntry,
 	}
 	own := d.summonOf(entry.actor)
 	rewardExp, rewardSp := d.ratedReward(s)
-	exp, sp := player.KillRewardExpAndSp(rewardExp, rewardSp, entry.damage, totalDamage, entry.actor.Level()-d.tmpl.Level)
+	exp, sp := player.KillRewardExpAndSp(rewardExp, rewardSp, entry.damage, totalDamage, entry.actor.Level()-d.tmpl.Level, s.KillFalloff)
 	var penalty float32
 	if own != nil && !own.IsPet() {
 		penalty = own.ExpPenalty()

@@ -202,6 +202,7 @@ type options struct {
 	singleItemDrop         bool
 	rateKarmaExpLost       float64
 	rateXP, rateSP         float64
+	killFalloff            player.KillLevelFalloff
 	deathDrop              player.DeathDropRules
 	characterSelectDelay   time.Duration
 	persistWait            time.Duration
@@ -632,6 +633,13 @@ func WithAutoLootRaid(enabled bool) Option {
 // applied to every kill's exp and sp reward (default 1).
 func WithRateXpSp(xp, sp float64) Option {
 	return func(o *options) { o.rateXP, o.rateSP = xp, sp }
+}
+
+// WithKillLevelFalloff sets the server.properties KillLevelPenaltyLevelGap
+// and KillLevelPenaltyFactor: past gap levels over a kill, each further
+// level multiplies its exp and sp by factor (default the stock 5 and 5/6).
+func WithKillLevelFalloff(gap int, factor float64) Option {
+	return func(o *options) { o.killFalloff = player.KillLevelFalloff{LevelGap: gap, Factor: factor} }
 }
 
 // WithRateKarmaExpLost sets the server.properties RateKarmaExpLost

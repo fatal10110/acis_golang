@@ -72,7 +72,7 @@ func (d *deathRewards) grantParty(s *KillRewardSettings, attacker *player.Charac
 	}
 
 	rewardExp, rewardSp := d.ratedReward(s)
-	exp, sp := player.PartyKillPool(rewardExp, rewardSp, partyDamage, totalDamage, partyLevel-d.tmpl.Level)
+	exp, sp := player.PartyKillPool(rewardExp, rewardSp, partyDamage, totalDamage, partyLevel-d.tmpl.Level, s.KillFalloff)
 	if d.hostile.OverhitValid(attacker) {
 		attacker.NotifyOverHit()
 		exp += d.hostile.OverhitBonus(exp)
