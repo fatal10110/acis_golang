@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/rs/zerolog"
@@ -59,7 +60,7 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		t.Fatalf("reloaded NPC limits = %+v, show level %v; want 20 buffs, drift 200, no level", l, settings.ShowNPCLevel)
 	}
 
-	write("server.properties", "AllowDiscardItem = False\nServerBypassTime = 2500\nMultipleItemDrop = False\nRateXp = 3\nRateQuestDrop = 2\nRateQuestRewardAdena = 3\n")
+	write("server.properties", "AllowDiscardItem = False\nServerBypassTime = 2500\nMultipleItemDrop = False\nRateXp = 3\nKillLevelPenaltyLevelGap = 2\nKillLevelPenaltyFactor = 0.5\nRateQuestDrop = 2\nRateQuestRewardAdena = 3\n")
 	write("players.properties", "KarmaPlayerCanTrade = False\nPartyRange = 900\nPvPVsNormalTime = 5000\nPvPVsPvPTime = 7000\nMaxBuffsAmount = 24\n")
 	write("npcs.properties", "MaxDriftRange = 350\nShowNpcLevel = True\n")
 	write("events.properties", "NeededPartyMembers = 7\nOfficerCost = 5\n")
@@ -71,8 +72,9 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		t.Fatalf("reloaded settings = discard disabled %v, karma trade %v, bypass delay %s; want the edited files' values",
 			settings.DiscardItemDisabled, settings.KarmaPlayerCanTrade, settings.ServerBypassDelay)
 	}
-	if r := settings.KillRewards; r == nil || r.PartyRange != 900 || r.MultipleItemDrop || r.RateXP != 3 {
-		t.Fatalf("reloaded kill rewards = %+v; want party range 900, single item drop, exp rate 3", r)
+	if r := settings.KillRewards; r == nil || r.PartyRange != 900 || r.MultipleItemDrop || r.RateXP != 3 ||
+		r.KillFalloff != (player.KillLevelFalloff{LevelGap: 2, Factor: 0.5}) {
+		t.Fatalf("reloaded kill rewards = %+v; want party range 900, single item drop, exp rate 3, falloff 2 and 0.5", r)
 	}
 
 	if r := settings.QuestRates; r == nil || *r != (script.Rates{Drop: 2, Reward: 1, RewardAdena: 3, XP: 1, SP: 1}) {
@@ -93,6 +95,10 @@ func TestDataReloadsReadConfig(t *testing.T) {
 		t.Fatal("config reload of a malformed events value succeeded")
 	}
 	write("events.properties", "")
+	write("server.properties", "KillLevelPenaltyFactor = 2\n")
+	if _, err := reloads.Config(); err == nil {
+		t.Fatal("config reload of an out-of-range kill falloff factor succeeded")
+	}
 	write("server.properties", "RateQuestReward = lots\n")
 	if _, err := reloads.Config(); err == nil {
 		t.Fatal("config reload of a malformed quest rate succeeded")

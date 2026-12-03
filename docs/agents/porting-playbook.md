@@ -457,6 +457,16 @@ manor page shows a negative cost. Go takes each product in 64 bits (`castlemanor
 rollover case. Pinned by `TestManorCostIsExactPastThe32BitRange` and
 `TestRolloverRefundsPastThe32BitRange` (`internal/gameserver/castlemanor`).
 
+**Parity exception: the kill exp/sp level falloff is configurable** (#5638, owner request). The
+reference hard-codes it: once the killer (a party: its highest member in range) is more than 5 levels
+above the monster, exp and sp are multiplied by 5/6 for every further level. Go reads the gap and the
+factor from `server.properties` `KillLevelPenaltyLevelGap` and `KillLevelPenaltyFactor`
+(`player.KillLevelFalloff`), validated at load (gap 0 or more, factor in (0, 1]) and taken up by
+`//reload config`; missing keys and the shipped values are exactly 5 and 5/6, so a stock config pays
+what the reference pays. The drop and spoil level penalty is unchanged. Pinned by
+`TestKillFalloffDefaultsKeepStockRewards`, `TestKillFalloffCustomGapAndFactor` (`tests/party`) and
+`TestAdminReloadConfigKillFalloffTakesReloadedSettings` (`tests/admin`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package

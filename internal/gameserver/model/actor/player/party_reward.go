@@ -12,10 +12,10 @@ var partyBonus = [...]float64{1, 1, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67, 1.
 
 // PartyKillPool returns a party's pooled exp and sp for a kill. The pool is
 // the party's damage share of the victim's reward at the party's level
-// difference, as one attacker's would be, scaled once more by that share
-// when other attackers dealt part of the damage.
-func PartyKillPool(expReward, spReward, partyDamage, totalDamage float64, levelDiff int) (exp int64, sp int) {
-	exp, sp = KillRewardExpAndSp(expReward, spReward, partyDamage, totalDamage, levelDiff)
+// difference and falloff, as one attacker's would be, scaled once more by
+// that share when other attackers dealt part of the damage.
+func PartyKillPool(expReward, spReward, partyDamage, totalDamage float64, levelDiff int, falloff KillLevelFalloff) (exp int64, sp int) {
+	exp, sp = KillRewardExpAndSp(expReward, spReward, partyDamage, totalDamage, levelDiff, falloff)
 	share := 1.0
 	if partyDamage < totalDamage {
 		share = partyDamage / totalDamage
