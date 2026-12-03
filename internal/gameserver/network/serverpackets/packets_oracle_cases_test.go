@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 )
@@ -249,7 +250,7 @@ func oracleSimpleCases() map[string]func() wire.Frame {
 	m["ExPlayScene"] = FrameExPlayScene
 
 	for _, npc := range []int32{12526, 12527, 12528, 12621, 12000, 0, -1} {
-		m[fmt.Sprintf("Ride/mount-%d", npc)] = func() wire.Frame { return FrameRide(0x01020304, npc) }
+		m[fmt.Sprintf("Ride/mount-%d", npc)] = func() wire.Frame { return FrameRide(0x01020304, player.MountTypeOf(npc), npc) }
 	}
 	m["Ride/dismount"] = func() wire.Frame { return FrameDismount(0x01020304) }
 	return m

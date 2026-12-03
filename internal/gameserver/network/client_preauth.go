@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
@@ -182,13 +183,30 @@ func (l *GameClientLink) handleRequestAllyCrest(_ context.Context, cs *connState
 
 // handleRequestNewCharacter answers with the creatable class templates.
 func (l *GameClientLink) handleRequestNewCharacter(_ context.Context, cs *connState, _ struct{}) error {
-	frame, err := serverpackets.FrameNewCharacterSuccess(l.templates)
+	frame, err := serverpackets.FrameNewCharacterSuccess(l.creationClass)
 	if err != nil {
 		l.log.Error().Err(err).Msg("build NewCharacterSuccess")
 		return errDisconnect
 	}
 	cs.client.Session.SendFrame(frame)
 	return nil
+}
+
+// creationClass resolves one creation-screen profession from the loaded
+// class templates.
+func (l *GameClientLink) creationClass(id int) (serverpackets.CreationClass, error) {
+	tmpl, ok := l.templates.Get(id)
+	if !ok {
+		return serverpackets.CreationClass{}, fmt.Errorf("profession %d not loaded", id)
+	}
+	race, ok := player.ClassRace(tmpl.ID)
+	if !ok {
+		return serverpackets.CreationClass{}, fmt.Errorf("profession %d has no known race", tmpl.ID)
+	}
+	return serverpackets.CreationClass{
+		Race: int32(race), ClassID: int32(tmpl.ID),
+		STR: tmpl.STR, DEX: tmpl.DEX, CON: tmpl.CON, INT: tmpl.INT, WIT: tmpl.WIT, MEN: tmpl.MEN,
+	}, nil
 }
 
 // handleRequestGameStart selects the character in the addressed slot and

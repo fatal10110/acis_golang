@@ -118,9 +118,40 @@ func (l *GameClientLink) characterSlots(ctx context.Context, account string) ([]
 		if err != nil {
 			return nil, nil, err
 		}
-		slots[i] = serverpackets.NewCharacterSlot(c, items, now)
+		slots[i] = characterSlot(c, items, now)
 	}
 	return chars, slots, nil
+}
+
+// characterSlot builds the character-list entry of a persisted character and
+// its items, resolving the deletion countdown display as of now.
+func characterSlot(c *player.Character, items []*item.Instance, now time.Time) serverpackets.CharacterSlot {
+	x, y, z := c.Position()
+	resources := c.ResourceValues()
+	slot := serverpackets.CharacterSlot{
+		Name: c.CharacterName(), ObjectID: c.ObjectID(), ClanID: c.ClanID(),
+		Sex: int32(c.Sex()), Race: int32(c.Race), BaseClassID: int32(c.BaseClassID()), ClassID: int32(c.ClassID()),
+		X: int32(x), Y: int32(y), Z: int32(z),
+		CurHP: resources.CurrentHP, CurMP: resources.CurrentMP, MaxHP: resources.MaxHP, MaxMP: resources.MaxMP,
+		SP: int32(c.SP), Exp: c.Exp, Level: int32(c.CharLevel),
+		Karma: int32(c.Karma()), PKKills: int32(c.PKKills), PvPKills: int32(c.PvPKills),
+		HairStyle: int32(c.HairStyle), HairColor: int32(c.HairColor), Face: int32(c.Face),
+		AccessLevel: int32(c.AccessLevel),
+		LastAccess:  c.LastAccess,
+		Paperdoll:   item.Paperdoll(items),
+	}
+
+	switch {
+	case c.AccessLevel < 0:
+		slot.DeleteTimerSeconds = -1
+	case c.DeleteAt > 0:
+		remaining := (c.DeleteAt - now.UnixMilli()) / 1000
+		if remaining < 0 {
+			remaining = 0
+		}
+		slot.DeleteTimerSeconds = int32(remaining)
+	}
+	return slot
 }
 
 // restoreItemRows resolves the rows a login restores an inventory from

@@ -326,7 +326,7 @@ func (z *MotherTree) Core() *Zone { return &z.Zone }
 func (z *MotherTree) affects(a Actor) bool {
 	if z.AffectedRace > -1 {
 		if p, ok := a.(Player); ok && a.Class() == ClassPlayer {
-			return int(p.Race()) == z.AffectedRace
+			return p.Race() == z.AffectedRace
 		}
 	}
 	return true

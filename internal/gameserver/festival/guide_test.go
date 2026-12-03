@@ -35,11 +35,11 @@ func TestGuideOf(t *testing.T) {
 // month 0.
 func TestScoreDate(t *testing.T) {
 	d := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.Local)
-	if got := scoreDate(d.UnixMilli()); got != "2026/0/5" {
+	if got := scoreDate(time.UnixMilli(d.UnixMilli())); got != "2026/0/5" {
 		t.Fatalf("scoreDate = %q, want 2026/0/5", got)
 	}
 	d = time.Date(2025, time.December, 31, 12, 0, 0, 0, time.Local)
-	if got := scoreDate(d.UnixMilli()); got != "2025/11/31" {
+	if got := scoreDate(time.UnixMilli(d.UnixMilli())); got != "2025/11/31" {
 		t.Fatalf("scoreDate = %q, want 2025/11/31", got)
 	}
 }

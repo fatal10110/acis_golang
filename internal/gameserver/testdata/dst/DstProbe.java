@@ -7,7 +7,8 @@ import java.util.TimeZone;
 /**
  * Replays the calendar schedules that run on the server's wall clock
  * (lottery drawing, fishing championship end, castle manor mode change,
- * Seven Signs period change, next siege date) in zones with daylight saving, with the calendar
+ * Seven Signs period change, next siege date, hall siege date, castle siege
+ * hour, festival score date) in zones with daylight saving, with the calendar
  * code the reference runs. Each line: kind zone local-input => input-epoch-ms
  * output-epoch-ms.
  */
@@ -214,9 +215,134 @@ public class DstProbe
 		return all;
 	}
 	
+	// The residence dates that run on the server's default calendar: the hall
+	// siege date, the castle siege hour and the festival score date. Their
+	// zones add one whose clock changes at midnight, so a date step lands in
+	// the skipped or repeated hour.
+	static final String[] RESIDENCE_ZONES =
+	{
+		"Europe/Paris",
+		"America/New_York",
+		"Australia/Sydney",
+		"America/Santiago"
+	};
+	
+	// The days before and of each clock change of the residence zones.
+	static final String[] CHANGE_DAYS =
+	{
+		"2026-03-07",
+		"2026-03-08",
+		"2026-03-28",
+		"2026-03-29",
+		"2026-04-03",
+		"2026-04-04",
+		"2026-04-05",
+		"2026-09-05",
+		"2026-09-06",
+		"2026-10-03",
+		"2026-10-04",
+		"2026-10-24",
+		"2026-10-25",
+		"2026-10-31",
+		"2026-11-01"
+	};
+	
+	// days, months, years, hour, minute
+	static final int[][] HALL =
+	{
+		{14, 0, 0, 12, 0},
+		{0, 0, 0, 2, 30},
+		{1, 0, 0, 2, 30},
+		{0, 0, 0, 1, 30},
+		{1, 0, 0, 1, 30},
+		{1, 0, 0, 0, 30},
+		{1, 0, 0, 23, 30},
+		{1, 0, 0, 12, 0},
+		{0, 1, 0, 12, 0},
+		{0, 0, 1, 20, 0}
+	};
+	
+	static final int[] SIEGE_HOURS = { -1, 0, 12, 13, 18, 23, 24, 25, 26, 27, 35 };
+	
+	// The hall's next siege date: now, schedule's days, months and years on,
+	// at its hour and minute, second 0.
+	static long hall(String zone, long now, int[] c)
+	{
+		final Calendar cal = Calendar.getInstance(TimeZone.getTimeZone(zone));
+		cal.setTimeInMillis(now);
+		cal.add(Calendar.DAY_OF_YEAR, c[0]);
+		cal.add(Calendar.MONTH, c[1]);
+		cal.add(Calendar.YEAR, c[2]);
+		cal.set(Calendar.HOUR_OF_DAY, c[3]);
+		cal.set(Calendar.MINUTE, c[4]);
+		cal.set(Calendar.SECOND, 0);
+		return cal.getTimeInMillis();
+	}
+	
+	// The castle siege hour set on a stored siege date.
+	static long castleHour(String zone, long date, int hour)
+	{
+		final Calendar cal = Calendar.getInstance(TimeZone.getTimeZone(zone));
+		cal.setTimeInMillis(date);
+		cal.set(Calendar.HOUR_OF_DAY, hour);
+		return cal.getTimeInMillis();
+	}
+	
+	// A festival score's date as the guide writes it.
+	static String festival(String zone, long millis)
+	{
+		final Calendar cal = Calendar.getInstance(TimeZone.getTimeZone(zone));
+		cal.setTimeInMillis(millis);
+		return cal.get(Calendar.YEAR) + "/" + cal.get(Calendar.MONTH) + "/" + cal.get(Calendar.DAY_OF_MONTH);
+	}
+	
+	static boolean residence(String kind)
+	{
+		switch (kind)
+		{
+			case "hall":
+				for (String zone : RESIDENCE_ZONES)
+				{
+					final java.util.List<String> inputs = new java.util.ArrayList<>(java.util.Arrays.asList(INPUTS));
+					for (String day : CHANGE_DAYS)
+						inputs.add(day + "T00:30:00.250");
+					for (String local : inputs)
+					{
+						final long in = epoch(zone, local);
+						for (int[] c : HALL)
+							System.out.println("hall " + zone + " " + local + " " + c[0] + ";" + c[1] + ";" + c[2] + ";" + c[3] + ";" + c[4] + " => " + in + " " + hall(zone, in, c));
+					}
+				}
+				return true;
+			case "castlehour":
+				for (String zone : RESIDENCE_ZONES)
+					for (String day : CHANGE_DAYS)
+					{
+						final String local = day + "T18:00:00.000";
+						final long in = epoch(zone, local);
+						for (int hour : SIEGE_HOURS)
+							System.out.println("castlehour " + zone + " " + local + " " + hour + " => " + in + " " + castleHour(zone, in, hour));
+					}
+				return true;
+			case "festival":
+				for (String zone : RESIDENCE_ZONES)
+					for (String day : CHANGE_DAYS)
+						for (String time : new String[] { "T00:00:00.000", "T00:30:00.000", "T12:00:00.000", "T23:59:59.999" })
+						{
+							final String local = day + time;
+							final long in = epoch(zone, local);
+							System.out.println("festival " + zone + " " + local + " => " + in + " " + festival(zone, in));
+						}
+				return true;
+		}
+		return false;
+	}
+	
 	public static void main(String[] args)
 	{
 		final String kind = args[0];
+		if (residence(kind))
+			return;
 		for (String zone : ZONES)
 		{
 			if (kind.equals("sevensigns"))

@@ -7,12 +7,10 @@ import (
 	"os"
 
 	"github.com/fatal10110/acis_golang/internal/commons/db"
-	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/logging"
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/objectids"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 )
@@ -97,7 +95,3 @@ func provideGameServerDatabase(lc fx.Lifecycle, ctx app.BootContext, cfg app.Ser
 // unreachable database refuses the boot at once rather than after the
 // datapack has loaded.
 func requireDatabase(*sql.DB) {}
-
-func provideIDAllocator(ctx app.BootContext, pool *sql.DB, log zerolog.Logger) (*idfactory.Allocator, error) {
-	return objectids.NewAllocator(ctx, pool, log)
-}
