@@ -1158,8 +1158,8 @@ func (m *CreatureMove) runOutLegLocked(pawnAt location.Location) func() {
 		if player {
 			passed = playerPassed(m.updateSpeedLocked(), PositionUpdateInterval)
 		}
-		next, accurate, reached := m.stepLocked(passed, moveType, maxZ)
-		if moveType == MoveGround && !m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, next.X, next.Y, next.Z) {
+		next, accurate, reached, open := m.openStepLocked(passed, moveType, maxZ)
+		if !open {
 			m.routeBlocked = true
 			var turn func()
 			if stepped {
@@ -1381,8 +1381,8 @@ func (m *CreatureMove) updatePosition(step time.Duration, measured bool) positio
 		passed = m.updateSpeedLocked() * step.Seconds()
 	}
 	moveType, maxZ := m.waterLocked()
-	next, nextAccurate, reached := m.stepLocked(passed, moveType, maxZ)
-	if moveType == MoveGround && !m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, next.X, next.Y, next.Z) {
+	next, nextAccurate, reached, open := m.openStepLocked(passed, moveType, maxZ)
+	if !open {
 		m.routeBlocked = true
 		ok, hook := m.startNextWaypointLocked()
 		if !ok {
@@ -1417,6 +1417,35 @@ func (m *CreatureMove) updatePosition(step time.Duration, measured bool) positio
 	}
 	u.ev, u.moving, u.seq = m.currentEventLocked(), true, m.moveSeq
 	return u
+}
+
+// openStepLocked is stepLocked followed by the straight-line check a ground
+// step must pass from the origin; open is false when that line is closed.
+//
+// A ground mover left between two layers of a cell, on neither (a swimmer
+// risen above its water zone's top under a deck), reads its step's floor a
+// little above its own height and may find the upper layer there, which its
+// line, starting from the layer nearest its own height, cannot reach. Rather
+// than stand stranded, it then steps onto the layer nearest its own height,
+// the floor it stands over, when that line is open. A mover standing on a
+// layer keeps the closed step. Callers hold mu.
+func (m *CreatureMove) openStepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate [3]float64, reached, open bool) {
+	next, accurate, reached = m.stepLocked(passed, moveType, maxZ)
+	if moveType != MoveGround || m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, next.X, next.Y, next.Z) {
+		return next, accurate, reached, true
+	}
+	if int(m.geo.Height(m.origin.X, m.origin.Y, m.origin.Z)) == m.origin.Z {
+		return next, accurate, reached, false
+	}
+	floor := next
+	floor.Z = min(int(m.geo.Height(next.X, next.Y, m.origin.Z)), maxZ)
+	if floor.Z == next.Z || !m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, floor.X, floor.Y, floor.Z) {
+		return next, accurate, reached, false
+	}
+	if !m.playerStepsLocked() {
+		accurate[2] = float64(floor.Z)
+	}
+	return floor, accurate, reached, true
 }
 
 // stepLocked is where a mover of type moveType advancing passed units
@@ -1483,8 +1512,8 @@ func (m *CreatureMove) catchUpLocked() {
 	elapsed := m.nowLocked().Sub(m.rs.lastUpdate)
 	m.rs.updates++
 	moveType, maxZ := m.waterLocked()
-	next, accurate, _ := m.stepLocked(playerPassed(m.updateSpeedLocked(), elapsed), moveType, maxZ)
-	if moveType == MoveGround && !m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, next.X, next.Y, next.Z) {
+	next, accurate, _, open := m.openStepLocked(playerPassed(m.updateSpeedLocked(), elapsed), moveType, maxZ)
+	if !open {
 		m.routeBlocked = true
 		return
 	}
