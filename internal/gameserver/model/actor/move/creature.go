@@ -967,9 +967,11 @@ func (m *CreatureMove) setPawnLocked(pawn Pawn, offset int, tracks bool) {
 // origin carries geodata-snapped Z; target carries the requested Z.
 //
 // A player that swims or flies from the origin takes no routed search: a
-// flier's line is open by the fly corridor (a swimmer's by the ground line,
-// to a target at or over a floor of its cell), and a line that is not ends
-// at the last point a flier reaches along it.
+// flier's line is open by the fly corridor (a swimmer's by the ground line),
+// and a line that is not ends at the last point a flier reaches along it.
+// A swimmer's target under every floor of its cell is first raised onto
+// that cell's lowest floor (swimFloorLocked), so a click a little under the
+// seabed swims to the seabed rather than nowhere.
 // Any other mover resolves on the ground whatever its move type.
 func (m *CreatureMove) resolvePathLocked(target location.Location) (location.Location, []location.Location, pathFindResult) {
 	moveType := MoveGround
@@ -980,14 +982,12 @@ func (m *CreatureMove) resolvePathLocked(target location.Location) (location.Loc
 	if moveType == MoveFly {
 		open = m.geo.CanFly(m.origin.X, m.origin.Y, m.origin.Z, flyCorridorHeight, target.X, target.Y, target.Z)
 	} else {
-		open = m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, target.X, target.Y, target.Z)
-		// The ground line only matches floors, whatever height the target
-		// asks for: a swimmer also never heads under every floor of the
-		// target's cell (#4846). A layer over the target, a deck or a pier
-		// over the water, does not count.
-		if f, ok := m.geo.(floorFinder); ok && open && moveType == MoveSwim {
-			open = f.HasLayerAtOrBelow(target.X, target.Y, target.Z)
+		if moveType == MoveSwim {
+			if floor, under := m.swimFloorLocked(target); under {
+				target.Z = floor
+			}
 		}
+		open = m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, target.X, target.Y, target.Z)
 	}
 	if open {
 		return target, nil, pathDirect
@@ -1458,7 +1458,8 @@ func (m *CreatureMove) openStepLocked(passed float64, moveType MoveType, maxZ in
 // destination itself. A ground mover snaps the destination to the floor
 // capped at maxZ first, and lands on the floor; a swimming or flying one
 // measures the leg in 3D and moves its height toward the destination's,
-// capped at maxZ. A player measures the step from its current cell and
+// capped at maxZ, a swimming player raised onto the floor of its cell when
+// it lands a little under every floor there (swimFloorLocked). A player measures the step from its current cell and
 // rounds the cell it lands on; any other mover measures it from its
 // accurate position and truncates. Callers hold mu.
 func (m *CreatureMove) stepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate [3]float64, reached bool) {
@@ -1498,11 +1499,35 @@ func (m *CreatureMove) stepLocked(passed float64, moveType MoveType, maxZ int) (
 		}
 	case player:
 		next.Z = min(roundHalfUp(accurate[2]), maxZ)
+		if moveType == MoveSwim {
+			if floor, under := m.swimFloorLocked(next); under && floor-next.Z <= block.CellIgnoreHeight {
+				next.Z = floor
+				accurate[2] = float64(floor)
+			}
+		}
 	default:
 		next.Z = min(m.origin.Z+int(dz*fraction+0.5), maxZ)
 		accurate[2] = float64(next.Z)
 	}
 	return next, accurate, false
+}
+
+// swimFloorLocked reports the lowest floor of at's cell, and whether at, a
+// swimming player's target or step, lies under every floor there. A layer
+// over at, a deck or a pier over the water, is no floor under it. A Geo that
+// cannot tell puts no floor under a swimmer. A target under the floor is
+// raised onto it, unbounded: the ground line still has to reach it. A step
+// is raised only within block.CellIgnoreHeight of the floor, the slope a
+// straight swim line cuts under over uneven ground, so a swimmer never ends
+// up stranded a little under the seabed (#5650); a step deeper under it lies
+// inside terrain the line passes through and keeps its height, never lifted
+// onto ground above it. Callers hold mu.
+func (m *CreatureMove) swimFloorLocked(at location.Location) (floor int, under bool) {
+	f, ok := m.geo.(floorFinder)
+	if !ok || f.HasLayerAtOrBelow(at.X, at.Y, at.Z) {
+		return 0, false
+	}
+	return int(m.geo.Height(at.X, at.Y, at.Z)), true
 }
 
 // catchUpLocked is the update a player's walk in flight runs before a

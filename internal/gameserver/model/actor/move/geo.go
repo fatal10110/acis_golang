@@ -40,8 +40,8 @@ type pathIntoFinder interface {
 var _ pathIntoFinder = EngineGeo{}
 
 // floorFinder is a Geo that tells whether a cell has a layer at or below a
-// height: a swimmer's target must stand over one. A Geo without it puts no
-// floor under a swimmer.
+// height: a swimming player's targets and steps stay over one. A Geo without
+// it puts no floor under a swimmer.
 type floorFinder interface {
 	HasLayerAtOrBelow(x, y, z int) bool
 }
