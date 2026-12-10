@@ -21,7 +21,7 @@ func BenchmarkAITickIdleWorld(b *testing.B) {
 	tmpl := &Template{ID: 1, Type: "Monster"}
 	for i := range total {
 		at := location.Location{X: world.MinX + 1000 + (i%200)*1300, Y: world.MinY + 1000 + (i/200)*2600, Z: 0}
-		h, err := NewHostile(&Instance{ObjectID: int32(i + 1), Template: tmpl, Kind: "Monster", HasHome: true, Home: at},
+		h, err := NewHostile(&Instance{ObjectID: int32(i + 1), Template: tmpl, Kind: KindMonster, HasHome: true, Home: at},
 			newHostileLive(b), &hostileMove{}, &hostileAttack{})
 		if err != nil {
 			b.Fatal(err)

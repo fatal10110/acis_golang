@@ -30,7 +30,7 @@ var villageMasterTypes = map[InstanceKind]player.ClassType{
 
 // VillageMaster reports whether f is a village master of any kind.
 func (f *Folk) VillageMaster() bool {
-	return strings.HasPrefix(string(hostileKind(f.Instance)), "VillageMaster")
+	return strings.HasPrefix(hostileKind(f.Instance).String(), "VillageMaster")
 }
 
 // Teaches reports whether this village master handles classID: the generic

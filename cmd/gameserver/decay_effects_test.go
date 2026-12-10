@@ -13,7 +13,7 @@ import (
 // decay, so a decay that lost to a removal already under way arms nothing.
 func TestCorpseDecayClaimsTheRespawnOnlyOnWinningTheDecay(t *testing.T) {
 	newFolk := func(id int32) *npc.Folk {
-		f, err := npc.NewFolk(&npc.Instance{ObjectID: id, Kind: "Folk", Template: &npc.Template{ID: int(id), Type: "Folk"}})
+		f, err := npc.NewFolk(&npc.Instance{ObjectID: id, Kind: npc.KindFolk, Template: &npc.Template{ID: int(id), Type: "Folk"}})
 		if err != nil {
 			t.Fatalf("new folk: %v", err)
 		}

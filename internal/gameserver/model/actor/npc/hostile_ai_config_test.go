@@ -12,7 +12,7 @@ import (
 // aggro range, standing at the origin with no line-of-sight query attached.
 func newKindHostile(t *testing.T, id int32, kind InstanceKind, aggroRange int) *Hostile {
 	t.Helper()
-	h, err := NewHostile(&Instance{ObjectID: id, Template: &Template{ID: int(id), Type: string(kind), AggroRange: aggroRange}, Kind: kind},
+	h, err := NewHostile(&Instance{ObjectID: id, Template: &Template{ID: int(id), Type: kind.String(), AggroRange: aggroRange}, Kind: kind},
 		newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -44,14 +44,14 @@ func TestHostileAggressiveFollowsKind(t *testing.T) {
 		aggroRange int
 		want       bool
 	}{
-		{"Monster", 0, false},
-		{"Monster", 300, true},
-		{"RaidBoss", 500, true},
-		{"Chest", 0, false},
-		{"FestivalMonster", 0, true},
-		{"FriendlyMonster", 0, true},
-		{"Guard", 300, false},
-		{"SiegeGuard", 300, false},
+		{KindMonster, 0, false},
+		{KindMonster, 300, true},
+		{KindRaidBoss, 500, true},
+		{KindChest, 0, false},
+		{KindFestivalMonster, 0, true},
+		{KindFriendlyMonster, 0, true},
+		{KindGuard, 300, false},
+		{KindSiegeGuard, 300, false},
 	} {
 		h := newKindHostile(t, 1, tc.kind, tc.aggroRange)
 		if got := h.Aggressive(); got != tc.want {
@@ -71,15 +71,15 @@ func TestGuardAttackAggroMobGatesMonsterTargets(t *testing.T) {
 		aggroRange int
 		wantOn     bool
 	}{
-		{"aggressive monster", "Monster", 300, true},
-		{"passive monster", "Monster", 0, false},
-		{"festival monster", "FestivalMonster", 0, true},
-		{"aggressive raid boss", "RaidBoss", 500, true},
-		{"friendly monster", "FriendlyMonster", 300, false},
-		{"other guard", "Guard", 300, false},
+		{"aggressive monster", KindMonster, 300, true},
+		{"passive monster", KindMonster, 0, false},
+		{"festival monster", KindFestivalMonster, 0, true},
+		{"aggressive raid boss", KindRaidBoss, 500, true},
+		{"friendly monster", KindFriendlyMonster, 300, false},
+		{"other guard", KindGuard, 300, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			guard := newKindHostile(t, 1, "Guard", 300)
+			guard := newKindHostile(t, 1, KindGuard, 300)
 			target := newKindHostile(t, 2, tc.kind, tc.aggroRange)
 			if guard.AutoAttackTargetValid(target, 1000, false) {
 				t.Errorf("default config: guard targets %s, want not", tc.name)
@@ -91,7 +91,7 @@ func TestGuardAttackAggroMobGatesMonsterTargets(t *testing.T) {
 		})
 	}
 
-	guard := newKindHostile(t, 1, "Guard", 300)
+	guard := newKindHostile(t, 1, KindGuard, 300)
 	if !guard.AutoAttackTargetValid(&peaceTarget{karma: 100}, 1000, false) {
 		t.Error("guard skips a karma player in sight")
 	}
@@ -123,7 +123,7 @@ func TestMobAggroInPeaceZoneGatesPeaceTargets(t *testing.T) {
 		{"off, passive, allowPeaceful, target outside", 0, false, false, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			mob := newKindHostile(t, 1, "Monster", tc.aggroRange)
+			mob := newKindHostile(t, 1, KindMonster, tc.aggroRange)
 			mob.SetAIConfig(AIConfig{MobAggroInPeaceZone: tc.mobAggroPeace})
 			got := mob.AutoAttackTargetValid(&peaceTarget{inPeace: tc.inPeace}, 1000, tc.allowPeaceful)
 			if got != tc.want {

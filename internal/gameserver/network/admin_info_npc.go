@@ -159,8 +159,8 @@ func (l *GameClientLink) npcGeneralPage(obj world.Tracked, inst *npc.Instance, i
 // npcClassName is the instance class name admin pages print for an NPC of
 // inst: the one its template type names.
 func npcClassName(inst *npc.Instance) string {
-	if inst.Kind != "" {
-		return string(inst.Kind)
+	if inst.Kind != npc.KindUnknown {
+		return inst.Kind.String()
 	}
 	return inst.Template.Type
 }

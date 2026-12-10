@@ -44,7 +44,7 @@ func (s *Server) SpawnHostileNPC(t *testing.T) *npc.Hostile {
 // construction path.
 func (s *Server) SpawnHostileNPCAt(t *testing.T, at location.Location) *npc.Hostile {
 	t.Helper()
-	return s.SpawnHostileNPCKindAt(t, string(npc.KindMonster), at)
+	return s.SpawnHostileNPCKindAt(t, npc.KindMonster.String(), at)
 }
 
 // SpawnHostileNPCKindAt seeds a parked hostile NPC of the given instance
@@ -290,7 +290,7 @@ func AttackingHostileTemplate() *npc.Template {
 	return &npc.Template{
 		ID:         100,
 		TemplateID: 100,
-		Type:       string(npc.KindMonster),
+		Type:       npc.KindMonster.String(),
 		Level:      1,
 		HPMax:      1000,
 		// PAtk deals roughly 20 damage against the

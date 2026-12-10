@@ -18,7 +18,7 @@ import (
 
 func newCombatHostile(t testing.TB, id int32, tpl *Template) *Hostile {
 	t.Helper()
-	h, err := NewHostile(&Instance{ObjectID: id, Template: tpl, Kind: "Monster"}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+	h, err := NewHostile(&Instance{ObjectID: id, Template: tpl, Kind: KindMonster}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func newTestHostile(t *testing.T, move ai.AttackableMoveController, strike ai.At
 			BaseAttackRange: 80,
 			CanMove:         true,
 		},
-		Kind: "Monster",
+		Kind: KindMonster,
 	}, newHostileLive(t), move, strike)
 	if err != nil {
 		t.Fatal(err)

@@ -408,7 +408,7 @@ func newCastHostile(t *testing.T, id int32, kind string) *npc.Hostile {
 		t.Fatal(err)
 	}
 	live.SetQueue(idleQueue())
-	hostile, err := npc.NewHostile(&npc.Instance{ObjectID: id, Template: &npc.Template{ID: int(id), Type: kind}, Kind: npc.InstanceKind(kind)}, live, castHostileMove{}, castHostileAttack{})
+	hostile, err := npc.NewHostile(&npc.Instance{ObjectID: id, Template: &npc.Template{ID: int(id), Type: kind}, Kind: npc.ParseInstanceKind(kind)}, live, castHostileMove{}, castHostileAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}

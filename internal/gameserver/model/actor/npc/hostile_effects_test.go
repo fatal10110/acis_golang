@@ -78,7 +78,7 @@ func (r *activityRecorder) registered(l *effect.List) bool {
 // the effect task.
 func TestHostileDeathAndDecayStopEffects(t *testing.T) {
 	rec := &activityRecorder{active: map[*effect.List]bool{}}
-	hostile, err := NewHostile(&Instance{ObjectID: 1, Template: &Template{ID: 1, Type: "Monster"}, Kind: "Monster"},
+	hostile, err := NewHostile(&Instance{ObjectID: 1, Template: &Template{ID: 1, Type: "Monster"}, Kind: KindMonster},
 		newHostileLive(t, effect.WithEnv(effect.Env{Activity: rec})), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)

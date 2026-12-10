@@ -40,7 +40,7 @@ func TestRaidMultipliersScaleRaidRelatedBaseStats(t *testing.T) {
 		{name: "raid boss without installed multipliers", kind: "RaidBoss", pDef: 55, mDef: 54, hpR: 3.1283, mpR: 2.26066},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h, err := NewHostile(&Instance{ObjectID: 1, Template: raidStatTemplate(tc.kind), Kind: InstanceKind(tc.kind)}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+			h, err := NewHostile(&Instance{ObjectID: 1, Template: raidStatTemplate(tc.kind), Kind: ParseInstanceKind(tc.kind)}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 			if err != nil {
 				t.Fatal(err)
 			}

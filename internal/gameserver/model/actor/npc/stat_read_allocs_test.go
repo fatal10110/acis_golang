@@ -21,7 +21,7 @@ func TestNoCalculatorStatReadAllocatesNothing(t *testing.T) {
 	hostile, err := NewHostile(&Instance{
 		ObjectID: 101,
 		Template: &Template{ID: 9001, Type: "Monster", Level: 20, PAtk: 100},
-		Kind:     "Monster",
+		Kind:     KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)

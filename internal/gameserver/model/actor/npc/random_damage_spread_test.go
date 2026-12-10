@@ -36,7 +36,7 @@ func TestHostileRandomDamageSpreadFollowsWeapon(t *testing.T) {
 	for _, tc := range randomDamageCases {
 		t.Run(tc.name, func(t *testing.T) {
 			tpl := &Template{ID: 20001, Type: "Monster", Level: 70, HPMax: 1000, BaseRandomDamage: 50, RightHand: tc.rightHand}
-			h, err := NewHostile(&Instance{ObjectID: 1, Template: tpl, Kind: "Monster"}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+			h, err := NewHostile(&Instance{ObjectID: 1, Template: tpl, Kind: KindMonster}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -24,7 +24,7 @@ func partyHostile(t *testing.T, id int32, partyType int, move ai.AttackableMoveC
 		ID: int(id), Type: "Monster", HPMax: 1000, CanMove: true, RunSpeed: 120,
 		AIParams: partyAI(partyType, 0),
 	}
-	h, err := NewHostile(&Instance{ObjectID: id, Template: tpl, Kind: "Monster"}, newHostileLive(t), move, &hostileAttack{})
+	h, err := NewHostile(&Instance{ObjectID: id, Template: tpl, Kind: KindMonster}, newHostileLive(t), move, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}
