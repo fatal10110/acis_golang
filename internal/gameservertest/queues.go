@@ -32,6 +32,8 @@ type queues struct {
 	// passOfSuite is set when SimExecutorEnv, not WithRealPool, put the
 	// test on the real pool: the suite's inline pass covers it too.
 	passOfSuite bool
+	// stop stops the executor.
+	stop func()
 
 	mu  sync.Mutex
 	all []*sim.Queue
@@ -183,12 +185,12 @@ func (q *queues) pass(deadline <-chan time.Time) (barriers uint64, err error) {
 	}
 }
 
-// startQueues starts the executor WithRealPool or SimExecutorEnv selects, in
-// that order of precedence, and stops it on cleanup. The pool executor is
-// pool, the shared graph's; the inline executor leaves it unused.
-// Register it before anything whose cleanup still posts to queues (the
-// listener, whose connection handlers detach players on their queues).
-func startQueues(tb testing.TB, pool *sim.Pool, realPool bool, start time.Time) *queues {
+// newQueues starts the executor WithRealPool or SimExecutorEnv selects, in
+// that order of precedence; its stop field stops it. The pool executor is
+// pool, the shared graph's; the inline executor leaves it unused. Register
+// stop before anything whose cleanup still posts to queues (the listener,
+// whose connection handlers detach players on their queues).
+func newQueues(tb testing.TB, pool *sim.Pool, realPool bool, start time.Time) *queues {
 	tb.Helper()
 	mode := os.Getenv(SimExecutorEnv)
 	if realPool {
@@ -197,27 +199,34 @@ func startQueues(tb testing.TB, pool *sim.Pool, realPool bool, start time.Time) 
 	switch mode {
 	case "pool":
 		pool.Start(context.Background())
-		cleanup(tb, func() {
+		stop := func() {
 			ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)
 			defer cancel()
 			if err := pool.Stop(ctx); err != nil {
 				tb.Errorf("stop sim pool: %v", err)
 			}
-		})
-		return &queues{newQueue: pool.NewQueue, passOfSuite: !realPool}
+		}
+		return &queues{newQueue: pool.NewQueue, passOfSuite: !realPool, stop: stop}
 	case "", "inline":
-		return startInline(tb, start)
+		return newInline(start)
 	default:
 		tb.Fatalf("%s=%q: want pool or inline", SimExecutorEnv, mode)
 		return nil
 	}
 }
 
-// startInline runs a sim.Inline loop on one runner goroutine, which is the
+// startInline is newInline, stopped on cleanup.
+func startInline(tb testing.TB, start time.Time) *queues {
+	q := newInline(start)
+	cleanup(tb, q.stop)
+	return q
+}
+
+// newInline runs a sim.Inline loop on one runner goroutine, which is the
 // only caller of Run and Advance. Connection goroutines post each frame's
 // work and wait for it, so the runner runs posted tasks on its own as soon as
 // Ready reports them; its clock moves only through the returned advance.
-func startInline(tb testing.TB, start time.Time) *queues {
+func newInline(start time.Time) *queues {
 	if start.IsZero() {
 		start = time.Now()
 	}
@@ -251,10 +260,6 @@ func startInline(tb testing.TB, start time.Time) *queues {
 			}
 		}
 	}()
-	cleanup(tb, func() {
-		close(stop)
-		<-stopped
-	})
 	run := func(s step) {
 		steps <- s
 		<-s.done
@@ -262,6 +267,10 @@ func startInline(tb testing.TB, start time.Time) *queues {
 	return &queues{
 		newQueue: inline.NewQueue,
 		inline:   inline,
+		stop: func() {
+			close(stop)
+			<-stopped
+		},
 		advance: func(d time.Duration) {
 			run(step{d: d, done: make(chan struct{})})
 		},
