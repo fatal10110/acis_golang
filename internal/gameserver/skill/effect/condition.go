@@ -50,14 +50,6 @@ func (g conditionGate) Test(effector stat.Actor, effected conditions.Actor, skil
 	return g.cond.Test(actor, effected, skill)
 }
 
-// attaches reports whether m's attached <cond> holds, tested with effector
-// and effected (nil for none) and the skill owning m. A func whose attached
-// condition fails is not attached at all, so the outcome stays fixed until
-// the func is attached again.
-func (m Mod) attaches(effector, effected conditions.Actor) bool {
-	return m.attach == nil || (effector != nil && m.attach.Test(effector, effected, m.attachSkill))
-}
-
 // Attachable returns the mods of fns, attached to owner outside an effect
 // list, whose attached <cond> holds: a skill's funcs are tested against no
 // target, an item's against owner itself. An effect's funcs are tested by
@@ -69,7 +61,7 @@ func Attachable(fns []Mod, owner conditions.Actor) []Mod {
 		if m.Owner.item.Tmpl != nil {
 			effected = owner
 		}
-		return m.attaches(owner, effected)
+		return m.Attaches(owner, effected)
 	})
 }
 
@@ -77,7 +69,7 @@ func Attachable(fns []Mod, owner conditions.Actor) []Mod {
 // effector applying it to its effected.
 func (e *Effect) attachableFuncs() []Mod {
 	effector, effected := conditions.ActorOf(e.Effector), conditions.ActorOf(e.Effected)
-	return keepMods(e.Funcs, func(m Mod) bool { return m.attaches(effector, effected) })
+	return keepMods(e.Funcs, func(m Mod) bool { return m.Attaches(effector, effected) })
 }
 
 // keepMods returns the mods of fns keep accepts, fns itself when it

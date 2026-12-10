@@ -1,4 +1,4 @@
-package effect
+package modifier
 
 import (
 	"testing"
@@ -7,12 +7,19 @@ import (
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
+// skillOwner stands for a holder's owner type: a passive skill.
+type skillOwner modelskill.Ref
+
+func (o skillOwner) Is(other skillOwner) bool { return o == other }
+
+func (skillOwner) EnchantedItem() EnchantedItem { return EnchantedItem{} }
+
 // groupedMods mixes every op order over two stats, with same-order mods
 // whose float sums depend on their sequence.
-func groupedMods() []Mod {
-	a := ModOwnerSkill(modelskill.Ref{ID: 1, Level: 1})
-	b := ModOwnerSkill(modelskill.Ref{ID: 2, Level: 1})
-	return []Mod{
+func groupedMods() []Mod[skillOwner] {
+	a := skillOwner{ID: 1, Level: 1}
+	b := skillOwner{ID: 2, Level: 1}
+	return []Mod[skillOwner]{
 		{Stat: stat.MaxHP, Op: OpAdd, Value: 0.1, Owner: a},
 		{Stat: stat.PowerDefence, Op: OpMul, Value: 1.3, Owner: a},
 		{Stat: stat.MaxHP, Op: OpMul, Value: 1.1, Owner: a},
@@ -26,8 +33,8 @@ func groupedMods() []Mod {
 	}
 }
 
-func addedOneByOne(fns []Mod, s stat.Stat) *Calculator {
-	calc := NewCalculator(nil)
+func addedOneByOne(fns []Mod[skillOwner], s stat.Stat) *Calculator[skillOwner] {
+	calc := NewCalculator[skillOwner](nil)
 	for _, m := range fns {
 		if m.Stat == s {
 			calc.AddMod(m)
@@ -57,10 +64,10 @@ func TestGroupStatModsKeepsAddModOrder(t *testing.T) {
 			t.Errorf("%v: Calc = %v, want %v", s, got, want)
 		}
 	}
-	if GroupStatMods(nil) != nil {
+	if GroupStatMods[skillOwner](nil) != nil {
 		t.Error("GroupStatMods(nil) != nil")
 	}
-	var none *StatMods
+	var none *StatMods[skillOwner]
 	if got := none.Calc(stat.MaxHP, nil, nil, 5, nil, nil); got != 5 {
 		t.Errorf("nil StatMods Calc = %v, want the base", got)
 	}
@@ -77,8 +84,8 @@ func TestStatModsCalculatorChangesLeaveGroupIntact(t *testing.T) {
 		t.Fatal("a Calculator started from the group computes something else")
 	}
 
-	calc.AddMod(Mod{Stat: stat.MaxHP, Op: OpAdd, Value: 50})
-	if removed := calc.RemoveOwner(ModOwnerSkill(modelskill.Ref{ID: 2, Level: 1})); removed != 3 {
+	calc.AddMod(Mod[skillOwner]{Stat: stat.MaxHP, Op: OpAdd, Value: 50})
+	if removed := calc.RemoveOwner(skillOwner{ID: 2, Level: 1}); removed != 3 {
 		t.Fatalf("RemoveOwner removed %d mods, want 3", removed)
 	}
 	if got := g.Calc(stat.MaxHP, nil, nil, 1000, nil, nil); got != want {
@@ -88,7 +95,7 @@ func TestStatModsCalculatorChangesLeaveGroupIntact(t *testing.T) {
 		t.Errorf("group holds %d MaxHP mods, want 7", got)
 	}
 	var stats []stat.Stat
-	for s := range g.StatsOwnedBy(ModOwnerSkill(modelskill.Ref{ID: 2, Level: 1})) {
+	for s := range g.StatsOwnedBy(skillOwner{ID: 2, Level: 1}) {
 		stats = append(stats, s)
 	}
 	if len(stats) != 2 || stats[0] != stat.MaxHP || stats[1] != stat.PowerDefence {
