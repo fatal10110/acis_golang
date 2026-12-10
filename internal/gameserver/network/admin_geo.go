@@ -3,14 +3,14 @@ package network
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 

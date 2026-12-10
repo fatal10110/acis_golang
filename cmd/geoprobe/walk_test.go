@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
 // A dump's walk record is replayed through the movement update's stepping.

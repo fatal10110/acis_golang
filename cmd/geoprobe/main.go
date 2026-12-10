@@ -14,10 +14,10 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/datadiff"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geodata"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/probe"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/geodata"
+	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
 	"github.com/rs/zerolog"
 )
 

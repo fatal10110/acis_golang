@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
 // BenchmarkGeodataQueries measures Height, CanMove and CanSee on real terrain

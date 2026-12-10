@@ -3,8 +3,8 @@ package engine
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 )
 
 // CanMove reports whether a walker standing at (ox,oy,oz) reaches

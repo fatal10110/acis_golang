@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 )
 
 func (e *Engine) heightNearest(geoX, geoY, worldZ int) int16 {
