@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // handleRequestDropItem spends the drop reuse gate, then drops the item.

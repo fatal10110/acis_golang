@@ -2,12 +2,12 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/gameserver/partymatch"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 

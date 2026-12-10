@@ -7,8 +7,8 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // shortNamePattern is 1 to 16 ASCII letters or digits: a valid pet name,

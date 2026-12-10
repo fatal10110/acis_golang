@@ -6,10 +6,10 @@ import (
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // registerShortcut handles shortcut registration: it accepts only

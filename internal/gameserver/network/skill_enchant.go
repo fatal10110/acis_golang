@@ -1,9 +1,9 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // enchantSkillRequirementType marks the item consumed to attempt a skill

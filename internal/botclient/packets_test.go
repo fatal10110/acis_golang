@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	gameclient "github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	loginclient "github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	loginserver "github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	gameclient "github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // Every packet the bot encodes is read back through the server's own decoder.

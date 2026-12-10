@@ -3,7 +3,7 @@ package network
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // RequestSetPledgeCrest (0x53) is an in-game-only packet: a client at the
