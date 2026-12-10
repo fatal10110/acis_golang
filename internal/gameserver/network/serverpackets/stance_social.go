@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,13 +19,13 @@ const (
 )
 
 // WaitType is the animation mode used by ChangeWaitType.
-type WaitType int32
+type WaitType = wireconst.WaitType
 
 const (
-	WaitSitting        WaitType = 0
-	WaitStanding       WaitType = 1
-	WaitFakeDeathStart WaitType = 2
-	WaitFakeDeathStop  WaitType = 3
+	WaitSitting        = wireconst.WaitSitting
+	WaitStanding       = wireconst.WaitStanding
+	WaitFakeDeathStart = wireconst.WaitFakeDeathStart
+	WaitFakeDeathStop  = wireconst.WaitFakeDeathStop
 )
 
 // FrameAutoAttackStart builds the attack-stance start broadcast packet.

@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -63,10 +64,10 @@ func FrameEarthquake(x, y, z int, intensity, duration int32, npc bool) wire.Fram
 
 // Cursed weapon system message ids.
 const (
-	SystemMessageS2HoursOfUsageTimeLeftForS1   = 1813 // item-name then number parameter
-	SystemMessageS2MinutesOfUsageTimeLeftForS1 = 1814 // item-name then number parameter
-	SystemMessageS2WasDroppedInTheS1Region     = 1815 // zone-name then item-name parameter
-	SystemMessageOwnerOfS2AppearedInS1Region   = 1816 // zone-name then item-name parameter
-	SystemMessageS2OwnerLoggedIntoS1Region     = 1817 // zone-name then item-name parameter
-	SystemMessageS1HasDisappeared              = 1818 // item-name parameter
+	SystemMessageS2HoursOfUsageTimeLeftForS1   = wireconst.SystemMessageS2HoursOfUsageTimeLeftForS1   // item-name then number parameter
+	SystemMessageS2MinutesOfUsageTimeLeftForS1 = wireconst.SystemMessageS2MinutesOfUsageTimeLeftForS1 // item-name then number parameter
+	SystemMessageS2WasDroppedInTheS1Region     = wireconst.SystemMessageS2WasDroppedInTheS1Region     // zone-name then item-name parameter
+	SystemMessageOwnerOfS2AppearedInS1Region   = wireconst.SystemMessageOwnerOfS2AppearedInS1Region   // zone-name then item-name parameter
+	SystemMessageS2OwnerLoggedIntoS1Region     = wireconst.SystemMessageS2OwnerLoggedIntoS1Region     // zone-name then item-name parameter
+	SystemMessageS1HasDisappeared              = wireconst.SystemMessageS1HasDisappeared              // item-name parameter
 )

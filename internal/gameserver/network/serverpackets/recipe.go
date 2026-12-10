@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -14,9 +15,9 @@ const (
 
 // Craft outcomes RecipeItemMakeInfo reports for the last attempt.
 const (
-	RecipeMakeInfoNone    int32 = -1
-	RecipeMakeInfoFailed  int32 = 0
-	RecipeMakeInfoSuccess int32 = 1
+	RecipeMakeInfoNone    = wireconst.RecipeMakeInfoNone
+	RecipeMakeInfoFailed  = wireconst.RecipeMakeInfoFailed
+	RecipeMakeInfoSuccess = wireconst.RecipeMakeInfoSuccess
 )
 
 // FrameRecipeBookItemList builds the recipe book window for the dwarven or

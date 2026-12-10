@@ -1,13 +1,16 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
-	CompassSiegeZone      int32 = 0x0b
-	CompassPeaceZone      int32 = 0x0c
-	CompassSevenSignsZone int32 = 0x0d
-	CompassPvPZone        int32 = 0x0e
-	CompassGeneralZone    int32 = 0x0f
+	CompassSiegeZone      = wireconst.CompassSiegeZone
+	CompassPeaceZone      = wireconst.CompassPeaceZone
+	CompassSevenSignsZone = wireconst.CompassSevenSignsZone
+	CompassPvPZone        = wireconst.CompassPvPZone
+	CompassGeneralZone    = wireconst.CompassGeneralZone
 )
 
 func FrameExSetCompassZoneCode(code int32) wire.Frame {

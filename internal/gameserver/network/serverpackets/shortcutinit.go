@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -15,15 +16,15 @@ const (
 )
 
 // ShortcutType is the client shortcut category ordinal.
-type ShortcutType int32
+type ShortcutType = wireconst.ShortcutType
 
 const (
-	ShortcutNone ShortcutType = iota
-	ShortcutItem
-	ShortcutSkill
-	ShortcutAction
-	ShortcutMacro
-	ShortcutRecipe
+	ShortcutNone   = wireconst.ShortcutNone
+	ShortcutItem   = wireconst.ShortcutItem
+	ShortcutSkill  = wireconst.ShortcutSkill
+	ShortcutAction = wireconst.ShortcutAction
+	ShortcutMacro  = wireconst.ShortcutMacro
+	ShortcutRecipe = wireconst.ShortcutRecipe
 )
 
 // Shortcut is one client shortcut bar entry.

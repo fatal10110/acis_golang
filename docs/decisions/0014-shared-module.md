@@ -33,6 +33,10 @@ So did the opcodes of the game and login connections, in `opcode` (#5653): a cli
 and the packet packages that declared them compile most of the server. Those packages keep their own
 names and forward to it.
 
+The system message ids and the other numbers server packets carry followed, in `network/wireconst`
+(#5669), for the same reason and with the same forwarding names. Enum types are aliases, so a value
+crosses between the two packages without a conversion.
+
 Then the static door templates, in `model/door` (#5656): shaping a closed door into geodata needs the
 template only, and the server's door package also holds the live door and everything it imports. That
 package keeps the names and forwards to it.

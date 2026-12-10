@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -52,7 +53,7 @@ const mountNpcIdOffset = 1000000
 
 // teamBlue is the blue team's wire id, the team byte shown while spawn
 // protection holds.
-const teamBlue = 1
+const teamBlue = wireconst.TeamBlue
 
 // UserInfoSnapshot is everything UserInfo needs about one character at the
 // moment of encoding. Player holds the character's live values read when
@@ -92,9 +93,9 @@ type ClanFields struct {
 // UserInfo's relation bits: a clan leader's, then a siege attacker's and a
 // siege defender's.
 const (
-	clanLeaderRelation    = 0x40
-	siegeAttackerRelation = 0x180
-	siegeDefenderRelation = 0x80
+	clanLeaderRelation    = wireconst.UserInfoRelationClanLeader
+	siegeAttackerRelation = wireconst.UserInfoRelationSiegeAttacker
+	siegeDefenderRelation = wireconst.UserInfoRelationSiegeDefender
 )
 
 // userInfoRelation is UserInfo's relation field: the clan leader bit and

@@ -1,7 +1,9 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // System messages of the administrator commands.
 const (
-	SystemMessageIncorrectCharacterNameTryAgain = 205
-	SystemMessageContactCurrentlyOffline        = 1356
+	SystemMessageIncorrectCharacterNameTryAgain = wireconst.SystemMessageIncorrectCharacterNameTryAgain
+	SystemMessageContactCurrentlyOffline        = wireconst.SystemMessageContactCurrentlyOffline
 )

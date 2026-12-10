@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -20,18 +21,18 @@ const (
 
 // Party-matching system message ids.
 const (
-	SystemMessagePartyRoomCreated               = 1388
-	SystemMessagePartyRoomRevised               = 1389
-	SystemMessagePartyRoomExited                = 1391
-	SystemMessageS1LeftPartyRoom                = 1392
-	SystemMessageOustedFromPartyRoom            = 1393
-	SystemMessagePartyRoomDisbanded             = 1395
-	SystemMessageCantViewPartyRooms             = 1396
-	SystemMessagePartyRoomLeaderChanged         = 1397
-	SystemMessageCantEnterPartyRoom             = 1413
-	SystemMessageCannotDismissPartyMember       = 1699
-	SystemMessagePartyMatchingRequestNoResponse = 1728
-	SystemMessageS1EnteredPartyRoom             = 1900
+	SystemMessagePartyRoomCreated               = wireconst.SystemMessagePartyRoomCreated
+	SystemMessagePartyRoomRevised               = wireconst.SystemMessagePartyRoomRevised
+	SystemMessagePartyRoomExited                = wireconst.SystemMessagePartyRoomExited
+	SystemMessageS1LeftPartyRoom                = wireconst.SystemMessageS1LeftPartyRoom
+	SystemMessageOustedFromPartyRoom            = wireconst.SystemMessageOustedFromPartyRoom
+	SystemMessagePartyRoomDisbanded             = wireconst.SystemMessagePartyRoomDisbanded
+	SystemMessageCantViewPartyRooms             = wireconst.SystemMessageCantViewPartyRooms
+	SystemMessagePartyRoomLeaderChanged         = wireconst.SystemMessagePartyRoomLeaderChanged
+	SystemMessageCantEnterPartyRoom             = wireconst.SystemMessageCantEnterPartyRoom
+	SystemMessageCannotDismissPartyMember       = wireconst.SystemMessageCannotDismissPartyMember
+	SystemMessagePartyMatchingRequestNoResponse = wireconst.SystemMessagePartyMatchingRequestNoResponse
+	SystemMessageS1EnteredPartyRoom             = wireconst.SystemMessageS1EnteredPartyRoom
 )
 
 // PartyRoom is one row of a party-matching room list.

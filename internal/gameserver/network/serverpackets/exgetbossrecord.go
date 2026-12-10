@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,11 +11,11 @@ const OpcodeExGetBossRecord = opcode.GameServerExGetBossRecord
 
 // SystemMessageRaidWasSuccessful is shown around a raid boss killed by a
 // player.
-const SystemMessageRaidWasSuccessful = 1209
+const SystemMessageRaidWasSuccessful = wireconst.SystemMessageRaidWasSuccessful
 
 // SystemMessageS1DiedDroppedS3S2 names one item a raid boss's kill dropped
 // or auto-looted: text (the boss), item-name, number parameters.
-const SystemMessageS1DiedDroppedS3S2 = 1208
+const SystemMessageS1DiedDroppedS3S2 = wireconst.SystemMessageS1DiedDroppedS3S2
 
 // SoundRaidWasSuccessful is the sound played with
 // SystemMessageRaidWasSuccessful.

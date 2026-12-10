@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -12,13 +12,13 @@ const (
 	OpcodeAttack = opcode.GameServerAttack
 
 	// AttackHitSoulshot marks a hit using a soulshot charge.
-	AttackHitSoulshot = attack.HitSoulshot
+	AttackHitSoulshot = wireconst.AttackHitSoulshot
 	// AttackHitCritical marks a critical hit.
-	AttackHitCritical = attack.HitCritical
+	AttackHitCritical = wireconst.AttackHitCritical
 	// AttackHitShield marks a shield-blocked hit.
-	AttackHitShield = attack.HitShield
+	AttackHitShield = wireconst.AttackHitShield
 	// AttackHitMiss marks an evaded hit.
-	AttackHitMiss = attack.HitMiss
+	AttackHitMiss = wireconst.AttackHitMiss
 )
 
 // AttackHit is one target entry in an Attack packet.

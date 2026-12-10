@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"sort"
 
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -87,9 +88,9 @@ const OpcodePartySpelled = opcode.GameServerPartySpelled
 
 // PartySpelled owner kinds.
 const (
-	PartySpelledPlayer   int32 = 0
-	PartySpelledPet      int32 = 1
-	PartySpelledServitor int32 = 2
+	PartySpelledPlayer   = wireconst.PartySpelledPlayer
+	PartySpelledPet      = wireconst.PartySpelledPet
+	PartySpelledServitor = wireconst.PartySpelledServitor
 )
 
 // FramePartySpelled builds the icon list of objectID, a kind owner, as its

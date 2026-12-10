@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -13,8 +14,8 @@ const OpcodeCameraMode = opcode.GameServerCameraMode
 // CameraMode carries: the ordinary camera, and the free camera a game
 // master's //camera turns on.
 const (
-	CameraModeThirdPerson int32 = 0
-	CameraModeFirstPerson int32 = 1
+	CameraModeThirdPerson = wireconst.CameraModeThirdPerson
+	CameraModeFirstPerson = wireconst.CameraModeFirstPerson
 )
 
 // FrameCameraMode builds the CameraMode packet as an owned frame.
