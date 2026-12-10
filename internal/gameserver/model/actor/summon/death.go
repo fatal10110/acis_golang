@@ -111,7 +111,7 @@ func (a *Actor) applyDeathPenalty() {
 // petDeathPenalty is the experience a pet of level loses on death, given the
 // experience its level and the next one start at.
 func petDeathPenalty(level int, levelExp, nextLevelExp int64) int64 {
-	percentLost := -0.07*float64(level) + 6.5
+	percentLost := float64(-0.07*float64(level)) + 6.5
 	// Rounds half up.
 	return int64(math.Floor(float64(nextLevelExp-levelExp)*percentLost/100 + 0.5))
 }

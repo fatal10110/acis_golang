@@ -5,7 +5,9 @@ import "math"
 // roundInt64 rounds v to the nearest integer with halves toward positive
 // infinity, matching the pet experience formulas.
 func roundInt64(v float64) int64 {
-	return int64(math.Floor(v + 0.5))
+	// This is inlined, so v may be the caller's product, rounded here before
+	// the add.
+	return int64(math.Floor(float64(v) + 0.5))
 }
 
 // BabyPetSkillLevel returns the effective level a baby pet's own healing

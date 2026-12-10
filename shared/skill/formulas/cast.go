@@ -11,7 +11,7 @@ import (
 // statbonus table index. attackCancel applies any already-resolved
 // ATTACK_CANCEL stat modifiers; nil means no modifier.
 func CastBreakRate(damage float64, men int, attackCancel func(float64) float64) float64 {
-	base := 15 + math.Sqrt(13*damage) - (statbonus.MENBonus[men]*100 - 100)
+	base := 15 + math.Sqrt(13*damage) - (float64(statbonus.MENBonus[men]*100) - 100)
 	if attackCancel != nil {
 		return attackCancel(base)
 	}

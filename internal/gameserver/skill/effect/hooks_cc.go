@@ -264,7 +264,7 @@ func throwUpStart(e *Effect) bool {
 	ox, oy, oz := e.Effected.Position()
 	dx := float64(sx - ox)
 	dy := float64(sy - oy)
-	distance := math.Sqrt(dx*dx + dy*dy)
+	distance := math.Sqrt(float64(dx*dx) + float64(dy*dy))
 	if distance < 1 || distance > 2000 {
 		return false
 	}

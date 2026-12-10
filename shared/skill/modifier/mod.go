@@ -135,7 +135,10 @@ func apply[O Owner[O]](m Mod[O], actor stat.Actor, target conditions.Actor, skil
 	case OpSet:
 		return m.Value
 	case OpBaseMul:
-		return value + base*m.Value
+		// The conversion rounds the product before the add; without it arm64
+		// fuses the two into one differently rounded instruction. The same
+		// holds for every float64(x*y) feeding a + or - in the stat math.
+		return value + float64(base*m.Value)
 	case OpBaseAdd:
 		return value + m.Value
 	case OpEnchant:

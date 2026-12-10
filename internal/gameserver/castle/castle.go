@@ -385,7 +385,7 @@ func (c *Castle) tax(amount int64) int64 {
 		return 0
 	}
 	if sysget := c.Tax.SysgetRate; sysget > 0 {
-		amount = int64(float64(amount) - float64(sysget)/100.0*float64(amount))
+		amount = int64(float64(amount) - float64(float64(sysget)/100.0*float64(amount)))
 	}
 	if tribute := c.Tax.TributeRate; c.ParentID > 0 && tribute > 0 && c.parent != nil {
 		if share := truncInt32(float64(tribute) / 100.0 * float64(amount)); share > 0 {

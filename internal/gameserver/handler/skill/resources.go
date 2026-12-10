@@ -298,7 +298,7 @@ func (h balanceLifeHandler) UseResult(cast Cast) Result {
 	// no HP writes nothing: the skill never kills.
 	ratio := currentHP / fullHP
 	for i, target := range targets {
-		target.ShiftHP(target.MaxHPValue()*ratio - snapshot[i])
+		target.ShiftHP(float64(target.MaxHPValue()*ratio) - snapshot[i])
 		// A player's status goes out whether or not the value moved; a
 		// summon's or NPC's ShiftHP republishes its own.
 		if p, ok := asPlayer(target); ok {

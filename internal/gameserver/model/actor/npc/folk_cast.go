@@ -492,7 +492,7 @@ func (f *Folk) outOfReach(target attackable.Combatant, castRange int) bool {
 	sx, sy, _ := f.Position()
 	tx, ty, _ := target.Position()
 	dx, dy := float64(sx-tx), float64(sy-ty)
-	return dx*dx+dy*dy >= float64(reach)*float64(reach)
+	return float64(dx*dx)+float64(dy*dy) >= float64(reach)*float64(reach)
 }
 
 func (f *Folk) stopMoving() {
