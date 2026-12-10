@@ -339,10 +339,14 @@ func wantsOrCast(frames [][]byte, h *npc.Hostile, id modelskill.ID) bool {
 
 // settle lets every wave be placed and timer 1001's first check run, which
 // draw, so the draws a test queues next reach the hooks it drives (until
-// the next check, 30 s later).
+// the next check, 30 s later). Each wave starts the timer for the next one
+// after placing its privates, so on the wall clock the seventh can still be
+// pending once seven delays have passed: settle waits until it is placed.
 func (w *zakenWorld) settle(t *testing.T) {
 	t.Helper()
 	w.advance(t, 7*1700*time.Millisecond)
+	h := w.zaken(t)
+	w.srv.AdvanceUntil(t, "Zaken's seventh wave", func() bool { return zakenSlot(h, script.SlotIntAI4) == 8 })
 }
 
 // until runs AI ticks, each followed by 600 ms, until cond holds, and
@@ -656,7 +660,7 @@ func TestZakenPicksASkillWhenHit(t *testing.T) {
 // TestZakenAnswersAPrivateHitAtNight covers the party-attacked hook's
 // game-hour gate. At night, a private of Zaken's hit for 5 while Zaken
 // wanders, on a draw of 0 of 450, makes the private's point Zaken's
-// Instant Move point; 300 ms later timer 1002 drops its marks and wants
+// Instant Move point; then its 300 ms timer 1002 drops its marks and wants
 // Instant Move. A hit of 10 draws nothing and moves nothing. By day the
 // light hit moves nothing either.
 func TestZakenAnswersAPrivateHitAtNight(t *testing.T) {
@@ -691,8 +695,8 @@ func TestZakenAnswersAPrivateHitAtNight(t *testing.T) {
 				t.Fatalf("Instant Move point after a hit of 10 = %v, want unchanged %v", got, zakenHome)
 			}
 			w.hit(t, captain, 5)
-			w.advance(t, 300*time.Millisecond)
 			if !night {
+				w.advance(t, 300*time.Millisecond)
 				if got := zakenDest(h); got != zakenHome {
 					t.Errorf("Instant Move point by day = %v, want unchanged %v", got, zakenHome)
 				}
@@ -701,14 +705,20 @@ func TestZakenAnswersAPrivateHitAtNight(t *testing.T) {
 				}
 				return
 			}
+			// The hit itself sets the point and starts timer 1002.
 			if got, want := zakenDest(h), positionOf(captain); got != want {
-				t.Errorf("Instant Move point = %v, want the captain's point %v", got, want)
+				t.Fatalf("Instant Move point = %v, want the captain's point %v", got, want)
 			}
+			// The timer drops the marks before it adds the desire.
+			w.srv.AdvanceUntil(t, "timer 1002's Instant Move desire", func() bool {
+				_, ok := castDesireOf(h, zakenInstantMove)
+				return ok
+			})
 			if got := zakenSlot(h, npc.IntQuest0); got != 0 {
 				t.Errorf("marks after timer 1002 = %d, want 0", got)
 			}
-			if d, ok := castDesireOf(h, zakenInstantMove); !ok || d.Weight != 10000000 {
-				t.Errorf("Instant Move desire = %+v (%v), want one at 10000000", d, ok)
+			if d, _ := castDesireOf(h, zakenInstantMove); d.Weight != 10000000 {
+				t.Errorf("Instant Move desire = %+v, want one at 10000000", d)
 			}
 		})
 	}
