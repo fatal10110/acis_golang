@@ -3,6 +3,8 @@
 # after the last the camera tells the NPCs near it the scene is over (event 4, naming the
 # creature); the trace has the Ritual Offering (32038), whose script answers none but its event
 # 3, hear it. An event 3 that names no creature films the same shots.
+# The steps read a second or more from any shot, since a loaded wall clock overruns the 0.3 s
+# between the first three; tests/ai/individual8b_test.go pins each gap on the driven clock.
 trace internal/gameserver/script/testdata/oracle/scenarios/triol_camera.golden
 character Hunter 20
 script script.ai.individual.DefaultNpc
@@ -13,13 +15,11 @@ npc listener 32038 Folk 200 0 0
 
 event camera 3 character 0
   S PlaySound type=1 file=BS04_A bind=1 obj=camera loc=110,20,30 delay=0
-advance 1s
+advance 3s
   S SpecialCamera obj=camera distance=1500 yaw=88 pitch=89 time=0 duration=10000 turn=0 rise=110 widescreen=1 unknown=0
-advance 300ms
   S SpecialCamera obj=camera distance=1500 yaw=88 pitch=89 time=0 duration=10000 turn=0 rise=110 widescreen=1 unknown=0
-advance 300ms
   S SpecialCamera obj=camera distance=450 yaw=88 pitch=3 time=5500 duration=10000 turn=0 rise=350 widescreen=1 unknown=0
-advance 9400ms
+advance 10s
   S SpecialCamera obj=camera distance=500 yaw=88 pitch=4 time=5000 duration=10000 turn=0 rise=0 widescreen=1 unknown=0
 advance 5s
   S SpecialCamera obj=camera distance=3000 yaw=88 pitch=4 time=6000 duration=6900 turn=0 rise=15 widescreen=1 unknown=0
