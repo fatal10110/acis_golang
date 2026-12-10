@@ -8,30 +8,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/internal/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/reader"
+	"github.com/fatal10110/acis_golang/shared/model/door"
 )
 
 // regionGeoCells is the width of one region in geodata cells.
 const regionGeoCells = block.RegionBlocksX * block.CellsX
-
-// shippedDoors loads doors.xml from the datapack, which the repository and
-// CI do not have.
-func shippedDoors(t *testing.T) *door.Table {
-	t.Helper()
-	doors, err := xml.LoadDoors(datapack.Path(t, "data", "xml", "doors.xml"), zerolog.Nop())
-	if err != nil {
-		t.Fatalf("LoadDoors: %v", err)
-	}
-	return doors
-}
 
 // doorTile returns the region tile holding the door's position.
 func doorTile(tmpl *door.Template) [2]int {

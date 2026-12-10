@@ -1,10 +1,8 @@
 package pathfind
 
 import (
-	"fmt"
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
@@ -16,7 +14,7 @@ const (
 	defaultMaxIterations   = 10000
 )
 
-// Options controls path search costs and limits loaded from geoengine.properties.
+// Options controls path search costs and limits.
 type Options struct {
 	MoveWeight      int
 	MoveWeightDiag  int
@@ -24,7 +22,7 @@ type Options struct {
 	HeuristicWeight int
 	MaxIterations   int
 
-	// Mode selects the search. The file key is PathfindMode.
+	// Mode selects the search.
 	Mode Mode
 }
 
@@ -48,12 +46,6 @@ const (
 	ModeReference
 )
 
-// modeNames are the PathfindMode values a file may set.
-var modeNames = map[string]Mode{
-	"bidirectional": ModeBidirectional,
-	"reference":     ModeReference,
-}
-
 // DefaultOptions returns the shipped pathfinding defaults.
 func DefaultOptions() Options {
 	return Options{
@@ -65,34 +57,6 @@ func DefaultOptions() Options {
 		// Parity exception #4791: see ModeBidirectional.
 		Mode: ModeBidirectional,
 	}
-}
-
-// OptionsFromProperties reads pathfinding options from geoengine.properties semantics.
-// PathfindMode is optional: the shipped file does not carry it, so an absent
-// key keeps the default without a warning, and an unknown value is an error.
-func OptionsFromProperties(props *config.Properties) (Options, error) {
-	if props == nil {
-		return DefaultOptions(), nil
-	}
-
-	options := DefaultOptions()
-	f := config.NewFields(props, "geo/pathfind")
-	options.MoveWeight = f.Int("MoveWeight", options.MoveWeight)
-	options.MoveWeightDiag = f.Int("MoveWeightDiag", options.MoveWeightDiag)
-	options.ObstacleWeight = f.Int("ObstacleWeight", options.ObstacleWeight)
-	options.HeuristicWeight = f.Int("HeuristicWeight", options.HeuristicWeight)
-	options.MaxIterations = f.Int("MaxIterations", options.MaxIterations)
-	if raw, ok := props.Lookup("PathfindMode"); ok {
-		mode, known := modeNames[raw]
-		if !known {
-			f.Fail(fmt.Errorf("PathfindMode %q: want bidirectional or reference", raw))
-		}
-		options.Mode = mode
-	}
-	if err := f.Err(); err != nil {
-		return Options{}, err
-	}
-	return options, nil
 }
 
 // stepWeight is the cost of one grid step onto a cell with the given NSWE

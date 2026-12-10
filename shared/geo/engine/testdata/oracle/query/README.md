@@ -58,5 +58,5 @@ the same line format.
 ## Regenerating
 
 ```sh
-ACIS_ROOT=/path/to/acis_public internal/gameserver/geo/engine/testdata/oracle/query/run.sh
+ACIS_ROOT=/path/to/acis_public shared/geo/engine/testdata/oracle/query/run.sh
 ```

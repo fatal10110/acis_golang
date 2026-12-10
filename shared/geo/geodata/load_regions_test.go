@@ -4,46 +4,12 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/rs/zerolog"
 )
-
-// TestListedRegions pins the reference GeoEngine region selection
-// (props.containsKey(rx + "_" + ry) over the tile range): a bare or valued
-// "X_Y" key enables its tile, a "#X_Y" comment line and an out-of-range key
-// do not, and unrelated keys are ignored.
-func TestListedRegions(t *testing.T) {
-	props, err := config.ParseString(`
-GeoDataPath = ./data/geodata/
-GeoDataType = L2OFF
-16_10
-16_11 = yes
-#16_13 - not supported by L2 client
-17_25
-10_10
-26_25
-26_26
-016_12
-`)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got := ListedRegions(props)
-	want := []Region{{X: 16, Y: 10}, {X: 16, Y: 11}, {X: 17, Y: 25}, {X: 26, Y: 25}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("ListedRegions() = %v, want %v", got, want)
-	}
-
-	if got := ListedRegions(nil); got != nil {
-		t.Errorf("ListedRegions(nil) = %v, want nil", got)
-	}
-}
 
 func TestLoadRegions(t *testing.T) {
 	listedX, listedY := engine.TileXMin, engine.TileYMin

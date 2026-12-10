@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/reader"
@@ -25,24 +24,6 @@ const (
 // Region names one geodata region tile by its file coordinates.
 type Region struct {
 	X, Y int
-}
-
-// ListedRegions returns the region tiles geoengine.properties enables, in tile
-// order: every in-range tile whose exact "X_Y" key is present, whatever its
-// value; a commented-out "#X_Y" line is no key and leaves the tile unlisted.
-func ListedRegions(props *config.Properties) []Region {
-	if props == nil {
-		return nil
-	}
-	var regions []Region
-	for x := engine.TileXMin; x <= engine.TileXMax; x++ {
-		for y := engine.TileYMin; y <= engine.TileYMax; y++ {
-			if _, ok := props.Lookup(fmt.Sprintf("%d_%d", x, y)); ok {
-				regions = append(regions, Region{X: x, Y: y})
-			}
-		}
-	}
-	return regions
 }
 
 // LoadRegions builds a geo Engine from exactly the listed region files at

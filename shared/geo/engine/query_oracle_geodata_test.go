@@ -7,11 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rs/zerolog"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/internal/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/reader"
 )
 
@@ -21,10 +18,7 @@ import (
 // It needs the datapack geodata, which CI does not have.
 func TestQueriesMatchReferenceOnShippedGeodata(t *testing.T) {
 	lines := readQueryGolden(t, "testdata/query_shipped.golden")
-	doors, err := xml.LoadDoors(datapack.Path(t, "data", "xml", "doors.xml"), zerolog.Nop())
-	if err != nil {
-		t.Fatalf("LoadDoors: %v", err)
-	}
+	doors := shippedDoors(t)
 	dir := datapack.Geodata(t)
 
 	// Load the regions around every door and every queried point: a route

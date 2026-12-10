@@ -78,7 +78,7 @@ query) with it, so `fly.golden` stays the probe's own output and regenerates unc
 ## Regenerating
 
 ```sh
-ACIS_JAVA=/path/to/aCis_gameserver/java internal/gameserver/geo/engine/testdata/oracle/run.sh
+ACIS_JAVA=/path/to/aCis_gameserver/java shared/geo/engine/testdata/oracle/run.sh
 ```
 
 Needs docker with `eclipse-temurin:21-jdk-alpine`.

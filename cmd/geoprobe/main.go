@@ -14,6 +14,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/datadiff"
+	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/probe"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/geodata"
@@ -112,7 +113,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	options := pathfind.DefaultOptions()
 	if props != nil {
-		if options, err = pathfind.OptionsFromProperties(props); err != nil {
+		if options, err = geoconfig.PathfindOptions(props); err != nil {
 			fmt.Fprintf(stderr, "geoprobe: %v\n", err)
 			return exitError
 		}
