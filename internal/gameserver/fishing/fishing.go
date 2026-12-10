@@ -217,7 +217,7 @@ func Damage(power float32, rod item.CrystalType, fishShot bool, skillLevel, expe
 	if fishShot {
 		shot = 2
 	}
-	gradeBonus := 1 + float64(rod)*0.1
+	gradeBonus := 1 + float64(float64(rod)*0.1)
 	damage = int(float64(power) * gradeBonus * shot)
 	if skillLevel-expertise >= expertisePenaltyGap {
 		penalty = expertisePenalty
