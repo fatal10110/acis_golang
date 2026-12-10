@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -9,23 +10,11 @@ import (
 const OpcodeDie = opcode.GameServerDie
 
 // DieOptions controls which death-window restart choices the client enables.
-type DieOptions struct {
-	ClanHall bool
-	Castle   bool
-	SiegeHQ  bool
-	Sweep    bool
-	FixedRes bool
-}
+type DieOptions = layout.DieOptions
 
 // FrameDie builds the death packet for a creature that is already dead.
 func FrameDie(objectID int32, opts DieOptions) wire.Frame {
-	w := newFrameWriter(OpcodeDie)
-	w.WriteInt32(objectID)
-	w.WriteInt32(1)
-	w.WriteInt32(boolInt32(opts.ClanHall))
-	w.WriteInt32(boolInt32(opts.Castle))
-	w.WriteInt32(boolInt32(opts.SiegeHQ))
-	w.WriteInt32(boolInt32(opts.Sweep))
-	w.WriteInt32(boolInt32(opts.FixedRes))
+	w := newWriter()
+	layout.EncodeDie(w, layout.Die{ObjectID: objectID, Options: opts})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

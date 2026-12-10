@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -21,7 +20,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
 func startPvPFlags(lc fx.Lifecycle, flags *task.PvPFlags, log zerolog.Logger) {
@@ -69,7 +67,7 @@ func startSimPool(lc fx.Lifecycle, pool *sim.Pool) {
 // startGroundItems clears the previous shutdown's items_on_ground snapshot
 // once fx confirms every constructor in the graph succeeded, then starts
 // the ticker. Clearing inside app.NewGroundItems instead would run even
-// when a later constructor (e.g. provideSpawns) fails: fx never runs
+// when a later constructor (e.g. app.NewSpawns) fails: fx never runs
 // OnStart/OnStop hooks after a constructor-graph failure, since app.err
 // short-circuits both Start and Stop, so the rows would be gone with
 // nothing written back and no restart able to recover them. Clearing here
@@ -107,22 +105,6 @@ func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store 
 	})
 }
 
-// sevenSignsQueue is the service queue the Seven Signs period changes and
-// the festival's timers share, so the period changes driving the festival
-// stay in order with its own steps.
-type sevenSignsQueue struct{ *sim.Queue }
-
-func provideSevenSignsQueue(pool *sim.Pool) sevenSignsQueue {
-	return sevenSignsQueue{pool.NewQueue("sevensigns")}
-}
-
-// provideSevenSignsState returns the Seven Signs state persisting through
-// the gameserver database on worker, announcing period changes to every
-// player in state and running them on queue.
-func provideSevenSignsState(db *sql.DB, queue sevenSignsQueue, worker *persist.Worker, state *world.State, log zerolog.Logger) *sevensigns.State {
-	return sevensigns.NewState(gamesql.NewSevenSignsStore(db), network.NewSevenSignsBroadcaster(state), log, nil, queue.Queue, worker, nil)
-}
-
 // stopSevenSigns stops the period-change timer and the festival's, each
 // waiting for a step still under way, then closes their queue. It is
 // invoked after startSimPool so it stops first, while the pool still runs
@@ -131,7 +113,7 @@ func provideSevenSignsState(db *sql.DB, queue sevenSignsQueue, worker *persist.W
 // lane; past shutdownSaveTimeout the shutdown goes on, the persistence
 // worker lands the saves still queued and startSevenSigns' final save
 // writes the same state.
-func stopSevenSigns(lc fx.Lifecycle, state *sevensigns.State, fest *festival.Manager, queue sevenSignsQueue) {
+func stopSevenSigns(lc fx.Lifecycle, state *sevensigns.State, fest *festival.Manager, queue app.SevenSignsQueue) {
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {
 			ctx, cancel := context.WithTimeout(ctx, shutdownSaveTimeout)

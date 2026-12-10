@@ -12,19 +12,24 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
+	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/gameserver/signspriest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
@@ -33,6 +38,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
 
@@ -44,7 +50,7 @@ import (
 func BootGraph(db *sql.DB, log zerolog.Logger, roots Roots) fx.Option {
 	return fx.Options(
 		fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Social, roots.Data, roots.PvPFlags, roots.GroundItems, roots.Crests, roots.BufferSkills, roots.Announcements),
-		fx.Provide(func() castle.Doors { return roots.Doors }),
+		fx.Supply(roots.SpawnList, roots.BoatRoutes, roots.KillRewards, roots.Pet, roots.Spellbooks, roots.Festival, roots.SignsPriest),
 		app.Graph,
 	)
 }
@@ -113,8 +119,17 @@ type graphValues struct {
 
 	Clans         *clan.Service
 	Castles       *castle.Manager
+	WorldObjects  *gamemanager.WorldObjects
+	Boats         *boat.Fleet
 	HallFunctions *clanhall.Functions
 	Halls         *clanhall.Halls
+
+	SevenSigns  *sevensigns.State
+	Festival    *festival.Manager
+	KillRewards gamemanager.KillRewardConfig
+	Pet         petmodel.Config
+	Spellbooks  modelskill.BookPolicy
+	SignsPriest signspriest.Config
 
 	Friends       *relation.Manager
 	PetitionBook  *petition.Manager
@@ -173,8 +188,10 @@ func newHarnessClocks() harnessClocks {
 //     WithAttackStanceClock's; the walker follows the inline executor's
 //     clock when it is the executor;
 //   - the clans read WithClanClock's clock, the cursed weapons
-//     WithCursedWeaponClock's, the marriage requests the trade clock and
-//     the limited stock WithBuyListClock's;
+//     WithCursedWeaponClock's, the marriage requests the trade clock, the
+//     limited stock WithBuyListClock's, the Seven Signs
+//     WithSevenSignsClock's and the festival WithFestivalClock's, both the
+//     wall clock otherwise;
 //   - the executor is the one WithRealPool or SimExecutorEnv selects;
 //   - ids numbers new characters, and the roster's store runs the
 //     WithSelectionHold, WithCharacterCreateHold and WithCharacterLoadHold
@@ -215,6 +232,13 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 			if o.merchant.now != nil {
 				c.BuyLists = o.merchant.now
 			}
+			c.SevenSigns = time.Now
+			if o.sevenSignsClock != nil {
+				c.SevenSigns = o.sevenSignsClock
+			}
+			if o.festivalClock != nil {
+				c.Festival = o.festivalClock
+			}
 			return c
 		},
 		func(pool *sim.Pool) app.Executor {
@@ -249,6 +273,50 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 				return o.walkerPath
 			}
 			return task.GeoPath{Geo: Geo{}}
+		},
+	)
+}
+
+// bootCalendar holds the Seven Signs and the festival for their timers,
+// which wait for them to go idle. Boot sets both once the graph is built,
+// before it starts either.
+type bootCalendar struct {
+	sevenSigns *sevensigns.State
+	festival   *festival.Manager
+}
+
+// populationSeams are Boot's decorations under the shared graph's Seven
+// Signs and NPC population:
+//   - the Seven Signs and festival timers go through serviceTimer with
+//     WithSevenSignsTimer's and WithFestivalTimer's hooks; without a hook
+//     the Seven Signs arm no timer;
+//   - the NPCs walk WithGeo's geodata and cast WithNpcSpawnSkills' skills,
+//     none by default;
+//   - the spawn_data rows are read and written only with WithSpawnData.
+func populationSeams(o *options, calendar *bootCalendar) fx.Option {
+	return fx.Decorate(
+		func(_ app.ServiceTimers, queue app.SevenSignsQueue) app.ServiceTimers {
+			// A period change is a calendar event that broadcasts to every
+			// player in the world; on a real timer it would land in whatever
+			// test happens to run across Monday 18:00. Unless a test
+			// supplies its own timer, none is armed.
+			sevenSignsTimer := o.sevenSignsTimer
+			if sevenSignsTimer == nil {
+				sevenSignsTimer = func(time.Duration, func()) *time.Timer { return nil }
+			}
+			return app.ServiceTimers{
+				SevenSigns: serviceTimer[sevensigns.Timer](queue.Queue, sevenSignsTimer, func() { calendar.sevenSigns.WaitIdle() }),
+				Festival:   serviceTimer[festival.Timer](queue.Queue, o.festivalTimer, func() { calendar.festival.WaitIdle() }),
+			}
+		},
+		func() app.NpcResources {
+			return app.NpcResources{Geo: bootGeo(o.geo), Skills: o.npcSpawnSkills}
+		},
+		func(shared app.SpawnData) app.SpawnData {
+			if !o.spawnData {
+				return app.SpawnData{}
+			}
+			return shared
 		},
 	)
 }

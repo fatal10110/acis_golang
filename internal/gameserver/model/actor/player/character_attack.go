@@ -453,7 +453,7 @@ func (c *Character) ridden() (mountedStats, bool) {
 	}
 	if gap > 4 {
 		// 0.5 at 5 levels, down 0.05 a level to 0.25 from 10 levels on.
-		mul := 0.5 - float64(min(gap, 10)-5)*0.05
+		mul := 0.5 - float64(float64(min(gap, 10)-5)*0.05)
 		m.pAtk *= mul
 		m.mAtk *= mul
 	}

@@ -225,7 +225,7 @@ func (chargeDamHandler) UseResult(cast Cast) Result {
 	}
 	modifier := 0.0
 	if caster, ok := asPlayer(cast.Caster); ok {
-		modifier = .8 + .2*float64(caster.Charges()+cast.Skill.Extra().NumCharges)
+		modifier = .8 + float64(.2*float64(caster.Charges()+cast.Skill.Extra().NumCharges))
 	}
 	for _, obj := range cast.Targets {
 		target, ok := asDamageTarget(obj)

@@ -8,10 +8,6 @@ import (
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 )
 
-// provideCastleDoors hands the castles the doors standing in the world,
-// which their gate upgrades reach.
-func provideCastleDoors(doors *manager.WorldObjects) castle.Doors { return doors }
-
 // startCastleArtifacts places every castle's control towers, then its
 // holy artifacts, once, after the NPC spawns.
 func startCastleArtifacts(castles *castle.Manager, npcs *manager.Npcs, log zerolog.Logger) {

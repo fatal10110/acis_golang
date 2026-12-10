@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -12,13 +13,7 @@ const OpcodeMoveToLocation = opcode.GameServerMoveToLocation
 
 // FrameMoveToLocation builds the MoveToLocation packet as an owned frame.
 func FrameMoveToLocation(objectID int32, destination, origin location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeMoveToLocation)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(destination.X))
-	w.WriteInt32(int32(destination.Y))
-	w.WriteInt32(int32(destination.Z))
-	w.WriteInt32(int32(origin.X))
-	w.WriteInt32(int32(origin.Y))
-	w.WriteInt32(int32(origin.Z))
+	w := newWriter()
+	layout.EncodeMoveToLocation(w, layout.MoveToLocation{ObjectID: objectID, Destination: destination, Origin: origin})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

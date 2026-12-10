@@ -57,6 +57,10 @@ type Clocks struct {
 	CursedWeapons func() time.Time
 	Wedding       func() time.Time
 	BuyLists      func() time.Time
+
+	// SevenSigns, when nil, reads the clock of the Seven Signs' queue.
+	SevenSigns func() time.Time
+	Festival   func() time.Time
 }
 
 // NewClocks returns every clock reading the wall clock.
@@ -77,6 +81,8 @@ func NewClocks() Clocks {
 		CursedWeapons: time.Now,
 		Wedding:       time.Now,
 		BuyLists:      time.Now,
+
+		Festival: time.Now,
 	}
 }
 

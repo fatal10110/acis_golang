@@ -51,7 +51,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
@@ -2192,11 +2191,15 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	ids.reserveStored(t, db)
 	roots := o.roots(itemTemplates, bootLevels(t, o), bootClassTemplates(t, o))
 	roots.Announcements = gamexml.AnnouncementFile{Path: announcementsPath, Log: o.log}
-	gates := &castleDoors{}
-	roots.Doors = gates
+	roots.Data.Doors, roots.Data.Statics, roots.Data.Geo = doorData(t, o.doors)
+	// The spawn rows are restored as the graph builds the spawn list.
+	if o.npcSpawns != nil && o.spawnData && o.seedSpawnData != nil {
+		o.seedSpawnData(gamesql.NewSpawnStore(db))
+	}
 	restores := &heldRestores{}
+	calendar := &bootCalendar{}
 	var optional optionalServices
-	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores))
+	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar))
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
@@ -2266,11 +2269,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	var worldObjects *gamemanager.WorldObjects
 	var doors *doorHarness
 	if len(o.doors) > 0 {
-		doors = &doorHarness{clock: taskClocks.doorRegen, timerClock: taskClocks.doorTimers, timers: graph.DoorTimers, regen: graph.DoorRegen}
-		worldObjects = bootDoors(t, o.doors, ids, state, doors, graph.DoorTimerEffects)
+		doors = &doorHarness{geo: graph.Data.Geo, clock: taskClocks.doorRegen, timerClock: taskClocks.doorTimers, timers: graph.DoorTimers, regen: graph.DoorRegen}
+		worldObjects = graph.WorldObjects
 	}
-	gates.objects = worldObjects
-	boats := bootBoats(t, o.boats, ids, state)
+	boats := graph.Boats
 	derbyTrack := optional.derby
 	inventoryUpdates := graph.InventoryUpdates
 	persistWorker := graph.Persist
@@ -2299,49 +2301,17 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// Mirror the production boot for the Seven Signs calendar: optional
 	// test seed first, then restore the persisted status and arm the
 	// transition timer.
-	sevenSignsStore := gamesql.NewSevenSignsStore(db)
+	sevenSigns, fest := graph.SevenSigns, graph.Festival
+	calendar.sevenSigns, calendar.festival = sevenSigns, fest
 	if o.seedSevenSigns != nil {
-		o.seedSevenSigns(sevenSignsStore)
+		o.seedSevenSigns(gamesql.NewSevenSignsStore(db))
 	}
-	sevenSignsClock := time.Now
-	if o.sevenSignsClock != nil {
-		sevenSignsClock = o.sevenSignsClock
-	}
-	// A period change is a calendar event that broadcasts to every player in
-	// the world; on a real timer it would land in whatever test happens to
-	// run across Monday 18:00. Unless a test supplies its own timer, none is
-	// armed.
-	sevenSignsTimer := o.sevenSignsTimer
-	if sevenSignsTimer == nil {
-		sevenSignsTimer = func(time.Duration, func()) *time.Timer { return nil }
-	}
-	// The Seven Signs and the festival share one service queue, as in
-	// production.
-	sevenSignsQueue := queues.NewQueue("sevensigns")
-	var (
-		sevenSigns *sevensigns.State
-		fest       *festival.Manager
-	)
-	sevenSigns = sevensigns.NewState(sevenSignsStore, network.NewSevenSignsBroadcaster(state), o.log, sevenSignsClock, sevenSignsQueue, persistWorker,
-		serviceTimer[sevensigns.Timer](sevenSignsQueue, sevenSignsTimer, func() { sevenSigns.WaitIdle() }))
 	if err := sevenSigns.Restore(context.Background()); err != nil {
 		t.Fatalf("restore seven signs status: %v", err)
 	}
-	worldObjects.SetStrife(sevenSigns)
-	festivalStore := gamesql.NewFestivalStore(db)
 	if o.seedFestival != nil {
-		o.seedFestival(festivalStore)
+		o.seedFestival(gamesql.NewFestivalStore(db))
 	}
-	festivalClock := time.Now
-	if o.festivalClock != nil {
-		festivalClock = o.festivalClock
-	}
-	festivalConfig := festival.DefaultConfig()
-	if o.festivalConfig != nil {
-		festivalConfig = *o.festivalConfig
-	}
-	fest = festival.New(festivalConfig, festivalStore, sevenSigns, o.log, festivalClock, sevenSignsQueue, persistWorker,
-		serviceTimer[festival.Timer](sevenSignsQueue, o.festivalTimer, func() { fest.WaitIdle() }))
 	if err := fest.Restore(context.Background(), sevenSigns.CurrentCycle()); err != nil {
 		t.Fatalf("restore festival: %v", err)
 	}
@@ -2372,7 +2342,8 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		}
 	}
 	shops, stock := graph.Merchant, graph.BuyListStock
-	killRewards := gamemanager.NewKillRewardBook(fixtureKillRewards(o))
+	killRewards := graph.KillRewards.Settings
+	signsPriest := graph.SignsPriest
 	events := script.NewEventBook(fixtureEventRules(o))
 	questRates := script.NewRateBook(script.DefaultRates())
 	if r := o.scriptHelpers().rates; r != nil {
@@ -2399,7 +2370,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Summoning: network.SummoningConfig{
 			Items:      o.summonItems,
 			Store:      petStore,
-			Config:     petmodel.DefaultConfig(),
+			Config:     graph.Pet,
 			Roll:       o.petRoll,
 			FeedPeriod: o.petFeedPeriod,
 			Decay:      o.decay,
@@ -2438,7 +2409,8 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		BossZones:        o.wrapBossZones(graph.BossZones),
 		Crests:           crests,
 		Skills:           o.skills,
-		Spellbooks:       o.spellbooks,
+		Spellbooks:       graph.Spellbooks,
+		SignsPriest:      &signsPriest,
 		SkillTrees:       graph.Data.Trees,
 		CursedWeapons:    cursed,
 		World:            state,
@@ -2607,18 +2579,13 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	var spawnStore *gamesql.SpawnStore
 	if o.npcSpawns != nil && o.spawnData {
 		spawnStore = graph.Spawns
-		if o.seedSpawnData != nil {
-			o.seedSpawnData(spawnStore)
-		}
 	}
 	if o.npcSpawns != nil {
 		npcRespawns = graph.Respawn
-		npcSpawns = bootNpcSpawns(t, gcl, npcSpawnDeps{
-			spawnStore: spawnStore, spawnWrites: persistWorker, makerCatalog: o.makerCatalog, makerHeard: o.makerHeard, night: clock.IsNight, castles: gclConfig.Castles, sieges: gclConfig.Sieges, doors: worldObjects,
-			state: state, templates: o.npcs, geo: bootGeo(o.geo), ids: ids, decay: cmp.Or(o.decay, graph.Decay), respawn: graph.Respawn, walker: graph.Walker, ai: ai, positions: positions,
-			items: itemTemplates, ground: groundItems, effects: effectEnv, queues: queues, stance: gclConfig.Combat.AttackStance, log: o.log, makers: o.npcSpawns, channels: o.lootChannels(gcl),
+		npcSpawns = bootNpcSpawns(t, gcl, optional.npcParts, npcSpawnDeps{
+			makerCatalog: o.makerCatalog, makerHeard: o.makerHeard, night: clock.IsNight, castles: gclConfig.Castles, sieges: gclConfig.Sieges, doors: worldObjects,
+			decay: o.decay, ai: ai, queues: queues, stance: gclConfig.Combat.AttackStance, channels: o.lootChannels(gcl),
 			dropRates: o.npcDropRates, partyRange: o.partyRange, sevenSigns: sevenSigns, scripts: quests.registry, spawner: quests.env.Spawner, rand: quests.env.Rand,
-			skills: o.npcSpawnSkills, zones: o.zones, driftRange: o.maxDriftRange, noSpawns: graph.Gameplay.NoSpawns,
 		})
 		// As the game server does once the spawns are up, every castle's
 		// control towers, then its holy artifacts, are placed, the

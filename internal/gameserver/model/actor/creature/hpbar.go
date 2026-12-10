@@ -68,7 +68,7 @@ func (b *HPBar) need(hp, maxHP float64) bool {
 	} else {
 		// An uncalibrated bar has a zero interval, so both checks fall back
 		// to zero whatever the segment index works out to.
-		b.decCheck = b.interval * float64(int(hp/b.interval))
+		b.decCheck = float64(b.interval * float64(int(hp/b.interval)))
 		b.incCheck = b.decCheck + b.interval
 	}
 	return true

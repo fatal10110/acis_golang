@@ -745,12 +745,6 @@ func loadMaxDriftRange(paths app.Paths, log zerolog.Logger) (int, error) {
 	return v, f.Err()
 }
 
-// npcLimits are the NPC limits gameplay gives: the players.properties
-// MaxBuffsAmount base buff-slot count and the npcs.properties MaxDriftRange.
-func npcLimits(gameplay app.GameplayConfig) npc.Limits {
-	return npc.Limits{MaxBuffs: gameplay.MaxBuffsAmount, DriftRange: gameplay.MaxDriftRange}
-}
-
 // loadBossWaitTimes reads the npcs.properties AntharasWaitTime (default
 // 30), ValakasWaitTime (default 20) and FrintezzaWaitTime (default 10), in
 // minutes. Each is held as a 32-bit count of milliseconds, so a value past

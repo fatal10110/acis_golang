@@ -111,7 +111,7 @@ func RevivePower(witBonus, skillPower float64) float64 {
 		return skillPower
 	}
 
-	revivePower := skillPower * witBonus
+	revivePower := float64(skillPower * witBonus)
 	if revivePower-skillPower > 20 {
 		revivePower += 20
 	}

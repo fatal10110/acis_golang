@@ -1,11 +1,14 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // EncodeAuthLoginFail builds the AuthLoginFail packet for reason as a plain,
 // unpooled byte slice.
 func EncodeAuthLoginFail(reason LoginFailReason) []byte {
-	w := wire.NewPacketWriter(OpcodeAuthLoginFail)
-	writeAuthLoginFail(w, reason)
+	var w wire.Writer
+	layout.EncodeAuthLoginFail(&w, layout.AuthLoginFail{Reason: reason})
 	return w.Bytes()
 }

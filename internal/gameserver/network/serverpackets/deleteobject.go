@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -14,12 +15,7 @@ const OpcodeDeleteObject = opcode.GameServerDeleteObject
 // selects the removal mode for a sitting character (0 = stand up before
 // deleting, 1 = delete outright).
 func FrameDeleteObject(objectID int32, seated bool) wire.Frame {
-	w := newFrameWriter(OpcodeDeleteObject)
-	w.WriteInt32(objectID)
-	if seated {
-		w.WriteInt32(0)
-	} else {
-		w.WriteInt32(1)
-	}
+	w := newWriter()
+	layout.EncodeDeleteObject(w, layout.DeleteObject{ObjectID: objectID, Seated: seated})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
