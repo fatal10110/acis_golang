@@ -29,19 +29,19 @@ func (l *GameClientLink) RemoveStrifeSkills(then func()) {
 }
 
 // ExpelFromDungeons implements sevensigns.Online: every player in the world
-// standing in a Seven Signs dungeon, game masters aside, whom the period change
-// no longer allows there is sent to the nearest town and out of the dungeon. A
-// player still logging in is left to its login check.
+// standing in a Seven Signs dungeon whom the period change no longer allows
+// there is sent to the nearest town and out of the dungeon. A player still
+// logging in is left to its login check.
 func (l *GameClientLink) ExpelFromDungeons(then func()) {
 	if l.sevenSigns == nil {
 		then()
 		return
 	}
 	l.onEachLivePlayerThen(func(live *livePlayer) {
-		if !l.liveInWorld(live) || !live.In7sDungeon() || live.accessLevel().IsGM {
+		if !l.liveInWorld(live) || !live.In7sDungeon() {
 			return
 		}
-		if l.sevenSigns.ExpelledAtPeriodChange(live.ObjectID()) {
+		if l.sevenSigns.ExpelledAtPeriodChange(live.ObjectID(), live.accessLevel()) {
 			l.expelFromDungeon(live)
 		}
 	}, then)
@@ -124,12 +124,12 @@ func (l *GameClientLink) enterWorldStrifeSkills(live *livePlayer) {
 
 // enterWorldSevenSignsDungeon sends live, entering the world in a Seven
 // Signs dungeon it is no longer allowed in, to the nearest town and out of
-// the dungeon; a game master stays.
+// the dungeon.
 func (l *GameClientLink) enterWorldSevenSignsDungeon(live *livePlayer) {
-	if l.sevenSigns == nil || !live.In7sDungeon() || live.accessLevel().IsGM {
+	if l.sevenSigns == nil || !live.In7sDungeon() {
 		return
 	}
-	if l.sevenSigns.ExpelledAtLogin(live.ObjectID()) {
+	if l.sevenSigns.ExpelledAtLogin(live.ObjectID(), live.accessLevel()) {
 		l.expelFromDungeon(live)
 	}
 }

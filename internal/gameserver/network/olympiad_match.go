@@ -151,8 +151,7 @@ func (l *GameClientLink) sendStadiumMatchInfo(id int, a zone.Actor) {
 }
 
 // expelFromStadium sends a player who walked into a stadium, or whose
-// summon did, to town, its summon dismissed, unless it is a game master, a
-// competitor or an observer.
+// summon did, and may not stay there to town, its summon dismissed.
 func (l *GameClientLink) expelFromStadium(a zone.Actor) {
 	var owner *livePlayer
 	if za, ok := a.(*playerZones); ok {
@@ -160,7 +159,7 @@ func (l *GameClientLink) expelFromStadium(a zone.Actor) {
 	} else if s, ok := l.zoneSummon(a); ok {
 		owner, _ = liveSummonOwner(s)
 	}
-	if owner == nil || owner.accessLevel().IsGM || owner.OlympiadMode() || owner.ObserverMode() {
+	if owner == nil || olympiad.MayStayInStadium(owner.accessLevel(), owner.OlympiadMode(), owner.ObserverMode()) {
 		return
 	}
 	zoneRule(owner, func() {
