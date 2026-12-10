@@ -4,10 +4,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/bossmemo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // OrganDummy (29052), the organ Frintezza plays, standing where he wakes.

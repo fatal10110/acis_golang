@@ -2,8 +2,8 @@ package item
 
 import (
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // isTeleportOrRecallSkillType reports whether skillType is the TELEPORT or

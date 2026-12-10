@@ -3,8 +3,8 @@ package player
 import (
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 const fallingValidationDelay = 10 * time.Second

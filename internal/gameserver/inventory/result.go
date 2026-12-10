@@ -1,6 +1,6 @@
 package inventory
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+import "github.com/fatal10110/acis_golang/shared/model/item"
 
 // PersistAction identifies the item-store operation produced by a mutation.
 type PersistAction uint8

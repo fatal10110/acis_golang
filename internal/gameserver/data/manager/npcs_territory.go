@@ -1,10 +1,10 @@
 package manager
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 func pickPosition(positions []spawn.Position) (spawn.Position, bool) {

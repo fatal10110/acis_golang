@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // scriptSpawnScatter is how far, on each axis, a script spawn with a random

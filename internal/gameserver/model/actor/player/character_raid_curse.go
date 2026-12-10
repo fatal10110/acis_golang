@@ -4,7 +4,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 var _ creature.RaidCurseAttacker = (*Character)(nil)

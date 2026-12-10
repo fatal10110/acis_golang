@@ -2,7 +2,7 @@ package npc
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The cast and attack state a script reads of a hostile NPC, and the cast it

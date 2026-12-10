@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Shipped residences a residence recall lands in, and the clan owning them.

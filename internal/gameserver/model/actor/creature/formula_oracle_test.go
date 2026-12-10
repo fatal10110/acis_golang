@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/conditions"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // oracleActor is a FormulaActor built from one reference-probe row: CON and
@@ -50,7 +50,7 @@ var oracleVulnMul = map[stat.Stat]float64{
 // the live-actor resolvers, with each lookup the probe takes as a parameter
 // served by an oracleActor, and requires every result bit for bit.
 func TestModifiersMatchReferenceProbe(t *testing.T) {
-	f, err := os.Open("../../../skill/formulas/testdata/formulas.golden")
+	f, err := os.Open("../../../../../shared/skill/formulas/testdata/formulas.golden")
 	if err != nil {
 		t.Fatal(err)
 	}

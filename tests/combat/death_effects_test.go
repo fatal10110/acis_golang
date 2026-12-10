@@ -3,10 +3,10 @@ package combat
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 func deathEffectSkills() []modelskill.Definition {

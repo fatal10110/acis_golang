@@ -3,8 +3,8 @@ package network
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestUnreadableBoolConditionReadsFalse: a value that is not "true" is a

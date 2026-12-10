@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // Account access levels the ban commands send the login server.

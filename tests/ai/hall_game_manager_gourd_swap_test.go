@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // hotSpringSwap is the hot springs water that has the manager's gourd and

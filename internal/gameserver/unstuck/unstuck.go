@@ -3,7 +3,7 @@ package unstuck
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // State is what can bar a player from /unstuck.

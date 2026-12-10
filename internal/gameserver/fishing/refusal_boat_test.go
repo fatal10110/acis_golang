@@ -3,7 +3,7 @@ package fishing
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // fisher is a caster with the given rod, boat, store and water state.

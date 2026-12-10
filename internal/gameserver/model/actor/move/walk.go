@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // WalkOutcome is where a chain of position updates leaves a straight walk.

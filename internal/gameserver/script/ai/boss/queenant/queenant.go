@@ -4,10 +4,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/commons"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // QueenAnt is the grand boss Queen Ant. Appearing, she sends the players

@@ -3,7 +3,7 @@ package cast
 import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // LaunchAbortReason identifies which of the launch-phase mid-cast

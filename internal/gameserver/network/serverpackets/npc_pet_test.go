@@ -3,8 +3,8 @@ package serverpackets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/npcstring"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestFrameNpcSayResolvesNpcStringId pins issue #2028: a walkerRoutes.xml

@@ -2,9 +2,9 @@ package item
 
 import (
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // ConsumeAICastItemRequest carries what's needed to consume the item

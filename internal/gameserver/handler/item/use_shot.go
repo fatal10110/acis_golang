@@ -1,10 +1,10 @@
 package item
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Handler names for the direct-from-window shot etc items UseShot covers.

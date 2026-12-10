@@ -3,7 +3,7 @@ package move
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // PlayerMove.calculatePath (PlayerMove.java:418-438): a flying player's line

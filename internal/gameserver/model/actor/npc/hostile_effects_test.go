@@ -5,10 +5,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 // ---- from hostile_effects_test.go ----

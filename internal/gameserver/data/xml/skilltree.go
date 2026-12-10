@@ -3,7 +3,7 @@ package xml
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // fishingSkillElement is one <fishingSkill> element. id, lvl, minLvl, itemId

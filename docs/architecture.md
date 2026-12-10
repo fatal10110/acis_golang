@@ -221,10 +221,10 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | --- | --- |
 | Start-up and runtime | `app` (shared start-up wiring), `sim` (actor queues), `persist` (database write lanes), `task` (regular jobs), `shutdown` (timed shutdown and restart) |
 | Network | `network`, `network/clientpackets` (decoders), `network/serverpackets` (encoders) |
-| Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/item`, `model/itemcontainer`, `model/zone`, and the static data types in `model/*` |
+| Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/itemcontainer`, `model/zone`, and the static data types in `model/*` (items, skills, locations and shapes are in the `shared` module) |
 | World and terrain | `world`, `geo/...`, `zonepulse`, `fence` |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |
-| Rule entry points | `handler/...` (chat, item use, skill use, targeting, admin command parsing), `skill/...` (skill definitions, effects, formulas, stats) |
+| Rule entry points | `handler/...` (chat, item use, skill use, targeting, admin command parsing), `skill/...` (effects and the rules around them; stats and formulas are in the `shared` module) |
 | Items and trade | `inventory`, `enchant`, `augment`, `craft`, `multisell`, `merchant`, `privatestore`, `petitem`, `symbolmaker`, `itemapi` |
 | Social | `clan`, `party`, `partymatch`, `request`, `social/relation`, `social/petition`, `bbs`, `wedding`, `duel`, `announcement` |
 | Castles and PvP | `castle`, `castlemanor`, `clanhall`, `siege`, `cursedweapon`, `hero`, `olympiad`, `raidpoint` |
@@ -238,8 +238,8 @@ Outside the game server:
 | --- | --- |
 | `internal/loginserver` | the login server: client logins, the game server link, accounts, bans |
 | `internal/link` | GS-LS link messages, shared by both servers |
-| `shared` | a Go module of its own, which clients outside this repository import too: wire encoding (`wire`), the ciphers (`crypt`, `login/crypt`, `cipher`), the geodata region format (`geo/block`, `geo/reader`). It imports no server package ([decision 0014](decisions/0014-shared-module.md)) |
-| `internal/commons` | code both servers use: database pool, logging, regular jobs, object ids, text formats (`textfmt`), UTF-16 counting (`utf16`) |
+| `shared` | a Go module of its own, which clients outside this repository import too: wire encoding (`wire`), the ciphers (`crypt`, `login/crypt`, `cipher`), the geodata region format (`geo/block`, `geo/reader`); item and skill types, locations and shapes (`model/item`, `model/skill`, `model/location`, `model/geometry`); the combat arithmetic (`skill/statbonus`, `skill/stat`, `skill/funcs`, `skill/formulas`, `skill/conditions`); and the small helpers they use (`commons`, `commons/rnd`, `commons/textfmt`). It imports no server package ([decision 0014](decisions/0014-shared-module.md)) |
+| `internal/commons` | code both servers use: database pool, logging, regular jobs, object ids, UTF-16 counting (`utf16`) |
 | `internal/config` | `.properties` file parsing |
 | `internal/gameservertest`, `internal/testsupport`, `internal/dbtest` | the test harness ([decision 0007](decisions/0007-behavior-first-tests.md)) |
 

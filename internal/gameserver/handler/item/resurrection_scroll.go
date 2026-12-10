@@ -5,8 +5,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // ScrollsOfResurrectionHandler is the etc-item handler name of the

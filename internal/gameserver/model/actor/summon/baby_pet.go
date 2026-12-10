@@ -7,8 +7,8 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A baby pet heals its owner on its own: once it has been in the world for

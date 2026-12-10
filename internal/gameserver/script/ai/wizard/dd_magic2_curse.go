@@ -2,8 +2,8 @@ package wizard
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // DDMagic2Curse is WizardDDMagic2Curse: a WizardDDMagic2 that, until it

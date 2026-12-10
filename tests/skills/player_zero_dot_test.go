@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // zeroDOTDebuff is a debuff whose DamOverTime ticks for no damage, shaped

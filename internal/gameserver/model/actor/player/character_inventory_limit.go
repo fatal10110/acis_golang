@@ -1,6 +1,6 @@
 package player
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // InventorySlots is the configured base inventory slot count by race, before
 // the inventoryLimit stat. Configured marks values read from

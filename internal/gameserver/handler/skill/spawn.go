@@ -3,7 +3,7 @@ package skill
 import (
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // NPCPlacer places one NPC of template npcID at (x, y) on the ground below

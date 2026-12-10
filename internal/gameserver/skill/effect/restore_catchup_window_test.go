@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // windowList is catchUpList with its clock returned, so a test can move

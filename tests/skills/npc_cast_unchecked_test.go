@@ -7,9 +7,9 @@ import (
 	"time"
 
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // corpseClear has the shape of the corpse-removal skill a corpse necromancer

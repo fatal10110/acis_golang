@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // BossType4AndreasAggressive is Andreas van Halter, the high priestess of

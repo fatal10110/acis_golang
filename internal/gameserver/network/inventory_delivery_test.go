@@ -3,11 +3,11 @@ package network
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 func TestInventoryDeliverySkipsDetachedOrDespawnedOwners(t *testing.T) {

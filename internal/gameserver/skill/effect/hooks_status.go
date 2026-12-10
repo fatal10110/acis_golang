@@ -3,9 +3,9 @@ package effect
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 // spoilStart marks the effected monster's spoil pool for the effector on a

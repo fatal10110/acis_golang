@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // The memo board is a forum of topics, each with its text as post 0. A

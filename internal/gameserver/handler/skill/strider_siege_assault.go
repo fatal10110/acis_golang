@@ -3,8 +3,8 @@ package skill
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door/doorhit"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 // SiegeAssaultCheck runs the siege check of a STRIDER_SIEGE_ASSAULT cast

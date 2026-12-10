@@ -12,10 +12,10 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/thirdclass"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // ScriptCatalog joins the script catalog files into the one catalog the

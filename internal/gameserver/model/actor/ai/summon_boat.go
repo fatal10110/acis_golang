@@ -2,7 +2,7 @@ package ai
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // BoatEntrance routes a summon's friendly follow of anyone but its owner

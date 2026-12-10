@@ -4,11 +4,11 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q354"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q355"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // What the Conquest of Alligator Island (Q354) and Family Honor (Q355)

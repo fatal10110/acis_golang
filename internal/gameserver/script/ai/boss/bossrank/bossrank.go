@@ -4,8 +4,8 @@
 package bossrank
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // Points are the points a hit or a sighting ranks a creature with.

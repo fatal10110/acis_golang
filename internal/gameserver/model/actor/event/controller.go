@@ -2,7 +2,7 @@ package event
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // CastAborted reports an in-flight cast aborted. CastFinished's Broken

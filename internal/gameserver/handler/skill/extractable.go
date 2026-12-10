@@ -1,9 +1,9 @@
 package skill
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // SlotsFullMessage reports a capsule whose rolled product does not fit the

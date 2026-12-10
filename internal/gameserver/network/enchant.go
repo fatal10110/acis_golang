@@ -5,15 +5,15 @@ import (
 	"slices"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	enchantflow "github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // EnchantingConfig holds the collaborators of item and skill enchants: their

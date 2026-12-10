@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // storedAdena is the adena Talker's items rows hold, as a restart would

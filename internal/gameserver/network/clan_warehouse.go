@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // clanWarehouseRestoreTimeout bounds the read of a clan warehouse's rows.

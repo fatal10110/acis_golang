@@ -1,6 +1,6 @@
 package npc
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // SpawnSlot is the spawn that placed an NPC, as the NPC sees it: the
 // spawn's own AI parameters and the script memory the spawn keeps across

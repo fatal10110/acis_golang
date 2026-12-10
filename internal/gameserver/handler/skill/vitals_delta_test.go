@@ -6,8 +6,8 @@ import (
 
 	"github.com/rs/zerolog"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // staleTarget is a skillTarget a hit reaches from a second queue the moment

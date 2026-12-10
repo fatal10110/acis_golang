@@ -4,8 +4,8 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The cast and attack state of a hostile NPC its behaviors read, and the

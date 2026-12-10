@@ -8,9 +8,9 @@ import (
 
 	actorai "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The Warrior children's NPC ids the scenarios spawn.

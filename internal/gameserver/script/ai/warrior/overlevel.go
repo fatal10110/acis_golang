@@ -1,8 +1,8 @@
 package warrior
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // raidCurse has n curse c when c stands more than 8 levels above it.

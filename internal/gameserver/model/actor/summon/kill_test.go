@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/testsupport/vitals"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // killPetExp is the level-79 wolf's experience: well inside level 79, so one

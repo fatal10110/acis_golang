@@ -3,9 +3,9 @@ package network
 import (
 	itemhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // usePaganKey answers UseItem on a Pagan Temple key: it opens the selected

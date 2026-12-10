@@ -1,6 +1,6 @@
 package player
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // StorageSlots is the configured base size of every per-player storage the
 // character does not carry on itself, before each one's limit stat.

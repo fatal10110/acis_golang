@@ -3,8 +3,8 @@ package inventory
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // SaleRow is one object/count row a player offers a merchant.

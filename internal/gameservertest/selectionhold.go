@@ -5,8 +5,8 @@ import (
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // WithSelectionHold runs hold inside every character selection, after the

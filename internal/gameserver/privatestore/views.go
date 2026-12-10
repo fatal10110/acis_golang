@@ -1,8 +1,8 @@
 package privatestore
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // SellCandidate is one inventory item a sell store's manage window offers

@@ -3,7 +3,7 @@ package ai
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestAttackableAIIdleQueuesWanderAndWalks: a wander the no-desire hook

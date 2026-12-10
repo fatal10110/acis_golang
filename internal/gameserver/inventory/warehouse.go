@@ -2,8 +2,8 @@ package inventory
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Store is a warehouse or freight container items move into and out of.

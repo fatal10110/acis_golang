@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestSummonKillRaisesTheDeathPenalty pins the death-penalty gate's killer

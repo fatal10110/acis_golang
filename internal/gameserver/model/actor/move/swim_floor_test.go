@@ -3,8 +3,8 @@ package move
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // raisedGeo is open ground at 0 with the cells of x in [256, 384) raised to

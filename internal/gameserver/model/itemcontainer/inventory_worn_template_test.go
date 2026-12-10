@@ -3,7 +3,7 @@ package itemcontainer
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // dropTemplate replaces f's template table, as a reload does, with one that

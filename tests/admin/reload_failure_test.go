@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestAdminReloadFailureKeepsTheTable pins that a table its reload cannot

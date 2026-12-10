@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A restored skill whose first effect has ended on the loading screen saves

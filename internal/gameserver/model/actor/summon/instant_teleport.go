@@ -2,7 +2,7 @@ package summon
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // InstantTeleportTo moves the summon in one step to where j lands, on its

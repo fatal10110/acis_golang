@@ -3,7 +3,7 @@ package item
 import (
 	"testing"
 
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 func fishingRod(crystal modelitem.CrystalType) *modelitem.Template {

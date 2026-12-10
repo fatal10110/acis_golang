@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Boss guards a raid boss lair. Entry is restricted to an allow list with

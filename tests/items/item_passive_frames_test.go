@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // riggedSwordPassiveHP is the maxHp bonus of the rigged sword's item skill

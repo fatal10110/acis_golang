@@ -1,6 +1,6 @@
 package petitem
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+import "github.com/fatal10110/acis_golang/shared/model/item"
 
 // ForbiddenForPet reports whether an item cannot be placed in a pet inventory.
 func ForbiddenForPet(inst *item.Instance, tmpl *item.Template) bool {

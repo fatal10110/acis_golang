@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // loadOneZone loads a single cuboid zone of the kind file names, carrying

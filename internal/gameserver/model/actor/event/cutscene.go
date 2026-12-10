@@ -1,6 +1,6 @@
 package event
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // CameraShot is one cutscene camera move the client plays around an
 // object, in the units the client takes them: a distance, angles in

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestHealSpsMatchesReferenceProbe replays the reference probe's spiritshot
@@ -22,7 +22,7 @@ func TestHealSpsMatchesReferenceProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f, err := os.Open("../../skill/formulas/testdata/formulas.golden")
+	f, err := os.Open("../../../../shared/skill/formulas/testdata/formulas.golden")
 	if err != nil {
 		t.Fatal(err)
 	}

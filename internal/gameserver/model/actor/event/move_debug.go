@@ -1,6 +1,6 @@
 package event
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // MoveDebugStart reports a move request accepted by a mover whose moves
 // are debugged. Destination is where the first leg ends and Route holds

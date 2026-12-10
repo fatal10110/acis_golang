@@ -2,7 +2,7 @@ package skill
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // appearanceChanger is a player whose face and hair a skill can change.

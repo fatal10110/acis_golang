@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // Vitals snapshots the character's current visible resources.

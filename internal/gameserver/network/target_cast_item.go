@@ -2,9 +2,9 @@ package network
 
 import (
 	itemhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // useTargetCastItem runs a chest key, soul crystal or beast spice: the

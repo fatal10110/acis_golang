@@ -8,7 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/htmltext"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // pageLimit is the buffs one page of the scheme editor lists.

@@ -3,8 +3,8 @@ package inventory
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestReserveGrantTakesNoIDForAHeldStack: a grant onto a held stackable

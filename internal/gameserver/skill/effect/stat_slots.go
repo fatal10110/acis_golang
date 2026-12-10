@@ -3,7 +3,7 @@ package effect
 import (
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // StatSlots is a creature's live stat Calculators, one per Stat, each

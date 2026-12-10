@@ -3,7 +3,7 @@ package move
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // secondFollowTarget is a follow target with a different object id from

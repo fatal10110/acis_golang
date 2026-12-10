@@ -3,8 +3,8 @@ package engine
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // roofedEngine is one multilayer block: every cell has a floor at 0, and the

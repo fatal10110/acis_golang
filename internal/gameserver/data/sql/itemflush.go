@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // itemFlushChunkSize bounds how many rows one multi-row statement covers.

@@ -4,8 +4,8 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // DeathDroppable reports whether a player's death may drop inst from inv,

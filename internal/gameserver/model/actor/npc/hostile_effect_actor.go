@@ -1,8 +1,8 @@
 package npc
 
 import (
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 var (

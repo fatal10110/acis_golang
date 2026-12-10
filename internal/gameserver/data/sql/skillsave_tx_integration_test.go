@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A save whose insert fails after the delete has run leaves the rows the

@@ -3,7 +3,7 @@ package npc
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The int lookup reads the spawn's value before the template's, as an int

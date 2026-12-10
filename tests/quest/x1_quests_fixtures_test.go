@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // The flows of Fate's Whispers (Q234), Mimir's Elixir (Q235) and Repent

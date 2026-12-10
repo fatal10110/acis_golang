@@ -3,8 +3,8 @@ package effect
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // TestCalculatorRemoveItemOwnerIgnoresTemplate removes an item's functions

@@ -3,9 +3,9 @@ package pets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Reference: Player.restore (Player.java:4144-4150) relinks a pet still in

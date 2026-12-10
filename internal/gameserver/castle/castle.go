@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // Castle is one castle's live state over its castles.xml definition.

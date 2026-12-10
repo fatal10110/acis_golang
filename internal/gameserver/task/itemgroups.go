@@ -3,7 +3,7 @@ package task
 import (
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // BoundRow is one items row of an operation whose rows must land together.

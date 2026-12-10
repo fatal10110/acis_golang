@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestPlanReuseScalesByThePrecomputedSpeedRatio pins the reuse a cast plans

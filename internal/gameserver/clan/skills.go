@@ -5,7 +5,7 @@ import (
 	"sort"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Skill is one skill a clan has learnt, at the level it knows it.

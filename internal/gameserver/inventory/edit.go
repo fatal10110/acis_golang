@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Operator edits of a character's inventory and paperdoll, made from outside

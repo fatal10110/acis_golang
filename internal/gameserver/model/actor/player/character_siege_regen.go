@@ -1,6 +1,6 @@
 package player
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // headquartersRegenRange is how close, in 3D, an attacker must stand to its
 // clan's siege headquarters to regenerate HP faster.

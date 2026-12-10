@@ -1,6 +1,6 @@
 package door
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/conditions"
+import "github.com/fatal10110/acis_golang/shared/skill/conditions"
 
 // ConditionActor is o's view for skill condition tests. A door only ever
 // sits on the target side, where npcId matches its door id; it never moves,

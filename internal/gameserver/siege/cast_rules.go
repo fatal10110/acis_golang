@@ -1,6 +1,6 @@
 package siege
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // CastRefusal is why a siege rule refuses a player's cast of a siege skill.
 type CastRefusal uint8

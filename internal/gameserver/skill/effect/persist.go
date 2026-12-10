@@ -3,7 +3,7 @@ package effect
 import (
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // RestoreType distinguishes a saved row that carries a live effect's

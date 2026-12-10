@@ -3,8 +3,8 @@ package festival
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 )
 
 // run is the state of the festivals' runs, guarded by Manager.mu.

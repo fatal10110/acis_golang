@@ -1,6 +1,6 @@
 package zone
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // holders maps the object id of each occupant of s's zones to the zones
 // holding it, in load order. It is taken once, the first time it is asked

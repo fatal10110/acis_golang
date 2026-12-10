@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
 )
 
 // Table is the full in-memory result of loading spawnlist XML files.

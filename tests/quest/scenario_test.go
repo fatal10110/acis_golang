@@ -3,7 +3,6 @@ package quest
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/catalog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/blackjudge"
@@ -28,6 +27,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/teleport/noblesseteleporter"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/teleport/primevalsummoner"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scenario"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // scenarioSagas is the saga family the scenario catalog's saga core and

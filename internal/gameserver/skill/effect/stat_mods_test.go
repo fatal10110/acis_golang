@@ -3,8 +3,8 @@ package effect
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // groupedMods mixes every op order over two stats, with same-order mods

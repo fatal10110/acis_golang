@@ -1,6 +1,6 @@
 package sevensigns
 
-import "github.com/fatal10110/acis_golang/internal/commons"
+import "github.com/fatal10110/acis_golang/shared/commons"
 
 // Seal-stone values: each turned-in stone is worth this many points to the
 // player's cabal and to the ancient adena the player can collect.

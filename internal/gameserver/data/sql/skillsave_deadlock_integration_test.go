@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Two saves for characters with nothing stored whose ids share an index gap

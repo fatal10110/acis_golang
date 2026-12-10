@@ -1,6 +1,6 @@
 package staticobject
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 const (
 	// ChairType is the static-object type used by sit-capable chairs.

@@ -1,6 +1,6 @@
 package itemcontainer
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+import "github.com/fatal10110/acis_golang/shared/model/item"
 
 // PayAdena takes count adena from inv. It reports false, taking nothing,
 // when inv holds less or the adena cannot be destroyed; a count of 0 or less

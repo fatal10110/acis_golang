@@ -1,7 +1,7 @@
 package itemcontainer
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Template ids used across the equip tests below.

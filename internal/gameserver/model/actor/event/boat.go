@@ -1,6 +1,6 @@
 package event
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // BoatDeparted reports a boat heading for its next route point from From:
 // its observers are shown the move toward Destination, then the vehicle

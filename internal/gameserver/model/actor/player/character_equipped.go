@@ -3,7 +3,7 @@ package player
 import (
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // equippedTemplates maps each worn instance whose equip stats are attached

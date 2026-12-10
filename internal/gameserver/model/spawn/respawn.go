@@ -3,7 +3,7 @@ package spawn
 import (
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 )
 
 // CalculateRespawnDelay returns the next respawn delay for entry: its base

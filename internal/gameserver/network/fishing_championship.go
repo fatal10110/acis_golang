@@ -3,10 +3,10 @@ package network
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // measureCatch measures the fish live just caught on lure for the fishing

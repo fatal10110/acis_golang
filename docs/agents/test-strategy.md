@@ -101,7 +101,7 @@ Rules:
 ### Tier 2 — pure-function core tests (`<pkg>_core_test.go`)
 
 The only unit tests allowed outside `tests/`: packet encode/decode round-trips, damage/stat
-formulas (`skill/formulas`, `stat*`), config/property parsing, crypt primitives, container slot
+formulas (`shared/skill/formulas`, `shared/skill/stat*`), config/property parsing, crypt primitives, container slot
 arithmetic. Table-driven, zero shared fixtures, no build tag. A new file outside `tests/` must fit
 one of these categories.
 
@@ -128,10 +128,10 @@ Replace a fake with the real type only when **both** hold:
 
 Keep a double as-is when:
 
-- It serves a tier-2 pure-algorithm test (`skill/formulas`, packet byte fixtures,
-  `internal/commons`) — there is no boundary to integrate against.
+- It serves a tier-2 pure-algorithm test (`shared/skill/formulas`, packet byte fixtures,
+  `internal/commons`, `shared/commons`) — there is no boundary to integrate against.
 - It satisfies a package-local interface whose real implementation doesn't exist yet (e.g.
-  `skill/conditions`' clan-runtime interfaces). Leave a comment pointing here so nobody "fixes" it
+  `shared/skill/conditions`' clan-runtime interfaces). Leave a comment pointing here so nobody "fixes" it
   by adding stub methods to production types. Revisit when the real implementation lands.
 - It's a narrow sanctioned infra seam (clock, timer, RNG source) where determinism is the point:
   e.g. `fakeCastClock`/`fakeCastTimer` in `model/actor/cast`.

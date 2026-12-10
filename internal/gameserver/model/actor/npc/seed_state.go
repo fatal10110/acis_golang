@@ -3,8 +3,8 @@ package npc
 import (
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // SeedState is one hostile life's manor seed lifecycle. Sowers and
