@@ -2,9 +2,9 @@
 // outside this repository both import: the wire encoding, the packet opcodes,
 // the system message ids and other values server packets carry, the layouts
 // of the game client packets, the login, link and game ciphers, geodata (the
-// region format, the region loader, the terrain engine and the pathfinder),
-// the item and skill types, the combat arithmetic over them, and the static
-// door templates.
+// region format, the region loader, the terrain engine, the pathfinder and
+// the step arithmetic of a move over them), the item and skill types, the
+// combat arithmetic over them, and the static door templates.
 //
 // It never imports a server package. Its exported names and their behavior
 // are a public API: changing one is a new version for a consumer.

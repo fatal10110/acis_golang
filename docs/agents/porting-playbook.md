@@ -474,7 +474,7 @@ layer nearest its own height, so a mover standing on no layer whose biased read 
 fails every step and stays stranded until it teleports. Go applies it to every ground mover that is
 off every layer (`Height` at its own height differs from it) and whose biased step is closed: the step
 retries on the layer nearest its own height, capped like any step, and goes only when that line is
-open too; a step that ends the leg keeps that floor (`CreatureMove.openStepLocked`). A mover standing
+open too; a step that ends the leg keeps that floor (`walk.Step`, `shared/geo/walk`). A mover standing
 on a layer keeps the closed step. Pinned by `TestSwimmerRisenUnderADeckWalksOnTheFloor`,
 `TestSwimmerRisenUnderADeckStaysBlockedByWalls` (`tests/character`) and
 `TestOffLayerReachedStepEndsOnTheFloor` (`internal/gameserver/model/actor/move`).

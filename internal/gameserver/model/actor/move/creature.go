@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/walk"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -29,14 +30,7 @@ const (
 )
 
 // PositionUpdateInterval is the movement correction cadence.
-const PositionUpdateInterval = 100 * time.Millisecond
-
-// walkStartUpdates is how many position updates at the start of a move use
-// the start speed SetSpeeds records (a player's walk speed).
-const walkStartUpdates = 5
-
-// maxTravelTicks is the largest position-update count a duration can hold.
-const maxTravelTicks = float64(time.Duration(1<<63-1) / PositionUpdateInterval)
+const PositionUpdateInterval = walk.UpdateInterval
 
 // Pawn is the target of a pawn walk: the walk toward a creature pawn ends
 // once its last leg brings the walker within the walk's offset of the pawn's
@@ -66,8 +60,6 @@ const (
 // waterDepthMin is how far below a water zone's surface the floor must lie
 // for the surface to cap a mover's height.
 const waterDepthMin = 20
-
-const worldZMax = 16410
 
 // flyCorridorHeight is the corridor height a swimming or flying player's
 // straight-line and partial-progress fly queries test.
@@ -155,7 +147,7 @@ type CreatureMove struct {
 	followTarget int32
 	followMode   FollowMode
 	// startSpeed, when hasStartSpeed, is the speed the first
-	// walkStartUpdates position updates of a move use (see
+	// walk.StartUpdates position updates of a move use (see
 	// routeState.updates).
 	hasStartSpeed bool
 	followOffset  int
@@ -440,7 +432,7 @@ func (m *CreatureMove) Speed() float64 {
 // the distance left at the new speed; at zero speed it stalls without an
 // arrival until the speed returns.
 func (m *CreatureMove) SetSpeed(speed float64) {
-	if !validSpeed(speed) {
+	if !walk.ValidSpeed(speed) {
 		return
 	}
 	m.mu.Lock()
@@ -453,12 +445,12 @@ func (m *CreatureMove) SetSpeed(speed float64) {
 }
 
 // SetSpeeds is SetSpeed for a player's mover, whose moves start slower: the
-// first walkStartUpdates position updates of each move advance at
+// first walk.StartUpdates position updates of each move advance at
 // startSpeed, the rest at speed. The count restarts only once a move stops,
 // so retargeting a walk in flight keeps its pace. It also makes the mover
 // step by the player rules (see CreatureMove).
 func (m *CreatureMove) SetSpeeds(speed, startSpeed float64) {
-	if !validSpeed(speed) || !validSpeed(startSpeed) {
+	if !walk.ValidSpeed(speed) || !walk.ValidSpeed(startSpeed) {
 		return
 	}
 	m.mu.Lock()
@@ -497,26 +489,6 @@ func (m *CreatureMove) queueLocked() *sim.Queue {
 	return m.queue.Queue()
 }
 
-// playerPassed is how far a player's position update covering elapsed
-// advances at speed: the elapsed whole milliseconds, at least one, of the
-// speed per second.
-func playerPassed(speed float64, elapsed time.Duration) float64 {
-	ms := elapsed.Milliseconds()
-	if ms <= 0 {
-		ms = 1
-	}
-	return speed / (1000 / float64(ms))
-}
-
-// roundHalfUp rounds v to the nearest integer, halves toward +Inf.
-func roundHalfUp(v float64) int {
-	return int(math.Floor(v + 0.5))
-}
-
-func validSpeed(speed float64) bool {
-	return speed >= 0 && !math.IsNaN(speed) && !math.IsInf(speed, 0)
-}
-
 // retimeLocked re-times an in-flight leg's arrival for the distance left at
 // the current speeds; at zero speed it stalls without an arrival until the
 // speed returns. Callers hold mu.
@@ -536,7 +508,7 @@ func (m *CreatureMove) retimeLocked() {
 // updateSpeedLocked is the speed the current position update advances at.
 // Callers count the update first.
 func (m *CreatureMove) updateSpeedLocked() float64 {
-	if m.hasStartSpeed && m.rs.updates <= walkStartUpdates {
+	if m.hasStartSpeed && m.rs.updates <= walk.StartUpdates {
 		return m.startSpeed
 	}
 	return m.speed
@@ -546,17 +518,11 @@ func (m *CreatureMove) updateSpeedLocked() float64 {
 // update count reached so far, the remaining start-speed updates first.
 // It is NaN or +Inf when the speeds cannot cover it. Callers hold mu.
 func (m *CreatureMove) travelTicksLocked(distance float64) float64 {
-	var ticks float64
-	if m.hasStartSpeed && m.rs.updates < walkStartUpdates {
-		startTicks := float64(walkStartUpdates - m.rs.updates)
-		startStep := m.startSpeed / 10
-		if startStep > 0 && distance <= startTicks*startStep {
-			return math.Ceil(distance / startStep)
-		}
-		ticks = startTicks
-		distance -= startTicks * startStep
+	startLeft := 0
+	if m.hasStartSpeed {
+		startLeft = walk.StartUpdates - m.rs.updates
 	}
-	return ticks + math.Ceil(distance/(m.speed/10))
+	return walk.TravelTicks(distance, startLeft, m.startSpeed, m.speed)
 }
 
 // arrivalDelayLocked is how long the rest of the active leg takes from the
@@ -577,7 +543,7 @@ func (m *CreatureMove) arrivalDelayLocked() time.Duration {
 		}
 	}
 	ticks := m.travelTicksLocked(distance) + within
-	if math.IsNaN(ticks) || ticks > maxTravelTicks {
+	if math.IsNaN(ticks) || ticks > walk.MaxTravelTicks {
 		return 0
 	}
 	return max(time.Duration(ticks)*PositionUpdateInterval, PositionUpdateInterval)
@@ -682,10 +648,7 @@ func (m *CreatureMove) flagTypeLocked() MoveType {
 // span is the length of the leg (dx, dy, dz) a mover of type t covers: on
 // the ground plane for a ground mover, through space otherwise.
 func span(t MoveType, dx, dy, dz float64) float64 {
-	if t == MoveGround {
-		return math.Sqrt(dx*dx + dy*dy)
-	}
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+	return walk.Span(t != MoveGround, dx, dy, dz)
 }
 
 // between is the length of the leg from a to b a mover of type t covers.
@@ -872,7 +835,7 @@ func (m *CreatureMove) mayCatchUp(pawn Pawn) bool {
 //
 // The requested height is kept as asked: the route search starts from it and
 // a direct walk broadcasts it. Only each step and the arrival land a ground
-// mover on the floor (see stepLocked and finishLocked).
+// mover on the floor (see openStepLocked and finishLocked).
 func (m *CreatureMove) moveToLocationLocked(target location.Location, pawn Pawn, offset int, tracks, catchUp, straight bool) (event.Move, pathFindResult, error) {
 	rs := m.routeLocked()
 	moveType := m.moveTypeLocked()
@@ -905,7 +868,7 @@ func (m *CreatureMove) moveToLocationLocked(target location.Location, pawn Pawn,
 	}
 
 	if m.speed == 0 {
-		return event.Move{}, pathDirect, errors.New("move: actor cannot move at zero speed")
+		return event.Move{}, pathDirect, walk.ErrZeroSpeed
 	}
 
 	// A tracking pawn walk heads straight for the pawn, and a straight walk
@@ -919,8 +882,8 @@ func (m *CreatureMove) moveToLocationLocked(target location.Location, pawn Pawn,
 
 	distance := between(moveType, m.origin, destination)
 	ticks := m.travelTicksLocked(distance)
-	if math.IsNaN(ticks) || ticks > maxTravelTicks {
-		return event.Move{}, outcome, errors.New("move: duration exceeds limit")
+	if math.IsNaN(ticks) || ticks > walk.MaxTravelTicks {
+		return event.Move{}, outcome, walk.ErrTooLong
 	}
 	duration := time.Duration(ticks) * PositionUpdateInterval
 	origin := m.origin
@@ -1156,7 +1119,7 @@ func (m *CreatureMove) runOutLegLocked(pawnAt location.Location) func() {
 		}
 		passed := m.updateSpeedLocked() * PositionUpdateInterval.Seconds()
 		if player {
-			passed = playerPassed(m.updateSpeedLocked(), PositionUpdateInterval)
+			passed = walk.PlayerPassed(m.updateSpeedLocked(), PositionUpdateInterval)
 		}
 		next, accurate, reached, open := m.openStepLocked(passed, moveType, maxZ)
 		if !open {
@@ -1168,10 +1131,10 @@ func (m *CreatureMove) runOutLegLocked(pawnAt location.Location) func() {
 			return chain(turn, m.stopBlockedLocked())
 		}
 		if reached {
-			accurate = [3]float64{float64(next.X), float64(next.Y), float64(next.Z)}
+			accurate = walk.PointAt(next)
 		}
 		stepFrom, stepped = m.origin, true
-		m.accurateX, m.accurateY, m.accurateZ = accurate[0], accurate[1], accurate[2]
+		m.accurateX, m.accurateY, m.accurateZ = accurate.X, accurate.Y, accurate.Z
 		m.origin = next
 		if reached || (rs.pawnStop > 0 && inRadius(moveType, next, pawnAt, rs.pawnStop)) {
 			end = true
@@ -1237,9 +1200,10 @@ func (m *CreatureMove) finishLocked() func() {
 	// Snap to the just-completed segment's destination, on the floor there
 	// for a ground mover: a leg finished without a step still lands on it.
 	if m.moveTypeLocked() == MoveGround {
-		m.destination.Z = int(m.geo.Height(m.destination.X, m.destination.Y, m.destination.Z))
+		m.destination = walk.Land(m.geo, m.destination, m.maxZLocked())
+	} else {
+		m.destination.Z = min(m.destination.Z, m.maxZLocked())
 	}
-	m.destination.Z = min(m.destination.Z, m.maxZLocked())
 	m.origin = m.destination
 	m.setAccurateLocked(m.destination)
 
@@ -1254,7 +1218,7 @@ func (m *CreatureMove) finishLocked() func() {
 		rs.waypoints = rs.waypoints[1:]
 		distance := between(m.moveTypeLocked(), m.origin, next)
 		ticks := m.travelTicksLocked(distance)
-		if math.IsNaN(ticks) || ticks > maxTravelTicks {
+		if math.IsNaN(ticks) || ticks > walk.MaxTravelTicks {
 			// Unrepresentable next-segment duration: stop here, drop tail.
 			return m.endLocked()
 		}
@@ -1375,7 +1339,7 @@ func (m *CreatureMove) updatePosition(step time.Duration, measured bool) positio
 	}
 	var passed float64
 	if player {
-		passed = playerPassed(m.updateSpeedLocked(), step)
+		passed = walk.PlayerPassed(m.updateSpeedLocked(), step)
 		rs.lastUpdate = now
 	} else {
 		passed = m.updateSpeedLocked() * step.Seconds()
@@ -1403,7 +1367,7 @@ func (m *CreatureMove) updatePosition(step time.Duration, measured bool) positio
 		return u
 	}
 
-	m.accurateX, m.accurateY, m.accurateZ = nextAccurate[0], nextAccurate[1], nextAccurate[2]
+	m.accurateX, m.accurateY, m.accurateZ = nextAccurate.X, nextAccurate.Y, nextAccurate.Z
 	m.origin = next
 	if lastPawnLeg && rs.pawnStop > 0 && inRadius(moveType, next, pawnAt, rs.pawnStop) {
 		u.hook = m.endLocked()
@@ -1419,95 +1383,62 @@ func (m *CreatureMove) updatePosition(step time.Duration, measured bool) positio
 	return u
 }
 
-// openStepLocked is stepLocked followed by the straight-line check a ground
-// step must pass from the origin; open is false when that line is closed.
-//
-// A ground mover left between two layers of a cell, on neither (a swimmer
-// risen above its water zone's top under a deck), reads its step's floor a
-// little above its own height and may find the upper layer there, which its
-// line, starting from the layer nearest its own height, cannot reach. Rather
-// than stand stranded, it then steps onto the layer nearest its own height,
-// the floor it stands over, when that line is open. A mover standing on a
-// layer keeps the closed step. Callers hold mu.
-func (m *CreatureMove) openStepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate [3]float64, reached, open bool) {
-	next, accurate, reached = m.stepLocked(passed, moveType, maxZ)
-	if moveType != MoveGround || m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, next.X, next.Y, next.Z) {
-		return next, accurate, reached, true
-	}
-	if int(m.geo.Height(m.origin.X, m.origin.Y, m.origin.Z)) == m.origin.Z {
-		return next, accurate, reached, false
-	}
-	floor := next
-	floor.Z = min(int(m.geo.Height(next.X, next.Y, m.origin.Z)), maxZ)
-	if floor.Z == next.Z || !m.geo.CanMove(m.origin.X, m.origin.Y, m.origin.Z, floor.X, floor.Y, floor.Z) {
-		return next, accurate, reached, false
-	}
-	if !m.playerStepsLocked() {
-		accurate[2] = float64(floor.Z)
-	}
-	if reached {
-		// The leg's end snaps to the destination's floor; keep it on this one.
-		m.destination.Z = floor.Z
-	}
-	return floor, accurate, reached, true
-}
-
-// stepLocked is where a mover of type moveType advancing passed units
+// openStepLocked is where a mover of type moveType advancing passed units
 // toward the destination lands, with the accurate position (x, y, z) there;
 // reached reports that the step covers the rest of the leg, landing on the
-// destination itself. A ground mover snaps the destination to the floor
-// capped at maxZ first, and lands on the floor; a swimming or flying one
-// measures the leg in 3D and moves its height toward the destination's,
-// capped at maxZ, a swimming player raised onto the floor of its cell when
-// it lands a little under every floor there (swimFloorLocked). A player measures the step from its current cell and
-// rounds the cell it lands on; any other mover measures it from its
-// accurate position and truncates. Callers hold mu.
-func (m *CreatureMove) stepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate [3]float64, reached bool) {
-	if moveType == MoveGround {
-		m.destination.Z = min(int(m.geo.Height(m.destination.X, m.destination.Y, m.destination.Z)), maxZ)
+// destination itself. A ground mover takes the walk's step (walk.Step), which
+// moves the destination onto its floor capped at maxZ first; open is false
+// when the geodata refuses that step. A swimming or flying one takes a
+// spatial step, which is always open. Callers hold mu.
+func (m *CreatureMove) openStepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate walk.Point, reached, open bool) {
+	if moveType != MoveGround {
+		next, accurate, reached = m.spatialStepLocked(passed, moveType, maxZ)
+		return next, accurate, reached, true
 	}
-	fromX, fromY := m.accurateX, m.accurateY
+	leg := m.legLocked()
+	next, accurate, reached, open = walk.Step(m.geo, &leg, passed, m.playerStepsLocked(), maxZ)
+	m.destination = leg.Destination
+	return next, accurate, reached, open
+}
+
+// legLocked is the leg the mover is on. Callers hold mu.
+func (m *CreatureMove) legLocked() walk.Leg {
+	return walk.Leg{
+		Origin:      m.origin,
+		Accurate:    walk.Point{X: m.accurateX, Y: m.accurateY, Z: m.accurateZ},
+		Destination: m.destination,
+	}
+}
+
+// spatialStepLocked is the step of a swimming or flying mover: it measures
+// the leg in 3D and moves its height toward the destination's, capped at
+// maxZ, a swimming player raised onto the floor of its cell when it lands a
+// little under every floor there (swimFloorLocked). A player carries its
+// accurate height from one step to the next under every move type, so one
+// that wades in mid-leg swims on from the height its ground steps added up.
+// Any other mover steps from the cell it stands on. Callers hold mu.
+func (m *CreatureMove) spatialStepLocked(passed float64, moveType MoveType, maxZ int) (next location.Location, accurate walk.Point, reached bool) {
 	player := m.playerStepsLocked()
-	if player {
-		fromX, fromY = float64(m.origin.X), float64(m.origin.Y)
-	}
-	dx := float64(m.destination.X) - fromX
-	dy := float64(m.destination.Y) - fromY
-	dz := float64(m.destination.Z) - float64(m.origin.Z)
-	left := span(moveType, dx, dy, dz)
-	if left == 0 || passed >= left {
+	leg := m.legLocked()
+	accurate, fraction, reached := walk.Advance(&leg, passed, player, true)
+	if reached {
 		next = m.destination
 		next.Z = min(next.Z, maxZ)
-		return next, [3]float64{m.accurateX, m.accurateY, m.accurateZ}, true
+		return next, accurate, true
 	}
-	fraction := passed / left
-	accurate = [3]float64{m.accurateX + dx*fraction, m.accurateY + dy*fraction, m.accurateZ + dz*fraction}
-	if player {
-		next.X, next.Y = roundHalfUp(accurate[0]), roundHalfUp(accurate[1])
-	} else {
-		next.X, next.Y = int(accurate[0]), int(accurate[1])
-	}
-	// A player carries its accurate height from one step to the next under
-	// every move type, though only a swimming or flying one lands on it: one
-	// that wades in mid-leg swims on from the height its ground steps added
-	// up. Any other mover steps from the cell it stands on.
-	switch {
-	case moveType == MoveGround:
-		next.Z = min(int(m.geo.Height(next.X, next.Y, m.origin.Z+2*block.CellHeight)), maxZ)
-		if !player {
-			accurate[2] = float64(next.Z)
-		}
-	case player:
-		next.Z = min(roundHalfUp(accurate[2]), maxZ)
-		if moveType == MoveSwim {
-			if floor, under := m.swimFloorLocked(next); under && floor-next.Z <= block.CellIgnoreHeight {
-				next.Z = floor
-				accurate[2] = float64(floor)
-			}
-		}
-	default:
+	next.X, next.Y = accurate.Cell(player)
+	if !player {
+		dz := float64(m.destination.Z) - float64(m.origin.Z)
 		next.Z = min(m.origin.Z+int(dz*fraction+0.5), maxZ)
-		accurate[2] = float64(next.Z)
+		accurate.Z = float64(next.Z)
+		return next, accurate, false
+	}
+	next.Z = min(walk.RoundHalfUp(accurate.Z), maxZ)
+	if moveType == MoveSwim {
+		if floor, under := m.swimFloorLocked(next); under && floor-next.Z <= block.CellIgnoreHeight {
+			next.Z = floor
+			accurate.Z = float64(floor)
+		}
 	}
 	return next, accurate, false
 }
@@ -1541,12 +1472,12 @@ func (m *CreatureMove) catchUpLocked() {
 	elapsed := m.nowLocked().Sub(m.rs.lastUpdate)
 	m.rs.updates++
 	moveType, maxZ := m.waterLocked()
-	next, accurate, _, open := m.openStepLocked(playerPassed(m.updateSpeedLocked(), elapsed), moveType, maxZ)
+	next, accurate, _, open := m.openStepLocked(walk.PlayerPassed(m.updateSpeedLocked(), elapsed), moveType, maxZ)
 	if !open {
 		m.routeBlocked = true
 		return
 	}
-	m.accurateX, m.accurateY, m.accurateZ = accurate[0], accurate[1], accurate[2]
+	m.accurateX, m.accurateY, m.accurateZ = accurate.X, accurate.Y, accurate.Z
 	m.origin = next
 	m.rs.catchUps++
 }
@@ -1618,20 +1549,20 @@ func (m *CreatureMove) waterLocked() (MoveType, int) {
 				return moveType, surface
 			}
 		}
-		return moveType, worldZMax
+		return moveType, walk.MaxZ
 	}
 	if m.water != nil {
 		if surface, ok := m.water(m.origin); ok {
 			if !m.playerStepsLocked() && int(m.geo.Height(m.origin.X, m.origin.Y, m.origin.Z))-surface < -waterDepthMin {
 				return MoveSwim, surface
 			}
-			return MoveSwim, worldZMax
+			return MoveSwim, walk.MaxZ
 		}
 	}
 	if m.flying {
-		return MoveFly, worldZMax
+		return MoveFly, walk.MaxZ
 	}
-	return MoveGround, worldZMax
+	return MoveGround, walk.MaxZ
 }
 
 // surfaceCapLocked is the surface of the water zone at the origin when the
@@ -1682,7 +1613,7 @@ func (m *CreatureMove) startNextWaypointLocked() (ok bool, action func()) {
 
 	distance := between(m.moveTypeLocked(), m.origin, next)
 	ticks := m.travelTicksLocked(distance)
-	if math.IsNaN(ticks) || ticks > maxTravelTicks {
+	if math.IsNaN(ticks) || ticks > walk.MaxTravelTicks {
 		m.haltLocked()
 		return false, nil
 	}

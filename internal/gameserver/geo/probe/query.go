@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/datadiff"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
+	"github.com/fatal10110/acis_golang/shared/geo/walk"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -236,7 +236,7 @@ func Evaluate(e *engine.Engine, f *pathfind.Finder, q Query) datadiff.Record {
 	case Walk:
 		// The walk is the movement update's own stepping, straight with no
 		// path-finding, over the static geodata alone (no doors).
-		out, err := move.WalkSteps(move.NewGeo(e, f), q.From, q.To, q.Speed, q.StartSpeed, q.Steps)
+		out, err := walk.Steps(e, q.From, q.To, q.Speed, q.StartSpeed, q.Steps)
 		if err != nil {
 			fields["error"] = err.Error()
 			break
