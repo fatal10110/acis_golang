@@ -2170,7 +2170,18 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			return o.drivenStart
 		}
 	}
-	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o)), clockSeams(gameNow, o.night))
+	// The seed runs before the graph is built: its ground items are
+	// restored as it is.
+	if o.seed != nil {
+		o.seed(gamesql.NewCharacterStore(db), gamesql.NewItemStore(db))
+	}
+	idStart := o.objectIDStart
+	if idStart == 0 {
+		idStart = 100
+	}
+	ids := newSequentialIDs(idStart)
+	taskClocks := newHarnessClocks()
+	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o), bootClassTemplates(t, o)), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks))
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
@@ -2179,22 +2190,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	recipeBooks := graph.RecipeBooks
 	subclasses := graph.Subclasses
 	knownSkills := gamesql.NewCharacterSkillStore(db)
-	if o.skills == nil {
-		skillTable := modelskill.NewTable([]modelskill.Definition{{ID: 248, Level: 3}, {ID: 294, Level: 1}})
-		if o.slowStores > 0 {
-			o.skills = skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), skillTable, slowCharacterSkillStore{CharacterSkillStore: knownSkills, delay: o.slowStores})
-		} else {
-			o.skills = skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), skillTable, knownSkills)
-		}
-	}
-	o.skills.SetStoreSkillCooltime(o.storeSkillCooltime)
-	if err := o.skills.SetAugmentations(o.augmentations); err != nil {
-		t.Fatalf("augmentation bonuses: %v", err)
-	}
-	o.skills.SetArmorSets(o.armorSets)
-	if o.seed != nil {
-		o.seed(chars, items)
-	}
+	o.skills = graph.Skills
 	relationRows := graph.Relations
 	loadedRelations, err := relationRows.Load(context.Background())
 	if err != nil {
@@ -2261,21 +2257,13 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	playerClock := graph.PlayerClock
 	effects := graph.TaskEffects
 	shadowItems := graph.ShadowItems
-	class0 := ClassTemplate()
-	if o.classTemplate != nil {
-		class0 = o.classTemplate
-	}
-	templates := templatesWith(t, class0, o.extraClassTemplates...)
-	idStart := o.objectIDStart
-	if idStart == 0 {
-		idStart = 100
-	}
-	ids := newSequentialIDs(idStart)
+	templates := graph.Data.Players
 	ids.reserveStored(t, db)
 	var worldObjects *gamemanager.WorldObjects
 	var doors *doorHarness
 	if len(o.doors) > 0 {
-		worldObjects, doors = bootDoors(t, o.doors, ids, state)
+		doors = &doorHarness{clock: taskClocks.doorRegen, timerClock: taskClocks.doorTimers, timers: graph.DoorTimers, regen: graph.DoorRegen}
+		worldObjects = bootDoors(t, o.doors, ids, state, doors, graph.DoorTimerEffects)
 	}
 	boats := bootBoats(t, o.boats, ids, state)
 	derbyTrack := bootDerbyTrack(t, o.derby, db, ids, state, o.zones, o.log)
@@ -2284,9 +2272,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if cursed != nil {
 		cursedState = cursedweapon.New(cursed, gamesql.NewCursedWeaponStore(db), persistWorker, o.log, o.cursedWeaponClock)
 	}
-	// Known-skill writes run on the worker in production too, so suites see
-	// the same ordering (FlushPersistence waits for them).
-	o.skills.SetPersistWorker(persistWorker, o.log)
 	// Stopping the shared graph drains the persistence worker. Registered
 	// before the listener's cleanup, so it drains only after every
 	// connection's detach has enqueued its saves.
@@ -2294,8 +2279,9 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// Registered after the persistence worker and before the listener, so
 	// it stops once every connection has detached on its queue and before
 	// the worker drains.
-	queues := startQueues(t, graph.Pool, o.realPool, o.drivenStart)
-	groundItems := task.NewGroundItems(state, task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: cmp.Or(o.dropMultiplier, 1)}, time.Now, queues.NewQueue("ground-items"))
+	queues := graph.Executor.(*queues)
+	cleanup(t, queues.stop)
+	groundItems := graph.Ground
 	if !o.drivenStart.IsZero() {
 		now := time.Now
 		if queues.inline != nil {
@@ -2305,11 +2291,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	// Both writers of the items table share one ordering, as production does.
 	itemWrites := graph.ItemWrites
-	var itemFlusher task.ItemFlusher = gamesql.NewItemFlushStore(db)
-	if o.itemFlushFault != nil {
-		itemFlusher = faultyItemFlusher{inner: itemFlusher, fault: o.itemFlushFault}
-	}
-	itemInstances := task.NewItemInstances(itemFlusher, itemTemplates, persistWorker, itemWrites, zerolog.Nop())
+	itemInstances := graph.ItemInstances
 	petStore := graph.Pets
 
 	// Mirror the production boot for the Seven Signs calendar: optional
@@ -2367,37 +2349,17 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	sevenSigns.Start()
 	cleanup(t, func() { sevenSigns.Stop(context.Background()) })
 
-	// Restore the ground items the previous session saved at shutdown,
-	// mirroring the production boot: hydrate into world state, then clear
-	// the rows so a crash cannot double-restore them.
-	rows, err := groundStore.Load(context.Background())
-	if err != nil {
-		t.Fatalf("load ground items: %v", err)
-	}
-	if err := groundItems.Load(rows, itemTemplates, o.log); err != nil {
-		t.Fatalf("restore ground items: %v", err)
-	}
+	// Building the graph restored the ground items the previous session
+	// saved at shutdown; mirroring the production boot, clear the rows so a
+	// crash cannot double-restore them.
 	if err := groundStore.Clear(context.Background()); err != nil {
 		t.Fatalf("clear ground items: %v", err)
 	}
 
-	rosterNPCs := o.npcs
-	if rosterNPCs == nil {
-		rosterNPCs = npc.NewTable(nil)
-	}
-	roster := gamemanager.NewRoster(holdingCharacterStore{CharacterStore: chars, hold: o.selectionHold, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}, templates, itemTemplates, rosterNPCs, ids, graph.Config.CharacterDeleteAfter, time.Now)
-	roster.SetSubclasses(subclasses)
-	if o.admin != nil {
-		roster.SetAccessLevels(o.admin, o.log)
-	}
-	characterSaves := gamemanager.NewCharacterSaves(roster, persistWorker, o.log)
+	roster := graph.Roster
+	characterSaves := graph.CharacterSaves
 	cursedState.SetHeldSaves(characterSaves)
-	effects.SetAutosave(roster, o.skills, petStore, persistWorker, zerolog.Nop())
-	autosaveClock := &autosaveClock{now: time.Now()}
-	autosave, err := task.NewAutosave(effects, autosaveClock.Now)
-	if err != nil {
-		t.Fatalf("new autosave: %v", err)
-	}
+	autosave := graph.Autosave
 	positions := graph.PositionUpdates
 	var ai *task.AI
 	if o.handAI || o.productionTickers {
@@ -2431,7 +2393,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			ItemInstances:    itemInstances,
 		},
 		Combat: network.CombatConfig{
-			PvPFlags: task.NewPvPFlags(task.DefaultPvPFlagOptions(), time.Now),
+			PvPFlags: graph.PvPFlags,
 			HealSps:  o.healSps,
 		},
 		Summoning: network.SummoningConfig{
@@ -2480,7 +2442,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		SkillTrees:       graph.Data.Trees,
 		CursedWeapons:    cursed,
 		World:            state,
-		NPCs:             graph.Data.NPCs,
+		NPCs:             o.npcs, // nil without WithNPCs, unlike the roster's table
 		Geo:              bootGeo(o.geo),
 		GeoBugs:          o.geoBugs,
 		IDs:              ids,
@@ -2566,11 +2528,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	var water *task.Water
 	if o.water {
-		var err error
-		water, err = task.NewWater(effects, o.waterNow)
-		if err != nil {
-			t.Fatalf("new water: %v", err)
-		}
+		water = graph.Water
 		gclConfig.Water = water
 	}
 	if o.subclassFault != nil {
@@ -2592,11 +2550,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// the link's nil checks.
 	attackStance := o.attackStance
 	if attackStance == nil && o.attackStanceNow != nil {
-		var err error
-		attackStance, err = task.NewAttackStance(network.NewAttackStanceEffects(state), o.attackStanceNow)
-		if err != nil {
-			t.Fatalf("attack stance: %v", err)
-		}
+		attackStance = graph.AttackStance
 	}
 	// Checked here rather than with the other option validation: the wiring
 	// below is unconditional, so a guard inside any narrower block would be
@@ -2676,11 +2630,12 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		}
 	}
 	if o.npcSpawns != nil {
-		npcSpawns, npcRespawns = bootNpcSpawns(t, gcl, npcSpawnDeps{
+		npcRespawns = graph.Respawn
+		npcSpawns = bootNpcSpawns(t, gcl, npcSpawnDeps{
 			spawnStore: spawnStore, spawnWrites: persistWorker, makerCatalog: o.makerCatalog, makerHeard: o.makerHeard, night: clock.IsNight, castles: gclConfig.Castles, sieges: gclConfig.Sieges, doors: worldObjects,
-			state: state, templates: o.npcs, geo: bootGeo(o.geo), ids: ids, decay: o.decay, ai: ai, positions: positions,
+			state: state, templates: o.npcs, geo: bootGeo(o.geo), ids: ids, decay: cmp.Or(o.decay, graph.Decay), respawn: graph.Respawn, walker: graph.Walker, ai: ai, positions: positions,
 			items: itemTemplates, ground: groundItems, effects: effectEnv, queues: queues, stance: gclConfig.Combat.AttackStance, log: o.log, makers: o.npcSpawns, channels: o.lootChannels(gcl),
-			dropRates: o.npcDropRates, partyRange: o.partyRange, sevenSigns: sevenSigns, scripts: quests.registry, spawner: quests.env.Spawner, rand: quests.env.Rand, routes: o.walkerRoutes, walkerPath: o.walkerPath,
+			dropRates: o.npcDropRates, partyRange: o.partyRange, sevenSigns: sevenSigns, scripts: quests.registry, spawner: quests.env.Spawner, rand: quests.env.Rand,
 			skills: o.npcSpawnSkills, zones: o.zones, driftRange: o.maxDriftRange, noSpawns: graph.Gameplay.NoSpawns,
 		})
 		// As the game server does once the spawns are up, every castle's
@@ -2992,7 +2947,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		cursedWeapons:       cursed,
 		autosave:            autosave,
 		gameClock:           clock,
-		autosaveClock:       autosaveClock,
+		autosaveClock:       taskClocks.autosave,
 		persist:             persistWorker,
 		quests:              quests,
 		queues:              queues,

@@ -25,20 +25,13 @@ import (
 	"go.uber.org/fx"
 )
 
-func provideRoster(cfg app.ServerConfig, data *app.Data, characters *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, subclasses *gamesql.SubclassStore, ids *idfactory.Allocator, log zerolog.Logger) *manager.Roster {
-	roster := manager.NewRoster(characters, data.Players, data.Items, data.NPCs, ids, cfg.CharacterDeleteAfter, time.Now)
-	roster.SetSubclasses(subclasses)
-	roster.SetAccessLevels(data.Admin, log)
-	return roster
-}
-
 // provideWorldObjects spawns every door and static object template into
 // state at boot, applying closed doors to geodata immediately, and wires the
 // door-timer task's late-bound hook to it — manager.WorldObjects needs
 // *task.Door to schedule timers with, so that task's own effects can only
 // point back at WorldObjects after it exists. The doors' defences read the
 // Seal of Strife from sevenSigns.
-func provideWorldObjects(data *app.Data, ids *idfactory.Allocator, state *world.State, doorTimers *task.Door, doorHooks *doorTimerEffects, doorRegen *task.DoorRegen, sevenSigns *sevensigns.State, log zerolog.Logger) (*manager.WorldObjects, error) {
+func provideWorldObjects(data *app.Data, ids *idfactory.Allocator, state *world.State, doorTimers *task.Door, doorHooks *app.DoorTimerEffects, doorRegen *task.DoorRegen, sevenSigns *sevensigns.State, log zerolog.Logger) (*manager.WorldObjects, error) {
 	objs, err := manager.NewWorldObjects(data.Doors, data.Statics, ids, data.Geo, state, doorTimers, doorRegen, network.DoorSinks(state), log)
 	if err != nil {
 		return nil, err
@@ -107,7 +100,7 @@ func provideSpawns(ctx app.BootContext, paths app.Paths, store *gamesql.SpawnSto
 // only point back at Npcs after it exists — and only then instantiates
 // every "on start" spawn entry into state: each NPC's created script hooks
 // run as it spawns, against a population already wired.
-func provideNpcs(spawns *manager.Spawns, data *app.Data, state *world.State, ids *idfactory.Allocator, decay *task.Decay, decayHooks *worldDecayEffects, respawnTask *task.Respawn, respawnHooks *npcRespawnEffects, ai *task.AI, positions *task.PositionUpdates, ground *task.GroundItems, rewards manager.KillRewardConfig, gameplay app.GameplayConfig, log zerolog.Logger, walker *task.Walker, link *network.GameClientLink, attackStance *task.AttackStance, effects effect.Env, pool *sim.Pool, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner) (*manager.Npcs, error) {
+func provideNpcs(spawns *manager.Spawns, data *app.Data, state *world.State, ids *idfactory.Allocator, decay *task.Decay, decayHooks *app.WorldDecayEffects, respawnTask *task.Respawn, respawnHooks *app.NpcRespawnEffects, ai *task.AI, positions *task.PositionUpdates, ground *task.GroundItems, rewards manager.KillRewardConfig, gameplay app.GameplayConfig, log zerolog.Logger, walker *task.Walker, link *network.GameClientLink, attackStance *task.AttackStance, effects effect.Env, pool *sim.Pool, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner) (*manager.Npcs, error) {
 	rewards.Parties = link
 	rewards.RaidKills = link
 	rewards.Channels = link
