@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
@@ -19,7 +20,10 @@ func TestCorpseDecayClaimsTheRespawnOnlyOnWinningTheDecay(t *testing.T) {
 		return f
 	}
 	state := world.New()
-	effects := &worldDecayEffects{state: state}
+	_, effects, err := app.NewDecay(state, app.NewClocks())
+	if err != nil {
+		t.Fatalf("new decay: %v", err)
+	}
 	var calls []int32
 	var decayedAtCall []bool
 	byID := map[int32]*npc.Folk{}

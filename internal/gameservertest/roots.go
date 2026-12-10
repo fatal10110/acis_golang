@@ -1,12 +1,17 @@
 package gameservertest
 
 import (
+	"cmp"
 	"testing"
+	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
 // Roots are the config and data roots Boot supplies to the shared graph in
@@ -20,11 +25,20 @@ type Roots struct {
 	Config   app.ServerConfig
 	Gameplay app.GameplayConfig
 	Data     *app.Data
+
+	PvPFlags    task.PvPFlagOptions
+	GroundItems task.GroundItemOptions
 }
 
-// roots builds the roots from o, with the item and level tables Boot
-// resolved its defaults for.
-func (o *options) roots(items *item.Table, levels *player.LevelTable) Roots {
+// roots builds the roots from o, with the item, level and class template
+// tables Boot resolved its defaults for. Without WithNPCs the NPC table is
+// empty, and without WithSkills the skill table holds the two passives the
+// default class template grants.
+func (o *options) roots(items *item.Table, levels *player.LevelTable, templates *player.TemplateTable) Roots {
+	npcs := o.npcs
+	if npcs == nil {
+		npcs = npc.NewTable(nil)
+	}
 	gameplay := app.GameplayConfig{
 		RespawnRestoreHP:         0.7,
 		MaxBuffsAmount:           o.maxBuffsAmount,
@@ -102,7 +116,9 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable) Roots {
 			Levels:           levels,
 			Trees:            o.trees,
 			HealSps:          o.healSps,
-			NPCs:             o.npcs,
+			NPCs:             npcs,
+			Players:          templates,
+			Skills:           modelskill.NewTable([]modelskill.Definition{{ID: 248, Level: 3}, {ID: 294, Level: 1}}),
 			SummonItems:      o.summonItems,
 			Zones:            o.zones,
 			Routes:           o.walkerRoutes,
@@ -120,7 +136,20 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable) Roots {
 			ClanHallDecos:    o.clanHallDecos,
 			Observers:        o.observers,
 		},
+		PvPFlags:    task.DefaultPvPFlagOptions(),
+		GroundItems: task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: cmp.Or(o.dropMultiplier, 1)},
 	}
+}
+
+// bootClassTemplates is Boot's class template table: the default templates,
+// with WithClassTemplate's class 0 and WithExtraClassTemplates' classes.
+func bootClassTemplates(t *testing.T, o *options) *player.TemplateTable {
+	t.Helper()
+	class0 := ClassTemplate()
+	if o.classTemplate != nil {
+		class0 = o.classTemplate
+	}
+	return templatesWith(t, class0, o.extraClassTemplates...)
 }
 
 // bootLevels is Boot's level table: o's, or 85 levels each 1000 exp apart.

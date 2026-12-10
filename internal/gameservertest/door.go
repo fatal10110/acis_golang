@@ -6,6 +6,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
@@ -28,15 +29,9 @@ func WithDoors(tmpls ...*door.Template) Option {
 	return func(o *options) { o.doors = append(o.doors, tmpls...) }
 }
 
-// doorTimerChanges applies a due door-timer change to the world objects
-// built after the timers, as the production composition root's hook does.
-type doorTimerChanges struct{ objs *gamemanager.WorldObjects }
-
-func (c *doorTimerChanges) SetDoorOpen(id int, open bool) bool {
-	return c.objs.SetDoorOpen(id, open)
-}
-
-func bootDoors(t *testing.T, tmpls []*door.Template, ids *sequentialIDs, state *world.State) (*gamemanager.WorldObjects, *doorHarness) {
+// bootDoors builds the WithDoors world objects over h's timers and
+// regeneration, filling in h's geodata.
+func bootDoors(t *testing.T, tmpls []*door.Template, ids *sequentialIDs, state *world.State, h *doorHarness, hooks *app.DoorTimerEffects) *gamemanager.WorldObjects {
 	t.Helper()
 	geo := engine.New()
 	for _, tmpl := range tmpls {
@@ -59,20 +54,13 @@ func bootDoors(t *testing.T, tmpls []*door.Template, ids *sequentialIDs, state *
 	if err != nil {
 		t.Fatalf("static object table: %v", err)
 	}
-	changes := &doorTimerChanges{}
-	timerClock := &autosaveClock{now: time.Now()}
-	timers, err := task.NewDoor(changes, timerClock.Now)
-	if err != nil {
-		t.Fatalf("door timers: %v", err)
-	}
-	h := &doorHarness{geo: geo, clock: &autosaveClock{now: time.Now()}, timerClock: timerClock, timers: timers}
-	h.regen = task.NewDoorRegen(h.clock.Now)
-	objs, err := gamemanager.NewWorldObjects(doors, statics, ids, geo, state, timers, h.regen, network.DoorSinks(state), zerolog.Nop())
+	h.geo = geo
+	objs, err := gamemanager.NewWorldObjects(doors, statics, ids, geo, state, h.timers, h.regen, network.DoorSinks(state), zerolog.Nop())
 	if err != nil {
 		t.Fatalf("world objects: %v", err)
 	}
-	changes.objs = objs
-	return objs, h
+	hooks.SetHook(objs.SetDoorOpen)
+	return objs
 }
 
 // doorHarness keeps the geodata WithDoors' doors block, their production

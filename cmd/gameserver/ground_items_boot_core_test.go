@@ -19,14 +19,14 @@ import (
 )
 
 // failingComponent's provider always errors, forcing the fx graph to fail
-// after provideGroundItems has already run.
+// after app.NewGroundItems has already run.
 type failingComponent struct{}
 
 // TestGroundItemsSurviveConstructorFailureAfterRestore drives
-// provideGroundItems and startGroundItems through a real fx app whose graph
+// app.NewGroundItems and startGroundItems through a real fx app whose graph
 // has a constructor that fails after ground items have already been
 // restored — mirroring provideSpawns or the id scan running out of the
-// shared app.BootContext budget. Before this fix, provideGroundItems cleared
+// shared app.BootContext budget. Before this fix, app.NewGroundItems cleared
 // items_on_ground itself, so a later constructor failure lost every
 // restored row permanently: fx never runs OnStart/OnStop hooks once a
 // constructor fails (app.err short-circuits both Start and Stop), so
@@ -56,8 +56,10 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },
 			app.NewSimPool,
+			app.NewExecutor,
+			app.NewClocks,
 			gamesql.NewGroundItemStore,
-			provideGroundItems,
+			app.NewGroundItems,
 			func() (*failingComponent, error) {
 				return nil, errors.New("boot: simulated later-constructor failure")
 			},
@@ -91,8 +93,10 @@ func TestGroundItemsSurviveConstructorFailureAfterRestore(t *testing.T) {
 			func() *world.State { return world.New() },
 			func() *sql.DB { return db },
 			app.NewSimPool,
+			app.NewExecutor,
+			app.NewClocks,
 			gamesql.NewGroundItemStore,
-			provideGroundItems,
+			app.NewGroundItems,
 		),
 		fx.Invoke(startGroundItems),
 	)

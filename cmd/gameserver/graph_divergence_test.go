@@ -14,9 +14,11 @@ import (
 )
 
 // bootOverrides are the types the test harness supplies in place of the
-// production provider: its seams. Boot also decorates two shared values
-// without replacing their providers: the game clock and the effect
-// context's night source (gameservertest's clockSeams).
+// production provider: its seams. Boot also decorates shared values without
+// replacing their providers: the game clock and the effect context's night
+// source (gameservertest's clockSeams), and the timed tasks' clocks, the
+// roster's id source and character store, the skill persistence, the item
+// flusher, the walkers' paths and the executor (taskSeams).
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
 	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
@@ -24,6 +26,9 @@ var bootOverrides = map[string]string{
 	"app.ServerConfig":   "built from Boot's options",
 	"app.GameplayConfig": "built from Boot's options",
 	"*app.Data":          "Boot's fixture tables",
+
+	"task.PvPFlagOptions":    "the default flag durations",
+	"task.GroundItemOptions": "built from Boot's options",
 }
 
 // notShared are the types the production graph still provides from
@@ -47,14 +52,9 @@ var notShared = []string{
 	"*hero.Manager",
 	"*lottery.Lottery",
 	"*main.clientBans",
-	"*main.doorTimerEffects",
 	"*main.loginLinkState",
-	"*main.npcRespawnEffects",
 	"*main.serverSession",
-	"*main.worldDecayEffects",
-	"*manager.CharacterSaves",
 	"*manager.Npcs",
-	"*manager.Roster",
 	"*manager.Spawns",
 	"*manager.WorldObjects",
 	"*merchant.Service",
@@ -76,18 +76,6 @@ var notShared = []string{
 	"*sevensigns.State",
 	"*shutdown.Countdown",
 	"*siege.Engine",
-	"*skill.Persistence",
-	"*task.AttackStance",
-	"*task.Autosave",
-	"*task.Decay",
-	"*task.Door",
-	"*task.DoorRegen",
-	"*task.GroundItems",
-	"*task.ItemInstances",
-	"*task.PvPFlags",
-	"*task.Respawn",
-	"*task.Walker",
-	"*task.Water",
 	"*wedding.Manager",
 	"clan.Config",
 	"main.chatLogger",
@@ -101,8 +89,6 @@ var notShared = []string{
 	"pet.Config",
 	"signspriest.Config",
 	"skill.BookPolicy",
-	"task.GroundItemOptions",
-	"task.PvPFlagOptions",
 }
 
 // TestBootBuildsFromTheProductionGraph fails when the graph the test harness
