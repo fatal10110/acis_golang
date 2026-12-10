@@ -185,7 +185,7 @@ func reloadPlayerConfig(paths app.Paths, data *app.Data, log zerolog.Logger) (ne
 	settings.QuestRates = &rates
 	pvpTimes := pvpOptions.Times()
 	settings.PvPFlagTimes = &pvpTimes
-	limits := npcLimits(gameplay)
+	limits := app.NpcLimits(gameplay)
 	settings.NPCLimits = &limits
 	return settings, nil
 }

@@ -12,13 +12,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
@@ -83,21 +81,6 @@ func (h *heldRestores) run(t *testing.T) {
 		}
 	}
 }
-
-// castleDoors are the WithDoors doors as the castles' gate upgrades reach
-// them. Boot spawns the doors after it has built the graph, then sets
-// objects.
-type castleDoors struct {
-	objects *gamemanager.WorldObjects
-}
-
-func (d *castleDoors) DoorByName(name string) (*door.Object, bool) {
-	return d.objects.DoorByName(name)
-}
-
-func (d *castleDoors) UpgradeDoor(id, ratio int) bool { return d.objects.UpgradeDoor(id, ratio) }
-
-func (d *castleDoors) ResetDoorUpgrade(id int) { d.objects.ResetDoorUpgrade(id) }
 
 // socialSeams are Boot's decorations of the shared graph's social and
 // economy subsystems; their clocks are among taskSeams':
@@ -178,6 +161,9 @@ type optionalServices struct {
 	lottery     *lottery.Lottery
 	fishChamp   *fishchamp.Championship
 	derby       *derby.Track
+	// npcParts is what WithNpcSpawns' population is built over, the spawn
+	// list restored among it.
+	npcParts app.NpcParts
 }
 
 // take has the graph build into s the services o asks for.
@@ -197,6 +183,9 @@ func (s *optionalServices) take(o *options) fx.Option {
 	}
 	if o.derby != nil {
 		opts = append(opts, fx.Populate(&s.derby))
+	}
+	if o.npcSpawns != nil {
+		opts = append(opts, fx.Populate(&s.npcParts))
 	}
 	return fx.Options(opts...)
 }

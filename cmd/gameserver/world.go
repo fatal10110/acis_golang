@@ -5,59 +5,34 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
-// provideWorldObjects spawns every door and static object template into
-// state at boot, applying closed doors to geodata immediately, and wires the
-// door-timer task's late-bound hook to it — manager.WorldObjects needs
-// *task.Door to schedule timers with, so that task's own effects can only
-// point back at WorldObjects after it exists. The doors' defences read the
-// Seal of Strife from sevenSigns.
-func provideWorldObjects(data *app.Data, ids *idfactory.Allocator, state *world.State, doorTimers *task.Door, doorHooks *app.DoorTimerEffects, doorRegen *task.DoorRegen, sevenSigns *sevensigns.State, log zerolog.Logger) (*manager.WorldObjects, error) {
-	objs, err := manager.NewWorldObjects(data.Doors, data.Statics, ids, data.Geo, state, doorTimers, doorRegen, network.DoorSinks(state), log)
-	if err != nil {
-		return nil, err
-	}
-	objs.SetStrife(sevenSigns)
-	doorHooks.SetHook(objs.SetDoorOpen)
-	return objs, nil
-}
-
-// provideBoats spawns one scheduled boat per boatRoutes.xml itinerary, unless
+// provideBoatRoutes reads the itineraries the boats sail from boot, unless
 // AllowBoat turns boats off; the fleet is then empty until //reload boat
 // reads the routes.
-func provideBoats(cfg app.ServerConfig, paths app.Paths, ids *idfactory.Allocator, state *world.State, log zerolog.Logger) (*boat.Fleet, error) {
+func provideBoatRoutes(cfg app.ServerConfig, paths app.Paths, log zerolog.Logger) (app.BoatRoutes, error) {
 	if !cfg.AllowBoat {
-		return boat.New(nil, ids, state, network.BoatSinks(state))
+		return nil, nil
 	}
 	itineraries, err := loadBoatRoutes(paths)
 	if err != nil {
 		return nil, err
 	}
-	fleet, err := boat.New(itineraries, ids, state, network.BoatSinks(state))
-	if err != nil {
-		return nil, err
-	}
 	log.Info().Int("itineraries", len(itineraries)).Msg("boat itineraries loaded")
-	return fleet, nil
+	return itineraries, nil
 }
 
 // loadBoatRoutes reads the boat itineraries of boatRoutes.xml.
@@ -75,84 +50,20 @@ func startWorldObjects(objs *manager.WorldObjects, log zerolog.Logger) {
 	log.Info().Int("doors", len(objs.Doors())).Int("static_objects", len(objs.StaticObjects())).Msg("world objects spawned")
 }
 
-// provideSpawns loads the spawnlist XML and restores dynamic spawn_data
-// rows from store, which persists their state back at shutdown. A row's
-// death, respawn deadline and db value changes are written as they happen,
-// on the persistence worker.
-func provideSpawns(ctx app.BootContext, paths app.Paths, store *gamesql.SpawnStore, worker *persist.Worker, log zerolog.Logger, gameplay app.GameplayConfig) (*manager.Spawns, error) {
-	dir := filepath.Join(paths.DataRoot, "data", "xml", "spawnlist")
-	spawns, err := manager.LoadSpawns(ctx, dir, store, log, gameplay.SpawnMultiplier)
-	if err != nil {
-		return nil, err
-	}
-	spawns.WriteRows(store, worker, log)
-	log.Info().
-		Int("spawn_makers", spawns.Table().MakerCount()).
-		Int("spawn_entries", spawns.Table().SpawnCount()).
-		Int("persisted_spawn_rows", spawns.StateCount()).
-		Msg("spawn list loaded")
-	return spawns, nil
+// provideSpawnList loads the spawnlist XML.
+func provideSpawnList(paths app.Paths, gameplay app.GameplayConfig, log zerolog.Logger) (*spawn.Table, error) {
+	return gamexml.LoadSpawnlist(filepath.Join(paths.DataRoot, "data", "xml", "spawnlist"), log, gameplay.SpawnMultiplier)
 }
 
-// provideNpcs builds the NPC population, wires the decay/respawn tasks'
-// late-bound hooks, the script spawner and the link to it — manager.Npcs needs *task.Decay and
-// *task.Respawn to register actors with, so those tasks' own effects can
-// only point back at Npcs after it exists — and only then instantiates
-// every "on start" spawn entry into state: each NPC's created script hooks
-// run as it spawns, against a population already wired.
-func provideNpcs(spawns *manager.Spawns, data *app.Data, state *world.State, ids *idfactory.Allocator, decay *task.Decay, decayHooks *app.WorldDecayEffects, respawnTask *task.Respawn, respawnHooks *app.NpcRespawnEffects, ai *task.AI, positions *task.PositionUpdates, ground *task.GroundItems, rewards manager.KillRewardConfig, gameplay app.GameplayConfig, log zerolog.Logger, walker *task.Walker, link *network.GameClientLink, attackStance *task.AttackStance, effects effect.Env, pool *sim.Pool, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner) (*manager.Npcs, error) {
-	rewards.Parties = link
-	rewards.RaidKills = link
-	rewards.Channels = link
-	rewards.CursedWeapons = link
-	npcs, err := manager.NewNpcs(manager.NpcsConfig{
-		Spawns:              spawns,
-		Templates:           data.NPCs,
-		Geo:                 move.NewGeo(data.Geo, data.Finder),
-		World:               state,
-		IDs:                 ids,
-		Decay:               decay,
-		Respawn:             respawnTask,
-		AI:                  ai,
-		Positions:           positions,
-		Items:               data.Items,
-		Ground:              ground,
-		Rewards:             rewards,
-		Now:                 time.Now,
-		Log:                 log,
-		CastDefs:            data.Skills,
-		CastEffects:         link.HostileCastEffects(),
-		Walker:              walker,
-		NewSink:             link.HostileSinks(state, attackStance),
-		NewFolkSink:         link.FolkSinks(state, attackStance),
-		Limits:              npcLimits(gameplay),
-		RandomWalkRate:      gameplay.RandomWalkRate,
-		MaxGeoPathFailCount: gameplay.MaxGeoPathFailCount,
-		RaidMultipliers:     gameplay.RaidMultipliers,
-		AIConfig:            gameplay.NpcAI,
-		SpawnEvents:         gameplay.SpawnEvents,
-		Effects:             effects,
-		Queues:              pool,
-		Makers:              makers,
-		Scripts:             scripts,
-		GroundTaker:         link,
-		GuardedSieges:       link.GuardedSiege,
-		ResidenceOwners:     link.NPCResidenceOwner,
-		HallSupportMagic:    link.HallSupportMagic,
-		Regen:               link.PlayerRules(),
-		Zones:               data.Zones,
-	})
-	if err != nil {
-		return nil, err
-	}
-	npcs.SetSpawnTimes(network.SpawnTimes(link))
-	decayHooks.SetRespawnHook(npcs.RespawnHook)
-	respawnHooks.SetHook(npcs.Respawn)
-	spawner.Bind(npcs)
-	link.SetNpcSpawns(npcs)
-	npcs.SetNoSpawns(gameplay.NoSpawns)
-	npcs.SpawnOnStart()
-	return npcs, nil
+// provideNpcs builds the NPC population over the shared graph's parts, with
+// the kill rewards reaching parties, raid points, command channels and
+// cursed weapons through link.
+func provideNpcs(parts app.NpcParts, link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner) (*manager.Npcs, error) {
+	parts.Rewards.Parties = link
+	parts.Rewards.RaidKills = link
+	parts.Rewards.Channels = link
+	parts.Rewards.CursedWeapons = link
+	return app.NewNpcs(parts, app.NpcHost{Link: link, AttackStance: attackStance, Makers: makers, Scripts: scripts, Spawner: spawner})
 }
 
 func startNpcs(npcs *manager.Npcs, log zerolog.Logger) {

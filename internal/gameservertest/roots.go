@@ -9,13 +9,17 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
+	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/signspriest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -39,20 +43,29 @@ type Roots struct {
 	GroundItems task.GroundItemOptions
 
 	// Crests, BufferSkills and Announcements stand for the crest cache and
-	// the two datapack files production reads; Doors are the world's doors
-	// the castles' gate upgrades reach.
+	// the two datapack files production reads.
 	Crests        *datacache.Crests
 	BufferSkills  *modelskill.BufferTable
 	Announcements gamexml.AnnouncementFile
-	Doors         castle.Doors
+
+	// SpawnList and BoatRoutes stand for the spawnlist and boat route
+	// files, the rest for the settings production reads from its
+	// properties files.
+	SpawnList   *spawn.Table
+	BoatRoutes  app.BoatRoutes
+	KillRewards gamemanager.KillRewardConfig
+	Pet         petmodel.Config
+	Spellbooks  modelskill.BookPolicy
+	Festival    festival.Config
+	SignsPriest signspriest.Config
 }
 
 // roots builds the roots from o, with the item, level and class template
 // tables Boot resolved its defaults for. Without WithNPCs the NPC table is
 // empty, and without WithSkills the skill table holds the two passives the
 // default class template grants. Without WithCrests the crest cache is
-// empty, and the scheme buffer offers no buff. Boot adds the announcements
-// file and the doors.
+// empty, and the scheme buffer offers no buff. Without WithNpcSpawns the
+// spawn list is empty. Boot adds the announcements file and the doors' data.
 func (o *options) roots(items *item.Table, levels *player.LevelTable, templates *player.TemplateTable) Roots {
 	npcs := o.npcs
 	if npcs == nil {
@@ -103,7 +116,7 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 		FreeTeleport:          o.freeTeleport,
 		ShowNPCCrest:          o.showNPCCrest,
 		ShowNPCLevel:          o.showNPCLevel,
-		MaxDriftRange:         o.maxDriftRange,
+		MaxDriftRange:         cmp.Or(o.maxDriftRange, npc.DefaultLimits().DriftRange),
 		Admin: app.AdminConfig{
 			GMStartupInvulnerable: o.gmStartupModes[0],
 			GMStartupInvisible:    o.gmStartupModes[1],
@@ -115,6 +128,10 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 		ClassMaster: o.classMaster,
 		Petition:    petition.DefaultConfig(),
 		Merchant:    merchant.DefaultConfig(),
+
+		NpcAI:           npc.DefaultAIConfig(),
+		RaidMultipliers: npc.DefaultRaidMultipliers(),
+		SpawnEvents:     gamemanager.DefaultSpawnEvents(),
 	}
 	if o.petitionConfig != nil {
 		gameplay.Petition = *o.petitionConfig
@@ -139,7 +156,22 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 	if o.freight != nil {
 		gameplay.Freight = *o.freight
 	}
+	festivalConfig := festival.DefaultConfig()
+	if o.festivalConfig != nil {
+		festivalConfig = *o.festivalConfig
+	}
+	spawnList := o.npcSpawns
+	if spawnList == nil {
+		spawnList = &spawn.Table{}
+	}
 	return Roots{
+		SpawnList:   spawnList,
+		BoatRoutes:  o.boats,
+		KillRewards: gamemanager.KillRewardConfig{Settings: gamemanager.NewKillRewardBook(fixtureKillRewards(o)), PlayerLevels: levels},
+		Pet:         petmodel.DefaultConfig(),
+		Spellbooks:  o.spellbooks,
+		Festival:    festivalConfig,
+		SignsPriest: signspriest.DefaultConfig(),
 		Config: app.ServerConfig{
 			AllowWater:           !o.disallowWater,
 			EnableFallingDamage:  !o.disableFallingDamage,
