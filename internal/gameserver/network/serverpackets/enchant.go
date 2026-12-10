@@ -1,13 +1,16 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodeChooseInventoryItem opens the client-side enchant item picker
 	// for the scroll item id.
-	OpcodeChooseInventoryItem = 0x6f
+	OpcodeChooseInventoryItem = opcode.GameServerChooseInventoryItem
 	// OpcodeEnchantResult closes the enchant window with the result code.
-	OpcodeEnchantResult = 0x81
+	OpcodeEnchantResult = opcode.GameServerEnchantResult
 )
 
 // EnchantResult is the result code carried by EnchantResult.

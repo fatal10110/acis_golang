@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeCameraMode is the wire opcode for CameraMode, which switches the
 // client's camera.
-const OpcodeCameraMode = 0xf1
+const OpcodeCameraMode = opcode.GameServerCameraMode
 
 // CameraModeThirdPerson and CameraModeFirstPerson are the camera modes
 // CameraMode carries: the ordinary camera, and the free camera a game

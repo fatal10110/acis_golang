@@ -2,20 +2,21 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeDoorInfo is the wire opcode for DoorInfo, the initial door state.
-	OpcodeDoorInfo = 0x4c
+	OpcodeDoorInfo = opcode.GameServerDoorInfo
 	// OpcodeDoorStatusUpdate is the wire opcode for a door state update.
-	OpcodeDoorStatusUpdate = 0x4d
+	OpcodeDoorStatusUpdate = opcode.GameServerDoorStatusUpdate
 	// OpcodeStaticObjectInfo is the wire opcode for StaticObjectInfo.
-	OpcodeStaticObjectInfo = 0x99
+	OpcodeStaticObjectInfo = opcode.GameServerStaticObjectInfo
 	// OpcodeChairSit is the wire opcode for ChairSit.
-	OpcodeChairSit = 0xe1
+	OpcodeChairSit = opcode.GameServerChairSit
 	// OpcodeShowTownMap is the wire opcode for ShowTownMap.
-	OpcodeShowTownMap = 0xde
+	OpcodeShowTownMap = opcode.GameServerShowTownMap
 )
 
 type doorPacketObject interface {

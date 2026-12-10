@@ -1,8 +1,10 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/opcode"
+
 // OpcodeLoginOk is the wire opcode for LoginOk, sent after a successful
 // login authentication.
-const OpcodeLoginOk = 0x03
+const OpcodeLoginOk = opcode.LoginServerLoginOk
 
 // EncodeLoginOk builds the LoginOk packet, carrying the session key half the
 // client presents back in RequestServerList/RequestServerLogin.

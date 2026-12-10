@@ -1,14 +1,17 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodeShortCutRegister is the wire opcode for ShortCutRegister.
-	OpcodeShortCutRegister = 0x44
+	OpcodeShortCutRegister = opcode.GameServerShortCutRegister
 	// OpcodeShortCutInit is the wire opcode for ShortCutInit.
-	OpcodeShortCutInit = 0x45
+	OpcodeShortCutInit = opcode.GameServerShortCutInit
 	// OpcodeShortCutDelete is the wire opcode for ShortCutDelete.
-	OpcodeShortCutDelete = 0x46
+	OpcodeShortCutDelete = opcode.GameServerShortCutDelete
 )
 
 // ShortcutType is the client shortcut category ordinal.

@@ -3,14 +3,15 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Duel client packet sub-opcodes.
 const (
-	OpcodeRequestDuelStart       uint16 = 0x0027
-	OpcodeRequestDuelAnswerStart uint16 = 0x0028
-	OpcodeRequestDuelSurrender   uint16 = 0x0030
+	OpcodeRequestDuelStart       = opcode.GameClientRequestDuelStart
+	OpcodeRequestDuelAnswerStart = opcode.GameClientRequestDuelAnswerStart
+	OpcodeRequestDuelSurrender   = opcode.GameClientRequestDuelSurrender
 )
 
 // RequestDuelStart challenges the player named Target to a duel, or its

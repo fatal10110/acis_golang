@@ -4,16 +4,17 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestSetPledgeCrest is the wire opcode for RequestSetPledgeCrest,
 // valid once a client is in game.
-const OpcodeRequestSetPledgeCrest = 0x53
+const OpcodeRequestSetPledgeCrest = opcode.GameClientRequestSetPledgeCrest
 
 // OpcodeRequestExSetPledgeCrestLarge is the extended sub-opcode of
 // RequestExSetPledgeCrestLarge.
-const OpcodeRequestExSetPledgeCrestLarge uint16 = 0x0011
+const OpcodeRequestExSetPledgeCrestLarge = opcode.GameClientRequestExSetPledgeCrestLarge
 
 // The largest image each crest upload carries; a longer declared length is
 // read as no image at all.

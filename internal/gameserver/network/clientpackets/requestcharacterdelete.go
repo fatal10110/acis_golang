@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestCharacterDelete is the wire opcode for RequestCharacterDelete,
 // valid once a client is authenticated.
-const OpcodeRequestCharacterDelete = 0x0c
+const OpcodeRequestCharacterDelete = opcode.GameClientRequestCharacterDelete
 
 const requestCharacterDeleteSize = 4
 

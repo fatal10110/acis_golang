@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestUnEquipItem is the wire opcode for unequipping the item
 // occupying a given body slot.
-const OpcodeRequestUnEquipItem = 0x11
+const OpcodeRequestUnEquipItem = opcode.GameClientRequestUnEquipItem
 
 const unequipItemSize = 4
 

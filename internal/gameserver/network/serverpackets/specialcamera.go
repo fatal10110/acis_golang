@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSpecialCamera is the wire opcode for SpecialCamera, which plays a
 // cutscene camera shot around an object.
-const OpcodeSpecialCamera = 0xc7
+const OpcodeSpecialCamera = opcode.GameServerSpecialCamera
 
 // FrameSpecialCamera builds the SpecialCamera packet for shot, centred on
 // objectID, as an owned frame.
@@ -28,7 +29,7 @@ func FrameSpecialCamera(objectID int32, shot event.CameraShot) wire.Frame {
 
 // OpcodeExPlayScene is the extended opcode of ExPlayScene, which plays the
 // client's built-in scene. The packet has no body.
-const OpcodeExPlayScene uint16 = 0x005b
+const OpcodeExPlayScene = opcode.GameServerExPlayScene
 
 // FrameExPlayScene builds the ExPlayScene packet as an owned frame.
 func FrameExPlayScene() wire.Frame {

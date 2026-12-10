@@ -2,13 +2,14 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of the equipped-dye summaries.
 const (
-	OpcodeHennaInfo   = 0xe4
-	OpcodeGMHennaInfo = 0xea
+	OpcodeHennaInfo   = opcode.GameServerHennaInfo
+	OpcodeGMHennaInfo = opcode.GameServerGMHennaInfo
 )
 
 // FrameHennaInfo builds the equipped-dye summary for HennaInfo (0xe4).

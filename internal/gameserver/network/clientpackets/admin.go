@@ -1,13 +1,17 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 const (
 	// OpcodeSendBypassBuildCmd carries an administrator command typed in
 	// chat as "//command".
-	OpcodeSendBypassBuildCmd = 0x5b
+	OpcodeSendBypassBuildCmd = opcode.GameClientSendBypassBuildCmd
 	// OpcodeRequestGmList asks for the online game masters (/gmlist).
-	OpcodeRequestGmList = 0x81
+	OpcodeRequestGmList = opcode.GameClientRequestGmList
 )
 
 // SendBypassBuildCmd is an administrator command typed in chat, without its

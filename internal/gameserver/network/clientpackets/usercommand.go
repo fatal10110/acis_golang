@@ -3,13 +3,14 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestUserCommand is the wire opcode for RequestUserCommand, sent
 // for a slash command the client resolves to a numbered user command
 // (/loc, /unstuck, /mount, ...).
-const OpcodeRequestUserCommand = 0xaa
+const OpcodeRequestUserCommand = opcode.GameClientRequestUserCommand
 
 const requestUserCommandSize = 4
 

@@ -3,11 +3,12 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeInventoryUpdate is the wire opcode for player inventory deltas.
-const OpcodeInventoryUpdate = 0x27
+const OpcodeInventoryUpdate = opcode.GameServerInventoryUpdate
 
 // FrameInventoryUpdate builds the player InventoryUpdate packet for item
 // changes already queued by the inventory. Each entry is written from the

@@ -2,15 +2,16 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Extended opcodes of the fishing packets.
 const (
-	OpcodeExFishingStart       uint16 = 0x0013
-	OpcodeExFishingEnd         uint16 = 0x0014
-	OpcodeExFishingStartCombat uint16 = 0x0015
-	OpcodeExFishingHpRegen     uint16 = 0x0016
+	OpcodeExFishingStart       = opcode.GameServerExFishingStart
+	OpcodeExFishingEnd         = opcode.GameServerExFishingEnd
+	OpcodeExFishingStartCombat = opcode.GameServerExFishingStartCombat
+	OpcodeExFishingHpRegen     = opcode.GameServerExFishingHpRegen
 )
 
 // Fishing system messages.

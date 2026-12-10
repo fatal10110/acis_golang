@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeGMViewItemList is the wire opcode for a game master's view of an
 // inventory.
-const OpcodeGMViewItemList = 0x94
+const OpcodeGMViewItemList = opcode.GameServerGMViewItemList
 
 // FrameGMViewItemList builds a game master's view of the inventory owner
 // carries: owner's name and slot limit, then every item in items, worn ones

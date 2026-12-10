@@ -1,8 +1,10 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/opcode"
+
 // OpcodePlayFail is the wire opcode for PlayFail, sent when a client may not
 // play on the chosen game server.
-const OpcodePlayFail = 0x06
+const OpcodePlayFail = opcode.LoginServerPlayFail
 
 // PlayFailReason is the reason code sent in a PlayFail packet.
 type PlayFailReason byte

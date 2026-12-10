@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeMonRaceInfo is the wire opcode for MonRaceInfo, the monster race
 // track's race state.
-const OpcodeMonRaceInfo = 0xdd
+const OpcodeMonRaceInfo = opcode.GameServerMonRaceInfo
 
 // Monster race track geometry: every lane starts at monRaceStartX and ends
 // at monRaceEndX, on the lane's own y, all at monRaceZ.

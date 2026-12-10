@@ -2,18 +2,19 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeMagicSkillUse is the wire opcode for MagicSkillUse.
-	OpcodeMagicSkillUse byte = 0x48
+	OpcodeMagicSkillUse = opcode.GameServerMagicSkillUse
 	// OpcodeSetupGauge is the wire opcode for SetupGauge.
-	OpcodeSetupGauge byte = 0x6d
+	OpcodeSetupGauge = opcode.GameServerSetupGauge
 	// OpcodeMagicSkillLaunched is the wire opcode for MagicSkillLaunched.
-	OpcodeMagicSkillLaunched byte = 0x76
+	OpcodeMagicSkillLaunched = opcode.GameServerMagicSkillLaunched
 	// OpcodeMagicSkillCanceled is the wire opcode for MagicSkillCanceled.
-	OpcodeMagicSkillCanceled byte = 0x49
+	OpcodeMagicSkillCanceled = opcode.GameServerMagicSkillCanceled
 )
 
 // GaugeColor is the client gauge color ordinal.

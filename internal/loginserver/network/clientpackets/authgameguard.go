@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeAuthGameGuard is the wire opcode for AuthGameGuard, sent by the
 // client immediately after connecting.
-const OpcodeAuthGameGuard = 0x07
+const OpcodeAuthGameGuard = opcode.LoginClientAuthGameGuard
 
 const authGameGuardSize = 20
 

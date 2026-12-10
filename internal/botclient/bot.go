@@ -9,8 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // Behavior is one kind of action a bot takes per tick.
@@ -55,15 +54,15 @@ func (s *botState) observe(raw []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch raw[0] {
-	case serverpackets.OpcodeUserInfo:
+	case opcode.GameServerUserInfo:
 		u := decodeUserInfo(raw)
 		s.self.X, s.self.Y, s.self.Z, s.self.Heading = u.X, u.Y, u.Z, u.Heading
-	case serverpackets.OpcodeNPCInfo:
+	case opcode.GameServerNPCInfo:
 		if n := decodeNPCInfo(raw); n.attackable {
 			s.targets[n.objectID] = n
 		}
-	case serverpackets.OpcodeMoveToLocation, serverpackets.OpcodeStopMove,
-		serverpackets.OpcodeValidateLocation, serverpackets.OpcodeTeleportToLocation:
+	case opcode.GameServerMoveToLocation, opcode.GameServerStopMove,
+		opcode.GameServerValidateLocation, opcode.GameServerTeleportToLocation:
 		id, x, y, z := decodeObjectPosition(raw)
 		if id == s.self.ObjectID {
 			s.self.X, s.self.Y, s.self.Z = x, y, z
@@ -71,23 +70,23 @@ func (s *botState) observe(raw []byte) {
 			n.x, n.y, n.z = x, y, z
 			s.targets[id] = n
 		}
-	case serverpackets.OpcodeDie:
+	case opcode.GameServerDie:
 		if id := decodeObjectID(raw); id == s.self.ObjectID {
 			s.dead = true
 		} else {
 			delete(s.targets, id)
 		}
-	case serverpackets.OpcodeRevive:
+	case opcode.GameServerRevive:
 		if decodeObjectID(raw) == s.self.ObjectID {
 			s.dead = false
 		}
-	case serverpackets.OpcodeDeleteObject:
+	case opcode.GameServerDeleteObject:
 		delete(s.targets, decodeObjectID(raw))
-	case serverpackets.OpcodeLeaveWorld:
+	case opcode.GameServerLeaveWorld:
 		if s.loggingOut {
 			s.leftWorld = true
 		}
-	case serverpackets.OpcodeActionFailed:
+	case opcode.GameServerActionFailed:
 		if s.loggingOut {
 			select {
 			case s.refused <- struct{}{}:
@@ -167,7 +166,7 @@ func (b *bot) play(ctx context.Context, g *GameConn, self Self) {
 				readErr <- err
 				return
 			}
-			if raw[0] == serverpackets.OpcodeServerClose {
+			if raw[0] == opcode.GameServerServerClose {
 				readErr <- errServerClose
 				return
 			}
@@ -295,10 +294,10 @@ func (b *bot) act(g *GameConn, state *botState, behavior Behavior, n int) error 
 			return nil
 		}
 		b.rec.action(string(behavior))
-		if err := g.Send(encodeTargetAction(clientpackets.OpcodeAction, target.objectID, self.X, self.Y, self.Z)); err != nil {
+		if err := g.Send(encodeTargetAction(opcode.GameClientAction, target.objectID, self.X, self.Y, self.Z)); err != nil {
 			return err
 		}
-		return g.Send(encodeTargetAction(clientpackets.OpcodeAttackRequest, target.objectID, self.X, self.Y, self.Z))
+		return g.Send(encodeTargetAction(opcode.GameClientAttackRequest, target.objectID, self.X, self.Y, self.Z))
 	case BehaviorIdle:
 		b.rec.action(string(behavior))
 		return nil

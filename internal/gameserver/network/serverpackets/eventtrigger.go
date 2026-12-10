@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeEventTrigger is the wire opcode for EventTrigger, which turns a
 // client-side map effect on or off.
-const OpcodeEventTrigger = 0xcf
+const OpcodeEventTrigger = opcode.GameServerEventTrigger
 
 // FrameEventTrigger builds the EventTrigger packet for the map effect
 // eventID as an owned frame.

@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeAuthLoginFail is the wire opcode for AuthLoginFail, sent to refuse
 // a client's presented session keys; the connection is closed right after.
-const OpcodeAuthLoginFail = 0x14
+const OpcodeAuthLoginFail = opcode.GameServerAuthLoginFail
 
 // LoginFailReason is the reason code sent in an AuthLoginFail packet.
 type LoginFailReason int32

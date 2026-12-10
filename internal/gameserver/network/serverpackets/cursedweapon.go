@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -45,7 +46,7 @@ func FrameExCursedWeaponLocation(entries []CursedWeaponLocation) wire.Frame {
 
 // OpcodeEarthquake is the wire opcode for Earthquake, which shakes the
 // screen of every client near a point.
-const OpcodeEarthquake = 0xc4
+const OpcodeEarthquake = opcode.GameServerEarthquake
 
 // FrameEarthquake builds an Earthquake at (x, y, z) of the given intensity
 // lasting duration seconds; npc marks one an NPC causes.

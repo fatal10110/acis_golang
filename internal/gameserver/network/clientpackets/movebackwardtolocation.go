@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeMoveBackwardToLocation is the wire opcode for a client click/keyboard
 // movement request.
-const OpcodeMoveBackwardToLocation = 0x01
+const OpcodeMoveBackwardToLocation = opcode.GameClientMoveBackwardToLocation
 
 const moveBackwardToLocationSize = 6 * 4
 

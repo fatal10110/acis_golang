@@ -5,11 +5,12 @@ import (
 	"unicode/utf16"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeExServerPrimitive is the extended sub-opcode of ExServerPrimitive.
-const OpcodeExServerPrimitive uint16 = 0x0024
+const OpcodeExServerPrimitive = opcode.GameServerExServerPrimitive
 
 // Primitive colors, 0xRRGGBB.
 const (

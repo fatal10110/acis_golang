@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeMultiSellList is the wire opcode of MultiSellList, one page of a
 // multisell window.
-const OpcodeMultiSellList = 0xd0
+const OpcodeMultiSellList = opcode.GameServerMultiSellList
 
 // FrameMultiSellList builds the page of list starting at entry index: the
 // list id, the 1-based page number, whether it is the last page, the page

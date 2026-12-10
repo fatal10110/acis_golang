@@ -4,21 +4,22 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The tutorial window's opcodes.
 const (
 	// OpcodeRequestTutorialLinkHTML follows a link of the tutorial window.
-	OpcodeRequestTutorialLinkHTML = 0x7b
+	OpcodeRequestTutorialLinkHTML = opcode.GameClientRequestTutorialLinkHTML
 	// OpcodeRequestTutorialPassCmdToServer sends a command of the
 	// tutorial window.
-	OpcodeRequestTutorialPassCmdToServer = 0x7c
+	OpcodeRequestTutorialPassCmdToServer = opcode.GameClientRequestTutorialPassCmdToServer
 	// OpcodeRequestTutorialQuestionMark reports a clicked question mark.
-	OpcodeRequestTutorialQuestionMark = 0x7d
+	OpcodeRequestTutorialQuestionMark = opcode.GameClientRequestTutorialQuestionMark
 	// OpcodeRequestTutorialClientEvent reports a client event the server
 	// enabled.
-	OpcodeRequestTutorialClientEvent = 0x7e
+	OpcodeRequestTutorialClientEvent = opcode.GameClientRequestTutorialClientEvent
 )
 
 // TutorialEvent is one of the four tutorial requests, as the event name it

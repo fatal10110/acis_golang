@@ -1,11 +1,15 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Community board request opcodes.
 const (
-	OpcodeRequestBBSWrite  = 0x22
-	OpcodeRequestShowBoard = 0x57
+	OpcodeRequestBBSWrite  = opcode.GameClientRequestBBSWrite
+	OpcodeRequestShowBoard = opcode.GameClientRequestShowBoard
 )
 
 // DecodeRequestShowBoard parses a raw RequestShowBoard payload (opcode byte

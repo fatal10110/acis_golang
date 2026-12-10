@@ -3,16 +3,17 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeRequestPledgeCrest is the wire opcode for RequestPledgeCrest,
 	// valid once a client is authenticated.
-	OpcodeRequestPledgeCrest = 0x68
+	OpcodeRequestPledgeCrest = opcode.GameClientRequestPledgeCrest
 	// OpcodeRequestAllyCrest is the wire opcode for RequestAllyCrest, valid
 	// once a client is in game.
-	OpcodeRequestAllyCrest = 0x88
+	OpcodeRequestAllyCrest = opcode.GameClientRequestAllyCrest
 )
 
 const (

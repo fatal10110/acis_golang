@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeNpcSay is the wire opcode for NpcSay.
-const OpcodeNpcSay = 0x02
+const OpcodeNpcSay = opcode.GameServerNpcSay
 
 // The chat types an NPC line is sent as.
 const (

@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeRelationChanged is the wire opcode for RelationChanged.
-const OpcodeRelationChanged = 0xce
+const OpcodeRelationChanged = opcode.GameServerRelationChanged
 
 // Relation bitmask flags carried by RelationChanged.
 const (

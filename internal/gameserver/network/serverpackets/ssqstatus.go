@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSSQStatus is the wire opcode for SSQStatus, one page of the Record
 // of Seven Signs.
-const OpcodeSSQStatus = 0xf5
+const OpcodeSSQStatus = opcode.GameServerSSQStatus
 
 // System messages the Record of Seven Signs and the Seven Signs period
 // changes show.

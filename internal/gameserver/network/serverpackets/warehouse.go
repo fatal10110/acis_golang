@@ -2,18 +2,19 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeWarehouseDepositList is the wire opcode for WarehouseDepositList.
-	OpcodeWarehouseDepositList = 0x41
+	OpcodeWarehouseDepositList = opcode.GameServerWarehouseDepositList
 	// OpcodeWarehouseWithdrawList is the wire opcode for WarehouseWithdrawList.
-	OpcodeWarehouseWithdrawList = 0x42
+	OpcodeWarehouseWithdrawList = opcode.GameServerWarehouseWithdrawList
 	// OpcodePackageToList is the wire opcode for PackageToList.
-	OpcodePackageToList = 0xc2
+	OpcodePackageToList = opcode.GameServerPackageToList
 	// OpcodePackageSendableList is the wire opcode for PackageSendableList.
-	OpcodePackageSendableList = 0xc3
+	OpcodePackageSendableList = opcode.GameServerPackageSendableList
 )
 
 // WarehouseType identifies which warehouse tab the client displays.

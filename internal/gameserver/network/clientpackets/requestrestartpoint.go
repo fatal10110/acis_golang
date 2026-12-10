@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestRestartPoint is the wire opcode for RequestRestartPoint,
 // sent by a dead client picking a restart option.
-const OpcodeRequestRestartPoint = 0x6d
+const OpcodeRequestRestartPoint = opcode.GameClientRequestRestartPoint
 
 const requestRestartPointSize = 4
 
