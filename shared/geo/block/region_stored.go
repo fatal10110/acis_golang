@@ -21,6 +21,12 @@ func (r *Region) StoredSize() int {
 	return len(r.stored)
 }
 
+// Stored returns the region's stored form. For a region from ParseRegion it
+// is the caller's slice itself, which the region reads in place, not a copy.
+func (r *Region) Stored() []byte {
+	return r.stored
+}
+
 // ParseRegion returns the region stored in b, as WriteTo wrote it, after
 // checking that every block lies inside it; a malformed region is an error,
 // never a later out-of-range read. The region reads b in place, so b must

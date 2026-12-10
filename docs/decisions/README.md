@@ -34,6 +34,7 @@ document is long, it stays the authority; the record is the short version.
 | [0011](0011-in-repo-datapack-copy.md) | Keep a datapack copy in the repository; run geodata and reference tests locally | Accepted |
 | [0012](0012-deploy-on-release.md) | Deploy only when a release is published | Accepted |
 | [0013](0013-code-describes-itself.md) | Production code describes this Go system only | Accepted |
+| [0014](0014-shared-module.md) | Put the code that outside clients need in a nested `shared` module | Accepted |
 
 ## Smaller decisions: deliberate differences from the reference
 

@@ -71,6 +71,7 @@ the build, vet and scoped tests must pass:
 (cd <go-root> && golangci-lint fmt --diff)
 rtk go -C <go-root> vet ./...
 rtk go -C <go-root> build ./...
+rtk go -C <go-root>/shared vet ./...
 ACIS_REQUIRE_DATAPACK=1 rtk go -C <go-root> test -race -count=1 <changed packages> -run '<tests that exercise the change>'
 ```
 
@@ -189,6 +190,10 @@ Formatting is gofumpt, configured in `.golangci.yml`; `golangci-lint fmt` applie
 `(cd <go-root> && rtk err golangci-lint run <touched package dirs>)` before completion. If the binary is unavailable,
 report it as unavailable, never as passed.
 
+`shared/` is a module of its own, so `./...` and package paths at the root do not reach it. Run its
+tests and lint from inside it: `rtk go -C <go-root>/shared test ./...` and
+`(cd <go-root>/shared && rtk err golangci-lint run)`.
+
 If an external integration service is unavailable, run all independent gates and report the exact
 blocked test; do not convert the missing service into a passing result.
 
@@ -203,7 +208,7 @@ make -C acis_golang fuzz FUZZTIME=60s                  # all seven, 60s each
 ```
 
 Each target fails on a panic or on a decode whose heap allocation exceeds 64 KiB plus 4x its input
-(`internal/testsupport/decodefuzz`). A new decoder joins its listener's table in the package's
+(`shared/decodefuzz`). A new decoder joins its listener's table in the package's
 `*_fuzz_test.go` with a well-formed seed; the `*FuzzSeedsDecode` test proves the seed decodes.
 
 ## Documentation and agent configuration

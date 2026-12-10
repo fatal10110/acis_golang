@@ -24,5 +24,5 @@ reference source root (default: `aCis_gameserver/java` next to the Go
 repository):
 
 ```
-ACIS_JAVA=/path/to/aCis_gameserver/java internal/gameserver/network/cipher/testdata/oracle/run.sh
+ACIS_JAVA=/path/to/aCis_gameserver/java shared/cipher/testdata/oracle/run.sh
 ```

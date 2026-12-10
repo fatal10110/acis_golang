@@ -44,6 +44,7 @@ echo "Skipped tests: $(jq -s '[.[] | select(.Action == "skip" and .Test != null)
 
 echo
 echo "Slowest packages and tests:"
-go run ./cmd/testtiming -n 15 <"$events" || true
+# -C: the caller may be inside the shared module, which has no cmd/.
+go run -C "$(dirname "$0")/../.." ./cmd/testtiming -n 15 <"$events" || true
 
 exit "$status"

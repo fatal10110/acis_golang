@@ -28,4 +28,10 @@ fi
 # Fast scope: new findings in the touched packages. It misses findings a
 # change causes elsewhere (e.g. code left unused); the full CI run catches those.
 pkgs=$(printf './%s\n' $(dirname $files) | sort -u)
-golangci-lint run --new-from-rev=HEAD $pkgs
+# shared/ is its own module, so its packages are linted from inside it.
+root_pkgs=$(printf '%s\n' $pkgs | grep -vE '^\./shared(/|$)' || true)
+shared_pkgs=$(printf '%s\n' $pkgs | sed -nE 's#^\./shared(/|$)#./#p')
+[ -z "$root_pkgs" ] || golangci-lint run --new-from-rev=HEAD $root_pkgs
+if [ -n "$shared_pkgs" ]; then
+	(cd shared && golangci-lint run --new-from-rev=HEAD $shared_pkgs)
+fi

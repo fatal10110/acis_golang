@@ -168,6 +168,13 @@ jobs:
           # shellcheck disable=SC2086 # PKGS is a space-separated package list
           .github/scripts/gotest.sh -race -skip "$STATIC_TESTS" $PKGS
 
+      # `./...` stops at a module boundary, so the shared module needs its own
+      # run. It also holds the check that shared/ imports no server package.
+      - name: Test (shared module)
+        if: matrix.shard.name == 'rest'
+        working-directory: shared
+        run: ../.github/scripts/gotest.sh -race ./...
+
       - name: Check test shards
         if: matrix.shard.name == 'rest'
         run: .github/scripts/test-shards.sh check
@@ -288,6 +295,14 @@ jobs:
         with:
           version: v2.14
           skip-cache: true
+
+      # The run above stops at the module boundary; this one lints and
+      # format-checks the shared module with the same .golangci.yml.
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.14
+          skip-cache: true
+          working-directory: shared
 
       - name: Drop Go cache entries this run did not use
         if: github.event_name == 'push'

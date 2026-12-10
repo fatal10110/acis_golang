@@ -11,14 +11,17 @@ hooks:
 # require it to be up: `make test-db-up`.
 test:
 	$(GO) test ./...
+	$(GO) test -C shared ./...
 
 # Fast DB-free pure-core pass for edit feedback.
 test-unit:
-	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/commons/crypt ./internal/commons/wire ./internal/link ./internal/loginserver/crypt ./internal/gameserver/network/cipher ./internal/gameserver/network/clientpackets ./internal/gameserver/network/serverpackets ./internal/gameserver/skill/formulas ./internal/gameserver/skill/stat ./internal/gameserver/skill/statbonus
+	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/link ./internal/gameserver/network/clientpackets ./internal/gameserver/network/serverpackets ./internal/gameserver/skill/formulas ./internal/gameserver/skill/stat ./internal/gameserver/skill/statbonus
+	$(GO) test -C shared ./...
 
 # Broad internal pass, including DB and socket tests outside tests/.
 test-internal:
 	$(GO) test $$($(GO) list ./... | grep -v '/tests')
+	$(GO) test -C shared ./...
 
 # Single behavior suite: make test-one PKG=tests/items
 test-one:
@@ -28,14 +31,16 @@ test-one:
 # Full run with the race detector enabled.
 test-race:
 	$(GO) test -race ./...
+	$(GO) test -C shared -race ./...
 
 # Inbound-packet fuzz targets as package:Target pairs; `go test -fuzz` takes
 # one package and one target per run. `go test` alone runs only their seeds.
+# A ./shared/ package is fuzzed from inside that module.
 FUZZ_TARGETS = \
-	./internal/commons/wire:FuzzFrameReader \
-	./internal/commons/wire:FuzzReader \
-	./internal/commons/crypt:FuzzLinkCryptDecrypt \
-	./internal/loginserver/crypt:FuzzLoginCryptDecrypt \
+	./shared/wire:FuzzFrameReader \
+	./shared/wire:FuzzReader \
+	./shared/crypt:FuzzLinkCryptDecrypt \
+	./shared/login/crypt:FuzzLoginCryptDecrypt \
 	./internal/loginserver/network/clientpackets:FuzzLoginClientPackets \
 	./internal/gameserver/network/clientpackets:FuzzGameClientPackets \
 	./internal/link:FuzzLinkPackets
@@ -50,7 +55,8 @@ fuzz:
 		pkg=$${t%%:*}; name=$${t##*:}; \
 		if [ -n "$(FUZZ)" ] && [ "$(FUZZ)" != "$$name" ]; then continue; fi; \
 		ran=1; echo "== $$name ($$pkg, $(FUZZTIME))"; \
-		$(GO) test "$$pkg" -run '^$$' -fuzz "^$$name\$$" -fuzztime $(FUZZTIME) || exit 1; \
+		dir=.; case "$$pkg" in ./shared/*) dir=shared; pkg=./$${pkg#./shared/};; esac; \
+		$(GO) test -C "$$dir" "$$pkg" -run '^$$' -fuzz "^$$name\$$" -fuzztime $(FUZZTIME) || exit 1; \
 	done; \
 	[ $$ran = 1 ] || { echo "unknown FUZZ=$(FUZZ); targets: $(foreach t,$(FUZZ_TARGETS),$(lastword $(subst :, ,$(t))))"; exit 1; }
 

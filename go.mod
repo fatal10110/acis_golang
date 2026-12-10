@@ -3,6 +3,7 @@ module github.com/fatal10110/acis_golang
 go 1.26.0
 
 require (
+	github.com/fatal10110/acis_golang/shared v0.0.0-00010101000000-000000000000
 	github.com/go-sql-driver/mysql v1.10.0
 	github.com/rs/zerolog v1.35.1
 	go.uber.org/fx v1.24.0
@@ -19,3 +20,5 @@ require (
 	go.uber.org/multierr v1.10.0 // indirect
 	go.uber.org/zap v1.26.0 // indirect
 )
+
+replace github.com/fatal10110/acis_golang/shared => ./shared

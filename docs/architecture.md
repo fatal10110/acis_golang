@@ -66,13 +66,13 @@ keeps running and reconnects in the background.
 ### The three protocols
 
 All three use small binary messages, called *packets*, each with a 2-byte length in front. The
-shared encoding code is in `internal/commons/wire`.
+shared encoding code is in `shared/wire`.
 
 | Protocol | Between | Code | Encryption |
 | --- | --- | --- | --- |
-| Login | client and login server | `internal/loginserver/network`, `internal/loginserver/crypt` | RSA for the password, then Blowfish |
-| GS-LS link | game server and login server | `internal/link` (shared by both sides) | RSA key exchange, then Blowfish |
-| Game | client and game server | `internal/gameserver/network` | a rolling XOR cipher, keyed when the client says hello |
+| Login | client and login server | `internal/loginserver/network`, `shared/login/crypt` | RSA for the password, then Blowfish |
+| GS-LS link | game server and login server | `internal/link` (shared by both sides), `shared/crypt` | RSA key exchange, then Blowfish |
+| Game | client and game server | `internal/gameserver/network`, `shared/cipher` | a rolling XOR cipher, keyed when the client says hello |
 
 ## Inside the game server
 
@@ -220,7 +220,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | Area | Packages under `internal/gameserver/` |
 | --- | --- |
 | Start-up and runtime | `app` (shared start-up wiring), `sim` (actor queues), `persist` (database write lanes), `task` (regular jobs), `shutdown` (timed shutdown and restart) |
-| Network | `network`, `network/clientpackets` (decoders), `network/serverpackets` (encoders), `network/cipher` |
+| Network | `network`, `network/clientpackets` (decoders), `network/serverpackets` (encoders) |
 | Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/item`, `model/itemcontainer`, `model/zone`, and the static data types in `model/*` |
 | World and terrain | `world`, `geo/...`, `zonepulse`, `fence` |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |
@@ -238,7 +238,8 @@ Outside the game server:
 | --- | --- |
 | `internal/loginserver` | the login server: client logins, the game server link, accounts, bans |
 | `internal/link` | GS-LS link messages, shared by both servers |
-| `internal/commons` | shared code: wire encoding, ciphers, database pool, logging, regular jobs, object ids, text formats (`textfmt`), UTF-16 counting (`utf16`) |
+| `shared` | a Go module of its own, which clients outside this repository import too: wire encoding (`wire`), the ciphers (`crypt`, `login/crypt`, `cipher`), the geodata region format (`geo/block`, `geo/reader`). It imports no server package ([decision 0014](decisions/0014-shared-module.md)) |
+| `internal/commons` | code both servers use: database pool, logging, regular jobs, object ids, text formats (`textfmt`), UTF-16 counting (`utf16`) |
 | `internal/config` | `.properties` file parsing |
 | `internal/gameservertest`, `internal/testsupport`, `internal/dbtest` | the test harness ([decision 0007](decisions/0007-behavior-first-tests.md)) |
 
