@@ -2,22 +2,15 @@ package main
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
-
-// provideRaidPoints returns the players' raid points, persisting through the
-// gameserver database on worker's lanes.
-func provideRaidPoints(db *sql.DB, worker *persist.Worker, log zerolog.Logger) *raidpoint.Points {
-	return raidpoint.New(gamesql.NewRaidPointStore(db), worker, log)
-}
 
 // startRaidPoints restores the raid points before any character can log
 // in. Their writes need no stop step: the persistence worker, stopped

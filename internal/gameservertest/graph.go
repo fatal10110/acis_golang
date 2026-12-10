@@ -10,15 +10,28 @@ import (
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
+	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
@@ -29,7 +42,11 @@ import (
 // paths are empty. The production graph divergence test compares it with
 // cmd/gameserver's.
 func BootGraph(db *sql.DB, log zerolog.Logger, roots Roots) fx.Option {
-	return fx.Options(fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Data, roots.PvPFlags, roots.GroundItems), app.Graph)
+	return fx.Options(
+		fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Social, roots.Data, roots.PvPFlags, roots.GroundItems, roots.Crests, roots.BufferSkills, roots.Announcements),
+		fx.Provide(func() castle.Doors { return roots.Doors }),
+		app.Graph,
+	)
 }
 
 // graphValues are the values Boot takes from BootGraph.
@@ -93,6 +110,25 @@ type graphValues struct {
 	Config   app.ServerConfig
 	Gameplay app.GameplayConfig
 	Data     *app.Data
+
+	Clans         *clan.Service
+	Castles       *castle.Manager
+	HallFunctions *clanhall.Functions
+	Halls         *clanhall.Halls
+
+	Friends       *relation.Manager
+	PetitionBook  *petition.Manager
+	Wedding       *wedding.Manager
+	Board         app.CommunityBoard
+	Announcements *announcement.Registry
+	SchemeBuffer  *schemebuffer.Manager
+
+	Heroes        *hero.Manager
+	Olympiad      *olympiad.Olympiad
+	RaidPoints    *raidpoint.Points
+	CursedWeapons *cursedweapon.Manager
+	Merchant      *merchant.Service
+	BuyListStock  *merchant.Stock
 }
 
 // bootGraph is the started BootGraph app and the values Boot takes from it.
@@ -136,6 +172,9 @@ func newHarnessClocks() harnessClocks {
 //     water reads WithWater's clock and the attack stance
 //     WithAttackStanceClock's; the walker follows the inline executor's
 //     clock when it is the executor;
+//   - the clans read WithClanClock's clock, the cursed weapons
+//     WithCursedWeaponClock's, the marriage requests the trade clock and
+//     the limited stock WithBuyListClock's;
 //   - the executor is the one WithRealPool or SimExecutorEnv selects;
 //   - ids numbers new characters, and the roster's store runs the
 //     WithSelectionHold, WithCharacterCreateHold and WithCharacterLoadHold
@@ -163,6 +202,18 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 			}
 			if o.attackStanceNow != nil {
 				c.AttackStance = o.attackStanceNow
+			}
+			if o.clanClock != nil {
+				c.Clans = o.clanClock
+			}
+			if o.cursedWeaponClock != nil {
+				c.CursedWeapons = o.cursedWeaponClock
+			}
+			if o.tradeClock != nil {
+				c.Wedding = o.tradeClock
+			}
+			if o.merchant.now != nil {
+				c.BuyLists = o.merchant.now
 			}
 			return c
 		},
@@ -203,11 +254,11 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 }
 
 // buildGraph builds and starts BootGraph over db, log and roots, with seams
-// decorating its values.
-func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots, seams ...fx.Option) bootGraph {
+// decorating its values, then builds what optional takes beyond them.
+func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots, optional fx.Option, seams ...fx.Option) bootGraph {
 	t.Helper()
 	var values graphValues
-	graph := fx.New(BootGraph(db, log, roots), fx.Options(seams...), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }))
+	graph := fx.New(BootGraph(db, log, roots), fx.Options(seams...), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }), optional)
 	if err := graph.Err(); err != nil {
 		t.Fatalf("build the shared provider graph: %v", err)
 	}

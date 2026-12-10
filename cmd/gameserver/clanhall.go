@@ -2,32 +2,17 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
-)
 
-// provideClanHallFunctions restores the functions each owned clan hall
-// rents, once the clans own their halls, writing through the persistence
-// worker.
-func provideClanHallFunctions(ctx app.BootContext, pool *sql.DB, worker *persist.Worker, data *app.Data, clans *clan.Service, log zerolog.Logger) (*clanhall.Functions, error) {
-	fns := clanhall.New(data.ClanHalls, data.ClanHallDecos, clans.Table(), gamesql.NewClanHallFunctionStore(pool), worker, log)
-	if err := fns.Restore(ctx); err != nil {
-		return nil, fmt.Errorf("restore clan hall functions: %w", err)
-	}
-	return fns, nil
-}
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+)
 
 // startClanHallFunctions charges the clan hall function fees from the
 // clan warehouses through link before any character can log in; on
@@ -44,21 +29,6 @@ func startClanHallFunctions(lc fx.Lifecycle, fns *clanhall.Functions, link *netw
 			return nil
 		},
 	})
-}
-
-// provideClanHalls restores the clan halls' owners, leases and auctions,
-// and the hall sieges' attackers and Rainbow Springs decrees, once the
-// clans own their halls, writing through the persistence worker.
-func provideClanHalls(ctx app.BootContext, pool *sql.DB, worker *persist.Worker, data *app.Data, clans *clan.Service, fns *clanhall.Functions, log zerolog.Logger) (*clanhall.Halls, error) {
-	store := gamesql.NewClanHallStore(pool)
-	halls := clanhall.NewHalls(data.ClanHalls, clans.Table(), fns, store, worker, log)
-	if err := halls.Restore(ctx); err != nil {
-		return nil, fmt.Errorf("restore clan halls: %w", err)
-	}
-	if err := halls.RestoreSieges(ctx, store); err != nil {
-		return nil, fmt.Errorf("restore clan hall sieges: %w", err)
-	}
-	return halls, nil
 }
 
 // startClanHalls runs the clan hall leases and auctions, paid and refunded

@@ -4,22 +4,18 @@ import (
 	"context"
 	"path/filepath"
 
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
-// provideAnnouncements returns the server announcements, kept in the
-// datapack's announcements.xml, scheduled on pool and delivered to every
-// player in state.
-func provideAnnouncements(paths app.Paths, pool *sim.Pool, state *world.State, log zerolog.Logger) *announcement.Registry {
-	file := gamexml.AnnouncementFile{Path: filepath.Join(paths.DataRoot, "data", "xml", "announcements.xml"), Log: log}
-	return announcement.NewRegistry(file, network.NewAnnouncer(state), log, pool.NewQueue("announcements"))
+// announcementFile is the datapack's announcements.xml, which keeps the
+// server announcements.
+func announcementFile(paths app.Paths, log zerolog.Logger) gamexml.AnnouncementFile {
+	return gamexml.AnnouncementFile{Path: filepath.Join(paths.DataRoot, "data", "xml", "announcements.xml"), Log: log}
 }
 
 // startAnnouncements loads the announcements, starting the automatic

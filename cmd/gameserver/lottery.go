@@ -2,20 +2,15 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
+
+	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 )
 
 // loadLotteryConfig reads the server.properties AllowLottery switch and the
@@ -57,17 +52,6 @@ func int32Setting(f *config.Fields, key string, def int32) int32 {
 		return def
 	}
 	return int32(v)
-}
-
-// provideLottery returns the Lucky Lottery, persisting through the
-// gameserver database on worker's lanes, announcing to every player in
-// state and running its calendar on pool.
-func provideLottery(paths app.Paths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, state *world.State, log zerolog.Logger) (*lottery.Lottery, error) {
-	cfg, err := loadLotteryConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	return lottery.New(cfg, gamesql.NewLotteryStore(db), worker, network.NewLotteryAnnouncer(state), pool.NewQueue("lottery"), log), nil
 }
 
 // startLottery restores the stored rounds before any character can log in

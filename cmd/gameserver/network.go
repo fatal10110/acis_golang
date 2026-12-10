@@ -9,6 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/commons/debughttp"
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
@@ -53,8 +56,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 type loginLinkState struct {
@@ -147,7 +148,7 @@ type gameClientLinkDeps struct {
 	Castles          *castle.Manager
 	CastleManor      *castlemanor.Manager
 	Sieges           *siege.Engine
-	Board            communityBoard
+	Board            app.CommunityBoard
 	Announcements    *announcement.Registry
 	SchemeBuffer     *schemebuffer.Manager
 	Couples          *wedding.Manager
