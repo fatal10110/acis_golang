@@ -2,6 +2,9 @@
 # draw 0: its created hook wants its arrow defence mode (4519) on itself and sets IntAI0. A hit with its
 # check skill 1 (19) clears IntAI0 and wants the normal mode (4520) as well as the defence mode again,
 # and sets IntAI1 to 5, the seconds its timer 4004 then waits to put IntAI0 back.
+# The next AI pass casts the wanted normal mode within a second of the hit, so the check of
+# the hit's own packets needs the driven clock.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc

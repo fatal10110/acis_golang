@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
@@ -126,8 +127,11 @@ func (l *GameClientLink) delaySiegeRestart(live *livePlayer, requestType int32) 
 // portDeadPlayer restarts the dead live as a request of requestType asks.
 // It runs on live's queue.
 func (l *GameClientLink) portDeadPlayer(live *livePlayer, requestType int32) {
-	requestType = effectiveRestartType(live, requestType)
-	dest, outcome := l.restartPointDestination(live, requestType)
+	kind, allowed := restartpoint.Select(live.accessLevel(), live.Jailed(), live.FestivalParticipant(), restartpoint.Type(requestType))
+	if !allowed {
+		return
+	}
+	dest, outcome := l.restartPointDestination(live, kind)
 	switch outcome {
 	case restartRefused:
 		return
@@ -145,7 +149,7 @@ func (l *GameClientLink) portDeadPlayer(live *livePlayer, requestType int32) {
 	}
 
 	live.SetIn7sDungeon(false)
-	if restore := l.restartRestoreExp(live, requestType); restore > 0 {
+	if restore := l.restartRestoreExp(live, kind); restore > 0 {
 		live.ReviveRestoringExp(float64(restore))
 	} else {
 		live.Revive()
@@ -154,11 +158,11 @@ func (l *GameClientLink) portDeadPlayer(live *livePlayer, requestType int32) {
 }
 
 // restartRestoreExp is the percentage of the experience its last death took
-// that a restart of requestType gives back to live: the level of the
+// that a restart of kind gives back to live: the level of the
 // restore-exp function its clan's hall rents, for a clan hall restart only,
 // 0 for none. It is restored before the revive.
-func (l *GameClientLink) restartRestoreExp(live *livePlayer, requestType int32) int {
-	if requestType != restartToClanHall {
+func (l *GameClientLink) restartRestoreExp(live *livePlayer, kind restartpoint.Type) int {
+	if kind != restartpoint.ClanHall {
 		return 0
 	}
 	hallID := live.ClanHallID()

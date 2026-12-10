@@ -6,17 +6,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-)
-
-// The restart-point request types the death window and the server send.
-const (
-	restartToClanHall int32 = 1
-	restartToCastle   int32 = 2
-	restartToSiegeHQ  int32 = 3
-	restartFixed      int32 = 4
-	restartToJail     int32 = 27
 )
 
 // restartOutcome is how a restart-point request resolved.
@@ -32,23 +24,8 @@ const (
 	restartNoPoint
 )
 
-// effectiveRestartType is the restart type a request of requestType by live
-// resolves as: a jailed player always restarts in the jail and a festival
-// participant where they fell, whatever type they asked for. Only this request
-// forces the jail; every other town teleport (//sendhome, a starved flying
-// mount, a boss-zone ejection) still sends a jailed player to the nearest town.
-func effectiveRestartType(live *livePlayer, requestType int32) int32 {
-	switch {
-	case live.Jailed():
-		return restartToJail
-	case live.FestivalParticipant():
-		return restartFixed
-	}
-	return requestType
-}
-
-// restartPointDestination resolves where a restart-point request of
-// requestType sends the dead live.
+// restartPointDestination resolves where a restart of kind sends the dead
+// live.
 //
 // The castle restart during a siege at live's position follows its clan's
 // side: an owner or defender restarts at a castle, an attacker in town, and
@@ -56,10 +33,13 @@ func effectiveRestartType(live *livePlayer, requestType int32) int32 {
 // castle. The siege HQ restart lands at the clan's headquarters
 // (siegeHeadquarters), else in town.
 //
-// requestType is the type effectiveRestartType already enforced.
-func (l *GameClientLink) restartPointDestination(live *livePlayer, requestType int32) (location.Location, restartOutcome) {
-	switch requestType {
-	case restartToClanHall:
+// kind is a type restartpoint.Select already granted live. Only a restart-point
+// request forces the jail; every other town teleport (//sendhome, a starved
+// flying mount, a boss-zone ejection) still sends a jailed player to the
+// nearest town.
+func (l *GameClientLink) restartPointDestination(live *livePlayer, kind restartpoint.Type) (location.Location, restartOutcome) {
+	switch kind {
+	case restartpoint.ClanHall:
 		hallID := live.ClanHallID()
 		if hallID == 0 {
 			return location.Location{}, restartRefused
@@ -67,7 +47,7 @@ func (l *GameClientLink) restartPointDestination(live *livePlayer, requestType i
 		if at, ok := l.clanHallOwnerSpawn(hallID); ok {
 			return at, restartResolved
 		}
-	case restartToCastle:
+	case restartpoint.Castle:
 		if s, ok := l.siegeAt(live); ok {
 			switch s.Side(live.ClanID()) {
 			case siege.SideOwner, siege.SideDefender:
@@ -84,19 +64,13 @@ func (l *GameClientLink) restartPointDestination(live *livePlayer, requestType i
 				return at, restartResolved
 			}
 		}
-	case restartToSiegeHQ:
+	case restartpoint.SiegeHQ:
 		if at, ok := l.siegeHeadquarters(live); ok {
 			return at, restartResolved
 		}
-	case restartFixed:
-		if !live.accessLevel().IsGM && !live.FestivalParticipant() {
-			return location.Location{}, restartRefused
-		}
+	case restartpoint.Fixed:
 		return live.CurrentLocation(), restartResolved
-	case restartToJail:
-		if !live.Jailed() {
-			return location.Location{}, restartRefused
-		}
+	case restartpoint.Jail:
 		return jailLocation, restartResolved
 	}
 	return l.townRestart(live)
