@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,8 +11,8 @@ const OpcodeNpcSay = opcode.GameServerNpcSay
 
 // The chat types an NPC line is sent as.
 const (
-	SayTypeAll   int32 = 0
-	SayTypeShout int32 = 1
+	SayTypeAll   = wireconst.SayTypeAll
+	SayTypeShout = wireconst.SayTypeShout
 )
 
 // FrameNpcSay builds a chat line spoken by a live NPC or summon.

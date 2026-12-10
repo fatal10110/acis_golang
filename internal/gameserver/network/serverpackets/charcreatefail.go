@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,16 +12,16 @@ const OpcodeCharCreateFail = opcode.GameServerCharCreateFail
 
 // CharCreateFailReason is a client-facing character-creation rejection
 // reason.
-type CharCreateFailReason int32
+type CharCreateFailReason = wireconst.CharCreateFailReason
 
 const (
-	CharCreateFailReasonCreationFailed CharCreateFailReason = iota
-	CharCreateFailReasonTooManyCharacters
-	CharCreateFailReasonNameAlreadyExists
-	CharCreateFailReason16EngChars
-	CharCreateFailReasonIncorrectName
-	CharCreateFailReasonCreateNotAllowed
-	CharCreateFailReasonChooseAnotherServer
+	CharCreateFailReasonCreationFailed      = wireconst.CharCreateFailReasonCreationFailed
+	CharCreateFailReasonTooManyCharacters   = wireconst.CharCreateFailReasonTooManyCharacters
+	CharCreateFailReasonNameAlreadyExists   = wireconst.CharCreateFailReasonNameAlreadyExists
+	CharCreateFailReason16EngChars          = wireconst.CharCreateFailReason16EngChars
+	CharCreateFailReasonIncorrectName       = wireconst.CharCreateFailReasonIncorrectName
+	CharCreateFailReasonCreateNotAllowed    = wireconst.CharCreateFailReasonCreateNotAllowed
+	CharCreateFailReasonChooseAnotherServer = wireconst.CharCreateFailReasonChooseAnotherServer
 )
 
 // FrameCharCreateFail builds the CharCreateFail packet as an owned frame.

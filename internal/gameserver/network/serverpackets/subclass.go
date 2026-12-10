@@ -1,10 +1,12 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Subclass system messages (no parameter).
 const (
-	SystemMessageAddNewSubclass                   = 1269
-	SystemMessageSubclassTransferCompleted        = 1270
-	SystemMessageSubclassNoChangeWhileSkillInUse  = 1295
-	SystemMessageNotSubclassWhileOverweight       = 1894
-	SystemMessageCantSubclassWithSummonedServitor = 1904
+	SystemMessageAddNewSubclass                   = wireconst.SystemMessageAddNewSubclass
+	SystemMessageSubclassTransferCompleted        = wireconst.SystemMessageSubclassTransferCompleted
+	SystemMessageSubclassNoChangeWhileSkillInUse  = wireconst.SystemMessageSubclassNoChangeWhileSkillInUse
+	SystemMessageNotSubclassWhileOverweight       = wireconst.SystemMessageNotSubclassWhileOverweight
+	SystemMessageCantSubclassWithSummonedServitor = wireconst.SystemMessageCantSubclassWithSummonedServitor
 )

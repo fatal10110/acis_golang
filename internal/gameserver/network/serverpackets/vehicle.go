@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -22,10 +23,10 @@ const (
 
 // boatSayStringID is the client sysstring every boat schedule line is shown
 // under.
-const boatSayStringID = 801
+const boatSayStringID = wireconst.SysStringBoat
 
 // boatChatChannel is the boat chat channel's number on the wire.
-const boatChatChannel = 11
+const boatChatChannel = wireconst.SayTypeBoat
 
 // FrameVehicleInfo builds the packet showing boat objectID at at, facing
 // heading.

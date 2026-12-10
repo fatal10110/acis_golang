@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -26,10 +27,10 @@ const (
 
 // Boat passenger system messages.
 const (
-	SystemMessageEnterPeacefulZone    = 116
-	SystemMessageExitPeacefulZone     = 117
-	SystemMessageNotCorrectBoatTicket = 402
-	SystemMessageReleasePetOnBoat     = 1523
+	SystemMessageEnterPeacefulZone    = wireconst.SystemMessageEnterPeacefulZone
+	SystemMessageExitPeacefulZone     = wireconst.SystemMessageExitPeacefulZone
+	SystemMessageNotCorrectBoatTicket = wireconst.SystemMessageNotCorrectBoatTicket
+	SystemMessageReleasePetOnBoat     = wireconst.SystemMessageReleasePetOnBoat
 )
 
 // FrameGetOnVehicle builds the packet showing player objectID aboard boat

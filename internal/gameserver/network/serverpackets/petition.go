@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -17,32 +18,32 @@ func FramePetitionVote() wire.Frame {
 
 // Petition system messages.
 const (
-	SystemMessageGameClientUnableToConnectToPetitionServer = 381 // no parameter
-	SystemMessageClientNotLoggedOntoGameServer             = 384 // no parameter
-	SystemMessageThisEndThePetitionPleaseProvideFeedback   = 387 // no parameter
-	SystemMessageNotUnderPetitionConsultation              = 388 // no parameter
-	SystemMessagePetitionAcceptedRecentNoS1                = 389 // number parameter
-	SystemMessageOnlyOneActivePetitionAtTime               = 390 // no parameter
-	SystemMessageReceiptNoS1Canceled                       = 391 // number parameter
-	SystemMessageFailedCancelPetitionTryLater              = 393 // no parameter
-	SystemMessagePetitionWithS1UnderWay                    = 394 // text parameter
-	SystemMessagePetitionEndedWithS1                       = 395 // text parameter
-	SystemMessagePetitionAppAccepted                       = 406 // no parameter
-	SystemMessagePetitionUnderProcess                      = 407 // no parameter
-	SystemMessageS1PetitionOnWaitingList                   = 601 // number parameter
-	SystemMessagePetitionSystemCurrentUnavailable          = 602 // no parameter
-	SystemMessageSubmittedYourS1ThPetitionS2Left           = 730 // two number parameters
-	SystemMessagePetitionS1ReceivedCodeIsS2                = 731 // text, number parameters
-	SystemMessageS1ReceivedConsultationRequest             = 732 // text parameter
-	SystemMessageWeHaveReceivedS1PetitionsToday            = 733 // number parameter
-	SystemMessagePetitionFailedS1AlreadySubmitted          = 734 // text parameter
-	SystemMessagePetitionFailedForS1ErrorNumberS2          = 735 // text, number parameters
-	SystemMessagePetitionCanceledSubmitS1MoreToday         = 736 // number parameter
-	SystemMessagePetitionNotSubmitted                      = 738 // no parameter
-	SystemMessageS1ParticipatePetition                     = 740 // text parameter
-	SystemMessageFailedAddingS1ToPetition                  = 741 // text parameter
-	SystemMessagePetitionAddingS1FailedErrorNumberS2       = 742 // text, number parameters
-	SystemMessageS1LeftPetitionChat                        = 743 // text parameter
-	SystemMessageYouAreNotInPetitionChat                   = 745 // no parameter
-	SystemMessagePetitionMaxChars255                       = 971 // no parameter
+	SystemMessageGameClientUnableToConnectToPetitionServer = wireconst.SystemMessageGameClientUnableToConnectToPetitionServer // no parameter
+	SystemMessageClientNotLoggedOntoGameServer             = wireconst.SystemMessageClientNotLoggedOntoGameServer             // no parameter
+	SystemMessageThisEndThePetitionPleaseProvideFeedback   = wireconst.SystemMessageThisEndThePetitionPleaseProvideFeedback   // no parameter
+	SystemMessageNotUnderPetitionConsultation              = wireconst.SystemMessageNotUnderPetitionConsultation              // no parameter
+	SystemMessagePetitionAcceptedRecentNoS1                = wireconst.SystemMessagePetitionAcceptedRecentNoS1                // number parameter
+	SystemMessageOnlyOneActivePetitionAtTime               = wireconst.SystemMessageOnlyOneActivePetitionAtTime               // no parameter
+	SystemMessageReceiptNoS1Canceled                       = wireconst.SystemMessageReceiptNoS1Canceled                       // number parameter
+	SystemMessageFailedCancelPetitionTryLater              = wireconst.SystemMessageFailedCancelPetitionTryLater              // no parameter
+	SystemMessagePetitionWithS1UnderWay                    = wireconst.SystemMessagePetitionWithS1UnderWay                    // text parameter
+	SystemMessagePetitionEndedWithS1                       = wireconst.SystemMessagePetitionEndedWithS1                       // text parameter
+	SystemMessagePetitionAppAccepted                       = wireconst.SystemMessagePetitionAppAccepted                       // no parameter
+	SystemMessagePetitionUnderProcess                      = wireconst.SystemMessagePetitionUnderProcess                      // no parameter
+	SystemMessageS1PetitionOnWaitingList                   = wireconst.SystemMessageS1PetitionOnWaitingList                   // number parameter
+	SystemMessagePetitionSystemCurrentUnavailable          = wireconst.SystemMessagePetitionSystemCurrentUnavailable          // no parameter
+	SystemMessageSubmittedYourS1ThPetitionS2Left           = wireconst.SystemMessageSubmittedYourS1ThPetitionS2Left           // two number parameters
+	SystemMessagePetitionS1ReceivedCodeIsS2                = wireconst.SystemMessagePetitionS1ReceivedCodeIsS2                // text, number parameters
+	SystemMessageS1ReceivedConsultationRequest             = wireconst.SystemMessageS1ReceivedConsultationRequest             // text parameter
+	SystemMessageWeHaveReceivedS1PetitionsToday            = wireconst.SystemMessageWeHaveReceivedS1PetitionsToday            // number parameter
+	SystemMessagePetitionFailedS1AlreadySubmitted          = wireconst.SystemMessagePetitionFailedS1AlreadySubmitted          // text parameter
+	SystemMessagePetitionFailedForS1ErrorNumberS2          = wireconst.SystemMessagePetitionFailedForS1ErrorNumberS2          // text, number parameters
+	SystemMessagePetitionCanceledSubmitS1MoreToday         = wireconst.SystemMessagePetitionCanceledSubmitS1MoreToday         // number parameter
+	SystemMessagePetitionNotSubmitted                      = wireconst.SystemMessagePetitionNotSubmitted                      // no parameter
+	SystemMessageS1ParticipatePetition                     = wireconst.SystemMessageS1ParticipatePetition                     // text parameter
+	SystemMessageFailedAddingS1ToPetition                  = wireconst.SystemMessageFailedAddingS1ToPetition                  // text parameter
+	SystemMessagePetitionAddingS1FailedErrorNumberS2       = wireconst.SystemMessagePetitionAddingS1FailedErrorNumberS2       // text, number parameters
+	SystemMessageS1LeftPetitionChat                        = wireconst.SystemMessageS1LeftPetitionChat                        // text parameter
+	SystemMessageYouAreNotInPetitionChat                   = wireconst.SystemMessageYouAreNotInPetitionChat                   // no parameter
+	SystemMessagePetitionMaxChars255                       = wireconst.SystemMessagePetitionMaxChars255                       // no parameter
 )

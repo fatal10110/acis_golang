@@ -32,6 +32,12 @@ An outbound packet does the same with
 `LoginClient<Name>` and `LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a
 value written in a packet package. `shared/` is a public API: the pull request says what it adds.
 
+A system message id, and any type, state or flag value a server packet field takes, is written once
+too, in `shared/network/wireconst`; `serverpackets` forwards it under the same name
+(`SystemMessage<Name> = wireconst.SystemMessage<Name>`, an enum type as a type alias).
+`TestPacketNumbersForwardToTheSharedPackage` fails on a numeric constant written in `serverpackets`
+that is not listed there as local.
+
 Inbound frames dispatch through the registries in `client_dispatch.go`: `newGameInbound` keys the
 opcode byte, `newGameExInbound` the Extended sub-opcode. A new packet is one `register(...)` line
 (`registerCapped` for an item-list request with the per-packet cap, `registerFrame` only for a

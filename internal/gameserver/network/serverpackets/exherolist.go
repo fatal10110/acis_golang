@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,7 +12,7 @@ const OpcodeExHeroList = opcode.GameServerExHeroList
 // SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints tells a
 // clan its member became a hero: string parameter the hero's name, number
 // parameter the reputation the clan gained.
-const SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints = 1776
+const SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints = wireconst.SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints
 
 // HeroListEntry is one hero in ExHeroList.
 type HeroListEntry struct {

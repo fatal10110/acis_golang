@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -25,9 +26,9 @@ type SiegeClan struct {
 
 // The defender list's side codes.
 const (
-	SiegeDefenderOwner    int32 = 1
-	SiegeDefenderPending  int32 = 2
-	SiegeDefenderApproved int32 = 3
+	SiegeDefenderOwner    = wireconst.SiegeDefenderOwner
+	SiegeDefenderPending  = wireconst.SiegeDefenderPending
+	SiegeDefenderApproved = wireconst.SiegeDefenderApproved
 )
 
 // SiegeDefender is one row of the defender list: its clan and side code.
@@ -125,7 +126,7 @@ func writeSiegeClan(w *wire.Writer, c SiegeClan, side *int32) {
 }
 
 // Siege system message parameter: the castle's name, from its id.
-const SystemMessageParamCastleName = 5
+const SystemMessageParamCastleName = wireconst.SystemMessageParamCastleName
 
 // CastleNameParam is a castle-name parameter.
 func CastleNameParam(castleID int32) SystemMessageParam {
@@ -134,4 +135,4 @@ func CastleNameParam(castleID int32) SystemMessageParam {
 
 // SystemMessageCannotPortVillageInSiege refuses a teleport to a destination
 // tied to a castle whose siege is being fought.
-const SystemMessageCannotPortVillageInSiege = 707
+const SystemMessageCannotPortVillageInSiege = wireconst.SystemMessageCannotPortVillageInSiege

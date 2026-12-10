@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,7 +12,7 @@ const OpcodeExShowScreenMessage = opcode.GameServerExShowScreenMessage
 
 // screenMessagePositionTopCenter is the on-screen message position a
 // plain text takes.
-const screenMessagePositionTopCenter = 2
+const screenMessagePositionTopCenter = wireconst.ScreenMessagePositionTopCenter
 
 // FrameExShowScreenMessage shows text at the top center of the screen for
 // durationMs milliseconds, as a custom text (type 1, no system message id
