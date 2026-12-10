@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,22 +12,14 @@ import (
 // packet after it in both directions.
 const OpcodeVersionCheck = opcode.GameServerVersionCheck
 
-// versionCheckKeySize is the random half of the XOR cipher key VersionCheck
-// carries. The client appends the fixed static half itself.
-const versionCheckKeySize = 8
-
 // FrameVersionCheck builds the VersionCheck packet as an owned frame,
 // carrying the random half of key to the client. key must contain at least
-// versionCheckKeySize bytes.
+// layout.VersionCheckKeySize bytes.
 func FrameVersionCheck(key []byte, cipherEnabled bool) wire.Frame {
-	w := newFrameWriter(OpcodeVersionCheck)
-	w.WriteUint8(0x01)
-	w.WriteBytes(key[:versionCheckKeySize])
-	if cipherEnabled {
-		w.WriteInt32(1)
-	} else {
-		w.WriteInt32(0)
-	}
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeVersionCheck(w, layout.VersionCheck{
+		Key:           [layout.VersionCheckKeySize]byte(key[:layout.VersionCheckKeySize]),
+		CipherEnabled: cipherEnabled,
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

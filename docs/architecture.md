@@ -220,7 +220,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | Area | Packages under `internal/gameserver/` |
 | --- | --- |
 | Start-up and runtime | `app` (shared start-up wiring), `sim` (actor queues), `persist` (database write lanes), `task` (regular jobs), `shutdown` (timed shutdown and restart) |
-| Network | `network`, `network/serverpackets` (encoders); the client packet layouts are in `shared/network/clientpackets` |
+| Network | `network`, `network/serverpackets` (frame builders); packet layouts are in `shared/network/clientpackets` and, for the server packets moved so far, `shared/network/serverpackets` |
 | Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/itemcontainer`, `model/zone`, and the static data types in `model/*` (items, skills, locations and shapes are in the `shared` module) |
 | World and terrain | `world`, `geo/...`, `zonepulse`, `fence` |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |

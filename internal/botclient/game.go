@@ -10,6 +10,7 @@ import (
 
 	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -57,7 +58,7 @@ func (g *GameConn) handshake(revision int32) error {
 	if err != nil {
 		return fmt.Errorf("read VersionCheck: %w", err)
 	}
-	key, enabled, err := decodeVersionCheck(raw)
+	key, enabled, err := readVersionCheck(raw)
 	if err != nil {
 		return err
 	}
@@ -154,9 +155,17 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 		return Self{}, fmt.Errorf("read CharSelectInfo: %w", err)
 	}
 	if reply[0] == opcode.GameServerAuthLoginFail {
-		return Self{}, &GameStartError{Packet: "AuthLoginFail", Reason: wire.NewReader(reply[1:]).ReadInt32()}
+		fail, err := serverpackets.DecodeAuthLoginFail(reply)
+		if err != nil {
+			return Self{}, err
+		}
+		return Self{}, &GameStartError{Packet: "AuthLoginFail", Reason: int32(fail.Reason)}
 	}
-	if wire.NewReader(reply[1:]).ReadInt32() == 0 {
+	list, err := serverpackets.DecodeCharSelectInfo(reply)
+	if err != nil {
+		return Self{}, err
+	}
+	if len(list.Characters) == 0 {
 		// A human fighter: race, sex and class 0.
 		create := clientpackets.RequestCharacterCreate{Name: charName, HairStyle: 1}
 		if err := g.Send(payload(clientpackets.EncodeRequestCharacterCreate, create)); err != nil {
@@ -167,7 +176,11 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 			return Self{}, fmt.Errorf("read CharCreateOk: %w", err)
 		}
 		if reply[0] == opcode.GameServerCharCreateFail {
-			return Self{}, &GameStartError{Packet: "CharCreateFail", Reason: wire.NewReader(reply[1:]).ReadInt32()}
+			fail, err := serverpackets.DecodeCharCreateFail(reply)
+			if err != nil {
+				return Self{}, err
+			}
+			return Self{}, &GameStartError{Packet: "CharCreateFail", Reason: int32(fail.Reason)}
 		}
 		if _, err := g.readUntil(opcode.GameServerCharSelectInfo); err != nil {
 			return Self{}, fmt.Errorf("read CharSelectInfo after create: %w", err)

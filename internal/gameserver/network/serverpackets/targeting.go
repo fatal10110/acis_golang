@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -37,48 +38,32 @@ const (
 )
 
 // StatusAttribute is one type/value pair in a StatusUpdate packet.
-type StatusAttribute struct {
-	Type  StatusType
-	Value int
-}
+type StatusAttribute = layout.StatusAttribute
 
 // FrameMyTargetSelected builds the selecting client's target confirmation.
 func FrameMyTargetSelected(objectID int32, color int) wire.Frame {
-	w := newFrameWriter(OpcodeMyTargetSelected)
-	w.WriteInt32(objectID)
-	w.WriteUint16(uint16(color))
+	w := newWriter()
+	layout.EncodeMyTargetSelected(w, layout.MyTargetSelected{ObjectID: objectID, Color: int16(color)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameTargetSelected builds the observer broadcast for a selected target.
 func FrameTargetSelected(objectID, targetID int32, at location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeTargetSelected)
-	w.WriteInt32(objectID)
-	w.WriteInt32(targetID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
+	w := newWriter()
+	layout.EncodeTargetSelected(w, layout.TargetSelected{ObjectID: objectID, TargetID: targetID, At: at})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameTargetUnselected builds the observer broadcast for a cleared target.
 func FrameTargetUnselected(objectID int32, at location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeTargetUnselected)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
+	w := newWriter()
+	layout.EncodeTargetUnselected(w, layout.TargetUnselected{ObjectID: objectID, At: at})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameStatusUpdate builds a StatusUpdate packet for one object.
 func FrameStatusUpdate(objectID int32, attrs []StatusAttribute) wire.Frame {
-	w := newFrameWriter(OpcodeStatusUpdate)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(len(attrs)))
-	for _, attr := range attrs {
-		w.WriteInt32(int32(attr.Type))
-		w.WriteInt32(int32(attr.Value))
-	}
+	w := newWriter()
+	layout.EncodeStatusUpdate(w, layout.StatusUpdate{ObjectID: objectID, Attributes: attrs})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

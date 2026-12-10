@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,7 +12,7 @@ const OpcodeAutoAttackStop = opcode.GameServerAutoAttackStop
 
 // FrameAutoAttackStop builds the AutoAttackStop packet as an owned frame.
 func FrameAutoAttackStop(objectID int32) wire.Frame {
-	w := newFrameWriter(OpcodeAutoAttackStop)
-	w.WriteInt32(objectID)
+	w := newWriter()
+	layout.EncodeAutoAttackStop(w, layout.AutoAttackStop{ObjectID: objectID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
