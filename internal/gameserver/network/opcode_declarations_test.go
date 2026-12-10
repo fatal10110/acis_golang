@@ -14,8 +14,8 @@ import (
 // packages must name the shared constant of its own direction.
 func TestPacketOpcodesForwardToTheSharedPackage(t *testing.T) {
 	for dir, prefix := range map[string]string{
-		"serverpackets": "GameServer",
-		"clientpackets": "GameClient",
+		"serverpackets":                           "GameServer",
+		"../../../shared/network/clientpackets":   "GameClient",
 		"../../loginserver/network/serverpackets": "LoginServer",
 		"../../loginserver/network/clientpackets": "LoginClient",
 	} {

@@ -15,7 +15,7 @@ test:
 
 # Fast DB-free pure-core pass for edit feedback.
 test-unit:
-	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/link ./internal/gameserver/network/clientpackets ./internal/gameserver/network/serverpackets
+	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/link ./internal/gameserver/network/serverpackets
 	$(GO) test -C shared ./...
 
 # Broad internal pass, including DB and socket tests outside tests/.
@@ -41,8 +41,8 @@ FUZZ_TARGETS = \
 	./shared/wire:FuzzReader \
 	./shared/crypt:FuzzLinkCryptDecrypt \
 	./shared/login/crypt:FuzzLoginCryptDecrypt \
+	./shared/network/clientpackets:FuzzGameClientPackets \
 	./internal/loginserver/network/clientpackets:FuzzLoginClientPackets \
-	./internal/gameserver/network/clientpackets:FuzzGameClientPackets \
 	./internal/link:FuzzLinkPackets
 FUZZTIME ?= 60s
 
