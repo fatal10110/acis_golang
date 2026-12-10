@@ -1,5 +1,7 @@
 package sevensigns
 
+import "github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
+
 // Online is the players online as a period change acts on them beyond its
 // notices. Its methods are called without the state's lock held; each
 // calls then once, from any goroutine, when every player it acts on has
@@ -12,9 +14,8 @@ type Online interface {
 	// player online, as seal validation ends.
 	RemoveStrifeSkills(then func())
 	// ExpelFromDungeons sends every player online standing in a Seven
-	// Signs dungeon, game masters aside, whom ExpelledAtPeriodChange names
-	// to the nearest town and out of the dungeon. It runs after every
-	// period change's save.
+	// Signs dungeon whom ExpelledAtPeriodChange names to the nearest town
+	// and out of the dungeon. It runs after every period change's save.
 	ExpelFromDungeons(then func())
 }
 
@@ -85,13 +86,16 @@ func (s *State) playerCabalLocked(objectID int32) Cabal {
 	return NoCabal
 }
 
-// ExpelledAtPeriodChange reports whether objectID, standing in a Seven
-// Signs dungeon as a period change completes, must leave it. A player who
-// never signed up always leaves. During results and seal validation, one
-// outside the winning cabal leaves; in the other periods one signed up for
-// a cabal leaves, while a sign-up left without one stays — the reverse of
-// the login rule.
-func (s *State) ExpelledAtPeriodChange(objectID int32) bool {
+// ExpelledAtPeriodChange reports whether objectID, playing under rights and
+// standing in a Seven Signs dungeon as a period change completes, must leave
+// it. A game master never does. Otherwise a player who never signed up
+// always leaves. During results and seal validation, one outside the winning
+// cabal leaves; in the other periods one signed up for a cabal leaves, while
+// a sign-up left without one stays — the reverse of the login rule.
+func (s *State) ExpelledAtPeriodChange(objectID int32, rights admin.AccessLevel) bool {
+	if rights.IsGM {
+		return false
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p, ok := s.players[objectID]
@@ -104,11 +108,15 @@ func (s *State) ExpelledAtPeriodChange(objectID int32) bool {
 	return p.Cabal != NoCabal
 }
 
-// ExpelledAtLogin reports whether objectID, entering the world in a Seven
-// Signs dungeon, must leave it: during results and seal validation when it
-// is outside the winning cabal, in the other periods when it is in no
-// cabal. A player who never signed up counts as in no cabal.
-func (s *State) ExpelledAtLogin(objectID int32) bool {
+// ExpelledAtLogin reports whether objectID, playing under rights and
+// entering the world in a Seven Signs dungeon, must leave it. A game master
+// never does. Anybody else leaves during results and seal validation when
+// outside the winning cabal, in the other periods when in no cabal. A player
+// who never signed up counts as in no cabal.
+func (s *State) ExpelledAtLogin(objectID int32, rights admin.AccessLevel) bool {
+	if rights.IsGM {
+		return false
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cabal := s.playerCabalLocked(objectID)
