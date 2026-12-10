@@ -1,12 +1,15 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodePledgeCrest is the wire opcode for PledgeCrest.
-	OpcodePledgeCrest = 0x6c
+	OpcodePledgeCrest = opcode.GameServerPledgeCrest
 	// OpcodeAllyCrest is the wire opcode for AllyCrest.
-	OpcodeAllyCrest = 0xae
+	OpcodeAllyCrest = opcode.GameServerAllyCrest
 )
 
 // FramePledgeCrest builds a pledge crest data response. Missing crest data is

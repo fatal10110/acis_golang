@@ -2,19 +2,20 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Party-matching packet opcodes.
 const (
-	OpcodePartyMatchList   = 0x96
-	OpcodePartyMatchDetail = 0x97
+	OpcodePartyMatchList   = opcode.GameServerPartyMatchList
+	OpcodePartyMatchDetail = opcode.GameServerPartyMatchDetail
 
-	OpcodeExPartyRoomMember              uint16 = 0x000e
-	OpcodeExClosePartyRoom               uint16 = 0x000f
-	OpcodeExManagePartyRoomMember        uint16 = 0x0010
-	OpcodeExAskJoinPartyRoom             uint16 = 0x0034
-	OpcodeExListPartyMatchingWaitingRoom uint16 = 0x0035
+	OpcodeExPartyRoomMember              = opcode.GameServerExPartyRoomMember
+	OpcodeExClosePartyRoom               = opcode.GameServerExClosePartyRoom
+	OpcodeExManagePartyRoomMember        = opcode.GameServerExManagePartyRoomMember
+	OpcodeExAskJoinPartyRoom             = opcode.GameServerExAskJoinPartyRoom
+	OpcodeExListPartyMatchingWaitingRoom = opcode.GameServerExListPartyMatchingWaitingRoom
 )
 
 // Party-matching system message ids.

@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeProtocolVersion is the wire opcode for SendProtocolVersion, valid
 // right after a client connects, before authentication.
-const OpcodeProtocolVersion = 0x00
+const OpcodeProtocolVersion = opcode.GameClientProtocolVersion
 
 const protocolVersionSize = 4
 

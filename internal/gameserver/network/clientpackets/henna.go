@@ -3,17 +3,18 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Symbol maker window opcodes.
 const (
-	OpcodeRequestHennaItemList    = 0xba
-	OpcodeRequestHennaItemInfo    = 0xbb
-	OpcodeRequestHennaEquip       = 0xbc
-	OpcodeRequestHennaUnequipList = 0xbd
-	OpcodeRequestHennaUnequipInfo = 0xbe
-	OpcodeRequestHennaUnequip     = 0xbf
+	OpcodeRequestHennaItemList    = opcode.GameClientRequestHennaItemList
+	OpcodeRequestHennaItemInfo    = opcode.GameClientRequestHennaItemInfo
+	OpcodeRequestHennaEquip       = opcode.GameClientRequestHennaEquip
+	OpcodeRequestHennaUnequipList = opcode.GameClientRequestHennaUnequipList
+	OpcodeRequestHennaUnequipInfo = opcode.GameClientRequestHennaUnequipInfo
+	OpcodeRequestHennaUnequip     = opcode.GameClientRequestHennaUnequip
 )
 
 // RequestHennaItemList asks for the draw window again. Its one int32 has no

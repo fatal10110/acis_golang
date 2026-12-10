@@ -5,14 +5,15 @@ import (
 	"database/sql"
 	"path/filepath"
 
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // loadSchemeBufferConfig reads the npcs.properties BufferMaxSchemesPerChar
@@ -35,21 +36,15 @@ func loadSchemeBufferConfig(paths app.Paths, log zerolog.Logger) (schemebuffer.C
 	return cfg, nil
 }
 
-// provideSchemeBuffer returns the scheme buffer offering the buffs of the
-// datapack's bufferSkills.xml, writing each player's schemes on that
-// player's persistence lane as they change (#4699). The players' schemes
-// are restored by startSchemeBuffer.
-func provideSchemeBuffer(paths app.Paths, data *app.Data, db *sql.DB, worker *persist.Worker, log zerolog.Logger) (*schemebuffer.Manager, error) {
-	cfg, err := loadSchemeBufferConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
+// loadBufferSkills reads the buffs the scheme buffer offers from the
+// datapack's bufferSkills.xml.
+func loadBufferSkills(paths app.Paths, data *app.Data, log zerolog.Logger) (*skill.BufferTable, error) {
 	buffs, err := gamexml.LoadBufferSkills(filepath.Join(paths.DataRoot, "data", "xml", "bufferSkills.xml"), data.Skills)
 	if err != nil {
 		return nil, err
 	}
 	log.Info().Int("count", buffs.Count()).Msg("scheme buffer: loaded available buffs")
-	return schemebuffer.New(cfg, buffs, data.Skills, schemebuffer.WithStore(gamesql.NewBufferSchemeStore(db), worker, log)), nil
+	return buffs, nil
 }
 
 // startSchemeBuffer restores the players' schemes before any character can

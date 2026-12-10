@@ -4,25 +4,26 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Party and command channel packet opcodes.
 const (
-	OpcodeAskJoinParty              = 0x39
-	OpcodeJoinParty                 = 0x3a
-	OpcodePartySmallWindowAll       = 0x4e
-	OpcodePartySmallWindowAdd       = 0x4f
-	OpcodePartySmallWindowDeleteAll = 0x50
-	OpcodePartySmallWindowDelete    = 0x51
-	OpcodePartySmallWindowUpdate    = 0x52
-	OpcodePartyMemberPosition       = 0xa7
+	OpcodeAskJoinParty              = opcode.GameServerAskJoinParty
+	OpcodeJoinParty                 = opcode.GameServerJoinParty
+	OpcodePartySmallWindowAll       = opcode.GameServerPartySmallWindowAll
+	OpcodePartySmallWindowAdd       = opcode.GameServerPartySmallWindowAdd
+	OpcodePartySmallWindowDeleteAll = opcode.GameServerPartySmallWindowDeleteAll
+	OpcodePartySmallWindowDelete    = opcode.GameServerPartySmallWindowDelete
+	OpcodePartySmallWindowUpdate    = opcode.GameServerPartySmallWindowUpdate
+	OpcodePartyMemberPosition       = opcode.GameServerPartyMemberPosition
 
-	OpcodeExOpenMPCC                uint16 = 0x0025
-	OpcodeExCloseMPCC               uint16 = 0x0026
-	OpcodeExAskJoinMPCC             uint16 = 0x0027
-	OpcodeExMPCCShowPartyMemberInfo uint16 = 0x004a
-	OpcodeExMPCCPartyInfoUpdate     uint16 = 0x005a
+	OpcodeExOpenMPCC                = opcode.GameServerExOpenMPCC
+	OpcodeExCloseMPCC               = opcode.GameServerExCloseMPCC
+	OpcodeExAskJoinMPCC             = opcode.GameServerExAskJoinMPCC
+	OpcodeExMPCCShowPartyMemberInfo = opcode.GameServerExMPCCShowPartyMemberInfo
+	OpcodeExMPCCPartyInfoUpdate     = opcode.GameServerExMPCCPartyInfoUpdate
 )
 
 // Party and command channel system message ids.

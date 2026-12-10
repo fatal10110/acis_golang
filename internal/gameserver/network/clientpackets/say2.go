@@ -1,9 +1,13 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeSay2 is a chat line the player says.
-const OpcodeSay2 = 0x38
+const OpcodeSay2 = opcode.GameClientSay2
 
 // say2Tell is the whisper channel, the only one whose line names a target.
 const say2Tell = 2

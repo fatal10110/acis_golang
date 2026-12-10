@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeDeleteObject is the wire opcode for DeleteObject, which removes an
 // object from the receiving client's screen.
-const OpcodeDeleteObject = 0x12
+const OpcodeDeleteObject = opcode.GameServerDeleteObject
 
 // FrameDeleteObject builds the DeleteObject packet as an owned frame. It
 // tells the client to stop rendering the object with objectID; seated

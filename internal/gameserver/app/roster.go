@@ -16,7 +16,7 @@ import (
 
 // characters provides the characters of every account, the saves a
 // session's end left held, and the skill state saved with them. The test
-// harness replaces the roster's id source and wraps its store.
+// harness replaces the id source and wraps the roster's store.
 var characters = fx.Provide(
 	NewObjectIDs,
 	NewRosterStore,
@@ -25,9 +25,11 @@ var characters = fx.Provide(
 	NewSkillPersistence,
 )
 
-// ObjectIDs numbers new characters and their starter items.
+// ObjectIDs numbers new characters, their starter items and the other
+// objects the services create, and takes back an id they no longer use.
 type ObjectIDs interface {
 	NextID() (int32, error)
+	ReleaseID(id int32)
 }
 
 // NewObjectIDs returns the server's object id allocator.

@@ -2,23 +2,17 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"fmt"
 	"time"
+
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // loadSiegeConfig reads the siege.properties castle siege settings, with
@@ -54,25 +48,6 @@ func loadHallSiegeConfig(paths app.Paths, log zerolog.Logger) (clanhall.SiegeCon
 		MaxAttackers: f.Int("ChAttackerMaxClans", def.MaxAttackers),
 	}
 	return cfg, f.Err()
-}
-
-// provideSieges restores the castle sieges' registrations, once the
-// castles have their owners, writing through the persistence worker. Each
-// siege turns on the siege zone of its castle.
-func provideSieges(ctx app.BootContext, paths app.Paths, pool *sql.DB, worker *persist.Worker, data *app.Data, clans *clan.Service, castles *castle.Manager, log zerolog.Logger) (*siege.Engine, error) {
-	cfg, err := loadSiegeConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	var fields []*zone.Siege
-	if data.Zones != nil {
-		fields = zone.OfKind[*zone.Siege](data.Zones)
-	}
-	sieges := siege.New(cfg, castles, clans.Table(), fields, gamesql.NewSiegeStore(pool), worker, log)
-	if err := sieges.Restore(ctx); err != nil {
-		return nil, fmt.Errorf("restore sieges: %w", err)
-	}
-	return sieges, nil
 }
 
 // startSieges runs the siege calendars, telling the world through link,

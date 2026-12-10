@@ -1,8 +1,10 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/opcode"
+
 // OpcodeAccountKicked is the wire opcode for AccountKicked, sent to
 // force-disconnect a client already logged in elsewhere or under sanction.
-const OpcodeAccountKicked = 0x02
+const OpcodeAccountKicked = opcode.LoginServerAccountKicked
 
 // AccountKickedReason is the reason code sent in an AccountKicked packet.
 type AccountKickedReason int32

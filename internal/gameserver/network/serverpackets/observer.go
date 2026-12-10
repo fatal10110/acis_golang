@@ -2,16 +2,17 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeObserverStart puts the client in observer mode at a
 	// viewpoint.
-	OpcodeObserverStart = 0xdf
+	OpcodeObserverStart = opcode.GameServerObserverStart
 	// OpcodeObserverEnd takes the client out of observer mode, back to
 	// the position it left.
-	OpcodeObserverEnd = 0xe0
+	OpcodeObserverEnd = opcode.GameServerObserverEnd
 )
 
 // System messages of the broadcasting towers' viewpoints.

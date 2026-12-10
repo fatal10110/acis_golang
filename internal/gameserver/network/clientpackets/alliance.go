@@ -1,16 +1,20 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Alliance packet opcodes, valid once a client is in game.
 const (
-	OpcodeRequestJoinAlly       = 0x82
-	OpcodeRequestAnswerJoinAlly = 0x83
-	OpcodeAllyLeave             = 0x84
-	OpcodeAllyDismiss           = 0x85
-	OpcodeRequestDismissAlly    = 0x86
-	OpcodeRequestSetAllyCrest   = 0x87
-	OpcodeRequestAllyInfo       = 0x8e
+	OpcodeRequestJoinAlly       = opcode.GameClientRequestJoinAlly
+	OpcodeRequestAnswerJoinAlly = opcode.GameClientRequestAnswerJoinAlly
+	OpcodeAllyLeave             = opcode.GameClientAllyLeave
+	OpcodeAllyDismiss           = opcode.GameClientAllyDismiss
+	OpcodeRequestDismissAlly    = opcode.GameClientRequestDismissAlly
+	OpcodeRequestSetAllyCrest   = opcode.GameClientRequestSetAllyCrest
+	OpcodeRequestAllyInfo       = opcode.GameClientRequestAllyInfo
 )
 
 // AllyCrestMaxLength is the largest alliance crest image an upload

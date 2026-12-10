@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeCharacterRestore is the wire opcode for CharacterRestore, valid once
 // a client is authenticated.
-const OpcodeCharacterRestore = 0x62
+const OpcodeCharacterRestore = opcode.GameClientCharacterRestore
 
 const characterRestoreSize = 4
 

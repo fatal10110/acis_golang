@@ -1,15 +1,19 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 const (
 	// OpcodeRequestPetition sends the game masters a petition.
-	OpcodeRequestPetition = 0x7f
+	OpcodeRequestPetition = opcode.GameClientRequestPetition
 	// OpcodeRequestPetitionCancel cancels the player's petition, or ends
 	// or leaves the one it answers.
-	OpcodeRequestPetitionCancel = 0x80
+	OpcodeRequestPetitionCancel = opcode.GameClientRequestPetitionCancel
 	// OpcodePetitionVote rates the answer to a closed petition.
-	OpcodePetitionVote = 0xc8
+	OpcodePetitionVote = opcode.GameClientPetitionVote
 )
 
 // RequestPetition is a petition: its text and type.

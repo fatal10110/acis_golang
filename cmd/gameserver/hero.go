@@ -2,20 +2,15 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"time"
+
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // loadHeroMinMatches reads OlyMinMatchesToBeClassed from events.properties:
@@ -29,18 +24,6 @@ func loadHeroMinMatches(paths app.Paths, log zerolog.Logger) (int, error) {
 	f := config.NewFields(props, "events")
 	n := f.Int("OlyMinMatchesToBeClassed", olympiad.DefaultConfig().MinMatches)
 	return n, f.Err()
-}
-
-// provideHeroes returns the heroes, persisting through the gameserver
-// database on worker's lanes, showing the clans clans holds and naming the
-// raid bosses and castles of their diaries from data and castles.
-func provideHeroes(paths app.Paths, db *sql.DB, clans *clan.Service, data *app.Data, castles *castle.Manager, worker *persist.Worker, log zerolog.Logger) (*hero.Manager, error) {
-	minMatches, err := loadHeroMinMatches(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	names := hero.TableNames{NPCs: data.NPCs, Castles: castles}
-	return hero.New(gamesql.NewHeroStore(db), clans.Table(), names, worker, minMatches, time.Now, log), nil
 }
 
 // startHeroes restores the heroes before any character can log in and lets

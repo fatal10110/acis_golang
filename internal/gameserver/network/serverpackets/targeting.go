@@ -2,18 +2,19 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeStatusUpdate is the wire opcode for StatusUpdate.
-	OpcodeStatusUpdate byte = 0x0e
+	OpcodeStatusUpdate = opcode.GameServerStatusUpdate
 	// OpcodeTargetSelected is the wire opcode broadcast when a player selects a target.
-	OpcodeTargetSelected byte = 0x29
+	OpcodeTargetSelected = opcode.GameServerTargetSelected
 	// OpcodeTargetUnselected is the wire opcode broadcast when a player clears target.
-	OpcodeTargetUnselected byte = 0x2a
+	OpcodeTargetUnselected = opcode.GameServerTargetUnselected
 	// OpcodeMyTargetSelected is the wire opcode sent to the selecting player.
-	OpcodeMyTargetSelected byte = 0xa6
+	OpcodeMyTargetSelected = opcode.GameServerMyTargetSelected
 )
 
 // StatusType is the numeric id used by StatusUpdate attributes.

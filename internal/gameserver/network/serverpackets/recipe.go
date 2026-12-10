@@ -2,13 +2,14 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Recipe book opcodes.
 const (
-	OpcodeRecipeBookItemList = 0xd6
-	OpcodeRecipeItemMakeInfo = 0xd7
+	OpcodeRecipeBookItemList = opcode.GameServerRecipeBookItemList
+	OpcodeRecipeItemMakeInfo = opcode.GameServerRecipeItemMakeInfo
 )
 
 // Craft outcomes RecipeItemMakeInfo reports for the last attempt.

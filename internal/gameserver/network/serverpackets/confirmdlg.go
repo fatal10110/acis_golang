@@ -3,11 +3,12 @@ package serverpackets
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeConfirmDlg is the wire opcode for ConfirmDlg.
-const OpcodeConfirmDlg = 0xed
+const OpcodeConfirmDlg = opcode.GameServerConfirmDlg
 
 // ConfirmDlgSummonFriendRequest is system message
 // S1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT, the messageId skill

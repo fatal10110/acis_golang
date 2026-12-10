@@ -1,14 +1,17 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Duel server packet sub-opcodes.
 const (
-	OpcodeExDuelAskStart       uint16 = 0x004b
-	OpcodeExDuelReady          uint16 = 0x004c
-	OpcodeExDuelStart          uint16 = 0x004d
-	OpcodeExDuelEnd            uint16 = 0x004e
-	OpcodeExDuelUpdateUserInfo uint16 = 0x004f
+	OpcodeExDuelAskStart       = opcode.GameServerExDuelAskStart
+	OpcodeExDuelReady          = opcode.GameServerExDuelReady
+	OpcodeExDuelStart          = opcode.GameServerExDuelStart
+	OpcodeExDuelEnd            = opcode.GameServerExDuelEnd
+	OpcodeExDuelUpdateUserInfo = opcode.GameServerExDuelUpdateUserInfo
 )
 
 // FrameExDuelAskStart asks the receiver whether it takes requester's

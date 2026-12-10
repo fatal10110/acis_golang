@@ -3,11 +3,12 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeFlyToLocation is the wire opcode for FlyToLocation.
-const OpcodeFlyToLocation byte = 0xC5
+const OpcodeFlyToLocation = opcode.GameServerFlyToLocation
 
 // FrameFlyToLocation builds a forced-flight animation packet: the client
 // plays the actor moving from its current position to dest, tagged with the

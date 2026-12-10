@@ -3,14 +3,15 @@ package serverpackets
 import (
 	"sort"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeAbnormalStatusUpdate is the wire opcode for AbnormalStatusUpdate.
-	OpcodeAbnormalStatusUpdate byte = 0x7f
+	OpcodeAbnormalStatusUpdate = opcode.GameServerAbnormalStatusUpdate
 	// OpcodeShortBuffStatusUpdate is the wire opcode for ShortBuffStatusUpdate.
-	OpcodeShortBuffStatusUpdate byte = 0xf4
+	OpcodeShortBuffStatusUpdate = opcode.GameServerShortBuffStatusUpdate
 )
 
 // AbnormalStatusEffect is one effect entry in AbnormalStatusUpdate.
@@ -82,7 +83,7 @@ func writeAbnormalStatusEffect(w *wire.Writer, e AbnormalStatusEffect, permanent
 
 // OpcodePartySpelled is the wire opcode for PartySpelled, the effect icon
 // list a party sees of one member or of a member's summon.
-const OpcodePartySpelled byte = 0xee
+const OpcodePartySpelled = opcode.GameServerPartySpelled
 
 // PartySpelled owner kinds.
 const (

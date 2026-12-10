@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodePetitionVote is the wire opcode for PetitionVote.
-const OpcodePetitionVote = 0xf6
+const OpcodePetitionVote = opcode.GameServerPetitionVote
 
 // FramePetitionVote builds PetitionVote, which opens the petitioner's
 // feedback window. It has no body.

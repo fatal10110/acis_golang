@@ -3,21 +3,22 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Party client packet opcodes.
 const (
-	OpcodeRequestJoinParty                = 0x29
-	OpcodeRequestAnswerJoinParty          = 0x2a
-	OpcodeRequestWithdrawParty            = 0x2b
-	OpcodeRequestOustPartyMember          = 0x2c
-	OpcodeRequestChangePartyLeader uint16 = 0x0004
+	OpcodeRequestJoinParty         = opcode.GameClientRequestJoinParty
+	OpcodeRequestAnswerJoinParty   = opcode.GameClientRequestAnswerJoinParty
+	OpcodeRequestWithdrawParty     = opcode.GameClientRequestWithdrawParty
+	OpcodeRequestOustPartyMember   = opcode.GameClientRequestOustPartyMember
+	OpcodeRequestChangePartyLeader = opcode.GameClientRequestChangePartyLeader
 
-	OpcodeRequestExAskJoinMPCC              uint16 = 0x000d
-	OpcodeRequestExAcceptJoinMPCC           uint16 = 0x000e
-	OpcodeRequestExOustFromMPCC             uint16 = 0x000f
-	OpcodeRequestExMPCCShowPartyMembersInfo uint16 = 0x0026
+	OpcodeRequestExAskJoinMPCC              = opcode.GameClientRequestExAskJoinMPCC
+	OpcodeRequestExAcceptJoinMPCC           = opcode.GameClientRequestExAcceptJoinMPCC
+	OpcodeRequestExOustFromMPCC             = opcode.GameClientRequestExOustFromMPCC
+	OpcodeRequestExMPCCShowPartyMembersInfo = opcode.GameClientRequestExMPCCShowPartyMembersInfo
 )
 
 // RequestJoinParty invites the player named Target into the sender's

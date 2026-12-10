@@ -1,9 +1,13 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestGiveNickName is the wire opcode for RequestGiveNickName.
-const OpcodeRequestGiveNickName = 0x55
+const OpcodeRequestGiveNickName = opcode.GameClientRequestGiveNickName
 
 // RequestGiveNickName gives the player named Name the title Title: a noble
 // may title itself, a clan member with the title privilege any member of

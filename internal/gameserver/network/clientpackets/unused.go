@@ -3,6 +3,8 @@ package clientpackets
 import (
 	"errors"
 	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // Opcodes of requests that ask the server for nothing. The client sends
@@ -10,12 +12,12 @@ import (
 const (
 	// OpcodeRequestDismissParty and OpcodeMessengerDialog build no request
 	// at all: nothing reads their bodies and nothing runs for them.
-	OpcodeRequestDismissParty = 0x2d
-	OpcodeMessengerDialog     = 0xce
+	OpcodeRequestDismissParty = opcode.GameClientRequestDismissParty
+	OpcodeMessengerDialog     = opcode.GameClientMessengerDialog
 	// OpcodeSnoopQuit reads one int32 and runs nothing.
-	OpcodeSnoopQuit = 0xab
+	OpcodeSnoopQuit = opcode.GameClientSnoopQuit
 	// OpcodeRequestPCCafeCouponUse reads one string and runs nothing.
-	OpcodeRequestPCCafeCouponUse uint16 = 0x0020
+	OpcodeRequestPCCafeCouponUse = opcode.GameClientRequestPCCafeCouponUse
 )
 
 // ErrDiscarded marks a request that was read in full but whose contents are

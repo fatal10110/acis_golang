@@ -2,14 +2,15 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npcinfo"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeNPCInfo is the wire opcode for a visible NPC entering sight.
-const OpcodeNPCInfo = 0x16
+const OpcodeNPCInfo = opcode.GameServerNPCInfo
 
 // OpcodeServerObjectInfo is the wire opcode for a stationary NPC update.
-const OpcodeServerObjectInfo = 0x8c
+const OpcodeServerObjectInfo = opcode.GameServerServerObjectInfo
 
 // NPCInfoSnapshot is everything NPCInfo needs for one visible NPC.
 type NPCInfoSnapshot = npcinfo.Snapshot

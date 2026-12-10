@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // storedPetitionRows is every petition and petition_message row, in key
@@ -76,10 +76,10 @@ func petitionBoot(db *sql.DB, started *bool) *fx.App {
 			func() zerolog.Logger { return zerolog.Nop() },
 			func() *sql.DB { return db },
 			func() *persist.Worker { return nil },
-			func() *idfactory.Allocator { return nil },
+			func() app.ObjectIDs { return nil },
 			gamesql.NewPetitionStore,
 			gamesql.NewCharacterStore,
-			providePetitions,
+			app.NewPetitions,
 		),
 		fx.Invoke(startPetitionPersistence, func(*petition.Manager) { *started = true }),
 	)

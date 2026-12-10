@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeExShowScreenMessage is the extended opcode of an on-screen
 // message.
-const OpcodeExShowScreenMessage uint16 = 0x0038
+const OpcodeExShowScreenMessage = opcode.GameServerExShowScreenMessage
 
 // screenMessagePositionTopCenter is the on-screen message position a
 // plain text takes.

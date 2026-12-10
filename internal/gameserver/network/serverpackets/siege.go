@@ -1,12 +1,15 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Siege packet opcodes.
 const (
-	OpcodeSiegeInfo         = 0xc9
-	OpcodeSiegeAttackerList = 0xca
-	OpcodeSiegeDefenderList = 0xcb
+	OpcodeSiegeInfo         = opcode.GameServerSiegeInfo
+	OpcodeSiegeAttackerList = opcode.GameServerSiegeAttackerList
+	OpcodeSiegeDefenderList = opcode.GameServerSiegeDefenderList
 )
 
 // SiegeClan is one clan row of a siege list.

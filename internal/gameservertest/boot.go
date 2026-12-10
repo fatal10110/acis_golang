@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
+
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
@@ -2175,13 +2177,26 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if o.seed != nil {
 		o.seed(gamesql.NewCharacterStore(db), gamesql.NewItemStore(db))
 	}
+	// The stock is restored as the graph builds it.
+	buyListStore := gamesql.NewBuyListStore(db)
+	seedBuyListRows(t, o.merchant.rows, buyListStore)
+	announcementsPath := filepath.Join(t.TempDir(), "announcements.xml")
+	writeAnnouncements(t, announcementsPath, o.announcements)
 	idStart := o.objectIDStart
 	if idStart == 0 {
 		idStart = 100
 	}
 	ids := newSequentialIDs(idStart)
 	taskClocks := newHarnessClocks()
-	graph := buildGraph(t, db, o.log, o.roots(itemTemplates, bootLevels(t, o), bootClassTemplates(t, o)), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks))
+	// Reserved before the graph is built: it numbers the race runners.
+	ids.reserveStored(t, db)
+	roots := o.roots(itemTemplates, bootLevels(t, o), bootClassTemplates(t, o))
+	roots.Announcements = gamexml.AnnouncementFile{Path: announcementsPath, Log: o.log}
+	gates := &castleDoors{}
+	roots.Doors = gates
+	restores := &heldRestores{}
+	var optional optionalServices
+	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores))
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
@@ -2192,20 +2207,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	knownSkills := gamesql.NewCharacterSkillStore(db)
 	o.skills = graph.Skills
 	relationRows := graph.Relations
-	loadedRelations, err := relationRows.Load(context.Background())
-	if err != nil {
-		t.Fatalf("load character relations: %v", err)
-	}
-	relations := relation.NewManager(loadedRelations, relation.WithStore(relationRows, graph.Persist, o.log))
-	crests := o.crests
-	if crests == nil {
-		crests = datacache.NewCrestsIn("")
-	}
-	var cursed *entity.CursedWeaponTable
-	var cursedState *cursedweapon.Manager
-	if len(o.cursedWeapons) > 0 {
-		cursed = o.cursedWeapons[0]
-	}
+	relations := graph.Friends
+	crests := roots.Crests
+	cursed := graph.Data.CursedWeapons
+	cursedState := graph.CursedWeapons
 
 	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB))
 	servers, sessions := login.servers, login.sessions
@@ -2258,20 +2263,17 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	effects := graph.TaskEffects
 	shadowItems := graph.ShadowItems
 	templates := graph.Data.Players
-	ids.reserveStored(t, db)
 	var worldObjects *gamemanager.WorldObjects
 	var doors *doorHarness
 	if len(o.doors) > 0 {
 		doors = &doorHarness{clock: taskClocks.doorRegen, timerClock: taskClocks.doorTimers, timers: graph.DoorTimers, regen: graph.DoorRegen}
 		worldObjects = bootDoors(t, o.doors, ids, state, doors, graph.DoorTimerEffects)
 	}
+	gates.objects = worldObjects
 	boats := bootBoats(t, o.boats, ids, state)
-	derbyTrack := bootDerbyTrack(t, o.derby, db, ids, state, o.zones, o.log)
+	derbyTrack := optional.derby
 	inventoryUpdates := graph.InventoryUpdates
 	persistWorker := graph.Persist
-	if cursed != nil {
-		cursedState = cursedweapon.New(cursed, gamesql.NewCursedWeaponStore(db), persistWorker, o.log, o.cursedWeaponClock)
-	}
 	// Stopping the shared graph drains the persistence worker. Registered
 	// before the listener's cleanup, so it drains only after every
 	// connection's detach has enqueued its saves.
@@ -2358,7 +2360,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 
 	roster := graph.Roster
 	characterSaves := graph.CharacterSaves
-	cursedState.SetHeldSaves(characterSaves)
 	autosave := graph.Autosave
 	positions := graph.PositionUpdates
 	var ai *task.AI
@@ -2370,8 +2371,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			o.attackStanceNow = time.Now
 		}
 	}
-	buyListStore := gamesql.NewBuyListStore(db)
-	shops, stock := bootMerchant(t, o.merchant, buyListStore, persistWorker, ids, o.log)
+	shops, stock := graph.Merchant, graph.BuyListStock
 	killRewards := gamemanager.NewKillRewardBook(fixtureKillRewards(o))
 	events := script.NewEventBook(fixtureEventRules(o))
 	questRates := script.NewRateBook(script.DefaultRates())
@@ -2475,32 +2475,24 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Chat:             o.chat,
 		Log:              o.log,
 	}
-	// The clans are restored once the characters are seeded, below.
-	clanStore := gamesql.NewClanStore(db)
-	clanConfig := clan.DefaultConfig()
-	if o.clanConfig != nil {
-		clanConfig = *o.clanConfig
-	}
-	gclConfig.Clans = clan.NewService(clan.NewTable(), clanStore, persistWorker, ids, clanConfig, o.clanClock, o.log)
-	gclConfig.Clans.SetHeldSaves(characterSaves)
-	gclConfig.Castles = newCastles(db, o.castles, gclConfig.Clans, persistWorker, o.log)
-	// The mail is restored once the characters are seeded, below.
-	mailStore := gamesql.NewMailStore(db)
-	gclConfig.Board, gclConfig.ShowServerNews = o.board, o.serverNews
-	announcementsPath := filepath.Join(t.TempDir(), "announcements.xml")
-	gclConfig.Announcements = bootAnnouncements(t, announcementsPath, o.announcements, queues.NewQueue("announcements"), state, o.log)
-	forumStore, favoriteStore := gamesql.NewForumStore(db), gamesql.NewFavoriteStore(db)
-	if o.board.Enabled {
-		gclConfig.Mailbox = bbs.NewMailbox(mailStore, persistWorker, o.log)
-		gclConfig.Forums = bbs.NewForums(forumStore, persistWorker, o.log)
-		gclConfig.Favorites = bbs.NewFavorites(favoriteStore, persistWorker, o.log)
-	}
+	// The clans, castles and mail are restored once the characters are
+	// seeded, below.
+	gclConfig.Clans = graph.Clans
+	gclConfig.Castles = graph.Castles
+	gclConfig.Board, gclConfig.ShowServerNews = graph.Board.Config, graph.Board.ShowServerNews
+	gclConfig.Mailbox, gclConfig.Forums, gclConfig.Favorites = graph.Board.Mailbox, graph.Board.Forums, graph.Board.Favorites
+	startAnnouncements(t, graph.Announcements)
+	gclConfig.Announcements = graph.Announcements
 	gclConfig.PlayerConfig.AwardPKKillPVPPoint = o.awardPKKillPVPPoint
 	gclConfig.ClassMaster = graph.Gameplay.ClassMaster
 	gclConfig.ShowSummonCrest = graph.Gameplay.ShowSummonCrest
 	gclConfig.Augmentations, gclConfig.AugmentRoll = o.augmentations, o.augmentRoll
 	gclConfig.Manor = o.manor
-	gclConfig.SchemeBuffer = storedSchemeBuffer(t, o.newSchemeBuffer, o.schemeBuffer, db, persistWorker, o.log)
+	// WithSchemeBuffer's buffer keeps no rows to restore.
+	if o.schemeBuffer == nil || o.newSchemeBuffer != nil {
+		restoreSchemeBuffer(t, graph.SchemeBuffer, db, o.log)
+	}
+	gclConfig.SchemeBuffer = graph.SchemeBuffer
 	gclConfig.Derby = derbyTrack
 	gclConfig.Relations, gclConfig.Characters = relations, chars
 	gclConfig.AccessLevels = chars
@@ -2509,10 +2501,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		gclConfig.CharacterEdits = faultyCharacterNameStore{CharacterStore: chars, fault: o.characterNameFault}
 	}
 	gclConfig.Punishments = chars
-	petitions := bootPetitions(t, graph.Petitions, chars, ids, o.petitionConfig, graph.Persist, o.log)
+	petitions := graph.PetitionBook
 	petitionRows := graph.Petitions
 	gclConfig.Petitions = petitions
-	couples := bootWedding(t, graph.Couples, ids, o.weddingConfig, o.tradeClock, graph.Persist, o.log)
+	couples := graph.Wedding
 	coupleRows := graph.Couples
 	gclConfig.Wedding = couples
 	gclConfig.Macros = graph.Macros
@@ -2575,34 +2567,24 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	// The Olympiad's records are restored once the characters are seeded,
 	// below; its calendar is started only for WithOlympiadCompetition or
 	// WithOlympiadValidation.
-	var heroStore hero.Store = gamesql.NewHeroStore(db)
-	if o.wrapHeroStore != nil {
-		heroStore = o.wrapHeroStore(heroStore)
-	}
-	heroes := hero.New(heroStore, gclConfig.Clans.Table(), hero.TableNames{NPCs: o.npcs, Castles: gclConfig.Castles}, persistWorker, HeroMinMatches, time.Now, o.log)
+	heroes := graph.Heroes
 	gclConfig.Heroes = heroes
-	olympiadQueue := queues.NewQueue("olympiad")
-	olympiadCfg := o.olympiadWindow.config(olympiadQueue.Now())
-	if o.olympiadConfig != nil {
-		o.olympiadConfig(&olympiadCfg)
-	}
-	olympiadState := olympiad.New(olympiadCfg, gamesql.NewOlympiadStore(db), persistWorker, network.NewOlympiadAnnouncer(state), heroes, olympiadQueue, o.log)
+	olympiadState := graph.Olympiad
 	gclConfig.Olympiad = olympiadState
-	raidPoints := raidpoint.New(gamesql.NewRaidPointStore(db), persistWorker, o.log)
+	raidPoints := graph.RaidPoints
 	gclConfig.RaidPoints = raidPoints
 	gclConfig.CursedRuntime = cursedState
-	lotteryState := o.lottery.newLottery(db, persistWorker, state, queues, o.log)
-	// The functions are restored once the clans own their halls, below.
-	hallFunctions := clanhall.New(o.clanHalls, o.clanHallDecos, gclConfig.Clans.Table(), gamesql.NewClanHallFunctionStore(db), persistWorker, o.log)
+	lotteryState := optional.lottery
+	hallFunctions := graph.HallFunctions
 	gclConfig.ClanHallFunctions = hallFunctions
-	halls := clanhall.NewHalls(o.clanHalls, gclConfig.Clans.Table(), hallFunctions, gamesql.NewClanHallStore(db), persistWorker, o.log)
+	halls := graph.Halls
 	gclConfig.ClanHalls = halls
 	gclConfig.Lottery = lotteryState
-	fishChampState := o.fishChamp.newChampionship(db, persistWorker, queues, o.log)
+	fishChampState := optional.fishChamp
 	gclConfig.FishingChampionship = fishChampState
-	gclConfig.Sieges = newSieges(db, o, gclConfig.Castles, gclConfig.Clans, persistWorker)
+	gclConfig.Sieges = optional.sieges
 	quests.bindResidences(worldObjects, gclConfig.Castles, o.clanHallData, gclConfig.Sieges, halls, gclConfig.Clans.Table())
-	gclConfig.CastleManor = newCastleManor(db, o, gclConfig.Castles, gclConfig.Clans, persistWorker, o.log)
+	gclConfig.CastleManor = optional.castleManor
 	gclConfig.LoginStatus, gclConfig.Shutdown = shutdownState.wire(loginLink, 300, queues, network.NewShutdownNotices(state), o.log)
 	fillLinkStandIns(&gclConfig, queues, o.log)
 	gcl, err := network.NewGameClientLink(gclConfig)
@@ -2747,65 +2729,27 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if o.seedClans != nil {
 		ids.seed(t, db, func() { o.seedClans(db) })
 	}
-	clanNow := time.Now()
-	if err := clanStore.DeleteExpiredWars(context.Background(), clanNow.UnixMilli()); err != nil {
-		t.Fatalf("delete expired clan wars: %v", err)
+	if o.seedBoard != nil {
+		ids.seed(t, db, func() { o.seedBoard(db) })
 	}
-	clanRows, err := clanStore.Load(context.Background())
-	if err != nil {
-		t.Fatalf("load clans: %v", err)
-	}
-	if o.skills != nil {
-		clanRows.KeepSkills(func(sk clan.Skill) bool {
-			return o.skills.HasDefinition(modelskill.Ref{ID: modelskill.ID(sk.ID), Level: sk.Level})
-		})
-	}
-	clampedClans := gclConfig.Clans.Table().Restore(clanRows, clanNow, clanConfig.JoinDays)
-	gclConfig.Clans.StoreRestoredReputations(clampedClans)
-	hallOwners, err := clanStore.LoadHallOwners(context.Background())
-	if err != nil {
-		t.Fatalf("load clan hall owners: %v", err)
-	}
-	// Without WithClanHalls the fixture loads no clan hall data, so every
-	// seeded hall counts.
-	var knownHall func(int32) bool
-	if o.clanHalls != nil {
-		knownHall = func(id int32) bool {
-			_, ok := o.clanHalls.Get(int(id))
-			return ok
-		}
-	}
-	gclConfig.Clans.Table().RestoreHalls(hallOwners, knownHall)
-	if err := hallFunctions.Restore(context.Background()); err != nil {
-		t.Fatalf("restore clan hall functions: %v", err)
-	}
+	restores.run(t)
 	hallFees := queues.NewQueue("clanhall-functions")
 	cleanup(t, hallFees.Close)
 	hallFunctions.Start(hallFees, network.ClanHallBank(gcl))
-	if err := halls.Restore(context.Background()); err != nil {
-		t.Fatalf("restore clan halls: %v", err)
-	}
-	restoreHallSieges(t, db, halls)
 	hallQueue := queues.NewQueue("clanhalls")
 	cleanup(t, hallQueue.Close)
 	halls.Start(hallQueue, network.ClanHallBank(gcl), network.ClanHallNotifier(gcl), network.ClanHallGrounds(gcl))
 	quests.registry.BindHallSieges()
 	startHallSieges(t, o, halls, gcl)
-	restoreCastles(t, db, gclConfig.Castles, worldObjects)
 	castleManorClock := startCastleManor(t, gclConfig.CastleManor, o, gcl)
 	startSieges(t, gclConfig.Sieges, queues.NewQueue("sieges"), gcl)
-	gclConfig.Clans.DropMissingCrests(crests)
-	gclConfig.Clans.DropDanglingAlliances()
 	clanDissolutions := queues.NewQueue("clan-dissolution")
 	cleanup(t, clanDissolutions.Close)
 	gclConfig.Clans.StartDissolutions(clanDissolutions, gcl)
-	if o.seedBoard != nil {
-		ids.seed(t, db, func() { o.seedBoard(db) })
-	}
 	if o.seedOlympiad != nil {
 		ids.seed(t, db, func() { o.seedOlympiad(db) })
 	}
-	o.olympiadWindow.seed(t, db, olympiadQueue.Now())
+	o.olympiadWindow.seed(t, db, queues.now())
 	if err := olympiadState.Restore(context.Background()); err != nil {
 		t.Fatalf("restore olympiad: %v", err)
 	}
@@ -2835,14 +2779,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		if err := graph.BossZones.Restore(context.Background(), zone.OfKind[*zone.Boss](o.zones)); err != nil {
 			t.Fatalf("restore boss zones: %v", err)
 		}
-	}
-	if gclConfig.Mailbox != nil {
-		mails, _, err := mailStore.Load(context.Background())
-		if err != nil {
-			t.Fatalf("load mail: %v", err)
-		}
-		gclConfig.Mailbox.Restore(mails)
-		restoreBoardForums(t, forumStore, favoriteStore, gclConfig.Forums, gclConfig.Favorites, gclConfig.Clans)
 	}
 	scheduleClock, schedule := startSchedule(t, o, quests.registry, gcl)
 

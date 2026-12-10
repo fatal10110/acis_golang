@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeExColosseumFenceInfo is the extended sub-opcode for
 // ExColosseumFenceInfo, which shows a fence.
-const OpcodeExColosseumFenceInfo uint16 = 0x0009
+const OpcodeExColosseumFenceInfo = opcode.GameServerExColosseumFenceInfo
 
 // FenceInfo is what ExColosseumFenceInfo shows of a fence: the object id it
 // is shown under, its type (1 corner columns only, 2 columns joined by

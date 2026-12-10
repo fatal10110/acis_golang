@@ -1,10 +1,11 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
-const OpcodeRide = 0x86
+const OpcodeRide = opcode.GameServerRide
 
 // FrameRide builds the mount transition packet for a player mounting the
 // npcID template, whose ride type is mountType.

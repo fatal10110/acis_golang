@@ -398,7 +398,7 @@ dropped row to put back. Pinned by `TestRelationsWrittenAsChanged` (`tests/socia
 
 **Parity exception: a failed petition read stops boot** (#5072). The reference logs the failure and
 goes on with the petitions read before it, and its shutdown save then replaces both petition tables
-with them, losing every row it never read. Go fails the boot (`providePetitions` returns the load
+with them, losing every row it never read. Go fails the boot (`app.NewPetitions` returns the load
 error), so the stored rows stay as they were. Pinned by `TestBootAbortsWhenPetitionsCannotBeRead` and
 `TestPetitionsCleanLoadSavedAtShutdown` (`cmd/gameserver`).
 

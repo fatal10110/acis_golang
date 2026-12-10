@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeServerList is the wire opcode for ServerList, listing the game
 // servers a client may choose from.
-const OpcodeServerList = 0x04
+const OpcodeServerList = opcode.LoginServerServerList
 
 // ServerEntry is one game server row encoded into a ServerList packet. The
 // caller resolves every field from the game server registry and the

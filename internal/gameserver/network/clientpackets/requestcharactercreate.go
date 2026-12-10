@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestCharacterCreate is the wire opcode for RequestCharacterCreate,
 // valid once a client is authenticated.
-const OpcodeRequestCharacterCreate = 0x0b
+const OpcodeRequestCharacterCreate = opcode.GameClientRequestCharacterCreate
 
 // RequestCharacterCreate carries a new character's profession choice and
 // appearance. Every field is exactly what the client sent, unvalidated:

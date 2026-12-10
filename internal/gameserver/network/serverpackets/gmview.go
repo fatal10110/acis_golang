@@ -2,15 +2,16 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of the game master's views of a character.
 const (
-	OpcodeGMViewCharacterInfo         = 0x8f
-	OpcodeGMViewSkillInfo             = 0x91
-	OpcodeGMViewQuestList             = 0x93
-	OpcodeGMViewWarehouseWithdrawList = 0x95
+	OpcodeGMViewCharacterInfo         = opcode.GameServerGMViewCharacterInfo
+	OpcodeGMViewSkillInfo             = opcode.GameServerGMViewSkillInfo
+	OpcodeGMViewQuestList             = opcode.GameServerGMViewQuestList
+	OpcodeGMViewWarehouseWithdrawList = opcode.GameServerGMViewWarehouseWithdrawList
 )
 
 // gmViewBonusSlots is the bonus-slot word GMViewCharacterInfo writes, armed

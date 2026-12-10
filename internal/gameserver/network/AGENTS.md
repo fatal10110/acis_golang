@@ -21,6 +21,13 @@ client-visible packet surface of the behavior being changed.
 
 ## Adding an inbound opcode
 
+The value is written once, in `shared/opcode` (`gameclient.go`): `GameClient<Name>`, typed `uint16`
+when it is an Extended sub-opcode. `clientpackets` only forwards it
+(`Opcode<Name> = opcode.GameClient<Name>`), beside the decoder. An outbound packet does the same with
+`GameServer<Name>` in `gameserver.go` and `serverpackets`, and the login packet packages with
+`LoginClient<Name>` and `LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a
+value written in a packet package. `shared/` is a public API: the pull request says what it adds.
+
 Inbound frames dispatch through the registries in `client_dispatch.go`: `newGameInbound` keys the
 opcode byte, `newGameExInbound` the Extended sub-opcode. A new packet is one `register(...)` line
 (`registerCapped` for an item-list request with the per-packet cap, `registerFrame` only for a

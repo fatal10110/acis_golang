@@ -2,16 +2,17 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Extended sub-opcodes of the manor information and setting windows.
 const (
-	OpcodeExShowSeedInfo         uint16 = 0x001c
-	OpcodeExShowCropInfo         uint16 = 0x001d
-	OpcodeExShowManorDefaultInfo uint16 = 0x001e
-	OpcodeExShowSeedSetting      uint16 = 0x001f
-	OpcodeExShowCropSetting      uint16 = 0x0020
+	OpcodeExShowSeedInfo         = opcode.GameServerExShowSeedInfo
+	OpcodeExShowCropInfo         = opcode.GameServerExShowCropInfo
+	OpcodeExShowManorDefaultInfo = opcode.GameServerExShowManorDefaultInfo
+	OpcodeExShowSeedSetting      = opcode.GameServerExShowSeedSetting
+	OpcodeExShowCropSetting      = opcode.GameServerExShowCropSetting
 )
 
 // ManorListing is one seed a castle sells, or one crop it buys, over a

@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"fmt"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -11,12 +9,8 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
 
@@ -45,20 +39,6 @@ func loadCastleManorConfig(paths app.Paths, settings app.ManorSettings, log zero
 		SavePeriod: time.Duration(int32(f.Int("ManorSavePeriodRate", int(def.SavePeriod/time.Hour)))*3600000) * time.Millisecond,
 	}
 	return cfg, f.Err()
-}
-
-// provideCastleManor restores the castles' manor lists, once the castles
-// are restored, saving through the persistence worker.
-func provideCastleManor(ctx app.BootContext, paths app.Paths, gameplay app.GameplayConfig, pool *sql.DB, worker *persist.Worker, castles *castle.Manager, clans *clan.Service, data *app.Data, log zerolog.Logger) (*castlemanor.Manager, error) {
-	cfg, err := loadCastleManorConfig(paths, gameplay.Manor, log)
-	if err != nil {
-		return nil, err
-	}
-	m := castlemanor.New(cfg, data.Manors, castles, clans.Table(), gamesql.NewManorStore(pool), worker, log)
-	if err := m.Restore(ctx); err != nil {
-		return nil, fmt.Errorf("restore manor: %w", err)
-	}
-	return m, nil
 }
 
 // startCastleManor runs the manor cycle, paying the castle owners' clans

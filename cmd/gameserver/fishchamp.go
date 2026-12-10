@@ -2,16 +2,13 @@ package main
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // loadFishingChampionshipConfig reads the events.properties
@@ -33,17 +30,6 @@ func loadFishingChampionshipConfig(paths app.Paths, log zerolog.Logger) (fishcha
 		cfg.Rewards[i] = int32Setting(f, key, def.Rewards[i])
 	}
 	return cfg, f.Err()
-}
-
-// provideFishingChampionship returns the fishing championship, saving
-// through the gameserver database on worker's lanes and running its
-// calendar on pool.
-func provideFishingChampionship(paths app.Paths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, log zerolog.Logger) (*fishchamp.Championship, error) {
-	cfg, err := loadFishingChampionshipConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	return fishchamp.New(cfg, gamesql.NewFishingChampionshipStore(db), worker, pool.NewQueue("fishchamp"), log), nil
 }
 
 // startFishingChampionship restores the championship before any character

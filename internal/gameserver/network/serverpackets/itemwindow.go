@@ -2,16 +2,17 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Wire opcodes of the client windows and animations an item opens or plays
 // without any other effect.
 const (
-	OpcodeShowMiniMap    = 0x9d
-	OpcodeDice           = 0xd4
-	OpcodeShowCalculator = 0xdc
-	OpcodeShowXMasSeal   = 0xf2
+	OpcodeShowMiniMap    = opcode.GameServerShowMiniMap
+	OpcodeDice           = opcode.GameServerDice
+	OpcodeShowCalculator = opcode.GameServerShowCalculator
+	OpcodeShowXMasSeal   = opcode.GameServerShowXMasSeal
 )
 
 // Dice throw system message ids.

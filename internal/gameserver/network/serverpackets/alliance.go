@@ -1,11 +1,14 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Alliance packet opcodes.
 const (
-	OpcodeAskJoinAlly  = 0xa8
-	OpcodeAllianceInfo = 0xb4
+	OpcodeAskJoinAlly  = opcode.GameServerAskJoinAlly
+	OpcodeAllianceInfo = opcode.GameServerAllianceInfo
 )
 
 // FrameAskJoinAlly builds the alliance invitation dialog: the inviter's

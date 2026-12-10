@@ -1,11 +1,15 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Extended client packet opcodes of the castle manor setting windows.
 const (
-	OpcodeRequestSetSeed uint16 = 0x000a
-	OpcodeRequestSetCrop uint16 = 0x000b
+	OpcodeRequestSetSeed = opcode.GameClientRequestSetSeed
+	OpcodeRequestSetCrop = opcode.GameClientRequestSetCrop
 )
 
 const (

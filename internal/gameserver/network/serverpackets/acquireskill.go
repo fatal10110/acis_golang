@@ -1,14 +1,17 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodeAcquireSkillList is the wire opcode for AcquireSkillList.
-	OpcodeAcquireSkillList = 0x8a
+	OpcodeAcquireSkillList = opcode.GameServerAcquireSkillList
 	// OpcodeAcquireSkillInfo is the wire opcode for AcquireSkillInfo.
-	OpcodeAcquireSkillInfo = 0x8b
+	OpcodeAcquireSkillInfo = opcode.GameServerAcquireSkillInfo
 	// OpcodeAcquireSkillDone is the wire opcode for AcquireSkillDone.
-	OpcodeAcquireSkillDone = 0x8e
+	OpcodeAcquireSkillDone = opcode.GameServerAcquireSkillDone
 )
 
 // AcquireSkillType is the trainer list mode sent in AcquireSkillList.

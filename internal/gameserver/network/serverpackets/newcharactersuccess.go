@@ -3,12 +3,13 @@ package serverpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeNewCharacterSuccess is the wire opcode for NewCharacterSuccess,
 // listing the professions the character-creation screen offers.
-const OpcodeNewCharacterSuccess = 0x17
+const OpcodeNewCharacterSuccess = opcode.GameServerNewCharacterSuccess
 
 // creationScreenClassIDs are the profession ids the creation screen expects,
 // in the exact order and count it expects them: 10 entries for 9 distinct

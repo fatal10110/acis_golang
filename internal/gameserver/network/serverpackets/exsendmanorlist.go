@@ -1,35 +1,38 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeExtended is the first byte for game server packets with a
 // little-endian uint16 sub-opcode.
-const OpcodeExtended = 0xfe
+const OpcodeExtended = opcode.GameServerExtended
 
 // Extended server packet opcodes.
 const (
-	OpcodeExRegenMax                  uint16 = 0x0001
-	OpcodeExSendManorList             uint16 = 0x001b
-	OpcodeExAutoSoulShot              uint16 = 0x0012
-	OpcodeExEnchantSkillList          uint16 = 0x0017
-	OpcodeExEnchantSkillInfo          uint16 = 0x0018
-	OpcodeExShowQuestInfo             uint16 = 0x0019
-	OpcodeExMailArrived               uint16 = 0x002d
-	OpcodeExStorageMaxCount           uint16 = 0x002e
-	OpcodeExSetCompassZoneCode        uint16 = 0x0032
-	OpcodeExPledgeCrestLarge          uint16 = 0x0028
-	OpcodeExPledgeSkillList           uint16 = 0x0039
-	OpcodeExCursedWeaponList          uint16 = 0x0045
-	OpcodeExCursedWeaponLocation      uint16 = 0x0046
-	OpcodeExUseSharedGroupItem        uint16 = 0x0049
-	OpcodeExShowVariationMakeWindow   uint16 = 0x0050
-	OpcodeExShowVariationCancelWindow uint16 = 0x0051
-	OpcodeExConfirmVariationItem      uint16 = 0x0052
-	OpcodeExConfirmVariationRefiner   uint16 = 0x0053
-	OpcodeExConfirmVariationGemstone  uint16 = 0x0054
-	OpcodeExVariationResult           uint16 = 0x0055
-	OpcodeExConfirmCancelItem         uint16 = 0x0056
-	OpcodeExVariationCancelResult     uint16 = 0x0057
+	OpcodeExRegenMax                  = opcode.GameServerExRegenMax
+	OpcodeExSendManorList             = opcode.GameServerExSendManorList
+	OpcodeExAutoSoulShot              = opcode.GameServerExAutoSoulShot
+	OpcodeExEnchantSkillList          = opcode.GameServerExEnchantSkillList
+	OpcodeExEnchantSkillInfo          = opcode.GameServerExEnchantSkillInfo
+	OpcodeExShowQuestInfo             = opcode.GameServerExShowQuestInfo
+	OpcodeExMailArrived               = opcode.GameServerExMailArrived
+	OpcodeExStorageMaxCount           = opcode.GameServerExStorageMaxCount
+	OpcodeExSetCompassZoneCode        = opcode.GameServerExSetCompassZoneCode
+	OpcodeExPledgeCrestLarge          = opcode.GameServerExPledgeCrestLarge
+	OpcodeExPledgeSkillList           = opcode.GameServerExPledgeSkillList
+	OpcodeExCursedWeaponList          = opcode.GameServerExCursedWeaponList
+	OpcodeExCursedWeaponLocation      = opcode.GameServerExCursedWeaponLocation
+	OpcodeExUseSharedGroupItem        = opcode.GameServerExUseSharedGroupItem
+	OpcodeExShowVariationMakeWindow   = opcode.GameServerExShowVariationMakeWindow
+	OpcodeExShowVariationCancelWindow = opcode.GameServerExShowVariationCancelWindow
+	OpcodeExConfirmVariationItem      = opcode.GameServerExConfirmVariationItem
+	OpcodeExConfirmVariationRefiner   = opcode.GameServerExConfirmVariationRefiner
+	OpcodeExConfirmVariationGemstone  = opcode.GameServerExConfirmVariationGemstone
+	OpcodeExVariationResult           = opcode.GameServerExVariationResult
+	OpcodeExConfirmCancelItem         = opcode.GameServerExConfirmCancelItem
+	OpcodeExVariationCancelResult     = opcode.GameServerExVariationCancelResult
 )
 
 var manorNames = [...]string{

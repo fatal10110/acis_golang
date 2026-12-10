@@ -3,15 +3,16 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Recipe book opcodes.
 const (
-	OpcodeRequestRecipeBookOpen     = 0xac
-	OpcodeRequestRecipeBookDestroy  = 0xad
-	OpcodeRequestRecipeItemMakeInfo = 0xae
-	OpcodeRequestRecipeItemMakeSelf = 0xaf
+	OpcodeRequestRecipeBookOpen     = opcode.GameClientRequestRecipeBookOpen
+	OpcodeRequestRecipeBookDestroy  = opcode.GameClientRequestRecipeBookDestroy
+	OpcodeRequestRecipeItemMakeInfo = opcode.GameClientRequestRecipeItemMakeInfo
+	OpcodeRequestRecipeItemMakeSelf = opcode.GameClientRequestRecipeItemMakeSelf
 )
 
 // RequestRecipeBookOpen asks for the dwarven or common recipe book page.

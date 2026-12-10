@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeDie is the wire opcode for Die.
-const OpcodeDie = 0x06
+const OpcodeDie = opcode.GameServerDie
 
 // DieOptions controls which death-window restart choices the client enables.
 type DieOptions struct {

@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeQuestList is the wire opcode for QuestList.
-const OpcodeQuestList = 0x80
+const OpcodeQuestList = opcode.GameServerQuestList
 
 // QuestListEntry is one quest row shown in the client's quest window.
 type QuestListEntry struct {
@@ -27,7 +30,7 @@ func FrameQuestList(quests []QuestListEntry) wire.Frame {
 }
 
 // OpcodeExShowQuestMark is the extended sub-opcode of ExShowQuestMark.
-const OpcodeExShowQuestMark uint16 = 0x001a
+const OpcodeExShowQuestMark = opcode.GameServerExShowQuestMark
 
 // FrameExShowQuestMark builds the packet that marks questID in the client's
 // quest window as moved to a new step.

@@ -5,10 +5,7 @@ import (
 	"database/sql"
 	"testing"
 
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/rs/zerolog"
 )
 
 // fishChampFixture is what WithFishingChampionship asked for.
@@ -26,15 +23,6 @@ type fishChampFixture struct {
 // runs.
 func WithFishingChampionship(cfg fishchamp.Config, seed func(db *sql.DB), opts ...fishchamp.Option) Option {
 	return func(o *options) { o.fishChamp = &fishChampFixture{cfg: cfg, seed: seed, opts: opts} }
-}
-
-// newChampionship builds the championship WithFishingChampionship asked
-// for, nil without it.
-func (f *fishChampFixture) newChampionship(db *sql.DB, worker *persist.Worker, q *queues, log zerolog.Logger) *fishchamp.Championship {
-	if f == nil {
-		return nil
-	}
-	return fishchamp.New(f.cfg, gamesql.NewFishingChampionshipStore(db), worker, q.NewQueue("fishchamp"), log, f.opts...)
 }
 
 // start seeds, restores and starts c, stopping it when tb ends.

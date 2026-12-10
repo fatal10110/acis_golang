@@ -1,12 +1,9 @@
 package gameservertest
 
 import (
-	"context"
-	"database/sql"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 )
@@ -36,15 +33,6 @@ func WithHallSiegeScript(hallID int32, script clanhall.SiegeScript) Option {
 // shipped defaults.
 func WithHallSiegeConfig(cfg clanhall.SiegeConfig) Option {
 	return func(o *options) { o.hallSieges.cfg = &cfg }
-}
-
-// restoreHallSieges loads the stored hall siege attackers and Rainbow
-// Springs decrees, as the boot path does once the halls are restored.
-func restoreHallSieges(t *testing.T, db *sql.DB, halls *clanhall.Halls) {
-	t.Helper()
-	if err := halls.RestoreSieges(context.Background(), gamesql.NewClanHallStore(db)); err != nil {
-		t.Fatalf("restore clan hall sieges: %v", err)
-	}
 }
 
 // startHallSieges binds the WithHallSiegeScript scripts, then runs the hall

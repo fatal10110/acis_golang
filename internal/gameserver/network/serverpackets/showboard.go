@@ -4,12 +4,13 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeShowBoard is the wire opcode for ShowBoard, the community board
 // window.
-const OpcodeShowBoard = 0x6e
+const OpcodeShowBoard = opcode.GameServerShowBoard
 
 // The links of the board window's tab bar, sent ahead of every page.
 var showBoardTabs = [...]string{

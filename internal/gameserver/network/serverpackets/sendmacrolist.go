@@ -2,11 +2,12 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/macro"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSendMacroList is the wire opcode for SendMacroList.
-const OpcodeSendMacroList = 0xe7
+const OpcodeSendMacroList = opcode.GameServerSendMacroList
 
 // FrameSendMacroList builds one SendMacroList packet: the list's revision,
 // its macro count, and one macro, or none for the empty list's single
