@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -19,23 +20,15 @@ const (
 
 // FrameStopMove builds a stopped-movement correction packet.
 func FrameStopMove(objectID int32, at location.Location, heading int) wire.Frame {
-	w := newFrameWriter(OpcodeStopMove)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteInt32(int32(heading))
+	w := newWriter()
+	layout.EncodeStopMove(w, layout.StopMove{ObjectID: objectID, At: at, Heading: int32(heading)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameValidateLocation builds a position correction packet.
 func FrameValidateLocation(objectID int32, at location.Location, heading int) wire.Frame {
-	w := newFrameWriter(OpcodeValidateLocation)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteInt32(int32(heading))
+	w := newWriter()
+	layout.EncodeValidateLocation(w, layout.ValidateLocation{ObjectID: objectID, At: at, Heading: int32(heading)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

@@ -27,16 +27,33 @@ when it is an Extended sub-opcode. `shared/network/clientpackets` only forwards 
 and `Encode<Name>` in one file. The encoder appends the whole payload, opcode included, to the
 `*wire.Writer` it is given, and writes a conditional field exactly when the decoder reads it. Add the
 packet to `gameDecoders` (a hand-built seed) and `roundTrips`; the tests there fail without both.
-An outbound packet does the same with
-`GameServer<Name>` in `gameserver.go` and `serverpackets`, and the login packet packages with
-`LoginClient<Name>` and `LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a
-value written in a packet package. `shared/` is a public API: the pull request says what it adds.
+An outbound opcode does the same with `GameServer<Name>` in `gameserver.go` and `serverpackets`
+(its layout is below), and the login packet packages with `LoginClient<Name>` and
+`LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a value written in a
+packet package. `shared/` is a public API: the pull request says what it adds.
 
 A system message id, and any type, state or flag value a server packet field takes, is written once
 too, in `shared/network/wireconst`; `serverpackets` forwards it under the same name
 (`SystemMessage<Name> = wireconst.SystemMessage<Name>`, an enum type as a type alias).
 `TestPacketNumbersForwardToTheSharedPackage` fails on a numeric constant written in `serverpackets`
 that is not listed there as local.
+
+## Adding an outbound packet
+
+The layout goes in `shared/network/serverpackets`: a struct of the wire fields, `Encode<Name>` and
+`Decode<Name>` in one file. The encoder appends the whole payload, opcode included, to the
+`*wire.Writer` it is given. The decoder consumes exactly that payload and refuses whatever the
+encoder never writes (a fixed field with another value, a flag other than 0 or 1, a count the bytes
+left cannot hold). A layout that depends on state decodes with the condition the encoder used; if
+that condition is not in the packet, the decoder takes it as a parameter. A packet with nothing the
+sender chooses has the two functions and no struct. Add it to `roundTrips`, which also seeds the
+fuzz target, and to `TestSharedDecodersReadTheReferencePackets`.
+
+The `Frame<Name>` function stays in `serverpackets`: it turns server values into the struct and
+calls the encoder on a pooled writer from `newWriter`. Call the encoder directly, not through a
+function value, so a slice field does not escape to the heap. Packets not moved yet still write
+their body in `serverpackets`; a packet that takes server model types keeps the model-to-fields
+step there when it moves.
 
 Inbound frames dispatch through the registries in `client_dispatch.go`: `newGameInbound` keys the
 opcode byte, `newGameExInbound` the Extended sub-opcode. A new packet is one `register(...)` line

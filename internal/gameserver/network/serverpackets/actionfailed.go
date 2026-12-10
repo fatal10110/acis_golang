@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,6 +12,7 @@ const OpcodeActionFailed = opcode.GameServerActionFailed
 
 // FrameActionFailed builds the static ActionFailed packet as an owned frame.
 func FrameActionFailed() wire.Frame {
-	w := newFrameWriter(OpcodeActionFailed)
+	w := newWriter()
+	layout.EncodeActionFailed(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

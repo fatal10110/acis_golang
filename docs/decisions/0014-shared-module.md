@@ -50,6 +50,10 @@ layer and a client has its own. The `geoprobe` query code stays on the server to
 Then the game client packets, in `network/clientpackets` (#5657): each packet's struct with its
 decoder, which the server runs, and its encoder, which a client runs. The old import path is gone.
 
+Game server packets follow a few at a time, in `network/serverpackets`: the struct, the encoder the
+server runs and the decoder a client runs. The server's package keeps the functions that build a
+frame from server values, so its callers do not change.
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull

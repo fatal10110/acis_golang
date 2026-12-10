@@ -12,7 +12,6 @@ import (
 // localPacketNumbers are the numeric constants of the packet package that are
 // not wire values: sizes, limits, indexes and geometry the builders use.
 var localPacketNumbers = map[string]bool{
-	"charSelectInfoCharID":    true,
 	"drawingPartCapacity":     true,
 	"dummyPointZ":             true,
 	"gmViewBonusSlots":        true,
@@ -37,7 +36,6 @@ var localPacketNumbers = map[string]bool{
 	"ssqClaimPercent":         true,
 	"ssqRetainPercent":        true,
 	"userInfoBonusSlots":      true,
-	"versionCheckKeySize":     true,
 	"warListPageSize":         true,
 }
 

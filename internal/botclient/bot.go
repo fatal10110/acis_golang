@@ -9,7 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
@@ -50,8 +52,9 @@ type botState struct {
 	refused    chan struct{}
 }
 
-// observe folds one server frame into the state.
-func (s *botState) observe(raw []byte) {
+// observe folds one server frame into the state. A packet that does not match
+// its layout is an error.
+func (s *botState) observe(raw []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch raw[0] {
@@ -62,27 +65,40 @@ func (s *botState) observe(raw []byte) {
 		if n := decodeNPCInfo(raw); n.attackable {
 			s.targets[n.objectID] = n
 		}
-	case opcode.GameServerMoveToLocation, opcode.GameServerStopMove,
-		opcode.GameServerValidateLocation, opcode.GameServerTeleportToLocation:
-		id, x, y, z := decodeObjectPosition(raw)
-		if id == s.self.ObjectID {
-			s.self.X, s.self.Y, s.self.Z = x, y, z
-		} else if n, ok := s.targets[id]; ok {
-			n.x, n.y, n.z = x, y, z
-			s.targets[id] = n
-		}
+	case opcode.GameServerMoveToLocation:
+		return apply(raw, serverpackets.DecodeMoveToLocation, func(p serverpackets.MoveToLocation) {
+			s.moved(p.ObjectID, p.Destination)
+		})
+	case opcode.GameServerStopMove:
+		return apply(raw, serverpackets.DecodeStopMove, func(p serverpackets.StopMove) {
+			s.moved(p.ObjectID, p.At)
+		})
+	case opcode.GameServerValidateLocation:
+		return apply(raw, serverpackets.DecodeValidateLocation, func(p serverpackets.ValidateLocation) {
+			s.moved(p.ObjectID, p.At)
+		})
+	case opcode.GameServerTeleportToLocation:
+		return apply(raw, serverpackets.DecodeTeleportToLocation, func(p serverpackets.TeleportToLocation) {
+			s.moved(p.ObjectID, p.To)
+		})
 	case opcode.GameServerDie:
-		if id := decodeObjectID(raw); id == s.self.ObjectID {
-			s.dead = true
-		} else {
-			delete(s.targets, id)
-		}
+		return apply(raw, serverpackets.DecodeDie, func(p serverpackets.Die) {
+			if p.ObjectID == s.self.ObjectID {
+				s.dead = true
+			} else {
+				delete(s.targets, p.ObjectID)
+			}
+		})
 	case opcode.GameServerRevive:
-		if decodeObjectID(raw) == s.self.ObjectID {
-			s.dead = false
-		}
+		return apply(raw, serverpackets.DecodeRevive, func(p serverpackets.Revive) {
+			if p.ObjectID == s.self.ObjectID {
+				s.dead = false
+			}
+		})
 	case opcode.GameServerDeleteObject:
-		delete(s.targets, decodeObjectID(raw))
+		return apply(raw, serverpackets.DecodeDeleteObject, func(p serverpackets.DeleteObject) {
+			delete(s.targets, p.ObjectID)
+		})
 	case opcode.GameServerLeaveWorld:
 		if s.loggingOut {
 			s.leftWorld = true
@@ -94,6 +110,29 @@ func (s *botState) observe(raw []byte) {
 			default:
 			}
 		}
+	}
+	return nil
+}
+
+// apply decodes raw and hands the packet to use.
+func apply[T any](raw []byte, decode func([]byte) (T, error), use func(T)) error {
+	p, err := decode(raw)
+	if err != nil {
+		return err
+	}
+	use(p)
+	return nil
+}
+
+// moved records where the bot, or an NPC it knows of, now is. The caller holds
+// s.mu.
+func (s *botState) moved(objectID int32, to location.Location) {
+	x, y, z := int32(to.X), int32(to.Y), int32(to.Z)
+	if objectID == s.self.ObjectID {
+		s.self.X, s.self.Y, s.self.Z = x, y, z
+	} else if n, ok := s.targets[objectID]; ok {
+		n.x, n.y, n.z = x, y, z
+		s.targets[objectID] = n
 	}
 }
 
@@ -157,7 +196,10 @@ func (b *bot) run(ctx context.Context) {
 func (b *bot) play(ctx context.Context, g *GameConn, self Self) {
 	state := &botState{self: self, targets: make(map[int32]npcSighting), refused: make(chan struct{}, 1)}
 	for _, raw := range self.Burst {
-		state.observe(raw)
+		if err := state.observe(raw); err != nil {
+			b.rec.disconnect(err)
+			return
+		}
 	}
 	readErr := make(chan error, 1)
 	go func() {
@@ -171,7 +213,10 @@ func (b *bot) play(ctx context.Context, g *GameConn, self Self) {
 				readErr <- errServerClose
 				return
 			}
-			state.observe(raw)
+			if err := state.observe(raw); err != nil {
+				readErr <- err
+				return
+			}
 		}
 	}()
 
