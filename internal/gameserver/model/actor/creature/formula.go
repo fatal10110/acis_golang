@@ -339,7 +339,7 @@ func ResolveBlowInput(attacker, target FormulaActor, def modelskill.Definition, 
 		PosMul:            PositionMultiplierFrom(target, attacker, true),
 		PvPMul:            pvpMul,
 		CritDamageMul:     versus.CalcStat(stat.CriticalDamage, 1),
-		CritDamagePosMul:  (versus.CalcStat(stat.CriticalDamagePos, 1)-1)/2 + 1,
+		CritDamagePosMul:  float64((versus.CalcStat(stat.CriticalDamagePos, 1)-1)/2) + 1,
 		CritVulnMul:       target.Against(view(target), sk).CalcStat(stat.CritVuln, 1),
 		DaggerVulnMul:     target.Against(view(target), nil).CalcStat(stat.DaggerWpnVuln, 1),
 		CritDamageAddBase: versus.CalcStat(stat.CriticalDamageAdd, 0),
@@ -609,7 +609,7 @@ func SkillLevelModifier(targetLevel, casterLevel int, def modelskill.Definition)
 	if delta < 0 {
 		scale = 0.01
 	}
-	return 1 + scale*float64(delta)
+	return 1 + float64(scale*float64(delta))
 }
 
 var physicalAttackElements = []struct {

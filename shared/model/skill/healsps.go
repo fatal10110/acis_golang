@@ -78,7 +78,7 @@ func (t *HealSpsTable) Calculate(skillID ID, skillLevel, magicLevel, mAtk int) f
 
 	amount := selected.Correction
 	if diff := selected.NeededMAtk - mAtk; diff > 0 {
-		amount -= float64(diff) / 2
+		amount -= float64(float64(diff) / 2)
 	}
 	return amount
 }

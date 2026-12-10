@@ -134,7 +134,7 @@ func (c DropCategory) rollOrdered(levelMultiplier, rate float64) []rolledDrop {
 		cumulative := 0.0
 		roll := float64(rnd.Get(maxRollChance))
 		for _, d := range c.Drops {
-			cumulative += d.Chance * rollChanceScale
+			cumulative += float64(d.Chance * rollChanceScale)
 			if roll < cumulative {
 				result.merge(d.ItemID, d.RandomAmount())
 				break
@@ -198,5 +198,5 @@ func LevelPenaltyMultiplier(attackerLevel, monsterLevel int32, raid, enabled boo
 	if diff <= 0 {
 		return 1
 	}
-	return max(0.1, 1-0.18*float64(diff))
+	return max(0.1, 1-float64(0.18*float64(diff)))
 }

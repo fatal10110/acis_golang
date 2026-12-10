@@ -368,7 +368,8 @@ func (f *Folk) thinkFollow(d *ai.Desire) {
 		return
 	}
 	distance := math.Sqrt(float64(f.followRoll(1000000))/1000000) * folkFollowScatter
-	angle := float64(f.followRoll(1000000)) / 1000000 * math.Pi * 2
+	// Doubling compiles to an add, so the product is rounded first.
+	angle := float64(float64(f.followRoll(1000000))/1000000*math.Pi) * 2
 	_, _ = f.motion.ctl.MoveToLocation(location.Location{
 		X: int(distance*math.Cos(angle)) + pos.X,
 		Y: int(distance*math.Sin(angle)) + pos.Y,

@@ -34,7 +34,9 @@ func TruncInt64Sat(f float64) int64 {
 // with NaN as 0.
 func RoundHalfUp(f float64) int64 {
 	floor := math.Floor(f)
-	if f-floor >= 0.5 {
+	// This is inlined, so f may be the caller's product: the conversion rounds
+	// it before the subtraction instead of letting arm64 fuse the two.
+	if float64(f)-floor >= 0.5 {
 		floor++
 	}
 	return TruncInt64Sat(floor)

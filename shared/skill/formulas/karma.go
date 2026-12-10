@@ -14,9 +14,9 @@ func KarmaGain(pkCount int, summon bool) int {
 	result := pkKarmaPlateau
 	switch {
 	case pkCount < 100:
-		result = int((((float64(pkCount-1) * 0.5) + 1) * 60) * 4)
+		result = int(((float64(float64(pkCount-1)*0.5) + 1) * 60) * 4)
 	case pkCount < 180:
-		result = int((((float64(pkCount+1) * 0.125) + 37.5) * 60) * 4)
+		result = int(((float64(float64(pkCount+1)*0.125) + 37.5) * 60) * 4)
 	}
 	if summon {
 		result = ((pkCount & 3) + result) >> 2

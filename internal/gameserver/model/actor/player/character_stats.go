@@ -361,7 +361,7 @@ func (c *Character) HPRegenRate() float64 {
 	if tmpl == nil {
 		return c.calcStat(stat.RegenerateHPRate, 0)
 	}
-	rate := c.calcStat(stat.RegenerateHPRate, c.levelTableValue(tmpl.HPRegenTable, 0)*c.rules().Regen.InForce().HP) * c.hpRegenHeadquartersMultiplier() * c.hpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier()
+	rate := float64(c.calcStat(stat.RegenerateHPRate, c.levelTableValue(tmpl.HPRegenTable, 0)*c.rules().Regen.InForce().HP) * c.hpRegenHeadquartersMultiplier() * c.hpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
 	hp, _ := c.motherTreeRegenBonus()
 	return rate + hp
 }
@@ -374,7 +374,7 @@ func (c *Character) MPRegenRate() float64 {
 	if tmpl == nil {
 		return c.calcStat(stat.RegenerateMPRate, 0)
 	}
-	rate := c.calcStat(stat.RegenerateMPRate, c.levelTableValue(tmpl.MPRegenTable, 0)*c.rules().Regen.InForce().MP) * c.mpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier()
+	rate := float64(c.calcStat(stat.RegenerateMPRate, c.levelTableValue(tmpl.MPRegenTable, 0)*c.rules().Regen.InForce().MP) * c.mpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
 	_, mp := c.motherTreeRegenBonus()
 	return rate + mp
 }
