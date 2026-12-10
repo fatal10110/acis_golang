@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	commoncrypt "github.com/fatal10110/acis_golang/internal/commons/crypt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Each connection state accepts only its own opcodes. Any other opcode,

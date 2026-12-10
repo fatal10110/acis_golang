@@ -1,9 +1,9 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // showGroupScreenMessage shows e's text to every member of live's party, or

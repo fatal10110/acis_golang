@@ -1,8 +1,8 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // broadcastInRadius fans one lazily built frame out to the players within

@@ -3,7 +3,7 @@ package clientpackets
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Client packet opcodes of the manor manager's trade windows.

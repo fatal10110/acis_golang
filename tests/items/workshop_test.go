@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
@@ -14,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // actionCommonManufacture is the action-bar command opening a common

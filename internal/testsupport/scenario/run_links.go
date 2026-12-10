@@ -3,9 +3,9 @@ package scenario
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // links are the bypass commands a client may send back: the links of the last

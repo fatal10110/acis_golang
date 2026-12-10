@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // oracleCases maps each golden line's name to the encoder call that must

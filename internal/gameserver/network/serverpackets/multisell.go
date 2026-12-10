@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeMultiSellList is the wire opcode of MultiSellList, one page of a

@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // appearanceTrace reads the Target's and the Watcher's frames until both go

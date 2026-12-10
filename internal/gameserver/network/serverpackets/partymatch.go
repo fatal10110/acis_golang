@@ -2,7 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Party-matching packet opcodes.

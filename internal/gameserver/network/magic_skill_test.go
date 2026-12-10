@@ -3,8 +3,6 @@ package network
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/skill/skilltest"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
@@ -19,6 +17,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestSendSkillHandlerResultDeliversTargetMessagesWithNilCaster pins the

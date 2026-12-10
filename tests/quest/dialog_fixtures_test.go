@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
@@ -18,6 +17,7 @@ import (
 	quest001 "github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q001"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The dialog goldens' NPCs and scripts.

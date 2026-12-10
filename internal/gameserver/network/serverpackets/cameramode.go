@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeCameraMode is the wire opcode for CameraMode, which switches the
 // client's camera.

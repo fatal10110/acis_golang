@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // FrameExAutoSoulShot builds the auto-shot toggle acknowledgement.
 func FrameExAutoSoulShot(itemID int32, enabled bool) wire.Frame {

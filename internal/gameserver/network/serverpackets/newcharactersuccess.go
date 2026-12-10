@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeNewCharacterSuccess is the wire opcode for NewCharacterSuccess,

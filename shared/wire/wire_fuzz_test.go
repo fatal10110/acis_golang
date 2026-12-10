@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
 )
 
 // FuzzFrameReader feeds a listener's frame reader an arbitrary inbound byte

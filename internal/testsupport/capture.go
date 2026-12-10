@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // FrameCapture records raw frame payloads (opcode byte first, length prefix

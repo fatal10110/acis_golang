@@ -8,7 +8,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -18,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 // WithDoors spawns tmpls at boot through the production world-object owner,

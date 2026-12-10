@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeGMViewPledgeInfo is the wire opcode for a game master's view of a
 // player's clan.

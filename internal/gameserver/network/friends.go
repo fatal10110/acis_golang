@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // characterDirectory finds characters, online or not, by name and id.

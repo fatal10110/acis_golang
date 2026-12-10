@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 // newTwoTileEngine loads two adjacent all-flat regions so doors can sit in

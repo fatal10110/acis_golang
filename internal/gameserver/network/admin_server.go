@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // ShutdownNotices delivers the shutdown countdown's notices to every player

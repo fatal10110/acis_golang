@@ -3,7 +3,6 @@ package network
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
@@ -11,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // showClanHallInterior sends the decorations of hall hallID to a, a player

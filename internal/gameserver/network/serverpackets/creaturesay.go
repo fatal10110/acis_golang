@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeCreatureSay is a chat line shown in the chat window and, when it
 // names a speaker in view, over the speaker's head.

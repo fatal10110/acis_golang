@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // adminPledgeUsage is what gm is told when //pledge names no action.

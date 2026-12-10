@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // ReadFrame reads one length-prefixed frame from r and returns its payload

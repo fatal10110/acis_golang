@@ -8,10 +8,10 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/fatal10110/acis_golang/internal/commons/crypt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	gamecipher "github.com/fatal10110/acis_golang/internal/gameserver/network/cipher"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
+	"github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 type deadlineConn struct {

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
@@ -16,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // adminEffectPageLimit is how many effects a page of //effect lists.

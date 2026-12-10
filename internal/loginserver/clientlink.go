@@ -13,16 +13,16 @@ import (
 
 	"github.com/rs/zerolog"
 
-	commoncrypt "github.com/fatal10110/acis_golang/internal/commons/crypt"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/link"
-	logincrypt "github.com/fatal10110/acis_golang/internal/loginserver/crypt"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 	loginsql "github.com/fatal10110/acis_golang/internal/loginserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (

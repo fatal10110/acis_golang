@@ -3,7 +3,7 @@ package clientpackets
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // RequestGetOnVehicle asks to board boat BoatID, standing at deck point X,

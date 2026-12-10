@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeExColosseumFenceInfo is the extended sub-opcode for
 // ExColosseumFenceInfo, which shows a fence.

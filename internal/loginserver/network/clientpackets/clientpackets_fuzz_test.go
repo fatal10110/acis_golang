@@ -6,8 +6,8 @@ import (
 	"encoding/binary"
 	"testing"
 
-	commoncrypt "github.com/fatal10110/acis_golang/internal/commons/crypt"
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
 )
 
 // loginDecoder is one login client packet decoder under fuzz, with a

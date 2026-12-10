@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeConfirmDlg is the wire opcode for ConfirmDlg.

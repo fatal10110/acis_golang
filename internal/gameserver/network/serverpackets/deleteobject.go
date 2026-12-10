@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeDeleteObject is the wire opcode for DeleteObject, which removes an
 // object from the receiving client's screen.

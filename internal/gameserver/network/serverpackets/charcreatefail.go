@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeCharCreateFail is the wire opcode for CharCreateFail, reporting why
 // a character creation attempt was rejected.

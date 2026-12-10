@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestPartyMatchListFitsOneFrame pins the room list staying one sendable

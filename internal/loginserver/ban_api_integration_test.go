@@ -12,12 +12,12 @@ import (
 
 	"github.com/rs/zerolog"
 
-	commoncrypt "github.com/fatal10110/acis_golang/internal/commons/crypt"
 	"github.com/fatal10110/acis_golang/internal/commons/debughttp"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 )
 
 type banAPIRow struct {

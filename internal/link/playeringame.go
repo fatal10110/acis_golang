@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodePlayerInGame is the wire opcode for PlayerInGame, reporting accounts

@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // oraclePledgeTypes is ProbePledge.PLEDGE_TYPES: the pledge type of roster

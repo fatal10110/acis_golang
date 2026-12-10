@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeEventTrigger is the wire opcode for EventTrigger, which turns a
 // client-side map effect on or off.

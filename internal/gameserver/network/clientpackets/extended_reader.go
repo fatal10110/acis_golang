@@ -3,7 +3,7 @@ package clientpackets
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func newExtendedReader(payload []byte, name string, opcode uint16, size int) (*wire.Reader, error) {

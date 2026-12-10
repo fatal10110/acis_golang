@@ -1,7 +1,7 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeActionFailed is the wire opcode for ActionFailed, a one-byte packet

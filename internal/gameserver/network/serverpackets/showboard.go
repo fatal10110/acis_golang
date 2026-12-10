@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeShowBoard is the wire opcode for ShowBoard, the community board

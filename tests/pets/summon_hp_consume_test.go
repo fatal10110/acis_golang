@@ -3,8 +3,8 @@ package pets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestInvulPetPaysStrikeHPCostAndTellsOwner pins that a pet's own skill HP

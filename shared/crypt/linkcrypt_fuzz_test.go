@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
 )
 
 // FuzzLinkCryptDecrypt feeds the GS-LS link's inbound decryption an

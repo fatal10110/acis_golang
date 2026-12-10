@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // SSQFestivalBest is one cabal's best result in a festival this cycle: the
 // score and the names of the party that set it.

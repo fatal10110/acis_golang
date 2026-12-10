@@ -5,11 +5,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The answers of WeddingManagerNpc (WeddingManagerNpc.java). An interact

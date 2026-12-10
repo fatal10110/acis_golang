@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Item kinds of testdata/oracle/ProbeItems.java; each is also the position that

@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // FrameExStorageMaxCount builds the storage-limit packet: a player's
