@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
@@ -225,7 +226,7 @@ func (b *bot) logout(g *GameConn, state *botState, readErr <-chan error) {
 	state.mu.Lock()
 	state.loggingOut = true
 	state.mu.Unlock()
-	if err := g.Send(encodeLogout()); err != nil {
+	if err := g.Send(opcodeOnly(clientpackets.EncodeLogout)); err != nil {
 		g.Close()
 		<-readErr
 		return
@@ -273,7 +274,8 @@ func (b *bot) act(g *GameConn, state *botState, behavior Behavior, n int) error 
 
 	if dead {
 		b.rec.action("restart")
-		return g.Send(encodeRequestRestartPoint())
+		// Request type 0 revives in the nearest village.
+		return g.Send(payload(clientpackets.EncodeRequestRestartPoint, clientpackets.RequestRestartPoint{}))
 	}
 	switch behavior {
 	case BehaviorMove:
@@ -281,23 +283,33 @@ func (b *bot) act(g *GameConn, state *botState, behavior Behavior, n int) error 
 		tx := self.X + b.rng.Int32N(2*r+1) - r
 		ty := self.Y + b.rng.Int32N(2*r+1) - r
 		b.rec.action(string(behavior))
-		return g.Send(encodeMove(tx, ty, self.Z, self.X, self.Y, self.Z))
+		return g.Send(payload(clientpackets.EncodeMoveBackwardToLocation, clientpackets.MoveBackwardToLocation{
+			TargetX: tx, TargetY: ty, TargetZ: self.Z,
+			OriginX: self.X, OriginY: self.Y, OriginZ: self.Z,
+			MoveMovement: 1, // a mouse click
+		}))
 	case BehaviorValidate:
 		b.rec.action(string(behavior))
-		return g.Send(encodeValidatePosition(self.X, self.Y, self.Z, self.Heading))
+		return g.Send(payload(clientpackets.EncodeValidatePosition, clientpackets.ValidatePosition{
+			X: self.X, Y: self.Y, Z: self.Z, Heading: self.Heading,
+		}))
 	case BehaviorChat:
 		b.rec.action(string(behavior))
-		return g.Send(encodeSay(b.account + " says " + strconv.Itoa(n)))
+		return g.Send(payload(clientpackets.EncodeSay2, clientpackets.Say2{
+			Text: b.account + " says " + strconv.Itoa(n),
+			Type: chatAll,
+		}))
 	case BehaviorAttack:
 		if !haveTarget {
 			b.rec.action("attack_no_target")
 			return nil
 		}
 		b.rec.action(string(behavior))
-		if err := g.Send(encodeTargetAction(opcode.GameClientAction, target.objectID, self.X, self.Y, self.Z)); err != nil {
+		action := clientpackets.Action{ObjectID: target.objectID, OriginX: self.X, OriginY: self.Y, OriginZ: self.Z}
+		if err := g.Send(payload(clientpackets.EncodeAction, action)); err != nil {
 			return err
 		}
-		return g.Send(encodeTargetAction(opcode.GameClientAttackRequest, target.objectID, self.X, self.Y, self.Z))
+		return g.Send(payload(clientpackets.EncodeAttackRequest, clientpackets.AttackRequest(action)))
 	case BehaviorIdle:
 		b.rec.action(string(behavior))
 		return nil

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // panicOnStanceCheck fails the exit guard's stance read once armed, so the

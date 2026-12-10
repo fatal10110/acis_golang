@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
-	gameclient "github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	loginclient "github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	loginserver "github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
 )
 
-// Every packet the bot encodes is read back through the server's own decoder.
+// Every login packet the bot encodes is read back through the server's own
+// decoder. Its game packets are encoded by shared/network/clientpackets, which
+// tests them.
 
 func TestLoginEncodersRoundTrip(t *testing.T) {
 	gg, err := loginclient.DecodeAuthGameGuard(encodeAuthGameGuard(0x5a5a5a5a))
@@ -86,54 +87,6 @@ func asLoginError(err error, out **LoginError) bool {
 	le, ok := err.(*LoginError)
 	*out = le
 	return ok
-}
-
-func TestGameEncodersRoundTrip(t *testing.T) {
-	check := func(name string, got, want any, err error) {
-		t.Helper()
-		if err != nil || !reflect.DeepEqual(got, want) {
-			t.Errorf("%s = %+v, %v; want %+v", name, got, err, want)
-		}
-	}
-	pv, err := gameclient.DecodeProtocolVersion(encodeProtocolVersion(746))
-	check("ProtocolVersion", pv, gameclient.ProtocolVersion{Revision: 746}, err)
-
-	keys := SessionKeys{LoginKey1: 1, LoginKey2: 2, PlayKey1: 3, PlayKey2: 4}
-	al, err := gameclient.DecodeAuthLogin(encodeAuthLogin("bot7", keys))
-	check("AuthLogin", al, gameclient.AuthLogin{LoginName: "bot7", LoginKey1: 1, LoginKey2: 2, PlayKey1: 3, PlayKey2: 4}, err)
-
-	cc, err := gameclient.DecodeRequestCharacterCreate(encodeRequestCharacterCreate("bot7"))
-	check("RequestCharacterCreate", cc, gameclient.RequestCharacterCreate{Name: "bot7", HairStyle: 1}, err)
-
-	gs, err := gameclient.DecodeRequestGameStart(encodeRequestGameStart(2))
-	check("RequestGameStart", gs, gameclient.RequestGameStart{Slot: 2}, err)
-
-	mv, err := gameclient.DecodeMoveBackwardToLocation(encodeMove(1, 2, 3, -4, -5, -6))
-	check("MoveBackwardToLocation", mv, gameclient.MoveBackwardToLocation{TargetX: 1, TargetY: 2, TargetZ: 3, OriginX: -4, OriginY: -5, OriginZ: -6, MoveMovement: 1}, err)
-
-	vp, err := gameclient.DecodeValidatePosition(encodeValidatePosition(10, 20, 30, 40))
-	check("ValidatePosition", vp, gameclient.ValidatePosition{X: 10, Y: 20, Z: 30, Heading: 40}, err)
-
-	say, err := gameclient.DecodeSay2(encodeSay("hello"))
-	check("Say2", say, gameclient.Say2{Text: "hello", Type: chatAll}, err)
-
-	act, err := gameclient.DecodeAction(encodeTargetAction(gameclient.OpcodeAction, 99, 1, 2, 3))
-	check("Action", act, gameclient.Action{ObjectID: 99, OriginX: 1, OriginY: 2, OriginZ: 3}, err)
-
-	atk, err := gameclient.DecodeAttackRequest(encodeTargetAction(gameclient.OpcodeAttackRequest, 99, 1, 2, 3))
-	check("AttackRequest", atk, gameclient.AttackRequest{ObjectID: 99, OriginX: 1, OriginY: 2, OriginZ: 3}, err)
-
-	rp, err := gameclient.DecodeRequestRestartPoint(encodeRequestRestartPoint())
-	check("RequestRestartPoint", rp, gameclient.RequestRestartPoint{}, err)
-
-	for name, p := range map[string][]byte{"EnterWorld": encodeEnterWorld(), "Logout": encodeLogout()} {
-		if len(p) != 1 {
-			t.Errorf("%s payload = %x, want the opcode alone", name, p)
-		}
-	}
-	if encodeEnterWorld()[0] != gameclient.OpcodeEnterWorld || encodeLogout()[0] != gameclient.OpcodeLogout {
-		t.Error("EnterWorld/Logout opcode mismatch")
-	}
 }
 
 func TestSummarizeNearestRank(t *testing.T) {

@@ -201,9 +201,9 @@ These rules keep the code consistent. Most of them come from a decision record, 
 
 ### Example: adding a client packet
 
-1. Add the opcode to `shared/opcode/gameclient.go`. Write the decoder in
-   `internal/gameserver/network/clientpackets` with a name that forwards to that constant, and add a
-   sample packet to the game client fuzz target.
+1. Add the opcode to `shared/opcode/gameclient.go`. In `shared/network/clientpackets`, add a name
+   that forwards to that constant, the packet's struct, its decoder and its encoder. Add a sample
+   packet to the game client fuzz target and a value to the round trip test.
 2. Register the handler in `client_dispatch.go`. Wrap it in `whenLive` if it acts on the player in
    the world, so it runs on the player's queue.
 3. Allow the opcode in the client states where it is valid, in `allowedOpcodes` in `state.go`.

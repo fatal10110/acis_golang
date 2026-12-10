@@ -18,7 +18,7 @@ A file that does not fit a family below is a gameplay adapter.
 | Character lifecycle | `character_*.go`, `live_*.go`, `lifecycle.go`, `restart*.go`, `disconnect_delay.go`, `exitguard.go` | character selection, the EnterWorld burst and its order, the in-world player handle, logout and disconnect | the EnterWorld order is client-visible and pinned by tests |
 | GM commands | `admin_*.go`, `gm*.go` | `//` command parsing and GM-only views | candidate for `network/admin` behind a GM-session interface |
 | Gameplay adapters | one file or prefix family per domain (`clan_*`, `castle_*`, `siege_*`, `party_*`, `summon_*`, `pet_*`, `olympiad_*`, `trade.go`, `enchant.go`, ...) | decode, resolve the actor, call the domain package, map the outcome to frames | rule code found here belongs in the domain package |
-| Packets | `clientpackets/`, `serverpackets/` | opcode constants and decoders; frame encoders | some encoder snapshots still read a live character at encode time |
+| Packets | `serverpackets/`; `shared/network/clientpackets` | frame encoders; client packet decoders and encoders | some encoder snapshots still read a live character at encode time |
 
 When a change moves rule code out of `network`, or splits a family into its own package, update the
 matching row.

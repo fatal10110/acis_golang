@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestBlockListOrderAfterUnblock pins the block list a player reads after

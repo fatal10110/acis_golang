@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // The room cell of the script-facing API freeze (#3802), as the Dimensional

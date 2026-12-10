@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestDissolutionAgainstSiegeRegistration pins #5145: Knights' leader asks

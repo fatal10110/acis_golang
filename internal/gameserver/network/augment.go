@@ -4,10 +4,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/augment"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // The augmentation window's requests answer only with their own packets

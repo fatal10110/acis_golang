@@ -37,6 +37,9 @@ Then the static door templates, in `model/door` (#5656): shaping a closed door i
 template only, and the server's door package also holds the live door and everything it imports. That
 package keeps the names and forwards to it.
 
+Then the game client packets, in `network/clientpackets` (#5657): each packet's struct with its
+decoder, which the server runs, and its encoder, which a client runs. The old import path is gone.
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull

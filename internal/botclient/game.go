@@ -9,6 +9,7 @@ import (
 	"time"
 
 	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -49,7 +50,7 @@ func DialGame(ctx context.Context, addr string, revision int32, timeout time.Dur
 }
 
 func (g *GameConn) handshake(revision int32) error {
-	if err := g.Send(encodeProtocolVersion(revision)); err != nil {
+	if err := g.Send(payload(clientpackets.EncodeProtocolVersion, clientpackets.ProtocolVersion{Revision: revision})); err != nil {
 		return fmt.Errorf("send ProtocolVersion: %w", err)
 	}
 	raw, err := g.Read(time.Now().Add(g.timeout))
@@ -138,7 +139,14 @@ func (e *GameStartError) Error() string {
 func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKeys, charName string) (Self, error) {
 	stop := context.AfterFunc(ctx, func() { _ = g.conn.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
-	if err := g.Send(encodeAuthLogin(account, keys)); err != nil {
+	auth := clientpackets.AuthLogin{
+		LoginName: account,
+		PlayKey1:  keys.PlayKey1,
+		PlayKey2:  keys.PlayKey2,
+		LoginKey1: keys.LoginKey1,
+		LoginKey2: keys.LoginKey2,
+	}
+	if err := g.Send(payload(clientpackets.EncodeAuthLogin, auth)); err != nil {
 		return Self{}, fmt.Errorf("send AuthLogin: %w", err)
 	}
 	reply, err := g.readUntil(opcode.GameServerCharSelectInfo, opcode.GameServerAuthLoginFail)
@@ -149,7 +157,9 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 		return Self{}, &GameStartError{Packet: "AuthLoginFail", Reason: wire.NewReader(reply[1:]).ReadInt32()}
 	}
 	if wire.NewReader(reply[1:]).ReadInt32() == 0 {
-		if err := g.Send(encodeRequestCharacterCreate(charName)); err != nil {
+		// A human fighter: race, sex and class 0.
+		create := clientpackets.RequestCharacterCreate{Name: charName, HairStyle: 1}
+		if err := g.Send(payload(clientpackets.EncodeRequestCharacterCreate, create)); err != nil {
 			return Self{}, fmt.Errorf("send RequestCharacterCreate: %w", err)
 		}
 		reply, err := g.readUntil(opcode.GameServerCharCreateOk, opcode.GameServerCharCreateFail)
@@ -164,13 +174,13 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 		}
 	}
 
-	if err := g.Send(encodeRequestGameStart(0)); err != nil {
+	if err := g.Send(payload(clientpackets.EncodeRequestGameStart, clientpackets.RequestGameStart{Slot: 0})); err != nil {
 		return Self{}, fmt.Errorf("send RequestGameStart: %w", err)
 	}
 	if _, err := g.readUntil(opcode.GameServerCharSelected); err != nil {
 		return Self{}, fmt.Errorf("read CharSelected: %w", err)
 	}
-	if err := g.Send(encodeEnterWorld()); err != nil {
+	if err := g.Send(opcodeOnly(clientpackets.EncodeEnterWorld)); err != nil {
 		return Self{}, fmt.Errorf("send EnterWorld: %w", err)
 	}
 	var burst [][]byte

@@ -3,7 +3,7 @@ package party
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestChannelLeaderOustsOwnParty has the leader of a three-party command

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestRelationsWrittenAsChanged pins the friend and block list write-through

@@ -22,8 +22,12 @@ client-visible packet surface of the behavior being changed.
 ## Adding an inbound opcode
 
 The value is written once, in `shared/opcode` (`gameclient.go`): `GameClient<Name>`, typed `uint16`
-when it is an Extended sub-opcode. `clientpackets` only forwards it
-(`Opcode<Name> = opcode.GameClient<Name>`), beside the decoder. An outbound packet does the same with
+when it is an Extended sub-opcode. `shared/network/clientpackets` only forwards it
+(`Opcode<Name> = opcode.GameClient<Name>`), beside the packet's layout: the struct, `Decode<Name>`
+and `Encode<Name>` in one file. The encoder appends the whole payload, opcode included, to the
+`*wire.Writer` it is given, and writes a conditional field exactly when the decoder reads it. Add the
+packet to `gameDecoders` (a hand-built seed) and `roundTrips`; the tests there fail without both.
+An outbound packet does the same with
 `GameServer<Name>` in `gameserver.go` and `serverpackets`, and the login packet packages with
 `LoginClient<Name>` and `LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a
 value written in a packet package. `shared/` is a public API: the pull request says what it adds.

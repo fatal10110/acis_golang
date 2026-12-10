@@ -65,95 +65,16 @@ func decodeObjectID(raw []byte) int32 {
 	return wire.NewReader(raw[1:]).ReadInt32()
 }
 
-func encodeProtocolVersion(revision int32) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientProtocolVersion)
-	w.WriteInt32(revision)
+// payload is one client packet as its encoder lays it out.
+func payload[T any](encode func(*wire.Writer, T), req T) []byte {
+	var w wire.Writer
+	encode(&w, req)
 	return w.Bytes()
 }
 
-// encodeAuthLogin writes the keys in the protocol's fixed order: play key 2
-// before play key 1, then the login keys.
-func encodeAuthLogin(account string, k SessionKeys) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientAuthLogin)
-	w.WriteString(account)
-	w.WriteInt32(k.PlayKey2)
-	w.WriteInt32(k.PlayKey1)
-	w.WriteInt32(k.LoginKey1)
-	w.WriteInt32(k.LoginKey2)
-	return w.Bytes()
-}
-
-// encodeRequestCharacterCreate asks for a human fighter (race, sex and class
-// 0) named name; the six stat fields are ignored by the server.
-func encodeRequestCharacterCreate(name string) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientRequestCharacterCreate)
-	w.WriteString(name)
-	for range 3 + 6 {
-		w.WriteInt32(0)
-	}
-	w.WriteInt32(1) // hair style
-	w.WriteInt32(0) // hair color
-	w.WriteInt32(0) // face
-	return w.Bytes()
-}
-
-func encodeRequestGameStart(slot int32) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientRequestGameStart)
-	w.WriteInt32(slot)
-	w.WriteUint16(0)
-	for range 3 {
-		w.WriteInt32(0)
-	}
-	return w.Bytes()
-}
-
-func encodeEnterWorld() []byte {
-	return wire.NewPacketWriter(opcode.GameClientEnterWorld).Bytes()
-}
-
-func encodeLogout() []byte {
-	return wire.NewPacketWriter(opcode.GameClientLogout).Bytes()
-}
-
-// encodeMove is a mouse-click MoveBackwardToLocation from origin to target.
-func encodeMove(tx, ty, tz, ox, oy, oz int32) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientMoveBackwardToLocation)
-	for _, v := range [...]int32{tx, ty, tz, ox, oy, oz, 1} {
-		w.WriteInt32(v)
-	}
-	return w.Bytes()
-}
-
-func encodeValidatePosition(x, y, z, heading int32) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientValidatePosition)
-	for _, v := range [...]int32{x, y, z, heading, 0} {
-		w.WriteInt32(v)
-	}
-	return w.Bytes()
-}
-
-func encodeSay(text string) []byte {
-	w := wire.NewPacketWriter(opcode.GameClientSay2)
-	w.WriteString(text)
-	w.WriteInt32(chatAll)
-	return w.Bytes()
-}
-
-// encodeTargetAction is Action or AttackRequest (same layout) on objectID
-// from the bot's position, without shift.
-func encodeTargetAction(opcode byte, objectID, x, y, z int32) []byte {
-	w := wire.NewPacketWriter(opcode)
-	for _, v := range [...]int32{objectID, x, y, z} {
-		w.WriteInt32(v)
-	}
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-// encodeRequestRestartPoint asks a dead character to revive in the nearest
-// village (restart type 0).
-func encodeRequestRestartPoint() []byte {
-	w := wire.NewPacketWriter(opcode.GameClientRequestRestartPoint)
-	w.WriteInt32(0)
+// opcodeOnly is the payload of a client packet that carries nothing else.
+func opcodeOnly(encode func(*wire.Writer)) []byte {
+	var w wire.Writer
+	encode(&w)
 	return w.Bytes()
 }

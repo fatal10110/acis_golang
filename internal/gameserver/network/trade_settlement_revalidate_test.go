@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestSettleConfirmedTradeOutOfRangeCancels pins the settlement re-validate:
