@@ -2,19 +2,13 @@ package main
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // loadOlympiadConfig reads the events.properties Olympiad calendar, match,
@@ -60,17 +54,6 @@ func olympiadRewards(pairs []config.IntPair) []olympiad.Reward {
 		rewards = append(rewards, olympiad.Reward{ItemID: int32(p.First), Count: p.Second})
 	}
 	return rewards
-}
-
-// provideOlympiad returns the Olympiad, persisting through the gameserver
-// database on worker's lanes, announcing to every player in state, electing
-// heroes at its end and running its calendar on pool.
-func provideOlympiad(paths app.Paths, db *sql.DB, pool *sim.Pool, worker *persist.Worker, state *world.State, heroes *hero.Manager, log zerolog.Logger) (*olympiad.Olympiad, error) {
-	cfg, err := loadOlympiadConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	return olympiad.New(cfg, gamesql.NewOlympiadStore(db), worker, network.NewOlympiadAnnouncer(state), heroes, pool.NewQueue("olympiad"), log), nil
 }
 
 // startOlympiad restores the cycle and the nobles' records before any

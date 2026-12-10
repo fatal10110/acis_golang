@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
@@ -28,14 +29,15 @@ func TestBootStagesAreOrderedByTheirConstructorInputs(t *testing.T) {
 		fn           any
 		input        reflect.Type
 	}{
-		{"clans", "id allocator (used-id scan and orphan cleanup)", provideClans, reflect.TypeFor[*idfactory.Allocator]()},
-		{"clans", "crest cache", provideClans, reflect.TypeFor[*datacache.Crests]()},
-		{"castles", "clans", provideCastles, reflect.TypeFor[*clan.Service]()},
-		{"clan hall functions", "clans", provideClanHallFunctions, reflect.TypeFor[*clan.Service]()},
-		{"clan halls", "clan hall functions", provideClanHalls, reflect.TypeFor[*clanhall.Functions]()},
-		{"clan halls", "clans", provideClanHalls, reflect.TypeFor[*clan.Service]()},
-		{"castle manor", "castles", provideCastleManor, reflect.TypeFor[*castle.Manager]()},
-		{"castle manor", "clans", provideCastleManor, reflect.TypeFor[*clan.Service]()},
+		{"object ids", "id allocator (used-id scan and orphan cleanup)", app.NewObjectIDs, reflect.TypeFor[*idfactory.Allocator]()},
+		{"clans", "id allocator", app.NewClans, reflect.TypeFor[app.ObjectIDs]()},
+		{"clans", "crest cache", app.NewClans, reflect.TypeFor[*datacache.Crests]()},
+		{"castles", "clans", app.NewCastles, reflect.TypeFor[*clan.Service]()},
+		{"clan hall functions", "clans", app.NewClanHallFunctions, reflect.TypeFor[*clan.Service]()},
+		{"clan halls", "clan hall functions", app.NewClanHalls, reflect.TypeFor[*clanhall.Functions]()},
+		{"clan halls", "clans", app.NewClanHalls, reflect.TypeFor[*clan.Service]()},
+		{"castle manor", "castles", app.NewCastleManor, reflect.TypeFor[*castle.Manager]()},
+		{"castle manor", "clans", app.NewCastleManor, reflect.TypeFor[*clan.Service]()},
 	}
 	for _, n := range needs {
 		ft := reflect.TypeOf(n.fn)

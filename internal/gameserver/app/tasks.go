@@ -39,8 +39,8 @@ var timedTasks = fx.Provide(
 	NewDoorRegen,
 )
 
-// Clocks are the clocks the timed tasks read, one per task so a test can
-// drive each on its own.
+// Clocks are the clocks the timed tasks and the social and economy
+// subsystems read, one per reader so a test can drive each on its own.
 type Clocks struct {
 	GroundItems  func() time.Time
 	PvPFlags     func() time.Time
@@ -52,9 +52,14 @@ type Clocks struct {
 	Respawn      func() time.Time
 	DoorTimers   func() time.Time
 	DoorRegen    func() time.Time
+
+	Clans         func() time.Time
+	CursedWeapons func() time.Time
+	Wedding       func() time.Time
+	BuyLists      func() time.Time
 }
 
-// NewClocks returns every task's clock reading the wall clock.
+// NewClocks returns every clock reading the wall clock.
 func NewClocks() Clocks {
 	return Clocks{
 		GroundItems:  time.Now,
@@ -67,6 +72,11 @@ func NewClocks() Clocks {
 		Respawn:      time.Now,
 		DoorTimers:   time.Now,
 		DoorRegen:    time.Now,
+
+		Clans:         time.Now,
+		CursedWeapons: time.Now,
+		Wedding:       time.Now,
+		BuyLists:      time.Now,
 	}
 }
 

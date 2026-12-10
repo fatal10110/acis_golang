@@ -16,9 +16,12 @@ import (
 // bootOverrides are the types the test harness supplies in place of the
 // production provider: its seams. Boot also decorates shared values without
 // replacing their providers: the game clock and the effect context's night
-// source (gameservertest's clockSeams), and the timed tasks' clocks, the
-// roster's id source and character store, the skill persistence, the item
-// flusher, the walkers' paths and the executor (taskSeams).
+// source (gameservertest's clockSeams); the timed tasks' and services'
+// clocks, the id source, the roster's character store, the skill
+// persistence, the item flusher, the walkers' paths and the executor
+// (taskSeams); and the restorer, the Olympiad calendar, the hero store, the
+// lottery, championship and manor options, the race runners and the scheme
+// buffer (socialSeams).
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
 	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
@@ -29,43 +32,30 @@ var bootOverrides = map[string]string{
 
 	"task.PvPFlagOptions":    "the default flag durations",
 	"task.GroundItemOptions": "built from Boot's options",
+
+	"app.SocialConfig":     "built from Boot's options",
+	"*cache.Crests":        "WithCrests' cache, or an empty one",
+	"castle.Doors":         "the WithDoors doors, which Boot spawns after the graph is built",
+	"*skill.BufferTable":   "none: the scheme buffer's buffs come with WithSchemeBuffer",
+	"xml.AnnouncementFile": "WithAnnouncements' content in a temporary file",
 }
 
 // notShared are the types the production graph still provides from
 // cmd/gameserver. Each slice of #4709 moves some into internal/gameserver/app
 // and deletes them here.
 var notShared = []string{
-	"*announcement.Registry",
 	"*boat.Fleet",
-	"*cache.Crests",
 	"*cache.HTML",
-	"*castle.Manager",
-	"*castlemanor.Manager",
-	"*clan.Service",
-	"*clanhall.Functions",
-	"*clanhall.Halls",
 	"*config.Properties",
-	"*cursedweapon.Manager",
-	"*derby.Track",
 	"*festival.Manager",
-	"*fishchamp.Championship",
-	"*hero.Manager",
-	"*lottery.Lottery",
 	"*main.clientBans",
 	"*main.loginLinkState",
 	"*main.serverSession",
 	"*manager.Npcs",
 	"*manager.Spawns",
 	"*manager.WorldObjects",
-	"*merchant.Service",
-	"*merchant.Stock",
 	"*network.GameClientLink",
 	"*network.LoginStatus",
-	"*olympiad.Olympiad",
-	"*petition.Manager",
-	"*raidpoint.Points",
-	"*relation.Manager",
-	"*schemebuffer.Manager",
 	"*script.Env",
 	"*script.EventBook",
 	"*script.Makers",
@@ -75,11 +65,7 @@ var notShared = []string{
 	"*script.Spawner",
 	"*sevensigns.State",
 	"*shutdown.Countdown",
-	"*siege.Engine",
-	"*wedding.Manager",
-	"clan.Config",
 	"main.chatLogger",
-	"main.communityBoard",
 	"main.gmAuditLogger",
 	"main.hexIDProperties",
 	"main.itemLogger",

@@ -5,12 +5,7 @@ import (
 	"database/sql"
 	"testing"
 
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/rs/zerolog"
 )
 
 // lotteryFixture is what WithLottery asked for.
@@ -27,14 +22,6 @@ type lotteryFixture struct {
 // round runs.
 func WithLottery(cfg lottery.Config, seed func(db *sql.DB), opts ...lottery.Option) Option {
 	return func(o *options) { o.lottery = &lotteryFixture{cfg: cfg, seed: seed, opts: opts} }
-}
-
-// newLottery builds the lottery WithLottery asked for, nil without it.
-func (f *lotteryFixture) newLottery(db *sql.DB, worker *persist.Worker, state *world.State, q *queues, log zerolog.Logger) *lottery.Lottery {
-	if f == nil {
-		return nil
-	}
-	return lottery.New(f.cfg, gamesql.NewLotteryStore(db), worker, network.NewLotteryAnnouncer(state), q.NewQueue("lottery"), log, f.opts...)
 }
 
 // start seeds, restores and starts l, stopping it when tb ends.

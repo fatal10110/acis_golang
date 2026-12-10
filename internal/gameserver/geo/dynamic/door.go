@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/door"
 	"github.com/fatal10110/acis_golang/shared/model/geometry"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
