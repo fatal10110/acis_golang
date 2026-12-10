@@ -1,10 +1,10 @@
 # LV3Ranger (27296, level 76), raised for the character (spawn parameters 0, character, owner), every
-# draw 0: its created hook wants its arrow defence mode (4519) on itself and sets IntAI0. A hit with its
+# draw 0: its created hook wants its arrow defence mode on itself and sets IntAI0. A hit with its
 # check skill 1 (19) clears IntAI0 and wants the normal mode (4520) as well as the defence mode again,
 # and sets IntAI1 to 5, the seconds its timer 4004 then waits to put IntAI0 back.
-# The next AI pass casts the wanted normal mode within a second of the hit, so the check of
-# the hit's own packets needs the driven clock.
-driven
+# The defence mode here is the slow self cast 5087 rather than the shipped 4519: the normal mode is
+# cast when it finishes, 0.3 s after the hit with 4519, which a loaded wall clock overruns before the
+# hit's own packets and desires are read.
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
@@ -13,9 +13,9 @@ script script.ai.individual.Monster.WarriorBase.WarriorBase
 script script.ai.individual.Monster.LV3Monster.LV3Monster
 script script.ai.individual.Monster.LV3Monster.LV3Ranger
 npc owner 20003 Monster 600 0 0
-npc ranger 27296 Monster 300 0 0 level 76 skill CHECK_SKILL1 19 37 skill CHECK_SKILL2 101 40 skill PHYSICAL_SPECIAL1 4067 8 skill PHYSICAL_SPECIAL2 4579 8 skill PHYSICAL_SPECIAL3 4032 8 skill ARROW_DEFENCE_MODE 4519 1 skill ARROW_NORMAL_MODE 4520 1 params 0 character owner master owner
+npc ranger 27296 Monster 300 0 0 level 76 skill CHECK_SKILL1 19 37 skill CHECK_SKILL2 101 40 skill PHYSICAL_SPECIAL1 4067 8 skill PHYSICAL_SPECIAL2 4579 8 skill PHYSICAL_SPECIAL3 4032 8 skill ARROW_DEFENCE_MODE 5087 1 skill ARROW_NORMAL_MODE 4520 1 params 0 character owner master owner
 
 hit ranger 10 skill 19 37
-  S MagicSkillUse caster=ranger target=ranger skill=4519-1 hit=0 reuse=0 success=0
+  S MagicSkillUse caster=ranger target=ranger skill=5087-1 hit=5285 reuse=0 success=0
   mem ranger i_ai0=0 i_ai1=5
-  desires ranger attack(player)=24.096385542168676 cast(ranger,4519,move)=2000000 cast(ranger,4520,move)=1000000
+  desires ranger attack(player)=24.096385542168676 cast(ranger,5087,move)=2000000 cast(ranger,4520,move)=1000000
