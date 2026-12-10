@@ -61,11 +61,12 @@ var chatHandlers = map[chat.Type]chatHandler{
 // or one on a channel with no handler, goes unanswered on purpose: the
 // client prints nothing of its own and waits on no reply.
 func (l *GameClientLink) handleSay2(client *Client, live *livePlayer, req clientpackets.Say2) {
-	line, ok := chat.Admit(req.Type, req.Text, req.Target, live.accessLevel().IsGM, l.chat.WalkerProtection)
+	gm := live.accessLevel().IsGM
+	line, ok := chat.Admit(req.Type, req.Text, req.Target, gm, l.chat.WalkerProtection)
 	if !ok {
 		return
 	}
-	if live.ChatBanned() || (live.Jailed() && !live.accessLevel().IsGM) {
+	if !chat.MaySpeak(live, gm) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageChattingProhibited))
 		return
 	}
@@ -143,28 +144,24 @@ func (l *GameClientLink) chatHeroVoice(client *Client, live *livePlayer, line ch
 
 // chatTell whispers the line to the named player, and shows live the line
 // addressed "->" to that player. A player not in the world or whose
-// connection is gone (lingering before it leaves), a jailed or
-// chat-banned one, one blocking everything, or one blocking live refuses
-// it; a game master's whisper passes either block.
+// connection is gone (lingering before it leaves) is not found; for any
+// other, chat.CheckTell decides whether the whisper is refused.
 func (l *GameClientLink) chatTell(_ *Client, live *livePlayer, line chat.Line) {
 	target, ok := l.livePlayerByName(line.Target)
 	if !ok || target.clientDetached() {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetNotFound))
 		return
 	}
-	if target.Jailed() || target.ChatBanned() {
+	switch chat.CheckTell(live.ObjectID(), live.accessLevel().IsGM, target, l.relations) {
+	case chat.TellRecipientPunished:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetIsChatBanned))
 		return
-	}
-	if !live.accessLevel().IsGM {
-		if target.BlockingAll() {
-			live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1BlockedEverything, target.CharacterName()))
-			return
-		}
-		if l.relations.IsBlocked(target.ObjectID(), live.ObjectID()) {
-			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageInMessageRefusalMode))
-			return
-		}
+	case chat.TellRecipientBlockingAll:
+		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1BlockedEverything, target.CharacterName()))
+		return
+	case chat.TellSpeakerBlocked:
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageInMessageRefusalMode))
+		return
 	}
 	target.SendFrame(serverpackets.FrameCreatureSay(live.ObjectID(), int32(line.Type), live.CharacterName(), line.Text))
 	live.SendFrame(serverpackets.FrameCreatureSay(live.ObjectID(), int32(line.Type), "->"+target.CharacterName(), line.Text))
