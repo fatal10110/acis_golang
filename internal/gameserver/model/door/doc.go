@@ -1,2 +1,4 @@
-// Package door contains static door templates loaded from the datapack.
+// Package door contains the live door of the game world. The static door
+// templates it is built from are declared in shared/model/door and re-exported
+// here.
 package door

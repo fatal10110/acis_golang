@@ -33,6 +33,10 @@ So did the opcodes of the game and login connections, in `opcode` (#5653): a cli
 and the packet packages that declared them compile most of the server. Those packages keep their own
 names and forward to it.
 
+Then the static door templates, in `model/door` (#5656): shaping a closed door into geodata needs the
+template only, and the server's door package also holds the live door and everything it imports. That
+package keeps the names and forwards to it.
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull
