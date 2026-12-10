@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 )
 
 // onlineJournal adds the players-online calls to a journal of notices and
@@ -154,10 +156,10 @@ func TestDungeonExpulsionRules(t *testing.T) {
 		s := strifeState(t, tc.period, NoCabal)
 		for i := range 4 {
 			id := int32(i + 1)
-			if got := s.ExpelledAtPeriodChange(id); got != tc.change[i] {
+			if got := s.ExpelledAtPeriodChange(id, admin.AccessLevel{}); got != tc.change[i] {
 				t.Errorf("%v: ExpelledAtPeriodChange(%d) = %v, want %v", tc.period, id, got, tc.change[i])
 			}
-			if got := s.ExpelledAtLogin(id); got != tc.login[i] {
+			if got := s.ExpelledAtLogin(id, admin.AccessLevel{}); got != tc.login[i] {
 				t.Errorf("%v: ExpelledAtLogin(%d) = %v, want %v", tc.period, id, got, tc.login[i])
 			}
 		}
@@ -176,7 +178,7 @@ func TestDungeonExpulsionOnTie(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, want := range map[int32][2]bool{1: {true, true}, 3: {false, false}, 4: {true, false}} {
-		if got := [2]bool{h.state.ExpelledAtPeriodChange(id), h.state.ExpelledAtLogin(id)}; got != want {
+		if got := [2]bool{h.state.ExpelledAtPeriodChange(id, admin.AccessLevel{}), h.state.ExpelledAtLogin(id, admin.AccessLevel{})}; got != want {
 			t.Errorf("tie: expelled(%d) at change, at login = %v, want %v", id, got, want)
 		}
 	}
