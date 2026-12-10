@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
+	"github.com/fatal10110/acis_golang/internal/gameserver/unstuck"
 )
 
 // User command ids, as the client numbers the slash commands it resolves.
@@ -27,12 +28,6 @@ const (
 	userCommandSiegeStatus       = 99
 	userCommandClanPenalty       = 100
 	userCommandOlympiadStat      = 109
-)
-
-// Escape's casts: five minutes for a player, one second for a GM.
-var (
-	escapeSkillRef   = modelskill.Ref{ID: 2099, Level: 1}
-	escapeGMSkillRef = modelskill.Ref{ID: 2100, Level: 1}
 )
 
 // escapeSound is the voice line /unstuck plays before its long cast.
@@ -84,24 +79,27 @@ func (l *GameClientLink) userCommandLoc(live *livePlayer, _ int32) {
 		serverpackets.NumberParam(int32(at.X)), serverpackets.NumberParam(int32(at.Y)), serverpackets.NumberParam(int32(at.Z))))
 }
 
-// userCommandEscape (/unstuck) casts live's way back to town: five minutes
-// for a player, after its voice line and notice, one second for a GM. A
-// player at an Olympiad match, observing, in the festival, jailed or in a
-// boss zone is told to petition instead. The cast's end recalls live to its
-// nearest town.
+// userCommandEscape (/unstuck) casts the escape back to town live is granted,
+// after the voice line and notice of the five-minute one, or tells it to
+// petition when it is granted none. The cast's end recalls live to its nearest
+// town.
 func (l *GameClientLink) userCommandEscape(live *livePlayer, _ int32) {
-	inBossZone := live.zoneActor != nil && live.zoneActor.ZoneFlags().Has(zone.FlagBoss)
-	if live.OlympiadMode() || live.ObserverMode() || live.FestivalParticipant() || live.Jailed() || inBossZone {
+	escape, allowed := unstuck.Decide(live.accessLevel(), unstuck.State{
+		OlympiadMode:        live.OlympiadMode(),
+		Observing:           live.ObserverMode(),
+		FestivalParticipant: live.FestivalParticipant(),
+		Jailed:              live.Jailed(),
+		InBossZone:          live.zoneActor != nil && live.zoneActor.ZoneFlags().Has(zone.FlagBoss),
+	})
+	if !allowed {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNoUnstuckPleaseSendPetition))
 		return
 	}
-	ref := escapeGMSkillRef
-	if !live.accessLevel().IsGM {
-		ref = escapeSkillRef
+	if escape.Timed {
 		live.SendFrame(serverpackets.FramePlaySound(escapeSound))
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageStuckTransportInFiveMinutes))
 	}
-	def, ok := l.skills.Definition(ref)
+	def, ok := l.skills.Definition(escape.Skill)
 	if !ok {
 		return
 	}
