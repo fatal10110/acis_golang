@@ -23,6 +23,11 @@ import (
 
 const walkerPorterID, walkerPorterAlias = 31357, "porter_remy"
 
+// walkerSpeed keeps a walker on its first leg for a whole test. On the
+// real pool the walk runs on the wall clock, and a walker that covered the
+// ten units to its second node would head back for the first.
+const walkerSpeed = 1
+
 // walkerPorterRoute is the porter's two-node route; a porter placed near
 // its second node heads for that one first.
 var walkerPorterRoute = []route.WalkerLocation{
@@ -43,6 +48,7 @@ func bootWalkerPorter(t *testing.T, spawns *spawn.Table) (*gameservertest.Server
 	t.Helper()
 	tmpl := gameservertest.FolkTemplate("Folk", walkerPorterID)
 	tmpl.Alias, tmpl.Name, tmpl.CanMove = walkerPorterAlias, "Porter Remy", true
+	tmpl.RunSpeed, tmpl.WalkSpeed = walkerSpeed, walkerSpeed
 	return bootShowAdmin(t,
 		gameservertest.WithNPCs(npc.NewTable([]*npc.Template{tmpl})),
 		gameservertest.WithNpcSpawns(spawns),
@@ -210,7 +216,7 @@ func TestAdminShowWalkerHiddenWalker(t *testing.T) {
 	t.Parallel()
 	tmpl := &npc.Template{
 		ID: walkerPatrolID, TemplateID: walkerPatrolID, Type: "Monster", Name: "Patrol", Alias: walkerPatrolAlias, Level: 1, HPMax: 100,
-		AtkSpd: 300, RunSpeed: 120, WalkSpeed: 60, CanMove: true, CollisionRadius: 10,
+		AtkSpd: 300, RunSpeed: walkerSpeed, WalkSpeed: walkerSpeed, CanMove: true, CollisionRadius: 10,
 	}
 	var self atomic.Pointer[script.Script]
 	behavior := func() script.Script {

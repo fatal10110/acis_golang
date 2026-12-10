@@ -7,18 +7,19 @@
 # Its raid music, its curse and mute of an over-levelled character and its return home are
 # in tests/ai/raid_boss_test.go: the format compares no packet of an NPC's appearance and
 # no level of its own.
-# The first cast lands 96 ms after the 1 s check, so the check needs the driven clock.
-driven
+# The ranged physical special here is the slow self cast 5087 rather than the shipped 4172:
+# the cast must still be running when the 1 s check is read on a loaded wall clock, and 4172
+# lands 96 ms after it.
 character Hunter 1
 random always 0
 script script.ai.individual.DefaultNpc
 script script.ai.individual.Monster.MonsterAI
 script script.ai.individual.Monster.RaidBoss.RaidBossStandard
 script script.ai.individual.Monster.RaidBoss.RaidBossAlone.RaidBossType1.RaidBossType1
-npc boss 25019 RaidBoss 100 0 0 skill SELF_RANGE_PHYSICAL_SPECIAL_A 4172 2 skill SELF_RANGE_CANCEL_A 4177 2 skill PHYSICAL_SPECIAL_A 4732 2 skill SELF_BUFF_A 4175 2
+npc boss 25019 RaidBoss 100 0 0 skill SELF_RANGE_PHYSICAL_SPECIAL_A 5087 2 skill SELF_RANGE_CANCEL_A 4177 2 skill PHYSICAL_SPECIAL_A 4732 2 skill SELF_BUFF_A 4175 2
 
 hit boss 22
-  S MagicSkillUse caster=boss target=boss skill=4172-2 hit=1096 reuse=0 success=0
-  desires boss attack(player)=55000 cast(boss,4172,move)=1000000 cast(boss,4177,move)=1000000
+  S MagicSkillUse caster=boss target=boss skill=5087-2 hit=5285 reuse=0 success=0
+  desires boss attack(player)=55000 cast(boss,5087,move)=1000000 cast(boss,4177,move)=1000000
 advance 1s
-  desires boss attack(player)=55000 cast(boss,4172,move)=1000000 cast(boss,4177,move)=1000000 cast(boss,4175,move)=1000000
+  desires boss attack(player)=55000 cast(boss,5087,move)=1000000 cast(boss,4177,move)=1000000 cast(boss,4175,move)=1000000

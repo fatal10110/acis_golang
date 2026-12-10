@@ -23,7 +23,7 @@ type ItemOwner struct {
 	Tmpl *item.Template
 }
 
-// EnchantLevel reads Inst's live enchant level for applyEnchant.
+// EnchantLevel reads Inst's live enchant level.
 func (o ItemOwner) EnchantLevel() int {
 	if o.Inst == nil {
 		return 0
@@ -31,7 +31,7 @@ func (o ItemOwner) EnchantLevel() int {
 	return o.Inst.Snapshot().EnchantLevel
 }
 
-// Weapon reports Tmpl's weapon type, if any, for applyEnchant.
+// Weapon reports Tmpl's weapon type, if any.
 func (o ItemOwner) Weapon() (item.WeaponType, bool) {
 	if o.Tmpl == nil || o.Tmpl.Weapon == nil {
 		return 0, false
@@ -39,7 +39,7 @@ func (o ItemOwner) Weapon() (item.WeaponType, bool) {
 	return o.Tmpl.Weapon.Type, true
 }
 
-// Crystal reports Tmpl's crystal grade for applyEnchant.
+// Crystal reports Tmpl's crystal grade.
 func (o ItemOwner) Crystal() item.CrystalType {
 	if o.Tmpl == nil {
 		return item.CrystalNone
@@ -67,7 +67,7 @@ func ItemModifierFuncs(owner ItemOwner) ([]Mod, error) {
 		if err != nil {
 			return nil, fmt.Errorf("item %d: %w", owner.Tmpl.ID, err)
 		}
-		m.attach = attach
+		m.Attach = attach
 		mods = append(mods, m)
 	}
 	return mods, nil

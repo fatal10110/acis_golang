@@ -42,8 +42,8 @@ func TestPassiveFuncsBuildsFuncsOwnedByTheSkillLevel(t *testing.T) {
 	if funcs[0].Stat != stat.RootVuln {
 		t.Fatalf("funcs[0].Stat = %s, want %s", funcs[0].Stat, stat.RootVuln)
 	}
-	if got := apply(funcs[0], nil, nil, nil, 100, 100); got != 80 {
-		t.Fatalf("apply(funcs[0]) = %v, want 80", got)
+	if got := calcOne(funcs[0], 100); got != 80 {
+		t.Fatalf("calcOne(funcs[0]) = %v, want 80", got)
 	}
 }
 
@@ -160,4 +160,11 @@ func TestTemplatePassiveModsSkipsEnchantAndReportsBuildErrors(t *testing.T) {
 	if !strings.Contains(err.Error(), "template passive skill 2 level 1") {
 		t.Fatalf("error = %v, want skill 2 level 1 wrapped", err)
 	}
+}
+
+// calcOne runs m alone over base.
+func calcOne(m Mod, base float64) float64 {
+	c := NewCalculator(nil)
+	c.AddMod(m)
+	return c.Calc(nil, base, nil, nil)
 }

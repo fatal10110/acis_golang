@@ -36,7 +36,7 @@ func statFuncs(owner ModOwner, templates []modelskill.FuncTemplate, ownerSkill c
 		if err != nil {
 			return nil, err
 		}
-		m.attach, m.attachSkill = attach, ownerSkill
+		m.Attach, m.AttachSkill = attach, ownerSkill
 		mods = append(mods, m)
 	}
 	return mods, nil

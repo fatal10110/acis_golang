@@ -228,6 +228,8 @@ func TestTeleportBombJumpsOntoTheCharacterThenBlows(t *testing.T) {
 		w.draws.set(row.draw)
 		h := w.spawn(t, ind5bTeleportBombID, 300-200*i, 300)
 
+		// armedAfter is a wall instant the 5 s timer was not armed before.
+		armedAfter := time.Now()
 		frames := w.ticks(t, 2)
 		x, y, _ := h.Position()
 		if dx, dy := x-w.at.X, y-w.at.Y; dx*dx+dy*dy > 20*20 {
@@ -240,15 +242,30 @@ func TestTeleportBombJumpsOntoTheCharacterThenBlows(t *testing.T) {
 			t.Fatalf("draw %d: bomb hate of the character it jumped onto = %v, want none", row.draw, got)
 		}
 		frames = append(frames, ind5bRunUntil(t, w, "the teleport effect's end", func() bool {
+			// The effect's desire is dropped before its finished hook arms
+			// the timer, so the timer is armed after any instant at which the
+			// desire is still there.
+			at := time.Now()
+			if _, casting := ind1Casts(h)[ind5bTeleportFx]; casting {
+				armedAfter = at
+			}
 			return len(castsOf(frames, h, ind5bTeleportFx)) == 1 && len(ind1Casts(h)) == 0 && h.AI().CurrentIntention() != actorai.IntentionCast
 		})...)
-		// The timer armed up to one AI cycle before the effect's end was
-		// seen, so on the wall clock it can fire before this pin.
-		if w.srv.DrivesClock() {
-			w.srv.Advance(t, 4500*time.Millisecond)
-			if h.Dead() || len(ind1Casts(h)) != 0 {
-				t.Fatalf("draw %d: the bomb wants %v, dead %v, before its 5 s timer", row.draw, ind1Casts(h), h.Dead())
-			}
+		// 4.5 s on, the bomb still wants nothing. The wall clock runs while
+		// the test works, so there the 4.5 s count from armedAfter, and only
+		// a reading taken within 5 s of it can tell an early timer from a due
+		// one.
+		pin := 4500 * time.Millisecond
+		if !w.srv.DrivesClock() {
+			pin = time.Until(armedAfter.Add(pin))
+		}
+		w.srv.Advance(t, pin)
+		casts, dead := ind1Casts(h), h.Dead()
+		switch inTime := w.srv.DrivesClock() || time.Since(armedAfter) < 5*time.Second; {
+		case !inTime:
+			t.Logf("draw %d: the check before the 5 s timer was read too late to judge", row.draw)
+		case dead || len(casts) != 0:
+			t.Fatalf("draw %d: the bomb wants %v, dead %v, before its 5 s timer", row.draw, casts, dead)
 		}
 		frames = append(frames, ind5bRunUntil(t, w, "the bomb's death", h.Dead)...)
 		for _, id := range []modelskill.ID{ind5bBlast, ind5bBlast2, ind5bBlast3} {

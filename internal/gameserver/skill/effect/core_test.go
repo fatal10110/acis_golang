@@ -63,8 +63,8 @@ func TestNewBuildsBuffWithRuntimeStatFuncs(t *testing.T) {
 	if e.Funcs[0].Stat != stat.RunSpeed {
 		t.Fatalf("first func stat = %s, want runSpd", e.Funcs[0].Stat)
 	}
-	if got := apply(e.Funcs[0], nil, nil, nil, 100, 100); got != 133 {
-		t.Fatalf("first func apply() = %v, want 133", got)
+	if got := calcOne(e.Funcs[0], 100); got != 133 {
+		t.Fatalf("first func alone = %v, want 133", got)
 	}
 
 	owner := &funcOwner{}
