@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,6 +12,7 @@ const OpcodeServerClose = opcode.GameServerServerClose
 
 // FrameServerClose builds the ServerClose packet as an owned frame.
 func FrameServerClose() wire.Frame {
-	w := newFrameWriter(OpcodeServerClose)
+	w := newWriter()
+	layout.EncodeServerClose(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

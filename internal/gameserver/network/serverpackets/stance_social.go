@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -30,8 +31,8 @@ const (
 
 // FrameAutoAttackStart builds the attack-stance start broadcast packet.
 func FrameAutoAttackStart(objectID int32) wire.Frame {
-	w := newFrameWriter(OpcodeAutoAttackStart)
-	w.WriteInt32(objectID)
+	w := newWriter()
+	layout.EncodeAutoAttackStart(w, layout.AutoAttackStart{ObjectID: objectID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -45,20 +46,14 @@ func FrameSocialAction(objectID int32, actionID int32) wire.Frame {
 
 // FrameChangeMoveType builds a walk/run stance broadcast packet.
 func FrameChangeMoveType(objectID int32, running, swimming bool) wire.Frame {
-	w := newFrameWriter(OpcodeChangeMoveType)
-	w.WriteInt32(objectID)
-	w.WriteInt32(boolInt32(running))
-	w.WriteInt32(boolInt32(swimming))
+	w := newWriter()
+	layout.EncodeChangeMoveType(w, layout.ChangeMoveType{ObjectID: objectID, Running: running, Swimming: swimming})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameChangeWaitType builds a sit/stand stance broadcast packet.
 func FrameChangeWaitType(objectID int32, waitType WaitType, at location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeChangeWaitType)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(waitType))
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
+	w := newWriter()
+	layout.EncodeChangeWaitType(w, layout.ChangeWaitType{ObjectID: objectID, WaitType: waitType, At: at})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -16,8 +17,8 @@ const (
 
 // FrameRevive builds the object revive packet.
 func FrameRevive(objectID int32) wire.Frame {
-	w := newFrameWriter(OpcodeRevive)
-	w.WriteInt32(objectID)
+	w := newWriter()
+	layout.EncodeRevive(w, layout.Revive{ObjectID: objectID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -34,6 +35,7 @@ func FrameRestartResponse(ok bool) wire.Frame {
 
 // FrameLeaveWorld builds the static LeaveWorld packet as an owned frame.
 func FrameLeaveWorld() wire.Frame {
-	w := newFrameWriter(OpcodeLeaveWorld)
+	w := newWriter()
+	layout.EncodeLeaveWorld(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

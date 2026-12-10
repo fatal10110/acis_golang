@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -21,11 +22,6 @@ const lhandPaperdollIndex = 8
 // byte field can carry: the field is a signed byte, so a value above this
 // would wrap negative on the wire.
 const maxDisplayedEnchant = 127
-
-// charSelectInfoCharID is the id every list entry carries ahead of its login
-// name: every entry carries this same constant, never the character's object
-// id.
-const charSelectInfoCharID = 0x00030b7a
 
 // paperdollWriteOrder is the equip-array position CharSelectInfo writes at
 // each of its 17 paperdoll fields, in the client's expected order. Position
@@ -74,12 +70,6 @@ type CharacterSlot struct {
 // client highlights as the active one; -1 means "whichever was played most
 // recently."
 func FrameCharSelectInfo(loginName string, sessionID int32, slots []CharacterSlot, activeID int32) wire.Frame {
-	w := newFrameWriter(OpcodeCharSelectInfo)
-	writeCharSelectInfo(w, loginName, sessionID, slots, activeID)
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func writeCharSelectInfo(w *wire.Writer, loginName string, sessionID int32, slots []CharacterSlot, activeID int32) {
 	if activeID == -1 {
 		var lastAccess int64
 		for i, s := range slots {
@@ -90,70 +80,68 @@ func writeCharSelectInfo(w *wire.Writer, loginName string, sessionID int32, slot
 		}
 	}
 
-	w.WriteInt32(int32(len(slots)))
-
-	for i, s := range slots {
-		w.WriteString(s.Name)
-		w.WriteInt32(charSelectInfoCharID)
-		w.WriteString(loginName)
-		w.WriteInt32(sessionID)
-		w.WriteInt32(s.ClanID)
-		w.WriteInt32(0) // builder level: GM builder mode is not modeled
-
-		w.WriteInt32(s.Sex)
-		w.WriteInt32(s.Race)
-		w.WriteInt32(s.BaseClassID)
-
-		w.WriteInt32(1)
-
-		w.WriteInt32(s.X)
-		w.WriteInt32(s.Y)
-		w.WriteInt32(s.Z)
-
-		w.WriteFloat64(s.CurHP)
-		w.WriteFloat64(s.CurMP)
-
-		w.WriteInt32(s.SP)
-		w.WriteInt64(s.Exp)
-		w.WriteInt32(s.Level)
-
-		w.WriteInt32(s.Karma)
-		w.WriteInt32(s.PKKills)
-		w.WriteInt32(s.PvPKills)
-
-		for j := 0; j < 7; j++ {
-			w.WriteInt32(0)
-		}
-
-		for _, pos := range paperdollWriteOrder {
-			w.WriteInt32(s.Paperdoll[pos].ObjectID)
-		}
-		for _, pos := range paperdollWriteOrder {
-			w.WriteInt32(s.Paperdoll[pos].TemplateID)
-		}
-
-		w.WriteInt32(s.HairStyle)
-		w.WriteInt32(s.HairColor)
-		w.WriteInt32(s.Face)
-
-		w.WriteFloat64(s.MaxHP)
-		w.WriteFloat64(s.MaxMP)
-
-		w.WriteInt32(s.DeleteTimerSeconds)
-		w.WriteInt32(s.ClassID)
-		w.WriteInt32(boolInt32(int32(i) == activeID))
-
-		enchant := s.Paperdoll[rhandPaperdollIndex].EnchantLevel
-		if enchant > maxDisplayedEnchant {
-			enchant = maxDisplayedEnchant
-		}
-		w.WriteUint8(byte(enchant))
-		augmentation := s.Paperdoll[rhandPaperdollIndex].AugmentationID
-		if augmentation == -1 {
-			augmentation = 0
-		}
-		w.WriteInt32(augmentation)
+	// An account lists at most seven characters, so the entries stay off the
+	// heap.
+	var room [7]layout.CharSelectEntry
+	entries := room[:0]
+	for i := range slots {
+		entries = append(entries, charSelectEntry(loginName, sessionID, &slots[i], int32(i) == activeID))
 	}
+
+	w := newWriter()
+	layout.EncodeCharSelectInfo(w, layout.CharSelectInfo{Characters: entries})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
+
+// charSelectEntry lays one character out as the list carries it.
+func charSelectEntry(loginName string, sessionID int32, s *CharacterSlot, active bool) layout.CharSelectEntry {
+	weapon := s.Paperdoll[rhandPaperdollIndex]
+	augmentation := weapon.AugmentationID
+	if augmentation == -1 {
+		augmentation = 0
+	}
+	e := layout.CharSelectEntry{
+		Name:      s.Name,
+		LoginName: loginName,
+		SessionID: sessionID,
+		ClanID:    s.ClanID,
+
+		Sex:         s.Sex,
+		Race:        s.Race,
+		BaseClassID: s.BaseClassID,
+		ClassID:     s.ClassID,
+
+		X: s.X,
+		Y: s.Y,
+		Z: s.Z,
+
+		CurHP: s.CurHP,
+		CurMP: s.CurMP,
+		MaxHP: s.MaxHP,
+		MaxMP: s.MaxMP,
+
+		SP:    s.SP,
+		Exp:   s.Exp,
+		Level: s.Level,
+
+		Karma:    s.Karma,
+		PKKills:  s.PKKills,
+		PvPKills: s.PvPKills,
+
+		HairStyle: s.HairStyle,
+		HairColor: s.HairColor,
+		Face:      s.Face,
+
+		DeleteTimerSeconds: s.DeleteTimerSeconds,
+		Active:             active,
+		EnchantLevel:       byte(min(weapon.EnchantLevel, maxDisplayedEnchant)),
+		AugmentationID:     augmentation,
+	}
+	for i, pos := range paperdollWriteOrder {
+		e.PaperdollObjectIDs[i] = s.Paperdoll[pos].ObjectID
+		e.PaperdollTemplateIDs[i] = s.Paperdoll[pos].TemplateID
+	}
+	return e
 }
 
 func boolInt32(b bool) int32 {

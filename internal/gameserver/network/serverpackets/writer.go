@@ -19,9 +19,17 @@ var packetWriterPool = sync.Pool{
 	},
 }
 
-func newFrameWriter(opcode byte) *wire.Writer {
+// newWriter returns an empty pooled frame writer, for a layout encoder that
+// writes the opcode itself.
+func newWriter() *wire.Writer {
 	w := packetWriterPool.Get().(*wire.Writer)
 	w.ResetFrame(packetWriterCapacity)
+	return w
+}
+
+// newFrameWriter returns a pooled frame writer that starts with opcode.
+func newFrameWriter(opcode byte) *wire.Writer {
+	w := newWriter()
 	w.WriteUint8(opcode)
 	return w
 }
