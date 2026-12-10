@@ -69,7 +69,7 @@ func PhysicalAttackDamage(in PhysicalAttackInput) float64 {
 
 	var damage float64
 	if in.Crit {
-		damage = (in.AttackPower*2.*critDamMul*critDamPosMul*critVuln*in.PosMul*in.RandomMul*in.RaceMul*in.PvPMul*in.ElementalMul*in.WeaponVulnMul + addCritPower) * 77. / in.Defence
+		damage = (float64(in.AttackPower*2.*critDamMul*critDamPosMul*critVuln*in.PosMul*in.RandomMul*in.RaceMul*in.PvPMul*in.ElementalMul*in.WeaponVulnMul) + addCritPower) * 77. / in.Defence
 	} else {
 		damage = (in.AttackPower * in.PosMul * in.RandomMul * in.RaceMul * in.PvPMul * in.ElementalMul * in.WeaponVulnMul) * 77. / in.Defence
 	}
@@ -102,7 +102,7 @@ func SkillPowerFor(skillType modelskill.SkillType, power, hpRatio float64) float
 	case modelskill.SkillTypeDeathLink:
 		return power * math.Pow(1.7165-hpRatio, 2) * 0.577
 	case modelskill.SkillTypeFatal:
-		return power + (power * math.Pow(1.7165-hpRatio, 3.5) * 0.577)
+		return power + float64(power*math.Pow(1.7165-hpRatio, 3.5)*0.577)
 	default:
 		return power
 	}
@@ -149,7 +149,7 @@ func PhysicalSkillDamage(in PhysicalSkillInput) float64 {
 		ssMul = 2.04
 	}
 
-	damage := ((in.AttackPower*ssMul + in.SkillPower) * in.RandomMul * in.RaceMul * in.PvPMul * in.ElementalMul * in.WeaponVulnMul) * 77. / in.Defence
+	damage := ((float64(in.AttackPower*ssMul) + in.SkillPower) * in.RandomMul * in.RaceMul * in.PvPMul * in.ElementalMul * in.WeaponVulnMul) * 77. / in.Defence
 	if in.Crit {
 		damage *= 2.
 	}
@@ -231,9 +231,9 @@ func BlowDamage(in BlowInput) float64 {
 		divisor = 70.
 	}
 
-	addCritPower := in.CritDamageAddBase * 6
+	addCritPower := float64(in.CritDamageAddBase * 6)
 
-	damage := ((attackPower+in.SkillPower)*in.CritDamageMul*in.RandomMul*in.CritDamagePosMul*in.PosMul*pvpMul*in.CritVulnMul*in.DaggerVulnMul + addCritPower) * divisor / in.Defence
+	damage := (float64((attackPower+in.SkillPower)*in.CritDamageMul*in.RandomMul*in.CritDamagePosMul*in.PosMul*pvpMul*in.CritVulnMul*in.DaggerVulnMul) + addCritPower) * divisor / in.Defence
 
 	return math.Max(1, damage)
 }
@@ -364,8 +364,8 @@ func MagicAffected(in MagicAffectedInput, gaussian float64) bool {
 	if in.Defended {
 		defence = in.MDef
 	}
-	attack := 2 * in.MAtk * in.VulnMul
-	return (attack-defence)/(attack+defence)+0.5*gaussian > 0
+	attack := float64(2 * in.MAtk * in.VulnMul)
+	return (attack-defence)/(attack+defence)+float64(0.5*gaussian) > 0
 }
 
 // ManaDamage computes a mana-drain skill's damage.

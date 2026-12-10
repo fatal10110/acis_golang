@@ -61,7 +61,7 @@ var (
 func buildCurve(c curve) [MaxStatValue]float64 {
 	var table [MaxStatValue]float64
 	for i := range table {
-		table[i] = math.Floor(math.Pow(c.base, float64(i)-c.offset)*100+0.5) / 100
+		table[i] = math.Floor(float64(math.Pow(c.base, float64(i)-c.offset)*100)+0.5) / 100
 	}
 	return table
 }
