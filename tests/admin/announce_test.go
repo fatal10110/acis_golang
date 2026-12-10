@@ -277,17 +277,18 @@ func TestAnnounceAutomatic(t *testing.T) {
 		assertSay(t, frame, 0, sayAnnouncement, "", "Tick tock")
 		heard[i] = user.Now().Sub(start)
 	}
-	// The server re-arms each fire a full delay after the previous one ran,
-	// so on a driven clock the spacing is exact. On the real pool the client
-	// sees that spacing plus the second delivery's latency minus the first's,
-	// which can come out a few microseconds under a second, so there the gap
-	// only has to clear 900ms (no fire with a delay of 0).
+	// Each next fire is armed by the one before it, a full delay out, so on a
+	// driven clock the spacing is exact. On the real pool each delivery is
+	// read an unbounded moment after its fire, so the gap between the two
+	// reads says nothing about the schedule. What holds there with no
+	// tolerance: the first fire runs after start, so the second one runs, and
+	// is heard, no sooner than one delay after start.
 	if srv.DrivesClock() {
 		if heard[0] != 0 || heard[1] != time.Second {
 			t.Fatalf("automatic announcements heard after %v, want [0s 1s]", heard)
 		}
-	} else if heard[1]-heard[0] < 900*time.Millisecond {
-		t.Fatalf("automatic announcements heard after %v, want the second about a second after the first", heard)
+	} else if heard[1] < time.Second {
+		t.Fatalf("automatic announcements heard %v after the command, want the second no sooner than 1s after it", heard)
 	}
 	srv.Advance(t, 1500*time.Millisecond)
 	if frames := user.ReadQueued(); len(frames) != 0 {
