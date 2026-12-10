@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
 // An unlock opening a door on a player's queue and the door's own timer

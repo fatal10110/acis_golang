@@ -26,8 +26,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
+	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
@@ -468,8 +467,8 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 	}
 	props = props.WithLogger(log)
 	for name, load := range map[string]func() error{
-		"engine":      func() error { _, err := engine.OptionsFromProperties(props); return err },
-		"pathfind":    func() error { _, err := pathfind.OptionsFromProperties(props); return err },
+		"engine":      func() error { _, err := geoconfig.EngineOptions(props); return err },
+		"pathfind":    func() error { _, err := geoconfig.PathfindOptions(props); return err },
 		"pvpflag":     func() error { _, err := task.PvPFlagOptionsFromProperties(props); return err },
 		"questrates":  func() error { _, err := loadQuestRates(props); return err },
 		"grounditems": func() error { _, err := task.GroundItemOptionsFromProperties(props); return err },

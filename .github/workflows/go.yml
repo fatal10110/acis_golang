@@ -173,7 +173,7 @@ jobs:
       - name: Test (shared module)
         if: matrix.shard.name == 'rest'
         working-directory: shared
-        run: ../.github/scripts/gotest.sh -race ./...
+        run: ../.github/scripts/gotest.sh -race -skip "$STATIC_TESTS" ./...
 
       - name: Check test shards
         if: matrix.shard.name == 'rest'
@@ -181,7 +181,9 @@ jobs:
 
       - name: Test (static, no race)
         if: matrix.shard.name == 'pool-rest'
-        run: .github/scripts/gotest.sh -run "$STATIC_TESTS" ./cmd/gameserver ./internal/gameserver/geo/pathfind ./internal/provenance ./internal/config
+        run: |
+          .github/scripts/gotest.sh -run "$STATIC_TESTS" ./cmd/gameserver ./internal/provenance ./internal/config
+          cd shared && ../.github/scripts/gotest.sh -run "$STATIC_TESTS" ./geo/pathfind
 
       # Behavior suites run on sim.Inline with a test-driven clock by
       # default; this keeps their run on the real pool, with real

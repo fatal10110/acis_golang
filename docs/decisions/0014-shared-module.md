@@ -41,6 +41,12 @@ Then the static door templates, in `model/door` (#5656): shaping a closed door i
 template only, and the server's door package also holds the live door and everything it imports. That
 package keeps the names and forwards to it.
 
+Then the terrain engine, region loader and pathfinder, in `geo`, `geo/engine`, `geo/dynamic`,
+`geo/geodata` and `geo/pathfind` (#5656), so that a client moves over the same ground the server
+does. They take plain values: reading `geoengine.properties` into them stays on the server
+(`internal/gameserver/geo/geoconfig`), because the properties reader is the server's configuration
+layer and a client has its own. The `geoprobe` query code stays on the server too.
+
 Then the game client packets, in `network/clientpackets` (#5657): each packet's struct with its
 decoder, which the server runs, and its encoder, which a client runs. The old import path is gone.
 

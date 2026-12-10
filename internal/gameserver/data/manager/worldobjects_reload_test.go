@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
 // A door opened or toggled while the doors reload must land whole on one

@@ -63,9 +63,9 @@ shipped geodata on every local run (`ACIS_REQUIRE_DATAPACK=1`; CI has no geodata
 
 All 200 `path` queries have `found=false` (random far-apart endpoints), and no query uses a non-zero eye
 height, a closed-door overlay or a midpoint/non-monotonic cell. Found paths are covered by the second
-capture below, midpoint cells by `internal/gameserver/geo/geodata/nearest_midpoint_geodata_test.go`, and
+capture below, midpoint cells by `shared/geo/geodata/nearest_midpoint_geodata_test.go`, and
 eye heights, door overlays, the L2J format, unloaded regions, the search's iteration limit and the debug
-drawings by the query oracle (`internal/gameserver/geo/engine/testdata/oracle/query/README.md`).
+drawings by the query oracle (`shared/geo/engine/testdata/oracle/query/README.md`).
 
 # Found-path capture (`java_found_paths.dump`)
 

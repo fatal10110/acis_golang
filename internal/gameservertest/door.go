@@ -8,7 +8,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
@@ -17,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 

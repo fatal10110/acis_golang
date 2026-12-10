@@ -142,8 +142,9 @@ The repository carries a copy of the datapack in `aCis_datapack/` (`data/xml`, `
 plus the server's own additions, which the full checkout lacks:
 `data/xml/spawnlist/custom_classmaster.xml` (the class master in the towns, #5419). The deploy
 workflow packages this copy, so the additions reach production; keep them when resyncing the copy.
-Every test that reads it resolves the path through `internal/testsupport/datapack`, which searches
-the module root and every ancestor, so the in-repo copy wins. CI sets `ACIS_REQUIRE_DATAPACK=1`:
+Every test that reads it resolves the path through `internal/testsupport/datapack` (the shared
+module's geodata tests through `shared/geo/internal/datapack`), which searches the module root and
+every ancestor, so the in-repo copy wins. CI sets `ACIS_REQUIRE_DATAPACK=1`:
 a datapack test that cannot find its data fails there instead of skipping, so CI is their gate.
 
 Two groups of test cannot run in CI. The owner accepts both as **local-only** (decision on #4426):
@@ -153,8 +154,12 @@ revisited later), and `ACIS_REQUIRE_REFERENCE=0` stays in CI. The local run is t
 - **geodata** (`datapack.Geodata`): the region files are too large for the repository. They are
   found in a full datapack checkout above the module (the outer `acis_public/aCis_datapack/`) or
   `ACIS_GEODATA_DIR`, and always skip without one, even under `ACIS_REQUIRE_DATAPACK`. The tests:
-  - `internal/gameserver/geo/geodata`: `TestCacheMatchesLegacyDecoderOnRealGeodata`;
-  - `internal/gameserver/geo/pathfind`: `TestFindGeodataResultsMatchCapturedFingerprint` and the
+  - `shared/geo/engine`: `TestClosedDoorLiftOnSingleLayerCellsOfMultilayerBlocks`,
+    `TestClosedDoorLiftOnEveryShippedDoor`, `TestQueriesMatchReferenceOnShippedGeodata`,
+    `TestFlyThroughRoofOnShippedRegion`;
+  - `shared/geo/geodata`: `TestCacheMatchesLegacyDecoderOnRealGeodata`,
+    `TestNearestMatchesFileOrderScanAtMidpoints`;
+  - `shared/geo/pathfind`: `TestFindGeodataResultsMatchCapturedFingerprint` and the
     benchmarks `BenchmarkGeodataQueries` and `BenchmarkFinderSearch` (both load `loadGeodataSample`).
 - **reference** (`datapack.Reference`): they read `aCis_gameserver/`, which is not in the repository.
   A missing checkout skips, or fails when `ACIS_REQUIRE_REFERENCE` is set to anything but `0`;
@@ -175,6 +180,8 @@ Re-find the full set with `rg -l 'datapack\.(Geodata|Reference)\(' --glob '*_tes
 
 ```bash
 ACIS_REQUIRE_DATAPACK=1 rtk go -C <go-root> test -race -count=1 -v <packages> -run '<tests>'
+# the shared module is its own module: run its packages from inside it
+ACIS_REQUIRE_DATAPACK=1 rtk go -C <go-root>/shared test -race -count=1 -v ./geo/... -run '<tests>'
 ```
 
 The in-repo copy mirrors the full datapack and is not edited on its own: change the full checkout

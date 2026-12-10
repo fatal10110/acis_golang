@@ -4,9 +4,9 @@
 package fence
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 )
 
 // layerHeight is how high one height layer of a fence blocks.

@@ -8,10 +8,10 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geodata"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/geodata"
+	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
 	"github.com/rs/zerolog"
 )
 
