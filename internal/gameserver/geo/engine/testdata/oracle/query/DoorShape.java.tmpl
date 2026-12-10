@@ -1,0 +1,18 @@
+import java.util.List;
+
+import net.sf.l2j.commons.logging.CLogger;
+@@IMPORTS@@
+
+/**
+ * The reference door loader's geodata shaping, cut verbatim out of DoorData.parseDocument by
+ * run.sh. Only the XML attributes and the footprint bounds are prepared by the caller.
+ */
+final class DoorShape
+{
+	private static final CLogger LOGGER = new CLogger(DoorShape.class.getName());
+
+	static void shape(StatSet set, List<Point2D> coords, int minX, int maxX, int minY, int maxY)
+	{
+@@SHAPE@@
+	}
+}
