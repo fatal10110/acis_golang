@@ -19,10 +19,13 @@ import (
 // Graph is the shared provider graph. It needs the *sql.DB the stores share
 // and the zerolog.Logger its providers log to. Beside it, each composition
 // root provides the config and data roots, Paths, ServerConfig,
-// GameplayConfig, *Data, task.PvPFlagOptions and task.GroundItemOptions:
+// GameplayConfig, SocialConfig, *Data, task.PvPFlagOptions,
+// task.GroundItemOptions, the *cache.Crests the clans' crests are checked
+// against, the castle.Doors the gate upgrades reach, the scheme buffer's
+// *skill.BufferTable and the announcements' xml.AnnouncementFile:
 // production loads them from its config files and datapack, the test
 // harness builds them from its options and fixtures.
-var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks)
+var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy)
 
 // boot provides the deadline constructor-time I/O runs under.
 var boot = fx.Provide(NewBootContext)

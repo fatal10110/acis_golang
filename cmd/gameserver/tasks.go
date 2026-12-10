@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
@@ -20,8 +22,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 func startPvPFlags(lc fx.Lifecycle, flags *task.PvPFlags, log zerolog.Logger) {
@@ -304,17 +304,6 @@ func startNPCRegen(lc fx.Lifecycle, regen *task.NPCRegen, log zerolog.Logger) {
 
 func startAttackStance(lc fx.Lifecycle, a *task.AttackStance, log zerolog.Logger) {
 	startTicker(lc, log, a.Start)
-}
-
-// provideMerchant builds the merchant service over the loaded buylists,
-// with each limited product's count restored from the buylists rows saved
-// before the last shutdown.
-func provideMerchant(ctx app.BootContext, data *app.Data, pool *sql.DB, worker *persist.Worker, ids *idfactory.Allocator, gameplay app.GameplayConfig, log zerolog.Logger) (*merchant.Service, *merchant.Stock, error) {
-	stock := merchant.NewStock(data.BuyLists, gamesql.NewBuyListStore(pool), worker, time.Now, log)
-	if err := stock.Restore(ctx); err != nil {
-		return nil, nil, err
-	}
-	return merchant.NewService(data.BuyLists, stock, ids, gameplay.Merchant), stock, nil
 }
 
 // startBuyListRestock runs the limited-stock restock task.

@@ -5,10 +5,18 @@ import (
 	"testing"
 	"time"
 
+	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
+	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
+	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -24,16 +32,27 @@ import (
 type Roots struct {
 	Config   app.ServerConfig
 	Gameplay app.GameplayConfig
+	Social   app.SocialConfig
 	Data     *app.Data
 
 	PvPFlags    task.PvPFlagOptions
 	GroundItems task.GroundItemOptions
+
+	// Crests, BufferSkills and Announcements stand for the crest cache and
+	// the two datapack files production reads; Doors are the world's doors
+	// the castles' gate upgrades reach.
+	Crests        *datacache.Crests
+	BufferSkills  *modelskill.BufferTable
+	Announcements gamexml.AnnouncementFile
+	Doors         castle.Doors
 }
 
 // roots builds the roots from o, with the item, level and class template
 // tables Boot resolved its defaults for. Without WithNPCs the NPC table is
 // empty, and without WithSkills the skill table holds the two passives the
-// default class template grants.
+// default class template grants. Without WithCrests the crest cache is
+// empty, and the scheme buffer offers no buff. Boot adds the announcements
+// file and the doors.
 func (o *options) roots(items *item.Table, levels *player.LevelTable, templates *player.TemplateTable) Roots {
 	npcs := o.npcs
 	if npcs == nil {
@@ -94,6 +113,22 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 			DefaultAccessLevel:    o.defaultAccessLevel,
 		},
 		ClassMaster: o.classMaster,
+		Petition:    petition.DefaultConfig(),
+		Merchant:    merchant.DefaultConfig(),
+	}
+	if o.petitionConfig != nil {
+		gameplay.Petition = *o.petitionConfig
+	}
+	if o.merchant.cfg != nil {
+		gameplay.Merchant = *o.merchant.cfg
+	}
+	crests := o.crests
+	if crests == nil {
+		crests = datacache.NewCrestsIn("")
+	}
+	var cursed *entity.CursedWeaponTable
+	if len(o.cursedWeapons) > 0 {
+		cursed = o.cursedWeapons[0]
 	}
 	if o.respawnRestoreHP != 0 {
 		gameplay.RespawnRestoreHP = o.respawnRestoreHP
@@ -111,7 +146,15 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 			CharacterDeleteAfter: o.characterDeleteAfter,
 		},
 		Gameplay: gameplay,
+		Social:   o.socialConfig(),
+		Crests:   crests,
 		Data: &app.Data{
+			CursedWeapons:    cursed,
+			Castles:          o.castles,
+			ClanHalls:        o.clanHalls,
+			Manors:           o.manor.Seeds,
+			ManorAreas:       o.manor.Areas,
+			BuyLists:         buylist.NewTable(o.merchant.lists),
 			Items:            items,
 			Levels:           levels,
 			Trees:            o.trees,
