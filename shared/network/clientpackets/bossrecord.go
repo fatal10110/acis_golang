@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestGetBossRecord is the extended sub-opcode of
@@ -28,4 +29,11 @@ func DecodeRequestGetBossRecord(payload []byte) (RequestGetBossRecord, error) {
 		return RequestGetBossRecord{}, fmt.Errorf("clientpackets: RequestGetBossRecord: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestGetBossRecord writes the payload
+// DecodeRequestGetBossRecord parses.
+func EncodeRequestGetBossRecord(w *wire.Writer, req RequestGetBossRecord) {
+	writeExtended(w, OpcodeRequestGetBossRecord)
+	w.WriteInt32(req.BossID)
 }

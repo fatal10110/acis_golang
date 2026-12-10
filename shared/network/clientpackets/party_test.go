@@ -1,8 +1,6 @@
 package clientpackets
 
-import (
-	"testing"
-)
+import "testing"
 
 func partyName(name string) []byte {
 	var out []byte

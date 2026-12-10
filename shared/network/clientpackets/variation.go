@@ -1,6 +1,10 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	requestConfirmTargetItemSize  = 2 + 4
@@ -31,6 +35,13 @@ func DecodeRequestConfirmTargetItem(payload []byte) (RequestConfirmTargetItem, e
 	return req, nil
 }
 
+// EncodeRequestConfirmTargetItem writes the payload
+// DecodeRequestConfirmTargetItem parses.
+func EncodeRequestConfirmTargetItem(w *wire.Writer, req RequestConfirmTargetItem) {
+	writeExtended(w, OpcodeRequestConfirmTargetItem)
+	w.WriteInt32(req.ObjectID)
+}
+
 // RequestConfirmRefinerItem asks the server to validate a life-stone item
 // for the selected augmentation target.
 type RequestConfirmRefinerItem struct {
@@ -53,6 +64,13 @@ func DecodeRequestConfirmRefinerItem(payload []byte) (RequestConfirmRefinerItem,
 		return RequestConfirmRefinerItem{}, fmt.Errorf("clientpackets: RequestConfirmRefinerItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestConfirmRefinerItem writes the payload
+// DecodeRequestConfirmRefinerItem parses.
+func EncodeRequestConfirmRefinerItem(w *wire.Writer, req RequestConfirmRefinerItem) {
+	writeExtended(w, OpcodeRequestConfirmRefinerItem)
+	writeInt32s(w, req.TargetObjectID, req.RefinerObjectID)
 }
 
 // RequestConfirmGemStone asks the server to validate the gemstone stack for
@@ -83,6 +101,13 @@ func DecodeRequestConfirmGemStone(payload []byte) (RequestConfirmGemStone, error
 	return req, nil
 }
 
+// EncodeRequestConfirmGemStone writes the payload
+// DecodeRequestConfirmGemStone parses.
+func EncodeRequestConfirmGemStone(w *wire.Writer, req RequestConfirmGemStone) {
+	writeExtended(w, OpcodeRequestConfirmGemStone)
+	writeInt32s(w, req.TargetObjectID, req.RefinerObjectID, req.GemstoneObjectID, req.GemstoneCount)
+}
+
 // RequestConfirmCancelItem asks the server to validate an augmented item for
 // augmentation removal.
 type RequestConfirmCancelItem struct {
@@ -101,6 +126,13 @@ func DecodeRequestConfirmCancelItem(payload []byte) (RequestConfirmCancelItem, e
 		return RequestConfirmCancelItem{}, fmt.Errorf("clientpackets: RequestConfirmCancelItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestConfirmCancelItem writes the payload
+// DecodeRequestConfirmCancelItem parses.
+func EncodeRequestConfirmCancelItem(w *wire.Writer, req RequestConfirmCancelItem) {
+	writeExtended(w, OpcodeRequestConfirmCancelItem)
+	w.WriteInt32(req.ObjectID)
 }
 
 // RequestRefine asks the server to augment the target with the life stone
@@ -131,6 +163,12 @@ func DecodeRequestRefine(payload []byte) (RequestRefine, error) {
 	return req, nil
 }
 
+// EncodeRequestRefine writes the payload DecodeRequestRefine parses.
+func EncodeRequestRefine(w *wire.Writer, req RequestRefine) {
+	writeExtended(w, OpcodeRequestRefine)
+	writeInt32s(w, req.TargetObjectID, req.RefinerObjectID, req.GemstoneObjectID, req.GemstoneCount)
+}
+
 // RequestRefineCancel asks the server to remove an item's augmentation.
 type RequestRefineCancel struct {
 	ObjectID int32
@@ -148,4 +186,11 @@ func DecodeRequestRefineCancel(payload []byte) (RequestRefineCancel, error) {
 		return RequestRefineCancel{}, fmt.Errorf("clientpackets: RequestRefineCancel: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestRefineCancel writes the payload
+// DecodeRequestRefineCancel parses.
+func EncodeRequestRefineCancel(w *wire.Writer, req RequestRefineCancel) {
+	writeExtended(w, OpcodeRequestRefineCancel)
+	w.WriteInt32(req.ObjectID)
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestGMCommand asks for a game master's view of a character, sent
@@ -26,4 +27,11 @@ func DecodeRequestGMCommand(payload []byte) (RequestGMCommand, error) {
 		return RequestGMCommand{}, fmt.Errorf("clientpackets: RequestGMCommand: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestGMCommand writes the payload DecodeRequestGMCommand parses.
+func EncodeRequestGMCommand(w *wire.Writer, req RequestGMCommand) {
+	w.WriteUint8(OpcodeRequestGMCommand)
+	w.WriteString(req.TargetName)
+	w.WriteInt32(req.Command)
 }

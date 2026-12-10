@@ -34,3 +34,9 @@ func DecodeUseItem(payload []byte) (UseItem, error) {
 	}
 	return req, nil
 }
+
+// EncodeUseItem writes the payload DecodeUseItem parses.
+func EncodeUseItem(w *wire.Writer, req UseItem) {
+	w.WriteUint8(OpcodeUseItem)
+	writeInt32s(w, req.ObjectID, wire.BoolInt32(req.CtrlPressed))
+}

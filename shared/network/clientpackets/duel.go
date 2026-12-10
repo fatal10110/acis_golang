@@ -39,6 +39,13 @@ func DecodeRequestDuelStart(payload []byte) (RequestDuelStart, error) {
 	return req, nil
 }
 
+// EncodeRequestDuelStart writes the payload DecodeRequestDuelStart parses.
+func EncodeRequestDuelStart(w *wire.Writer, req RequestDuelStart) {
+	writeExtended(w, OpcodeRequestDuelStart)
+	w.WriteString(req.Target)
+	w.WriteInt32(wire.BoolInt32(req.Party))
+}
+
 // RequestDuelAnswerStart answers a duel challenge: Accepted takes it. Party
 // is the kind of duel the answer claims to take.
 type RequestDuelAnswerStart struct {
@@ -56,4 +63,12 @@ func DecodeRequestDuelAnswerStart(payload []byte) (RequestDuelAnswerStart, error
 	party := r.ReadInt32() == 1
 	r.ReadInt32()
 	return RequestDuelAnswerStart{Party: party, Accepted: r.ReadInt32() == 1}, nil
+}
+
+// EncodeRequestDuelAnswerStart writes the payload
+// DecodeRequestDuelAnswerStart parses.
+// The middle field, which the decoder drops, is written as zero.
+func EncodeRequestDuelAnswerStart(w *wire.Writer, req RequestDuelAnswerStart) {
+	writeExtended(w, OpcodeRequestDuelAnswerStart)
+	writeInt32s(w, wire.BoolInt32(req.Party), 0, wire.BoolInt32(req.Accepted))
 }

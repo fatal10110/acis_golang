@@ -32,3 +32,9 @@ func DecodeUnequipItem(payload []byte) (UnequipItem, error) {
 	}
 	return req, nil
 }
+
+// EncodeUnequipItem writes the payload DecodeUnequipItem parses.
+func EncodeUnequipItem(w *wire.Writer, req UnequipItem) {
+	w.WriteUint8(OpcodeRequestUnEquipItem)
+	w.WriteInt32(req.BodySlot)
+}

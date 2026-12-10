@@ -49,6 +49,13 @@ func DecodeRequestPledgeCrest(payload []byte) (RequestPledgeCrest, error) {
 	return RequestPledgeCrest{CrestID: r.ReadInt32()}, nil
 }
 
+// EncodeRequestPledgeCrest writes the payload
+// DecodeRequestPledgeCrest parses.
+func EncodeRequestPledgeCrest(w *wire.Writer, req RequestPledgeCrest) {
+	w.WriteUint8(OpcodeRequestPledgeCrest)
+	w.WriteInt32(req.CrestID)
+}
+
 // DecodeRequestAllyCrest parses a raw RequestAllyCrest payload (opcode byte
 // included).
 func DecodeRequestAllyCrest(payload []byte) (RequestAllyCrest, error) {
@@ -57,6 +64,12 @@ func DecodeRequestAllyCrest(payload []byte) (RequestAllyCrest, error) {
 		return RequestAllyCrest{}, fmt.Errorf("clientpackets: RequestAllyCrest: need %d bytes, got %d: %w", requestCrestIDSize, r.Remaining(), wire.ErrShortPacket)
 	}
 	return RequestAllyCrest{CrestID: r.ReadInt32()}, nil
+}
+
+// EncodeRequestAllyCrest writes the payload DecodeRequestAllyCrest parses.
+func EncodeRequestAllyCrest(w *wire.Writer, req RequestAllyCrest) {
+	w.WriteUint8(OpcodeRequestAllyCrest)
+	w.WriteInt32(req.CrestID)
 }
 
 // DecodeRequestExPledgeCrestLarge parses a raw extended
@@ -70,4 +83,11 @@ func DecodeRequestExPledgeCrestLarge(payload []byte) (RequestExPledgeCrestLarge,
 		return RequestExPledgeCrestLarge{}, fmt.Errorf("clientpackets: RequestExPledgeCrestLarge: extended opcode %#x", second)
 	}
 	return RequestExPledgeCrestLarge{CrestID: r.ReadInt32()}, nil
+}
+
+// EncodeRequestExPledgeCrestLarge writes the payload
+// DecodeRequestExPledgeCrestLarge parses.
+func EncodeRequestExPledgeCrestLarge(w *wire.Writer, req RequestExPledgeCrestLarge) {
+	writeExtended(w, OpcodeRequestExPledgeCrestLarge)
+	w.WriteInt32(req.CrestID)
 }

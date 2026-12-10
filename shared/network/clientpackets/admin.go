@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
@@ -29,4 +30,11 @@ func DecodeSendBypassBuildCmd(payload []byte) (SendBypassBuildCmd, error) {
 		return SendBypassBuildCmd{}, fmt.Errorf("clientpackets: SendBypassBuildCmd: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeSendBypassBuildCmd writes the payload
+// DecodeSendBypassBuildCmd parses.
+func EncodeSendBypassBuildCmd(w *wire.Writer, req SendBypassBuildCmd) {
+	w.WriteUint8(OpcodeSendBypassBuildCmd)
+	w.WriteString(req.Command)
 }

@@ -36,3 +36,12 @@ func DecodeRequestGameStart(payload []byte) (RequestGameStart, error) {
 	r.ReadInt32()
 	return RequestGameStart{Slot: slot}, nil
 }
+
+// EncodeRequestGameStart writes the payload DecodeRequestGameStart parses.
+// The fields after the slot, which the decoder drops, are written as zero.
+func EncodeRequestGameStart(w *wire.Writer, req RequestGameStart) {
+	w.WriteUint8(OpcodeRequestGameStart)
+	w.WriteInt32(req.Slot)
+	w.WriteUint16(0)
+	writeInt32s(w, 0, 0, 0)
+}

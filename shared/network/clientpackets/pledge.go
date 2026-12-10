@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Clan packet opcodes.
@@ -39,6 +40,12 @@ func DecodeRequestJoinPledge(payload []byte) (RequestJoinPledge, error) {
 	return req, nil
 }
 
+// EncodeRequestJoinPledge writes the payload DecodeRequestJoinPledge parses.
+func EncodeRequestJoinPledge(w *wire.Writer, req RequestJoinPledge) {
+	w.WriteUint8(OpcodeRequestJoinPledge)
+	writeInt32s(w, req.TargetID, req.PledgeType)
+}
+
 // RequestAnswerJoinPledge answers a clan invitation: 0 refuses.
 type RequestAnswerJoinPledge struct {
 	Answer int32
@@ -53,6 +60,13 @@ func DecodeRequestAnswerJoinPledge(payload []byte) (RequestAnswerJoinPledge, err
 		return RequestAnswerJoinPledge{}, fmt.Errorf("clientpackets: RequestAnswerJoinPledge: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestAnswerJoinPledge writes the payload
+// DecodeRequestAnswerJoinPledge parses.
+func EncodeRequestAnswerJoinPledge(w *wire.Writer, req RequestAnswerJoinPledge) {
+	w.WriteUint8(OpcodeRequestAnswerJoinPledge)
+	w.WriteInt32(req.Answer)
 }
 
 // RequestOustPledgeMember expels the clan member named Name.
@@ -71,6 +85,13 @@ func DecodeRequestOustPledgeMember(payload []byte) (RequestOustPledgeMember, err
 	return req, nil
 }
 
+// EncodeRequestOustPledgeMember writes the payload
+// DecodeRequestOustPledgeMember parses.
+func EncodeRequestOustPledgeMember(w *wire.Writer, req RequestOustPledgeMember) {
+	w.WriteUint8(OpcodeRequestOustPledgeMember)
+	w.WriteString(req.Name)
+}
+
 // RequestPledgeInfo asks for a clan's name card.
 type RequestPledgeInfo struct {
 	ClanID int32
@@ -85,6 +106,12 @@ func DecodeRequestPledgeInfo(payload []byte) (RequestPledgeInfo, error) {
 		return RequestPledgeInfo{}, fmt.Errorf("clientpackets: RequestPledgeInfo: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPledgeInfo writes the payload DecodeRequestPledgeInfo parses.
+func EncodeRequestPledgeInfo(w *wire.Writer, req RequestPledgeInfo) {
+	w.WriteUint8(OpcodeRequestPledgeInfo)
+	w.WriteInt32(req.ClanID)
 }
 
 // RequestPledgePower reads (Action other than 2) or sets (Action 2) a
@@ -112,6 +139,17 @@ func DecodeRequestPledgePower(payload []byte) (RequestPledgePower, error) {
 	return req, nil
 }
 
+// EncodeRequestPledgePower writes the payload
+// DecodeRequestPledgePower parses.
+// Privs is on the wire only when the request sets privileges.
+func EncodeRequestPledgePower(w *wire.Writer, req RequestPledgePower) {
+	w.WriteUint8(OpcodeRequestPledgePower)
+	writeInt32s(w, req.Rank, req.Action)
+	if req.SetsPrivileges() {
+		w.WriteInt32(req.Privs)
+	}
+}
+
 // RequestPledgeMemberName names a clan member, for the member-detail and
 // member-rank windows. The pledge type the client sends ahead of it is
 // ignored: the member's own is used.
@@ -134,6 +172,16 @@ func DecodeRequestPledgeMemberName(payload []byte, opcode uint16) (RequestPledge
 	return req, nil
 }
 
+// EncodeRequestPledgeMemberName writes the payload
+// DecodeRequestPledgeMemberName parses.
+// op is OpcodeRequestPledgeMemberPower or OpcodeRequestPledgeMemberDetail. The
+// field before the name, which the decoder drops, is written as zero.
+func EncodeRequestPledgeMemberName(w *wire.Writer, req RequestPledgeMemberName, op uint16) {
+	writeExtended(w, op)
+	w.WriteInt32(0)
+	w.WriteString(req.Name)
+}
+
 // RequestPledgeSetMemberPowerGrade gives a clan member a power grade.
 type RequestPledgeSetMemberPowerGrade struct {
 	Name       string
@@ -153,4 +201,12 @@ func DecodeRequestPledgeSetMemberPowerGrade(payload []byte) (RequestPledgeSetMem
 		return RequestPledgeSetMemberPowerGrade{}, fmt.Errorf("clientpackets: RequestPledgeSetMemberPowerGrade: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPledgeSetMemberPowerGrade writes the payload
+// DecodeRequestPledgeSetMemberPowerGrade parses.
+func EncodeRequestPledgeSetMemberPowerGrade(w *wire.Writer, req RequestPledgeSetMemberPowerGrade) {
+	writeExtended(w, OpcodeRequestPledgeSetGrade)
+	w.WriteString(req.Name)
+	w.WriteInt32(req.PowerGrade)
 }

@@ -28,6 +28,14 @@ func DecodeRequestHennaItemList(payload []byte) (RequestHennaItemList, error) {
 	return RequestHennaItemList{}, err
 }
 
+// EncodeRequestHennaItemList writes the payload
+// DecodeRequestHennaItemList parses.
+// The one field, which the decoder drops, is written as zero.
+func EncodeRequestHennaItemList(w *wire.Writer, _ RequestHennaItemList) {
+	w.WriteUint8(OpcodeRequestHennaItemList)
+	w.WriteInt32(0)
+}
+
 // RequestHennaUnequipList asks for the deletion window again. Its one int32
 // has no known meaning and is read and ignored.
 type RequestHennaUnequipList struct{}
@@ -37,6 +45,14 @@ type RequestHennaUnequipList struct{}
 func DecodeRequestHennaUnequipList(payload []byte) (RequestHennaUnequipList, error) {
 	_, err := decodeHennaInt(payload, "RequestHennaUnequipList")
 	return RequestHennaUnequipList{}, err
+}
+
+// EncodeRequestHennaUnequipList writes the payload
+// DecodeRequestHennaUnequipList parses.
+// The one field, which the decoder drops, is written as zero.
+func EncodeRequestHennaUnequipList(w *wire.Writer, _ RequestHennaUnequipList) {
+	w.WriteUint8(OpcodeRequestHennaUnequipList)
+	w.WriteInt32(0)
 }
 
 // RequestHennaSymbol is a symbol maker request naming one symbol:
@@ -53,11 +69,24 @@ func DecodeRequestHennaItemInfo(payload []byte) (RequestHennaSymbol, error) {
 	return RequestHennaSymbol{SymbolID: id}, err
 }
 
+// EncodeRequestHennaItemInfo writes the payload
+// DecodeRequestHennaItemInfo parses.
+func EncodeRequestHennaItemInfo(w *wire.Writer, req RequestHennaSymbol) {
+	w.WriteUint8(OpcodeRequestHennaItemInfo)
+	w.WriteInt32(req.SymbolID)
+}
+
 // DecodeRequestHennaEquip parses a raw RequestHennaEquip payload (opcode
 // byte included).
 func DecodeRequestHennaEquip(payload []byte) (RequestHennaSymbol, error) {
 	id, err := decodeHennaInt(payload, "RequestHennaEquip")
 	return RequestHennaSymbol{SymbolID: id}, err
+}
+
+// EncodeRequestHennaEquip writes the payload DecodeRequestHennaEquip parses.
+func EncodeRequestHennaEquip(w *wire.Writer, req RequestHennaSymbol) {
+	w.WriteUint8(OpcodeRequestHennaEquip)
+	w.WriteInt32(req.SymbolID)
 }
 
 // DecodeRequestHennaUnequipInfo parses a raw RequestHennaUnequipInfo
@@ -67,11 +96,25 @@ func DecodeRequestHennaUnequipInfo(payload []byte) (RequestHennaSymbol, error) {
 	return RequestHennaSymbol{SymbolID: id}, err
 }
 
+// EncodeRequestHennaUnequipInfo writes the payload
+// DecodeRequestHennaUnequipInfo parses.
+func EncodeRequestHennaUnequipInfo(w *wire.Writer, req RequestHennaSymbol) {
+	w.WriteUint8(OpcodeRequestHennaUnequipInfo)
+	w.WriteInt32(req.SymbolID)
+}
+
 // DecodeRequestHennaUnequip parses a raw RequestHennaUnequip payload
 // (opcode byte included).
 func DecodeRequestHennaUnequip(payload []byte) (RequestHennaSymbol, error) {
 	id, err := decodeHennaInt(payload, "RequestHennaUnequip")
 	return RequestHennaSymbol{SymbolID: id}, err
+}
+
+// EncodeRequestHennaUnequip writes the payload
+// DecodeRequestHennaUnequip parses.
+func EncodeRequestHennaUnequip(w *wire.Writer, req RequestHennaSymbol) {
+	w.WriteUint8(OpcodeRequestHennaUnequip)
+	w.WriteInt32(req.SymbolID)
 }
 
 // decodeHennaInt reads the single int32 every symbol maker request carries.

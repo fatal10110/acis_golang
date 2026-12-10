@@ -42,6 +42,13 @@ func DecodeRequestSetPledgeCrest(payload []byte) (CrestUpload, error) {
 	return readCrestUpload(newReader(payload), "RequestSetPledgeCrest", PledgeCrestMaxLength)
 }
 
+// EncodeRequestSetPledgeCrest writes the payload
+// DecodeRequestSetPledgeCrest parses.
+func EncodeRequestSetPledgeCrest(w *wire.Writer, req CrestUpload) {
+	w.WriteUint8(OpcodeRequestSetPledgeCrest)
+	writeCrestUpload(w, req)
+}
+
 // DecodeRequestExSetPledgeCrestLarge parses a raw extended
 // RequestExSetPledgeCrestLarge payload (opcode byte included).
 func DecodeRequestExSetPledgeCrestLarge(payload []byte) (CrestUpload, error) {
@@ -54,6 +61,13 @@ func DecodeRequestExSetPledgeCrestLarge(payload []byte) (CrestUpload, error) {
 		return CrestUpload{}, fmt.Errorf("clientpackets: RequestExSetPledgeCrestLarge: extended opcode %#x", second)
 	}
 	return readCrestUpload(r, "RequestExSetPledgeCrestLarge", LargePledgeCrestMaxLength)
+}
+
+// EncodeRequestExSetPledgeCrestLarge writes the payload
+// DecodeRequestExSetPledgeCrestLarge parses.
+func EncodeRequestExSetPledgeCrestLarge(w *wire.Writer, req CrestUpload) {
+	writeExtended(w, OpcodeRequestExSetPledgeCrestLarge)
+	writeCrestUpload(w, req)
 }
 
 // readCrestUpload reads a crest upload's declared length, then that many
@@ -74,4 +88,11 @@ func readCrestUpload(r *wire.Reader, name string, limit int32) (CrestUpload, err
 		return CrestUpload{}, fmt.Errorf("clientpackets: %s: image of %d bytes: %w", name, u.Length, err)
 	}
 	return u, nil
+}
+
+// writeCrestUpload writes Length as it is and the bytes of Data, which an
+// upload declaring more than its limit does not carry.
+func writeCrestUpload(w *wire.Writer, u CrestUpload) {
+	w.WriteInt32(u.Length)
+	w.WriteBytes(u.Data)
 }

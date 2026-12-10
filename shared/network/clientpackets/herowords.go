@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestWriteHeroWords is the extended sub-opcode of
@@ -27,4 +28,11 @@ func DecodeRequestWriteHeroWords(payload []byte) (RequestWriteHeroWords, error) 
 		return RequestWriteHeroWords{}, fmt.Errorf("clientpackets: RequestWriteHeroWords: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestWriteHeroWords writes the payload
+// DecodeRequestWriteHeroWords parses.
+func EncodeRequestWriteHeroWords(w *wire.Writer, req RequestWriteHeroWords) {
+	writeExtended(w, OpcodeRequestWriteHeroWords)
+	w.WriteString(req.Message)
 }

@@ -27,3 +27,9 @@ func DecodeProtocolVersion(payload []byte) (ProtocolVersion, error) {
 	}
 	return ProtocolVersion{Revision: r.ReadInt32()}, nil
 }
+
+// EncodeProtocolVersion writes the payload DecodeProtocolVersion parses.
+func EncodeProtocolVersion(w *wire.Writer, req ProtocolVersion) {
+	w.WriteUint8(OpcodeProtocolVersion)
+	w.WriteInt32(req.Revision)
+}

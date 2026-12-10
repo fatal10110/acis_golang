@@ -28,3 +28,10 @@ func DecodeRequestCharacterDelete(payload []byte) (RequestCharacterDelete, error
 	}
 	return RequestCharacterDelete{Slot: r.ReadInt32()}, nil
 }
+
+// EncodeRequestCharacterDelete writes the payload
+// DecodeRequestCharacterDelete parses.
+func EncodeRequestCharacterDelete(w *wire.Writer, req RequestCharacterDelete) {
+	w.WriteUint8(OpcodeRequestCharacterDelete)
+	w.WriteInt32(req.Slot)
+}

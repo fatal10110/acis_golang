@@ -1,6 +1,10 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // RequestLinkHTML asks the server to send a cached datapack HTML page.
 type RequestLinkHTML struct {
@@ -23,6 +27,12 @@ func DecodeRequestLinkHTML(payload []byte) (RequestLinkHTML, error) {
 	return req, nil
 }
 
+// EncodeRequestLinkHTML writes the payload DecodeRequestLinkHTML parses.
+func EncodeRequestLinkHTML(w *wire.Writer, req RequestLinkHTML) {
+	w.WriteUint8(OpcodeRequestLinkHtml)
+	w.WriteString(req.Link)
+}
+
 // DecodeRequestBypassToServer parses a raw RequestBypassToServer payload
 // (opcode byte included).
 func DecodeRequestBypassToServer(payload []byte) (RequestBypassToServer, error) {
@@ -32,4 +42,11 @@ func DecodeRequestBypassToServer(payload []byte) (RequestBypassToServer, error) 
 		return RequestBypassToServer{}, fmt.Errorf("clientpackets: RequestBypassToServer: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestBypassToServer writes the payload
+// DecodeRequestBypassToServer parses.
+func EncodeRequestBypassToServer(w *wire.Writer, req RequestBypassToServer) {
+	w.WriteUint8(OpcodeRequestBypassToServer)
+	w.WriteString(req.Command)
 }

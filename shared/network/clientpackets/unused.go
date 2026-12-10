@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of requests that ask the server for nothing. The client sends
@@ -41,6 +42,13 @@ func DecodeSnoopQuit(payload []byte) (struct{}, error) {
 	return struct{}{}, nil
 }
 
+// EncodeSnoopQuit writes the payload DecodeSnoopQuit parses.
+// The one field, which the decoder drops, is written as zero.
+func EncodeSnoopQuit(w *wire.Writer, _ struct{}) {
+	w.WriteUint8(OpcodeSnoopQuit)
+	w.WriteInt32(0)
+}
+
 // DecodeRequestPCCafeCouponUse reads a raw RequestPCCafeCouponUse payload
 // (extended opcode included): one string nothing uses.
 func DecodeRequestPCCafeCouponUse(payload []byte) (struct{}, error) {
@@ -54,4 +62,12 @@ func DecodeRequestPCCafeCouponUse(payload []byte) (struct{}, error) {
 		return struct{}{}, fmt.Errorf("clientpackets: %s: %w", name, err)
 	}
 	return struct{}{}, nil
+}
+
+// EncodeRequestPCCafeCouponUse writes the payload
+// DecodeRequestPCCafeCouponUse parses.
+// The coupon code, which the decoder drops, is written empty.
+func EncodeRequestPCCafeCouponUse(w *wire.Writer, _ struct{}) {
+	writeExtended(w, OpcodeRequestPCCafeCouponUse)
+	w.WriteString("")
 }

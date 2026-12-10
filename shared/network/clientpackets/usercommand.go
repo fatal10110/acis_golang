@@ -28,3 +28,10 @@ func DecodeRequestUserCommand(payload []byte) (RequestUserCommand, error) {
 	}
 	return RequestUserCommand{CommandID: r.ReadInt32()}, nil
 }
+
+// EncodeRequestUserCommand writes the payload
+// DecodeRequestUserCommand parses.
+func EncodeRequestUserCommand(w *wire.Writer, req RequestUserCommand) {
+	w.WriteUint8(OpcodeRequestUserCommand)
+	w.WriteInt32(req.CommandID)
+}

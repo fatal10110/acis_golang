@@ -68,6 +68,16 @@ func DecodeRequestBuySeed(payload []byte, maxItems int) (RequestBuySeed, error) 
 	return req, nil
 }
 
+// EncodeRequestBuySeed writes the payload DecodeRequestBuySeed parses.
+func EncodeRequestBuySeed(w *wire.Writer, req RequestBuySeed) {
+	w.WriteUint8(OpcodeRequestBuySeed)
+	w.WriteInt32(req.ManorID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.SeedID, row.Count)
+	}
+}
+
 // CropSale is one row of a crop sale: Count of the crop CropID held as
 // item ObjectID, sold to castle ManorID.
 type CropSale struct {
@@ -104,6 +114,16 @@ func DecodeRequestProcureCropList(payload []byte, maxItems int) (RequestProcureC
 		items[i] = row
 	}
 	return RequestProcureCropList{Items: items}, nil
+}
+
+// EncodeRequestProcureCropList writes the payload
+// DecodeRequestProcureCropList parses.
+func EncodeRequestProcureCropList(w *wire.Writer, req RequestProcureCropList) {
+	writeExtended(w, OpcodeRequestProcureCropList)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ObjectID, row.CropID, row.ManorID, row.Count)
+	}
 }
 
 // ProcureOrder is one row of a RequestBuyProcure: Count of item ItemID.
@@ -147,4 +167,16 @@ func DecodeRequestBuyProcure(payload []byte, maxItems int) (RequestBuyProcure, e
 		req.Items = append(req.Items, row)
 	}
 	return req, nil
+}
+
+// EncodeRequestBuyProcure writes the payload DecodeRequestBuyProcure parses.
+// Each row is the twelve bytes the decoder reads. DecodeRequestBuyProcure
+// checks for eight bytes a row, so it refuses every frame, this one included.
+func EncodeRequestBuyProcure(w *wire.Writer, req RequestBuyProcure) {
+	w.WriteUint8(OpcodeRequestBuyProcure)
+	w.WriteInt32(req.ManorID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, 0, row.ItemID, row.Count) // the first field is dropped
+	}
 }

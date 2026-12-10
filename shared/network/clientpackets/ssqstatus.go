@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestSSQStatus asks for one page of the Record of Seven Signs.
@@ -23,4 +24,10 @@ func DecodeRequestSSQStatus(payload []byte) (RequestSSQStatus, error) {
 		return RequestSSQStatus{}, fmt.Errorf("clientpackets: RequestSSQStatus: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestSSQStatus writes the payload DecodeRequestSSQStatus parses.
+func EncodeRequestSSQStatus(w *wire.Writer, req RequestSSQStatus) {
+	w.WriteUint8(OpcodeRequestSSQStatus)
+	w.WriteUint8(req.Page)
 }

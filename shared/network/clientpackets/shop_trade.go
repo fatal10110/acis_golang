@@ -37,6 +37,12 @@ func DecodeTradeRequest(payload []byte) (TradeRequest, error) {
 	return req, nil
 }
 
+// EncodeTradeRequest writes the payload DecodeTradeRequest parses.
+func EncodeTradeRequest(w *wire.Writer, req TradeRequest) {
+	w.WriteUint8(OpcodeTradeRequest)
+	w.WriteInt32(req.ObjectID)
+}
+
 // AddTradeItem adds one inventory item stack to the active direct-trade
 // offer.
 type AddTradeItem struct {
@@ -63,6 +69,12 @@ func DecodeAddTradeItem(payload []byte) (AddTradeItem, error) {
 	return req, nil
 }
 
+// EncodeAddTradeItem writes the payload DecodeAddTradeItem parses.
+func EncodeAddTradeItem(w *wire.Writer, req AddTradeItem) {
+	w.WriteUint8(OpcodeAddTradeItem)
+	writeInt32s(w, req.TradeID, req.ObjectID, req.Count)
+}
+
 // TradeDone confirms or cancels the active direct trade.
 type TradeDone struct {
 	Response int32
@@ -79,6 +91,12 @@ func DecodeTradeDone(payload []byte) (TradeDone, error) {
 		return TradeDone{}, fmt.Errorf("clientpackets: TradeDone: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeTradeDone writes the payload DecodeTradeDone parses.
+func EncodeTradeDone(w *wire.Writer, req TradeDone) {
+	w.WriteUint8(OpcodeTradeDone)
+	w.WriteInt32(req.Response)
 }
 
 // AnswerTradeRequest accepts or rejects a pending direct-trade request.
@@ -98,6 +116,13 @@ func DecodeAnswerTradeRequest(payload []byte) (AnswerTradeRequest, error) {
 		return AnswerTradeRequest{}, fmt.Errorf("clientpackets: AnswerTradeRequest: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeAnswerTradeRequest writes the payload
+// DecodeAnswerTradeRequest parses.
+func EncodeAnswerTradeRequest(w *wire.Writer, req AnswerTradeRequest) {
+	w.WriteUint8(OpcodeAnswerTradeRequest)
+	w.WriteInt32(req.Response)
 }
 
 // RequestShortCutReg adds or replaces one client shortcut bar entry.
@@ -130,6 +155,13 @@ func DecodeRequestShortCutReg(payload []byte) (RequestShortCutReg, error) {
 	return req, nil
 }
 
+// EncodeRequestShortCutReg writes the payload
+// DecodeRequestShortCutReg parses.
+func EncodeRequestShortCutReg(w *wire.Writer, req RequestShortCutReg) {
+	w.WriteUint8(OpcodeRequestShortCutReg)
+	writeInt32s(w, req.Type, req.Page*12+req.Slot, req.ID, req.CharacterType)
+}
+
 // RequestShortCutDel removes one client shortcut bar entry.
 type RequestShortCutDel struct {
 	Slot int32
@@ -149,6 +181,13 @@ func DecodeRequestShortCutDel(payload []byte) (RequestShortCutDel, error) {
 		return RequestShortCutDel{}, fmt.Errorf("clientpackets: RequestShortCutDel: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestShortCutDel writes the payload
+// DecodeRequestShortCutDel parses.
+func EncodeRequestShortCutDel(w *wire.Writer, req RequestShortCutDel) {
+	w.WriteUint8(OpcodeRequestShortCutDel)
+	w.WriteInt32(req.Page*12 + req.Slot)
 }
 
 // BuyItemRequest is one requested item/count row in RequestBuyItem.
@@ -190,6 +229,16 @@ func DecodeRequestBuyItem(payload []byte, maxItems int) (RequestBuyItem, error) 
 	return req, nil
 }
 
+// EncodeRequestBuyItem writes the payload DecodeRequestBuyItem parses.
+func EncodeRequestBuyItem(w *wire.Writer, req RequestBuyItem) {
+	w.WriteUint8(OpcodeRequestBuyItem)
+	w.WriteInt32(req.ListID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ItemID, row.Count)
+	}
+}
+
 // maxPreviewItems is the most items one RequestPreviewItem may try on.
 const maxPreviewItems = 100
 
@@ -225,6 +274,15 @@ func DecodeRequestPreviewItem(payload []byte) (RequestPreviewItem, error) {
 		return RequestPreviewItem{}, fmt.Errorf("clientpackets: RequestPreviewItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPreviewItem writes the payload
+// DecodeRequestPreviewItem parses.
+// The leading field, which the decoder drops, is written as zero.
+func EncodeRequestPreviewItem(w *wire.Writer, req RequestPreviewItem) {
+	w.WriteUint8(OpcodeRequestPreviewItem)
+	writeInt32s(w, 0, req.ListID, int32(len(req.Items)))
+	writeInt32s(w, req.Items...)
 }
 
 // SellItemRequest is one requested object/template/count row in
@@ -270,6 +328,16 @@ func DecodeRequestSellItem(payload []byte, maxItems int) (RequestSellItem, error
 		return RequestSellItem{}, fmt.Errorf("clientpackets: RequestSellItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestSellItem writes the payload DecodeRequestSellItem parses.
+func EncodeRequestSellItem(w *wire.Writer, req RequestSellItem) {
+	w.WriteUint8(OpcodeRequestSellItem)
+	w.WriteInt32(req.ListID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ObjectID, row.ItemID, row.Count)
+	}
 }
 
 func validateShopRows(name string, count int32, maxItems, rowSize, remaining int) error {

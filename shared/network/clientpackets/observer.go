@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeObserverReturn asks to leave observer mode.
@@ -21,4 +22,9 @@ func DecodeObserverReturn(payload []byte) (ObserverReturn, error) {
 		return ObserverReturn{}, fmt.Errorf("clientpackets: ObserverReturn: %w", err)
 	}
 	return ObserverReturn{}, nil
+}
+
+// EncodeObserverReturn writes the payload DecodeObserverReturn parses.
+func EncodeObserverReturn(w *wire.Writer, _ ObserverReturn) {
+	w.WriteUint8(OpcodeObserverReturn)
 }

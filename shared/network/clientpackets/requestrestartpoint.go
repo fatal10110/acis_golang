@@ -28,3 +28,10 @@ func DecodeRequestRestartPoint(payload []byte) (RequestRestartPoint, error) {
 	}
 	return RequestRestartPoint{RequestType: r.ReadInt32()}, nil
 }
+
+// EncodeRequestRestartPoint writes the payload
+// DecodeRequestRestartPoint parses.
+func EncodeRequestRestartPoint(w *wire.Writer, req RequestRestartPoint) {
+	w.WriteUint8(OpcodeRequestRestartPoint)
+	w.WriteInt32(req.RequestType)
+}

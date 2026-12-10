@@ -31,3 +31,9 @@ func DecodeMultiSellChoose(payload []byte) (MultiSellChoose, error) {
 	}
 	return req, nil
 }
+
+// EncodeMultiSellChoose writes the payload DecodeMultiSellChoose parses.
+func EncodeMultiSellChoose(w *wire.Writer, req MultiSellChoose) {
+	w.WriteUint8(OpcodeMultiSellChoose)
+	writeInt32s(w, req.ListID, req.EntryID, req.Amount)
+}

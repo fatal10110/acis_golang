@@ -32,3 +32,11 @@ func DecodeRequestMagicSkillUse(payload []byte) (RequestMagicSkillUse, error) {
 	}
 	return req, nil
 }
+
+// EncodeRequestMagicSkillUse writes the payload
+// DecodeRequestMagicSkillUse parses.
+func EncodeRequestMagicSkillUse(w *wire.Writer, req RequestMagicSkillUse) {
+	w.WriteUint8(OpcodeRequestMagicSkillUse)
+	writeInt32s(w, req.SkillID, wire.BoolInt32(req.CtrlPressed))
+	w.WriteUint8(wire.BoolByte(req.ShiftPressed))
+}

@@ -335,6 +335,9 @@ func FuzzGameClientPackets(f *testing.F) {
 		f.Add(d.seed)
 		f.Add(d.seed[:len(d.seed)-1])
 	}
+	for _, rt := range roundTrips {
+		f.Add(rt.payload)
+	}
 	f.Add([]byte{})
 	f.Fuzz(func(t *testing.T, payload []byte) {
 		for _, d := range gameDecoders {

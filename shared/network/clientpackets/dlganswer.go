@@ -30,3 +30,9 @@ func DecodeDlgAnswer(payload []byte) (DlgAnswer, error) {
 		RequesterID: r.ReadInt32(),
 	}, nil
 }
+
+// EncodeDlgAnswer writes the payload DecodeDlgAnswer parses.
+func EncodeDlgAnswer(w *wire.Writer, req DlgAnswer) {
+	w.WriteUint8(OpcodeDlgAnswer)
+	writeInt32s(w, req.MessageID, req.Answer, req.RequesterID)
+}

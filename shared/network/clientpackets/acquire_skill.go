@@ -41,6 +41,13 @@ func DecodeRequestAcquireSkillInfo(payload []byte) (RequestAcquireSkillInfo, err
 	return req, nil
 }
 
+// EncodeRequestAcquireSkillInfo writes the payload
+// DecodeRequestAcquireSkillInfo parses.
+func EncodeRequestAcquireSkillInfo(w *wire.Writer, req RequestAcquireSkillInfo) {
+	w.WriteUint8(OpcodeRequestAcquireSkillInfo)
+	writeInt32s(w, req.SkillID, req.Level, req.SkillType)
+}
+
 // DecodeRequestAcquireSkill parses a raw RequestAcquireSkill payload (opcode
 // byte included).
 func DecodeRequestAcquireSkill(payload []byte) (RequestAcquireSkill, error) {
@@ -57,4 +64,11 @@ func DecodeRequestAcquireSkill(payload []byte) (RequestAcquireSkill, error) {
 		return RequestAcquireSkill{}, fmt.Errorf("clientpackets: RequestAcquireSkill: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestAcquireSkill writes the payload
+// DecodeRequestAcquireSkill parses.
+func EncodeRequestAcquireSkill(w *wire.Writer, req RequestAcquireSkill) {
+	w.WriteUint8(OpcodeRequestAcquireSkill)
+	writeInt32s(w, req.SkillID, req.Level, req.SkillType)
 }

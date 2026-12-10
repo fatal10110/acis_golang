@@ -32,3 +32,10 @@ func DecodeRequestActionUse(payload []byte) (RequestActionUse, error) {
 	}
 	return req, nil
 }
+
+// EncodeRequestActionUse writes the payload DecodeRequestActionUse parses.
+func EncodeRequestActionUse(w *wire.Writer, req RequestActionUse) {
+	w.WriteUint8(OpcodeRequestActionUse)
+	writeInt32s(w, req.ActionID, wire.BoolInt32(req.CtrlPressed))
+	w.WriteUint8(wire.BoolByte(req.ShiftPressed))
+}

@@ -34,10 +34,24 @@ func DecodeRequestTutorialLinkHTML(payload []byte) (TutorialEvent, error) {
 	return decodeTutorialString(payload, "RequestTutorialLinkHtml")
 }
 
+// EncodeRequestTutorialLinkHTML writes the payload
+// DecodeRequestTutorialLinkHTML parses.
+func EncodeRequestTutorialLinkHTML(w *wire.Writer, req TutorialEvent) {
+	w.WriteUint8(OpcodeRequestTutorialLinkHTML)
+	w.WriteString(req.Name)
+}
+
 // DecodeRequestTutorialPassCmdToServer parses RequestTutorialPassCmdToServer
 // (opcode byte included): the event is the command as sent.
 func DecodeRequestTutorialPassCmdToServer(payload []byte) (TutorialEvent, error) {
 	return decodeTutorialString(payload, "RequestTutorialPassCmdToServer")
+}
+
+// EncodeRequestTutorialPassCmdToServer writes the payload
+// DecodeRequestTutorialPassCmdToServer parses.
+func EncodeRequestTutorialPassCmdToServer(w *wire.Writer, req TutorialEvent) {
+	w.WriteUint8(OpcodeRequestTutorialPassCmdToServer)
+	w.WriteString(req.Name)
 }
 
 // DecodeRequestTutorialQuestionMark parses RequestTutorialQuestionMark
@@ -46,10 +60,26 @@ func DecodeRequestTutorialQuestionMark(payload []byte) (TutorialEvent, error) {
 	return decodeTutorialNumber(payload, "RequestTutorialQuestionMark", "QM")
 }
 
+// EncodeRequestTutorialQuestionMark writes the payload
+// DecodeRequestTutorialQuestionMark parses for mark number: the decoded event
+// is "QM" followed by it.
+func EncodeRequestTutorialQuestionMark(w *wire.Writer, number int32) {
+	w.WriteUint8(OpcodeRequestTutorialQuestionMark)
+	w.WriteInt32(number)
+}
+
 // DecodeRequestTutorialClientEvent parses RequestTutorialClientEvent
 // (opcode byte included): the event is "CE" and the client event's number.
 func DecodeRequestTutorialClientEvent(payload []byte) (TutorialEvent, error) {
 	return decodeTutorialNumber(payload, "RequestTutorialClientEvent", "CE")
+}
+
+// EncodeRequestTutorialClientEvent writes the payload
+// DecodeRequestTutorialClientEvent parses for client event number: the decoded
+// event is "CE" followed by it.
+func EncodeRequestTutorialClientEvent(w *wire.Writer, number int32) {
+	w.WriteUint8(OpcodeRequestTutorialClientEvent)
+	w.WriteInt32(number)
 }
 
 func decodeTutorialString(payload []byte, packet string) (TutorialEvent, error) {

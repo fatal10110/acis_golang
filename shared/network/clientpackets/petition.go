@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
@@ -33,6 +34,13 @@ func DecodeRequestPetition(payload []byte) (RequestPetition, error) {
 	return req, nil
 }
 
+// EncodeRequestPetition writes the payload DecodeRequestPetition parses.
+func EncodeRequestPetition(w *wire.Writer, req RequestPetition) {
+	w.WriteUint8(OpcodeRequestPetition)
+	w.WriteString(req.Content)
+	w.WriteInt32(req.Type)
+}
+
 // PetitionVote is the petitioner's rating of a closed petition and its
 // feedback text.
 type PetitionVote struct {
@@ -50,4 +58,12 @@ func DecodePetitionVote(payload []byte) (PetitionVote, error) {
 		return PetitionVote{}, fmt.Errorf("clientpackets: PetitionVote: %w", err)
 	}
 	return req, nil
+}
+
+// EncodePetitionVote writes the payload DecodePetitionVote parses.
+// The leading field, which the decoder drops, is written as zero.
+func EncodePetitionVote(w *wire.Writer, req PetitionVote) {
+	w.WriteUint8(OpcodePetitionVote)
+	writeInt32s(w, 0, req.Rate)
+	w.WriteString(req.Feedback)
 }

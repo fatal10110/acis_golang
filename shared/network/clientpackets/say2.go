@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSay2 is a chat line the player says.
@@ -32,4 +33,15 @@ func DecodeSay2(payload []byte) (Say2, error) {
 		return Say2{}, fmt.Errorf("clientpackets: Say2: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeSay2 writes the payload DecodeSay2 parses.
+// Target is on the wire for a whisper only.
+func EncodeSay2(w *wire.Writer, req Say2) {
+	w.WriteUint8(OpcodeSay2)
+	w.WriteString(req.Text)
+	w.WriteInt32(req.Type)
+	if req.Type == say2Tell {
+		w.WriteString(req.Target)
+	}
 }

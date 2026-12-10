@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeAuthLogin is the wire opcode for AuthLogin, presenting the account
@@ -48,4 +49,12 @@ func DecodeAuthLogin(payload []byte) (AuthLogin, error) {
 		LoginKey1: loginKey1,
 		LoginKey2: loginKey2,
 	}, nil
+}
+
+// EncodeAuthLogin writes the payload DecodeAuthLogin parses.
+// The decoder lower-cases LoginName, so only a lower-case name comes back unchanged.
+func EncodeAuthLogin(w *wire.Writer, req AuthLogin) {
+	w.WriteUint8(OpcodeAuthLogin)
+	w.WriteString(req.LoginName)
+	writeInt32s(w, req.PlayKey2, req.PlayKey1, req.LoginKey1, req.LoginKey2)
 }

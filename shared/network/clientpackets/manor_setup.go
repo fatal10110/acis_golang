@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Extended client packet opcodes of the castle manor setting windows.
@@ -81,6 +82,16 @@ func DecodeRequestSetSeed(payload []byte, maxItems int) (RequestSetSeed, error) 
 	return req, nil
 }
 
+// EncodeRequestSetSeed writes the payload DecodeRequestSetSeed parses.
+func EncodeRequestSetSeed(w *wire.Writer, req RequestSetSeed) {
+	writeExtended(w, OpcodeRequestSetSeed)
+	w.WriteInt32(req.ManorID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.SeedID, row.Sales, row.Price)
+	}
+}
+
 // DecodeRequestSetCrop parses a raw RequestSetCrop payload (opcode byte
 // included) of at most maxItems rows, refused as DecodeRequestSetSeed
 // refuses. A crop with no sales is left out of Items before the repeat
@@ -116,4 +127,16 @@ func DecodeRequestSetCrop(payload []byte, maxItems int) (RequestSetCrop, error) 
 		return RequestSetCrop{}, fmt.Errorf("clientpackets: %s: %w", name, err)
 	}
 	return req, nil
+}
+
+// EncodeRequestSetCrop writes the payload DecodeRequestSetCrop parses.
+// The decoder drops a row whose Sales is zero.
+func EncodeRequestSetCrop(w *wire.Writer, req RequestSetCrop) {
+	writeExtended(w, OpcodeRequestSetCrop)
+	w.WriteInt32(req.ManorID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.CropID, row.Sales, row.Price)
+		w.WriteUint8(row.Reward)
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestGiveNickName is the wire opcode for RequestGiveNickName.
@@ -26,4 +27,12 @@ func DecodeRequestGiveNickName(payload []byte) (RequestGiveNickName, error) {
 		return RequestGiveNickName{}, fmt.Errorf("clientpackets: RequestGiveNickName: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestGiveNickName writes the payload
+// DecodeRequestGiveNickName parses.
+func EncodeRequestGiveNickName(w *wire.Writer, req RequestGiveNickName) {
+	w.WriteUint8(OpcodeRequestGiveNickName)
+	w.WriteString(req.Name)
+	w.WriteString(req.Title)
 }

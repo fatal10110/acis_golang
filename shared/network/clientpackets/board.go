@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Community board request opcodes.
@@ -22,6 +23,13 @@ func DecodeRequestShowBoard(payload []byte) (struct{}, error) {
 		return struct{}{}, fmt.Errorf("clientpackets: RequestShowBoard: %w", err)
 	}
 	return struct{}{}, nil
+}
+
+// EncodeRequestShowBoard writes the payload DecodeRequestShowBoard parses.
+// The one field, which the decoder drops, is written as zero.
+func EncodeRequestShowBoard(w *wire.Writer, _ struct{}) {
+	w.WriteUint8(OpcodeRequestShowBoard)
+	w.WriteInt32(0)
 }
 
 // RequestBBSWrite submits a board form: the page's URL and the five
@@ -43,4 +51,13 @@ func DecodeRequestBBSWrite(payload []byte) (RequestBBSWrite, error) {
 		return RequestBBSWrite{}, fmt.Errorf("clientpackets: RequestBBSwrite: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestBBSWrite writes the payload DecodeRequestBBSWrite parses.
+func EncodeRequestBBSWrite(w *wire.Writer, req RequestBBSWrite) {
+	w.WriteUint8(OpcodeRequestBBSWrite)
+	w.WriteString(req.URL)
+	for _, arg := range req.Args {
+		w.WriteString(arg)
+	}
 }

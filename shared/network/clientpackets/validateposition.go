@@ -39,3 +39,9 @@ func DecodeValidatePosition(payload []byte) (ValidatePosition, error) {
 	}
 	return req, nil
 }
+
+// EncodeValidatePosition writes the payload DecodeValidatePosition parses.
+func EncodeValidatePosition(w *wire.Writer, req ValidatePosition) {
+	w.WriteUint8(OpcodeValidatePosition)
+	writeInt32s(w, req.X, req.Y, req.Z, req.Heading, req.BoatID)
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Alliance packet opcodes, valid once a client is in game.
@@ -38,6 +39,12 @@ func DecodeRequestJoinAlly(payload []byte) (RequestJoinAlly, error) {
 	return req, nil
 }
 
+// EncodeRequestJoinAlly writes the payload DecodeRequestJoinAlly parses.
+func EncodeRequestJoinAlly(w *wire.Writer, req RequestJoinAlly) {
+	w.WriteUint8(OpcodeRequestJoinAlly)
+	w.WriteInt32(req.TargetID)
+}
+
 // RequestAnswerJoinAlly answers an alliance invitation: 0 refuses.
 type RequestAnswerJoinAlly struct {
 	Answer int32
@@ -52,6 +59,13 @@ func DecodeRequestAnswerJoinAlly(payload []byte) (RequestAnswerJoinAlly, error) 
 		return RequestAnswerJoinAlly{}, fmt.Errorf("clientpackets: RequestAnswerJoinAlly: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestAnswerJoinAlly writes the payload
+// DecodeRequestAnswerJoinAlly parses.
+func EncodeRequestAnswerJoinAlly(w *wire.Writer, req RequestAnswerJoinAlly) {
+	w.WriteUint8(OpcodeRequestAnswerJoinAlly)
+	w.WriteInt32(req.Answer)
 }
 
 // AllyDismiss dismisses the clan named Name from the requester's alliance.
@@ -70,8 +84,21 @@ func DecodeAllyDismiss(payload []byte) (AllyDismiss, error) {
 	return req, nil
 }
 
+// EncodeAllyDismiss writes the payload DecodeAllyDismiss parses.
+func EncodeAllyDismiss(w *wire.Writer, req AllyDismiss) {
+	w.WriteUint8(OpcodeAllyDismiss)
+	w.WriteString(req.Name)
+}
+
 // DecodeRequestSetAllyCrest parses a raw RequestSetAllyCrest payload
 // (opcode byte included).
 func DecodeRequestSetAllyCrest(payload []byte) (CrestUpload, error) {
 	return readCrestUpload(newReader(payload), "RequestSetAllyCrest", AllyCrestMaxLength)
+}
+
+// EncodeRequestSetAllyCrest writes the payload
+// DecodeRequestSetAllyCrest parses.
+func EncodeRequestSetAllyCrest(w *wire.Writer, req CrestUpload) {
+	w.WriteUint8(OpcodeRequestSetAllyCrest)
+	writeCrestUpload(w, req)
 }

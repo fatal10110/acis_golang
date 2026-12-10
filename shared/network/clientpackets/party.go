@@ -43,6 +43,13 @@ func DecodeRequestJoinParty(payload []byte) (RequestJoinParty, error) {
 	return req, nil
 }
 
+// EncodeRequestJoinParty writes the payload DecodeRequestJoinParty parses.
+func EncodeRequestJoinParty(w *wire.Writer, req RequestJoinParty) {
+	w.WriteUint8(OpcodeRequestJoinParty)
+	w.WriteString(req.Target)
+	w.WriteInt32(req.LootRule)
+}
+
 // Response is an answer to a party or command channel invitation; 1
 // accepts.
 type Response struct {
@@ -57,6 +64,13 @@ func DecodeRequestAnswerJoinParty(payload []byte) (Response, error) {
 		return Response{}, fmt.Errorf("clientpackets: RequestAnswerJoinParty: need 4 bytes, got %d: %w", r.Remaining(), wire.ErrShortPacket)
 	}
 	return Response{Response: r.ReadInt32()}, nil
+}
+
+// EncodeRequestAnswerJoinParty writes the payload
+// DecodeRequestAnswerJoinParty parses.
+func EncodeRequestAnswerJoinParty(w *wire.Writer, req Response) {
+	w.WriteUint8(OpcodeRequestAnswerJoinParty)
+	w.WriteInt32(req.Response)
 }
 
 // TargetName names the player a party or command channel request acts on.
@@ -75,10 +89,24 @@ func DecodeRequestOustPartyMember(payload []byte) (TargetName, error) {
 	return req, nil
 }
 
+// EncodeRequestOustPartyMember writes the payload
+// DecodeRequestOustPartyMember parses.
+func EncodeRequestOustPartyMember(w *wire.Writer, req TargetName) {
+	w.WriteUint8(OpcodeRequestOustPartyMember)
+	w.WriteString(req.Name)
+}
+
 // DecodeRequestChangePartyLeader parses a raw RequestChangePartyLeader
 // payload (opcode byte and sub-opcode included).
 func DecodeRequestChangePartyLeader(payload []byte) (TargetName, error) {
 	return decodeExtendedName(payload, "RequestChangePartyLeader", OpcodeRequestChangePartyLeader)
+}
+
+// EncodeRequestChangePartyLeader writes the payload
+// DecodeRequestChangePartyLeader parses.
+func EncodeRequestChangePartyLeader(w *wire.Writer, req TargetName) {
+	writeExtended(w, OpcodeRequestChangePartyLeader)
+	w.WriteString(req.Name)
 }
 
 // DecodeRequestExAskJoinMPCC parses a raw RequestExAskJoinMPCC payload
@@ -87,10 +115,24 @@ func DecodeRequestExAskJoinMPCC(payload []byte) (TargetName, error) {
 	return decodeExtendedName(payload, "RequestExAskJoinMPCC", OpcodeRequestExAskJoinMPCC)
 }
 
+// EncodeRequestExAskJoinMPCC writes the payload
+// DecodeRequestExAskJoinMPCC parses.
+func EncodeRequestExAskJoinMPCC(w *wire.Writer, req TargetName) {
+	writeExtended(w, OpcodeRequestExAskJoinMPCC)
+	w.WriteString(req.Name)
+}
+
 // DecodeRequestExOustFromMPCC parses a raw RequestExOustFromMPCC payload
 // (opcode byte and sub-opcode included).
 func DecodeRequestExOustFromMPCC(payload []byte) (TargetName, error) {
 	return decodeExtendedName(payload, "RequestExOustFromMPCC", OpcodeRequestExOustFromMPCC)
+}
+
+// EncodeRequestExOustFromMPCC writes the payload
+// DecodeRequestExOustFromMPCC parses.
+func EncodeRequestExOustFromMPCC(w *wire.Writer, req TargetName) {
+	writeExtended(w, OpcodeRequestExOustFromMPCC)
+	w.WriteString(req.Name)
 }
 
 // DecodeRequestExAcceptJoinMPCC parses a raw RequestExAcceptJoinMPCC
@@ -101,6 +143,13 @@ func DecodeRequestExAcceptJoinMPCC(payload []byte) (Response, error) {
 		return Response{}, err
 	}
 	return Response{Response: r.ReadInt32()}, nil
+}
+
+// EncodeRequestExAcceptJoinMPCC writes the payload
+// DecodeRequestExAcceptJoinMPCC parses.
+func EncodeRequestExAcceptJoinMPCC(w *wire.Writer, req Response) {
+	writeExtended(w, OpcodeRequestExAcceptJoinMPCC)
+	w.WriteInt32(req.Response)
 }
 
 // RequestExMPCCShowPartyMembersInfo asks for the member list of the party
@@ -118,6 +167,13 @@ func DecodeRequestExMPCCShowPartyMembersInfo(payload []byte) (RequestExMPCCShowP
 		return RequestExMPCCShowPartyMembersInfo{}, err
 	}
 	return RequestExMPCCShowPartyMembersInfo{PartyLeaderID: r.ReadInt32()}, nil
+}
+
+// EncodeRequestExMPCCShowPartyMembersInfo writes the payload
+// DecodeRequestExMPCCShowPartyMembersInfo parses.
+func EncodeRequestExMPCCShowPartyMembersInfo(w *wire.Writer, req RequestExMPCCShowPartyMembersInfo) {
+	writeExtended(w, OpcodeRequestExMPCCShowPartyMembersInfo)
+	w.WriteInt32(req.PartyLeaderID)
 }
 
 func decodeExtendedName(payload []byte, name string, opcode uint16) (TargetName, error) {

@@ -50,3 +50,14 @@ func DecodeMoveBackwardToLocation(payload []byte) (MoveBackwardToLocation, error
 	}
 	return req, nil
 }
+
+// EncodeMoveBackwardToLocation writes the payload
+// DecodeMoveBackwardToLocation parses.
+// With MovementMissing set the frame ends before MoveMovement.
+func EncodeMoveBackwardToLocation(w *wire.Writer, req MoveBackwardToLocation) {
+	w.WriteUint8(OpcodeMoveBackwardToLocation)
+	writeInt32s(w, req.TargetX, req.TargetY, req.TargetZ, req.OriginX, req.OriginY, req.OriginZ)
+	if !req.MovementMissing {
+		w.WriteInt32(req.MoveMovement)
+	}
+}

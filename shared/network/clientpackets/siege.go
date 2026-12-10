@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Siege request opcodes.
@@ -31,6 +32,13 @@ func DecodeRequestSiegeList(payload []byte) (RequestSiegeList, error) {
 	return req, nil
 }
 
+// EncodeRequestSiegeList writes the payload DecodeRequestSiegeList parses.
+// op is OpcodeRequestSiegeAttackerList or OpcodeRequestSiegeDefenderList.
+func EncodeRequestSiegeList(w *wire.Writer, req RequestSiegeList, op byte) {
+	w.WriteUint8(op)
+	w.WriteInt32(req.ID)
+}
+
 // RequestJoinSiege registers the sender's clan on residence ID's siege, as
 // an attacker when IsAttacker is 1, or drops its registration when
 // IsJoining is not 1.
@@ -51,6 +59,12 @@ func DecodeRequestJoinSiege(payload []byte) (RequestJoinSiege, error) {
 	return req, nil
 }
 
+// EncodeRequestJoinSiege writes the payload DecodeRequestJoinSiege parses.
+func EncodeRequestJoinSiege(w *wire.Writer, req RequestJoinSiege) {
+	w.WriteUint8(OpcodeRequestJoinSiege)
+	writeInt32s(w, req.ID, req.IsAttacker, req.IsJoining)
+}
+
 // RequestConfirmSiegeWaitingList is the castle lord's answer to clan
 // ClanID's request to defend castle CastleID; Approved 1 approves it.
 type RequestConfirmSiegeWaitingList struct {
@@ -68,4 +82,11 @@ func DecodeRequestConfirmSiegeWaitingList(payload []byte) (RequestConfirmSiegeWa
 		return RequestConfirmSiegeWaitingList{}, fmt.Errorf("clientpackets: RequestConfirmSiegeWaitingList: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestConfirmSiegeWaitingList writes the payload
+// DecodeRequestConfirmSiegeWaitingList parses.
+func EncodeRequestConfirmSiegeWaitingList(w *wire.Writer, req RequestConfirmSiegeWaitingList) {
+	w.WriteUint8(OpcodeRequestConfirmSiegeWaitingList)
+	writeInt32s(w, req.CastleID, req.ClanID, req.Approved)
 }

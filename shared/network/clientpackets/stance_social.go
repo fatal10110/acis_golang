@@ -18,6 +18,13 @@ func DecodeRequestChangeMoveType(payload []byte) (RequestChangeMoveType, error) 
 	return RequestChangeMoveType{Run: v == 1}, err
 }
 
+// EncodeRequestChangeMoveType writes the payload
+// DecodeRequestChangeMoveType parses.
+func EncodeRequestChangeMoveType(w *wire.Writer, req RequestChangeMoveType) {
+	w.WriteUint8(OpcodeRequestChangeMoveType)
+	w.WriteInt32(wire.BoolInt32(req.Run))
+}
+
 // RequestChangeWaitType asks the server to toggle sitting/standing.
 type RequestChangeWaitType struct {
 	Stand bool
@@ -30,6 +37,13 @@ func DecodeRequestChangeWaitType(payload []byte) (RequestChangeWaitType, error) 
 	return RequestChangeWaitType{Stand: v == 1}, err
 }
 
+// EncodeRequestChangeWaitType writes the payload
+// DecodeRequestChangeWaitType parses.
+func EncodeRequestChangeWaitType(w *wire.Writer, req RequestChangeWaitType) {
+	w.WriteUint8(OpcodeRequestChangeWaitType)
+	w.WriteInt32(wire.BoolInt32(req.Stand))
+}
+
 // RequestSocialAction asks the server to broadcast a social animation.
 type RequestSocialAction struct {
 	ActionID int32
@@ -40,6 +54,13 @@ type RequestSocialAction struct {
 func DecodeRequestSocialAction(payload []byte) (RequestSocialAction, error) {
 	v, err := decodeSingleInt32(payload, "RequestSocialAction")
 	return RequestSocialAction{ActionID: v}, err
+}
+
+// EncodeRequestSocialAction writes the payload
+// DecodeRequestSocialAction parses.
+func EncodeRequestSocialAction(w *wire.Writer, req RequestSocialAction) {
+	w.WriteUint8(OpcodeRequestSocialAction)
+	w.WriteInt32(req.ActionID)
 }
 
 func decodeSingleInt32(payload []byte, name string) (int32, error) {

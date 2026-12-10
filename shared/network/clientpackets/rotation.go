@@ -31,6 +31,12 @@ func DecodeStartRotating(payload []byte) (StartRotating, error) {
 	return req, nil
 }
 
+// EncodeStartRotating writes the payload DecodeStartRotating parses.
+func EncodeStartRotating(w *wire.Writer, req StartRotating) {
+	w.WriteUint8(OpcodeStartRotating)
+	writeInt32s(w, req.Degree, req.Side)
+}
+
 // FinishRotating reports the final client-side character heading.
 type FinishRotating struct {
 	Degree int32
@@ -52,4 +58,10 @@ func DecodeFinishRotating(payload []byte) (FinishRotating, error) {
 		return FinishRotating{}, fmt.Errorf("clientpackets: FinishRotating: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeFinishRotating writes the payload DecodeFinishRotating parses.
+func EncodeFinishRotating(w *wire.Writer, req FinishRotating) {
+	w.WriteUint8(OpcodeFinishRotating)
+	writeInt32s(w, req.Degree, req.Side)
 }

@@ -1,6 +1,10 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const requestExEnchantSkillSize = 2 + 2*4
 
@@ -28,6 +32,13 @@ func DecodeRequestExEnchantSkillInfo(payload []byte) (RequestExEnchantSkillInfo,
 	return req, nil
 }
 
+// EncodeRequestExEnchantSkillInfo writes the payload
+// DecodeRequestExEnchantSkillInfo parses.
+func EncodeRequestExEnchantSkillInfo(w *wire.Writer, req RequestExEnchantSkillInfo) {
+	writeExtended(w, OpcodeRequestExEnchantSkillInfo)
+	writeInt32s(w, req.SkillID, req.SkillLevel)
+}
+
 // RequestExEnchantSkill asks to apply one skill enchant level.
 type RequestExEnchantSkill struct {
 	SkillID    int32
@@ -49,4 +60,11 @@ func DecodeRequestExEnchantSkill(payload []byte) (RequestExEnchantSkill, error) 
 		return RequestExEnchantSkill{}, fmt.Errorf("clientpackets: RequestExEnchantSkill: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestExEnchantSkill writes the payload
+// DecodeRequestExEnchantSkill parses.
+func EncodeRequestExEnchantSkill(w *wire.Writer, req RequestExEnchantSkill) {
+	writeExtended(w, OpcodeRequestExEnchantSkill)
+	writeInt32s(w, req.SkillID, req.SkillLevel)
 }

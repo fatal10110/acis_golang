@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Clan war and sub-unit packet opcodes.
@@ -39,6 +40,15 @@ func DecodeRequestPledgeWarName(payload []byte) (RequestPledgeWarName, error) {
 	return req, nil
 }
 
+// EncodeRequestPledgeWarName writes the payload
+// DecodeRequestPledgeWarName parses.
+// op is OpcodeRequestStartPledgeWar, OpcodeRequestStopPledgeWar,
+// OpcodeRequestSurrenderPledgeWar or OpcodeRequestSurrenderPersonally.
+func EncodeRequestPledgeWarName(w *wire.Writer, req RequestPledgeWarName, op byte) {
+	w.WriteUint8(op)
+	w.WriteString(req.PledgeName)
+}
+
 // RequestPledgeWarReply answers a war, stop or surrender proposal.
 type RequestPledgeWarReply struct {
 	Answer int32
@@ -54,6 +64,15 @@ func DecodeRequestPledgeWarReply(payload []byte) (RequestPledgeWarReply, error) 
 		return RequestPledgeWarReply{}, fmt.Errorf("clientpackets: RequestPledgeWarReply: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPledgeWarReply writes the payload
+// DecodeRequestPledgeWarReply parses.
+// op is OpcodeRequestReplyStartPledgeWar, OpcodeRequestReplyStopPledgeWar or
+// OpcodeRequestReplySurrenderPledgeWar.
+func EncodeRequestPledgeWarReply(w *wire.Writer, req RequestPledgeWarReply, op byte) {
+	w.WriteUint8(op)
+	w.WriteInt32(req.Answer)
 }
 
 // RequestPledgeWarList asks for a page of one tab of the clan war window:
@@ -76,6 +95,13 @@ func DecodeRequestPledgeWarList(payload []byte) (RequestPledgeWarList, error) {
 		return RequestPledgeWarList{}, fmt.Errorf("clientpackets: RequestPledgeWarList: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPledgeWarList writes the payload
+// DecodeRequestPledgeWarList parses.
+func EncodeRequestPledgeWarList(w *wire.Writer, req RequestPledgeWarList) {
+	writeExtended(w, OpcodeRequestPledgeWarList)
+	writeInt32s(w, req.Page, req.Tab)
 }
 
 // RequestPledgeReorganizeMember moves the member named MemberName into
@@ -104,6 +130,16 @@ func DecodeRequestPledgeReorganizeMember(payload []byte) (RequestPledgeReorganiz
 	return req, nil
 }
 
+// EncodeRequestPledgeReorganizeMember writes the payload
+// DecodeRequestPledgeReorganizeMember parses.
+func EncodeRequestPledgeReorganizeMember(w *wire.Writer, req RequestPledgeReorganizeMember) {
+	writeExtended(w, OpcodeRequestPledgeReorganizeMember)
+	w.WriteInt32(req.Selected)
+	w.WriteString(req.MemberName)
+	w.WriteInt32(req.NewPledgeType)
+	w.WriteString(req.SelectedMemberName)
+}
+
 // RequestPledgeSetAcademyMaster links (Set non-zero) or unlinks (Set 0)
 // the members named CurrentName and TargetName as sponsor and apprentice.
 type RequestPledgeSetAcademyMaster struct {
@@ -125,4 +161,13 @@ func DecodeRequestPledgeSetAcademyMaster(payload []byte) (RequestPledgeSetAcadem
 		return RequestPledgeSetAcademyMaster{}, fmt.Errorf("clientpackets: RequestPledgeSetAcademyMaster: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPledgeSetAcademyMaster writes the payload
+// DecodeRequestPledgeSetAcademyMaster parses.
+func EncodeRequestPledgeSetAcademyMaster(w *wire.Writer, req RequestPledgeSetAcademyMaster) {
+	writeExtended(w, OpcodeRequestPledgeSetAcademyMaster)
+	w.WriteInt32(req.Set)
+	w.WriteString(req.CurrentName)
+	w.WriteString(req.TargetName)
 }

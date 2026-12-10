@@ -28,3 +28,9 @@ func DecodeCharacterRestore(payload []byte) (CharacterRestore, error) {
 	}
 	return CharacterRestore{Slot: r.ReadInt32()}, nil
 }
+
+// EncodeCharacterRestore writes the payload DecodeCharacterRestore parses.
+func EncodeCharacterRestore(w *wire.Writer, req CharacterRestore) {
+	w.WriteUint8(OpcodeCharacterRestore)
+	w.WriteInt32(req.Slot)
+}

@@ -77,6 +77,17 @@ func DecodeSetPrivateStoreListSell(payload []byte, maxItems int) (SetPrivateStor
 	return req, nil
 }
 
+// EncodeSetPrivateStoreListSell writes the payload
+// DecodeSetPrivateStoreListSell parses.
+func EncodeSetPrivateStoreListSell(w *wire.Writer, req SetPrivateStoreListSell) {
+	w.WriteUint8(OpcodeSetPrivateStoreListSell)
+	w.WriteInt32(wire.BoolInt32(req.Packaged))
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ObjectID, row.Count, row.Price)
+	}
+}
+
 // StoreBuyRow is one row of SetPrivateStoreListBuy.
 type StoreBuyRow struct {
 	ItemID  int32
@@ -115,6 +126,19 @@ func DecodeSetPrivateStoreListBuy(payload []byte, maxItems int) (SetPrivateStore
 		return SetPrivateStoreListBuy{}, fmt.Errorf("clientpackets: SetPrivateStoreListBuy: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeSetPrivateStoreListBuy writes the payload
+// DecodeSetPrivateStoreListBuy parses.
+func EncodeSetPrivateStoreListBuy(w *wire.Writer, req SetPrivateStoreListBuy) {
+	w.WriteUint8(OpcodeSetPrivateStoreListBuy)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		w.WriteInt32(row.ItemID)
+		w.WriteUint16(uint16(row.Enchant))
+		w.WriteUint16(0)
+		writeInt32s(w, row.Count, row.Price)
+	}
 }
 
 // StorePurchaseRow is one row of RequestPrivateStoreBuy.
@@ -161,6 +185,17 @@ func DecodeRequestPrivateStoreBuy(payload []byte, maxItems int) (RequestPrivateS
 		req.Items = items
 	}
 	return req, nil
+}
+
+// EncodeRequestPrivateStoreBuy writes the payload
+// DecodeRequestPrivateStoreBuy parses.
+func EncodeRequestPrivateStoreBuy(w *wire.Writer, req RequestPrivateStoreBuy) {
+	w.WriteUint8(OpcodeRequestPrivateStoreBuy)
+	w.WriteInt32(req.StoreID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ObjectID, row.Count, row.Price)
+	}
 }
 
 // StoreSaleRow is one row of RequestPrivateStoreSell.
@@ -214,6 +249,20 @@ func DecodeRequestPrivateStoreSell(payload []byte, maxItems int) (RequestPrivate
 	return req, nil
 }
 
+// EncodeRequestPrivateStoreSell writes the payload
+// DecodeRequestPrivateStoreSell parses.
+func EncodeRequestPrivateStoreSell(w *wire.Writer, req RequestPrivateStoreSell) {
+	w.WriteUint8(OpcodeRequestPrivateStoreSell)
+	w.WriteInt32(req.StoreID)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.ObjectID, row.ItemID)
+		w.WriteUint16(uint16(row.Enchant))
+		w.WriteUint16(0)
+		writeInt32s(w, row.Count, row.Price)
+	}
+}
+
 // StoreMessage carries a store title or workshop name
 // (SetPrivateStoreMsgSell, SetPrivateStoreMsgBuy, RequestRecipeShopMessageSet).
 type StoreMessage struct {
@@ -229,6 +278,14 @@ func DecodeStoreMessage(payload []byte) (StoreMessage, error) {
 		return StoreMessage{}, fmt.Errorf("clientpackets: store message: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeStoreMessage writes the payload DecodeStoreMessage parses.
+// op is OpcodeSetPrivateStoreMsgSell, OpcodeSetPrivateStoreMsgBuy or
+// OpcodeRequestRecipeShopMessageSet.
+func EncodeStoreMessage(w *wire.Writer, req StoreMessage, op byte) {
+	w.WriteUint8(op)
+	w.WriteString(req.Text)
 }
 
 // RecipeShopRow is one row of RequestRecipeShopListSet.
@@ -265,6 +322,16 @@ func DecodeRequestRecipeShopListSet(payload []byte, maxItems int) (RequestRecipe
 	return req, nil
 }
 
+// EncodeRequestRecipeShopListSet writes the payload
+// DecodeRequestRecipeShopListSet parses.
+func EncodeRequestRecipeShopListSet(w *wire.Writer, req RequestRecipeShopListSet) {
+	w.WriteUint8(OpcodeRequestRecipeShopListSet)
+	w.WriteInt32(int32(len(req.Items)))
+	for _, row := range req.Items {
+		writeInt32s(w, row.RecipeID, row.Cost)
+	}
+}
+
 // RequestRecipeShopMakeInfo asks a workshop's craft window for RecipeID.
 type RequestRecipeShopMakeInfo struct {
 	CrafterID int32
@@ -283,6 +350,13 @@ func DecodeRequestRecipeShopMakeInfo(payload []byte) (RequestRecipeShopMakeInfo,
 		return RequestRecipeShopMakeInfo{}, fmt.Errorf("clientpackets: RequestRecipeShopMakeInfo: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestRecipeShopMakeInfo writes the payload
+// DecodeRequestRecipeShopMakeInfo parses.
+func EncodeRequestRecipeShopMakeInfo(w *wire.Writer, req RequestRecipeShopMakeInfo) {
+	w.WriteUint8(OpcodeRequestRecipeShopMakeInfo)
+	writeInt32s(w, req.CrafterID, req.RecipeID)
 }
 
 // RequestRecipeShopMakeItem orders a craft of RecipeID from a workshop.
@@ -304,6 +378,14 @@ func DecodeRequestRecipeShopMakeItem(payload []byte) (RequestRecipeShopMakeItem,
 		return RequestRecipeShopMakeItem{}, fmt.Errorf("clientpackets: RequestRecipeShopMakeItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestRecipeShopMakeItem writes the payload
+// DecodeRequestRecipeShopMakeItem parses.
+// The trailing field, which the decoder drops, is written as zero.
+func EncodeRequestRecipeShopMakeItem(w *wire.Writer, req RequestRecipeShopMakeItem) {
+	w.WriteUint8(OpcodeRequestRecipeShopMakeItem)
+	writeInt32s(w, req.CrafterID, req.RecipeID, 0)
 }
 
 // storeRowsFit reports whether a store packet's row count lies within

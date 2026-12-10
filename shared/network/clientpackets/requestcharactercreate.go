@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestCharacterCreate is the wire opcode for RequestCharacterCreate,
@@ -49,4 +50,15 @@ func DecodeRequestCharacterCreate(payload []byte) (RequestCharacterCreate, error
 		return RequestCharacterCreate{}, fmt.Errorf("clientpackets: RequestCharacterCreate: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestCharacterCreate writes the payload
+// DecodeRequestCharacterCreate parses.
+// The six stat fields, which the decoder drops, are written as zero.
+func EncodeRequestCharacterCreate(w *wire.Writer, req RequestCharacterCreate) {
+	w.WriteUint8(OpcodeRequestCharacterCreate)
+	w.WriteString(req.Name)
+	writeInt32s(w, req.Race, int32(req.Sex), req.ClassID)
+	writeInt32s(w, 0, 0, 0, 0, 0, 0) // stats
+	writeInt32s(w, int32(req.HairStyle), int32(req.HairColor), int32(req.Face))
 }

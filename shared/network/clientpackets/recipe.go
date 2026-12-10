@@ -31,6 +31,14 @@ func DecodeRequestRecipeBookOpen(payload []byte) (RequestRecipeBookOpen, error) 
 	return RequestRecipeBookOpen{Dwarven: typ == 0}, nil
 }
 
+// EncodeRequestRecipeBookOpen writes the payload
+// DecodeRequestRecipeBookOpen parses.
+// The dwarven book is type 0 on the wire, the common one type 1.
+func EncodeRequestRecipeBookOpen(w *wire.Writer, req RequestRecipeBookOpen) {
+	w.WriteUint8(OpcodeRequestRecipeBookOpen)
+	w.WriteInt32(wire.BoolInt32(!req.Dwarven))
+}
+
 // RequestRecipeBookDestroy asks to delete RecipeID from the recipe book.
 type RequestRecipeBookDestroy struct {
 	RecipeID int32
@@ -41,6 +49,13 @@ type RequestRecipeBookDestroy struct {
 func DecodeRequestRecipeBookDestroy(payload []byte) (RequestRecipeBookDestroy, error) {
 	id, err := decodeRecipeInt(payload, "RequestRecipeBookDestroy")
 	return RequestRecipeBookDestroy{RecipeID: id}, err
+}
+
+// EncodeRequestRecipeBookDestroy writes the payload
+// DecodeRequestRecipeBookDestroy parses.
+func EncodeRequestRecipeBookDestroy(w *wire.Writer, req RequestRecipeBookDestroy) {
+	w.WriteUint8(OpcodeRequestRecipeBookDestroy)
+	w.WriteInt32(req.RecipeID)
 }
 
 // RequestRecipeItemMakeInfo asks for RecipeID's craft window.
@@ -55,6 +70,13 @@ func DecodeRequestRecipeItemMakeInfo(payload []byte) (RequestRecipeItemMakeInfo,
 	return RequestRecipeItemMakeInfo{RecipeID: id}, err
 }
 
+// EncodeRequestRecipeItemMakeInfo writes the payload
+// DecodeRequestRecipeItemMakeInfo parses.
+func EncodeRequestRecipeItemMakeInfo(w *wire.Writer, req RequestRecipeItemMakeInfo) {
+	w.WriteUint8(OpcodeRequestRecipeItemMakeInfo)
+	w.WriteInt32(req.RecipeID)
+}
+
 // RequestRecipeItemMakeSelf asks to craft RecipeID for oneself.
 type RequestRecipeItemMakeSelf struct {
 	RecipeID int32
@@ -65,6 +87,13 @@ type RequestRecipeItemMakeSelf struct {
 func DecodeRequestRecipeItemMakeSelf(payload []byte) (RequestRecipeItemMakeSelf, error) {
 	id, err := decodeRecipeInt(payload, "RequestRecipeItemMakeSelf")
 	return RequestRecipeItemMakeSelf{RecipeID: id}, err
+}
+
+// EncodeRequestRecipeItemMakeSelf writes the payload
+// DecodeRequestRecipeItemMakeSelf parses.
+func EncodeRequestRecipeItemMakeSelf(w *wire.Writer, req RequestRecipeItemMakeSelf) {
+	w.WriteUint8(OpcodeRequestRecipeItemMakeSelf)
+	w.WriteInt32(req.RecipeID)
 }
 
 // decodeRecipeInt reads the single int32 every recipe book request

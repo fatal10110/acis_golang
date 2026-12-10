@@ -49,6 +49,13 @@ func DecodeSendWarehouseDepositList(payload []byte, maxItems int) (SendWarehouse
 	return SendWarehouseDepositList{Items: items}, nil
 }
 
+// EncodeSendWarehouseDepositList writes the payload
+// DecodeSendWarehouseDepositList parses.
+func EncodeSendWarehouseDepositList(w *wire.Writer, req SendWarehouseDepositList) {
+	w.WriteUint8(OpcodeSendWarehouseDeposit)
+	writeItemRequests(w, req.Items)
+}
+
 // DecodeSendWarehouseWithdrawList parses a raw SendWarehouseWithdrawList
 // payload (opcode byte included) of at most maxItems rows
 // (player.InventorySlots.MaxItemInPacket).
@@ -58,6 +65,13 @@ func DecodeSendWarehouseWithdrawList(payload []byte, maxItems int) (SendWarehous
 		return SendWarehouseWithdrawList{}, err
 	}
 	return SendWarehouseWithdrawList{Items: items}, nil
+}
+
+// EncodeSendWarehouseWithdrawList writes the payload
+// DecodeSendWarehouseWithdrawList parses.
+func EncodeSendWarehouseWithdrawList(w *wire.Writer, req SendWarehouseWithdrawList) {
+	w.WriteUint8(OpcodeSendWarehouseWithdraw)
+	writeItemRequests(w, req.Items)
 }
 
 // DecodeRequestPackageSendableItemList parses a raw
@@ -72,6 +86,13 @@ func DecodeRequestPackageSendableItemList(payload []byte) (RequestPackageSendabl
 		return RequestPackageSendableItemList{}, fmt.Errorf("clientpackets: RequestPackageSendableItemList: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPackageSendableItemList writes the payload
+// DecodeRequestPackageSendableItemList parses.
+func EncodeRequestPackageSendableItemList(w *wire.Writer, req RequestPackageSendableItemList) {
+	w.WriteUint8(OpcodeRequestPackageItemList)
+	w.WriteInt32(req.ObjectID)
 }
 
 // DecodeRequestPackageSend parses a raw RequestPackageSend payload (opcode
@@ -107,6 +128,14 @@ func DecodeRequestPackageSend(payload []byte, maxItems int) (RequestPackageSend,
 	return req, nil
 }
 
+// EncodeRequestPackageSend writes the payload
+// DecodeRequestPackageSend parses.
+func EncodeRequestPackageSend(w *wire.Writer, req RequestPackageSend) {
+	w.WriteUint8(OpcodeRequestPackageSend)
+	w.WriteInt32(req.ObjectID)
+	writeItemRequests(w, req.Items)
+}
+
 func decodeExactItemRequestBatch(payload []byte, name string, maxItems int) ([]ItemRequest, error) {
 	r := newReader(payload)
 	if r.Remaining() < 4 {
@@ -137,4 +166,11 @@ func decodeExactItemRequestBatch(payload []byte, name string, maxItems int) ([]I
 		return nil, fmt.Errorf("clientpackets: %s: %w", name, err)
 	}
 	return items, nil
+}
+
+func writeItemRequests(w *wire.Writer, items []ItemRequest) {
+	w.WriteInt32(int32(len(items)))
+	for _, row := range items {
+		writeInt32s(w, row.ObjectID, row.Count)
+	}
 }

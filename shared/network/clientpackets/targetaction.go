@@ -22,6 +22,11 @@ func DecodeAction(payload []byte) (Action, error) {
 	return Action(req), err
 }
 
+// EncodeAction writes the payload DecodeAction parses.
+func EncodeAction(w *wire.Writer, req Action) {
+	encodeTargetAction(w, OpcodeAction, targetAction(req))
+}
+
 // AttackRequest is the client physical-attack request against a world object.
 type AttackRequest struct {
 	ObjectID         int32
@@ -34,6 +39,11 @@ type AttackRequest struct {
 func DecodeAttackRequest(payload []byte) (AttackRequest, error) {
 	req, err := decodeTargetAction(payload, "AttackRequest")
 	return AttackRequest(req), err
+}
+
+// EncodeAttackRequest writes the payload DecodeAttackRequest parses.
+func EncodeAttackRequest(w *wire.Writer, req AttackRequest) {
+	encodeTargetAction(w, OpcodeAttackRequest, targetAction(req))
 }
 
 type targetAction struct {
@@ -78,4 +88,17 @@ func DecodeRequestTargetCancel(payload []byte) (RequestTargetCancel, error) {
 		return RequestTargetCancel{}, fmt.Errorf("clientpackets: RequestTargetCancel: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestTargetCancel writes the payload
+// DecodeRequestTargetCancel parses.
+func EncodeRequestTargetCancel(w *wire.Writer, req RequestTargetCancel) {
+	w.WriteUint8(OpcodeRequestTargetCancel)
+	w.WriteUint16(req.Unselect)
+}
+
+func encodeTargetAction(w *wire.Writer, op byte, req targetAction) {
+	w.WriteUint8(op)
+	writeInt32s(w, req.ObjectID, req.OriginX, req.OriginY, req.OriginZ)
+	w.WriteUint8(wire.BoolByte(req.Shift))
 }

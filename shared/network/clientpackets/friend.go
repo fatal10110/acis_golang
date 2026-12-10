@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Friend and block list request opcodes.
@@ -33,6 +34,13 @@ func DecodeRequestFriendInvite(payload []byte) (RequestFriendInvite, error) {
 	return req, nil
 }
 
+// EncodeRequestFriendInvite writes the payload
+// DecodeRequestFriendInvite parses.
+func EncodeRequestFriendInvite(w *wire.Writer, req RequestFriendInvite) {
+	w.WriteUint8(OpcodeRequestFriendInvite)
+	w.WriteString(req.Name)
+}
+
 // RequestAnswerFriendInvite answers the friend invitation the sender holds;
 // Response 1 accepts.
 type RequestAnswerFriendInvite struct {
@@ -50,6 +58,13 @@ func DecodeRequestAnswerFriendInvite(payload []byte) (RequestAnswerFriendInvite,
 	return req, nil
 }
 
+// EncodeRequestAnswerFriendInvite writes the payload
+// DecodeRequestAnswerFriendInvite parses.
+func EncodeRequestAnswerFriendInvite(w *wire.Writer, req RequestAnswerFriendInvite) {
+	w.WriteUint8(OpcodeRequestAnswerFriendInvite)
+	w.WriteInt32(req.Response)
+}
+
 // RequestFriendDel removes the named character from the sender's friend
 // list.
 type RequestFriendDel struct {
@@ -65,6 +80,12 @@ func DecodeRequestFriendDel(payload []byte) (RequestFriendDel, error) {
 		return RequestFriendDel{}, fmt.Errorf("clientpackets: RequestFriendDel: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestFriendDel writes the payload DecodeRequestFriendDel parses.
+func EncodeRequestFriendDel(w *wire.Writer, req RequestFriendDel) {
+	w.WriteUint8(OpcodeRequestFriendDel)
+	w.WriteString(req.Name)
 }
 
 // RequestBlock types.
@@ -97,6 +118,16 @@ func DecodeRequestBlock(payload []byte) (RequestBlock, error) {
 	return req, nil
 }
 
+// EncodeRequestBlock writes the payload DecodeRequestBlock parses.
+// Name is on the wire for BlockAdd and BlockRemove only.
+func EncodeRequestBlock(w *wire.Writer, req RequestBlock) {
+	w.WriteUint8(OpcodeRequestBlock)
+	w.WriteInt32(req.Type)
+	if req.Type == BlockAdd || req.Type == BlockRemove {
+		w.WriteString(req.Name)
+	}
+}
+
 // RequestSendL2FriendSay sends a private message to a friend.
 type RequestSendL2FriendSay struct {
 	Message   string
@@ -113,4 +144,12 @@ func DecodeRequestSendL2FriendSay(payload []byte) (RequestSendL2FriendSay, error
 		return RequestSendL2FriendSay{}, fmt.Errorf("clientpackets: RequestSendL2FriendSay: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestSendL2FriendSay writes the payload
+// DecodeRequestSendL2FriendSay parses.
+func EncodeRequestSendL2FriendSay(w *wire.Writer, req RequestSendL2FriendSay) {
+	w.WriteUint8(OpcodeRequestSendL2FriendSay)
+	w.WriteString(req.Message)
+	w.WriteString(req.Recipient)
 }

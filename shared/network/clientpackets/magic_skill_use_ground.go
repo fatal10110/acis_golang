@@ -1,6 +1,10 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const requestExMagicSkillUseGroundSize = 2 + 4 + 4 + 4 + 4 + 4 + 1
 
@@ -32,4 +36,12 @@ func DecodeRequestExMagicSkillUseGround(payload []byte) (RequestExMagicSkillUseG
 		return RequestExMagicSkillUseGround{}, fmt.Errorf("clientpackets: RequestExMagicSkillUseGround: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestExMagicSkillUseGround writes the payload
+// DecodeRequestExMagicSkillUseGround parses.
+func EncodeRequestExMagicSkillUseGround(w *wire.Writer, req RequestExMagicSkillUseGround) {
+	writeExtended(w, OpcodeRequestExMagicSkillUseGround)
+	writeInt32s(w, req.X, req.Y, req.Z, req.SkillID, wire.BoolInt32(req.CtrlPressed))
+	w.WriteUint8(wire.BoolByte(req.ShiftPressed))
 }

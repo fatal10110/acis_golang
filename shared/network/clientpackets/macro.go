@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Macro window and recommendation opcodes.
@@ -65,6 +66,27 @@ func DecodeRequestMakeMacro(payload []byte) (RequestMakeMacro, error) {
 	return req, nil
 }
 
+// EncodeRequestMakeMacro writes the payload DecodeRequestMakeMacro parses.
+// Icon, a command's Type and its D2 are one byte each on the wire. Commands past
+// the twelfth, which the decoder ignores, are not written.
+func EncodeRequestMakeMacro(w *wire.Writer, req RequestMakeMacro) {
+	w.WriteUint8(OpcodeRequestMakeMacro)
+	w.WriteInt32(req.ID)
+	w.WriteString(req.Name)
+	w.WriteString(req.Description)
+	w.WriteString(req.Acronym)
+	w.WriteUint8(byte(req.Icon))
+	commands := req.Commands[:min(len(req.Commands), maxMakeMacroCommandsRead)]
+	w.WriteUint8(byte(len(commands)))
+	for i, c := range commands {
+		w.WriteUint8(byte(i + 1)) // line number
+		w.WriteUint8(byte(c.Type))
+		w.WriteInt32(c.D1)
+		w.WriteUint8(byte(c.D2))
+		w.WriteString(c.Text)
+	}
+}
+
 // RequestDeleteMacro deletes the macro with ID.
 type RequestDeleteMacro struct {
 	ID int32
@@ -81,6 +103,13 @@ func DecodeRequestDeleteMacro(payload []byte) (RequestDeleteMacro, error) {
 	return req, nil
 }
 
+// EncodeRequestDeleteMacro writes the payload
+// DecodeRequestDeleteMacro parses.
+func EncodeRequestDeleteMacro(w *wire.Writer, req RequestDeleteMacro) {
+	w.WriteUint8(OpcodeRequestDeleteMacro)
+	w.WriteInt32(req.ID)
+}
+
 // RequestEvaluate recommends the player with TargetID.
 type RequestEvaluate struct {
 	TargetID int32
@@ -95,4 +124,10 @@ func DecodeRequestEvaluate(payload []byte) (RequestEvaluate, error) {
 		return RequestEvaluate{}, fmt.Errorf("clientpackets: RequestEvaluate: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestEvaluate writes the payload DecodeRequestEvaluate parses.
+func EncodeRequestEvaluate(w *wire.Writer, req RequestEvaluate) {
+	w.WriteUint8(OpcodeRequestEvaluate)
+	w.WriteInt32(req.TargetID)
 }

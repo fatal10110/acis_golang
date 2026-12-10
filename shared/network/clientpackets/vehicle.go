@@ -46,6 +46,13 @@ func DecodeRequestGetOnVehicle(payload []byte) (RequestGetOnVehicle, error) {
 	return RequestGetOnVehicle{BoatID: v[0], X: v[1], Y: v[2], Z: v[3]}, nil
 }
 
+// EncodeRequestGetOnVehicle writes the payload
+// DecodeRequestGetOnVehicle parses.
+func EncodeRequestGetOnVehicle(w *wire.Writer, req RequestGetOnVehicle) {
+	w.WriteUint8(OpcodeRequestGetOnVehicle)
+	writeInt32s(w, req.BoatID, req.X, req.Y, req.Z)
+}
+
 // DecodeRequestGetOffVehicle parses a raw RequestGetOffVehicle payload
 // (opcode byte included).
 func DecodeRequestGetOffVehicle(payload []byte) (RequestGetOffVehicle, error) {
@@ -54,6 +61,13 @@ func DecodeRequestGetOffVehicle(payload []byte) (RequestGetOffVehicle, error) {
 		return RequestGetOffVehicle{}, err
 	}
 	return RequestGetOffVehicle{BoatID: v[0], X: v[1], Y: v[2], Z: v[3]}, nil
+}
+
+// EncodeRequestGetOffVehicle writes the payload
+// DecodeRequestGetOffVehicle parses.
+func EncodeRequestGetOffVehicle(w *wire.Writer, req RequestGetOffVehicle) {
+	w.WriteUint8(OpcodeRequestGetOffVehicle)
+	writeInt32s(w, req.BoatID, req.X, req.Y, req.Z)
 }
 
 // DecodeRequestMoveToLocationInVehicle parses a raw
@@ -70,6 +84,13 @@ func DecodeRequestMoveToLocationInVehicle(payload []byte) (RequestMoveToLocation
 	}, nil
 }
 
+// EncodeRequestMoveToLocationInVehicle writes the payload
+// DecodeRequestMoveToLocationInVehicle parses.
+func EncodeRequestMoveToLocationInVehicle(w *wire.Writer, req RequestMoveToLocationInVehicle) {
+	w.WriteUint8(OpcodeRequestMoveInVehicle)
+	writeInt32s(w, req.BoatID, req.TargetX, req.TargetY, req.TargetZ, req.OriginX, req.OriginY, req.OriginZ)
+}
+
 // DecodeCannotMoveAnymoreInVehicle parses a raw CannotMoveAnymoreInVehicle
 // payload (opcode byte included).
 func DecodeCannotMoveAnymoreInVehicle(payload []byte) (CannotMoveAnymoreInVehicle, error) {
@@ -78,6 +99,13 @@ func DecodeCannotMoveAnymoreInVehicle(payload []byte) (CannotMoveAnymoreInVehicl
 		return CannotMoveAnymoreInVehicle{}, err
 	}
 	return CannotMoveAnymoreInVehicle{BoatID: v[0], X: v[1], Y: v[2], Z: v[3], Heading: v[4]}, nil
+}
+
+// EncodeCannotMoveAnymoreInVehicle writes the payload
+// DecodeCannotMoveAnymoreInVehicle parses.
+func EncodeCannotMoveAnymoreInVehicle(w *wire.Writer, req CannotMoveAnymoreInVehicle) {
+	w.WriteUint8(OpcodeCannotMoveInVehicle)
+	writeInt32s(w, req.BoatID, req.X, req.Y, req.Z, req.Heading)
 }
 
 // decodeInt32s reads n int32 fields after the opcode byte of payload.

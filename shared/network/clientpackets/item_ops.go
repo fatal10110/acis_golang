@@ -49,6 +49,12 @@ func DecodeRequestDropItem(payload []byte) (RequestDropItem, error) {
 	return req, nil
 }
 
+// EncodeRequestDropItem writes the payload DecodeRequestDropItem parses.
+func EncodeRequestDropItem(w *wire.Writer, req RequestDropItem) {
+	w.WriteUint8(OpcodeRequestDropItem)
+	writeInt32s(w, req.ObjectID, req.Count, req.X, req.Y, req.Z)
+}
+
 // RequestDestroyItem asks the server to destroy an inventory item stack.
 type RequestDestroyItem struct {
 	ObjectID int32
@@ -70,6 +76,13 @@ func DecodeRequestDestroyItem(payload []byte) (RequestDestroyItem, error) {
 		return RequestDestroyItem{}, fmt.Errorf("clientpackets: RequestDestroyItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestDestroyItem writes the payload
+// DecodeRequestDestroyItem parses.
+func EncodeRequestDestroyItem(w *wire.Writer, req RequestDestroyItem) {
+	w.WriteUint8(OpcodeRequestDestroyItem)
+	writeInt32s(w, req.ObjectID, req.Count)
 }
 
 // RequestCrystallizeItem asks the server to destroy an inventory item and
@@ -96,6 +109,13 @@ func DecodeRequestCrystallizeItem(payload []byte) (RequestCrystallizeItem, error
 	return req, nil
 }
 
+// EncodeRequestCrystallizeItem writes the payload
+// DecodeRequestCrystallizeItem parses.
+func EncodeRequestCrystallizeItem(w *wire.Writer, req RequestCrystallizeItem) {
+	w.WriteUint8(OpcodeRequestCrystallizeItem)
+	writeInt32s(w, req.ObjectID, req.Count)
+}
+
 // RequestEnchantItem asks the server to enchant the selected inventory item
 // with the scroll already opened by UseItem.
 type RequestEnchantItem struct {
@@ -116,6 +136,13 @@ func DecodeRequestEnchantItem(payload []byte) (RequestEnchantItem, error) {
 	return req, nil
 }
 
+// EncodeRequestEnchantItem writes the payload
+// DecodeRequestEnchantItem parses.
+func EncodeRequestEnchantItem(w *wire.Writer, req RequestEnchantItem) {
+	w.WriteUint8(OpcodeRequestEnchantItem)
+	w.WriteInt32(req.ObjectID)
+}
+
 // RequestPetUseItem asks the server to use or toggle a pet inventory item.
 type RequestPetUseItem struct {
 	ObjectID int32
@@ -133,6 +160,12 @@ func DecodeRequestPetUseItem(payload []byte) (RequestPetUseItem, error) {
 		return RequestPetUseItem{}, fmt.Errorf("clientpackets: RequestPetUseItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPetUseItem writes the payload DecodeRequestPetUseItem parses.
+func EncodeRequestPetUseItem(w *wire.Writer, req RequestPetUseItem) {
+	w.WriteUint8(OpcodeRequestPetUseItem)
+	w.WriteInt32(req.ObjectID)
 }
 
 // RequestGiveItemToPet asks the server to move a player inventory item to
@@ -157,6 +190,13 @@ func DecodeRequestGiveItemToPet(payload []byte) (RequestGiveItemToPet, error) {
 		return RequestGiveItemToPet{}, fmt.Errorf("clientpackets: RequestGiveItemToPet: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestGiveItemToPet writes the payload
+// DecodeRequestGiveItemToPet parses.
+func EncodeRequestGiveItemToPet(w *wire.Writer, req RequestGiveItemToPet) {
+	w.WriteUint8(OpcodeRequestGiveItemToPet)
+	writeInt32s(w, req.ObjectID, req.Count)
 }
 
 // RequestGetItemFromPet asks the server to move a pet inventory item back
@@ -185,6 +225,13 @@ func DecodeRequestGetItemFromPet(payload []byte) (RequestGetItemFromPet, error) 
 	return req, nil
 }
 
+// EncodeRequestGetItemFromPet writes the payload
+// DecodeRequestGetItemFromPet parses.
+func EncodeRequestGetItemFromPet(w *wire.Writer, req RequestGetItemFromPet) {
+	w.WriteUint8(OpcodeRequestGetItemFromPet)
+	writeInt32s(w, req.ObjectID, req.Count, req.Unknown)
+}
+
 // RequestPetGetItem asks the active pet to pick up a world item.
 type RequestPetGetItem struct {
 	ObjectID int32
@@ -202,6 +249,12 @@ func DecodeRequestPetGetItem(payload []byte) (RequestPetGetItem, error) {
 		return RequestPetGetItem{}, fmt.Errorf("clientpackets: RequestPetGetItem: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestPetGetItem writes the payload DecodeRequestPetGetItem parses.
+func EncodeRequestPetGetItem(w *wire.Writer, req RequestPetGetItem) {
+	w.WriteUint8(OpcodeRequestPetGetItem)
+	w.WriteInt32(req.ObjectID)
 }
 
 // SendTimeCheck carries a client timing probe response. The Interlude server
@@ -226,6 +279,12 @@ func DecodeSendTimeCheck(payload []byte) (SendTimeCheck, error) {
 		return SendTimeCheck{}, fmt.Errorf("clientpackets: SendTimeCheck: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeSendTimeCheck writes the payload DecodeSendTimeCheck parses.
+func EncodeSendTimeCheck(w *wire.Writer, req SendTimeCheck) {
+	w.WriteUint8(OpcodeSendTimeCheck)
+	writeInt32s(w, req.RequestID, req.ResponseID)
 }
 
 // RequestAutoSoulShot asks the server to toggle automatic use for a shot
@@ -253,4 +312,11 @@ func DecodeRequestAutoSoulShot(payload []byte) (RequestAutoSoulShot, error) {
 		return RequestAutoSoulShot{}, fmt.Errorf("clientpackets: RequestAutoSoulShot: %w", err)
 	}
 	return req, nil
+}
+
+// EncodeRequestAutoSoulShot writes the payload
+// DecodeRequestAutoSoulShot parses.
+func EncodeRequestAutoSoulShot(w *wire.Writer, req RequestAutoSoulShot) {
+	writeExtended(w, OpcodeRequestAutoSoulShot)
+	writeInt32s(w, req.ItemID, req.Type)
 }

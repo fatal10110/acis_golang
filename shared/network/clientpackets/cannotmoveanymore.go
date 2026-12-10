@@ -32,3 +32,9 @@ func DecodeCannotMoveAnymore(payload []byte) (CannotMoveAnymore, error) {
 	}
 	return req, nil
 }
+
+// EncodeCannotMoveAnymore writes the payload DecodeCannotMoveAnymore parses.
+func EncodeCannotMoveAnymore(w *wire.Writer, req CannotMoveAnymore) {
+	w.WriteUint8(OpcodeCannotMoveAnymore)
+	writeInt32s(w, req.X, req.Y, req.Z, req.Heading)
+}

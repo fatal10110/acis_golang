@@ -22,3 +22,9 @@ func DecodeRequestQuestAbort(payload []byte) (RequestQuestAbort, error) {
 	}
 	return RequestQuestAbort{QuestID: r.ReadInt32()}, nil
 }
+
+// EncodeRequestQuestAbort writes the payload DecodeRequestQuestAbort parses.
+func EncodeRequestQuestAbort(w *wire.Writer, req RequestQuestAbort) {
+	w.WriteUint8(OpcodeRequestQuestAbort)
+	w.WriteInt32(req.QuestID)
+}
