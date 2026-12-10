@@ -1,20 +1,24 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Clan war and sub-unit packet opcodes.
 const (
-	OpcodeRequestStartPledgeWar          = 0x4d
-	OpcodeRequestReplyStartPledgeWar     = 0x4e
-	OpcodeRequestStopPledgeWar           = 0x4f
-	OpcodeRequestReplyStopPledgeWar      = 0x50
-	OpcodeRequestSurrenderPledgeWar      = 0x51
-	OpcodeRequestReplySurrenderPledgeWar = 0x52
-	OpcodeRequestSurrenderPersonally     = 0x69
+	OpcodeRequestStartPledgeWar          = opcode.GameClientRequestStartPledgeWar
+	OpcodeRequestReplyStartPledgeWar     = opcode.GameClientRequestReplyStartPledgeWar
+	OpcodeRequestStopPledgeWar           = opcode.GameClientRequestStopPledgeWar
+	OpcodeRequestReplyStopPledgeWar      = opcode.GameClientRequestReplyStopPledgeWar
+	OpcodeRequestSurrenderPledgeWar      = opcode.GameClientRequestSurrenderPledgeWar
+	OpcodeRequestReplySurrenderPledgeWar = opcode.GameClientRequestReplySurrenderPledgeWar
+	OpcodeRequestSurrenderPersonally     = opcode.GameClientRequestSurrenderPersonally
 
-	OpcodeRequestPledgeSetAcademyMaster = uint16(0x0019)
-	OpcodeRequestPledgeWarList          = uint16(0x001e)
-	OpcodeRequestPledgeReorganizeMember = uint16(0x0024)
+	OpcodeRequestPledgeSetAcademyMaster = opcode.GameClientRequestPledgeSetAcademyMaster
+	OpcodeRequestPledgeWarList          = opcode.GameClientRequestPledgeWarList
+	OpcodeRequestPledgeReorganizeMember = opcode.GameClientRequestPledgeReorganizeMember
 )
 
 // RequestPledgeWarName names the clan a war request is about: a

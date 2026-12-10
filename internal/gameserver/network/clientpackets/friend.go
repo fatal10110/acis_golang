@@ -1,15 +1,19 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Friend and block list request opcodes.
 const (
-	OpcodeRequestFriendInvite       = 0x5e
-	OpcodeRequestAnswerFriendInvite = 0x5f
-	OpcodeRequestFriendList         = 0x60
-	OpcodeRequestFriendDel          = 0x61
-	OpcodeRequestBlock              = 0xa0
-	OpcodeRequestSendL2FriendSay    = 0xcc
+	OpcodeRequestFriendInvite       = opcode.GameClientRequestFriendInvite
+	OpcodeRequestAnswerFriendInvite = opcode.GameClientRequestAnswerFriendInvite
+	OpcodeRequestFriendList         = opcode.GameClientRequestFriendList
+	OpcodeRequestFriendDel          = opcode.GameClientRequestFriendDel
+	OpcodeRequestBlock              = opcode.GameClientRequestBlock
+	OpcodeRequestSendL2FriendSay    = opcode.GameClientRequestSendL2FriendSay
 )
 
 // RequestFriendInvite invites the named player onto the sender's friend

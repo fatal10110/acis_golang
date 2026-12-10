@@ -1,14 +1,17 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodeRevive is the wire opcode for Revive.
-	OpcodeRevive = 0x07
+	OpcodeRevive = opcode.GameServerRevive
 	// OpcodeRestartResponse is the wire opcode for RestartResponse.
-	OpcodeRestartResponse = 0x5f
+	OpcodeRestartResponse = opcode.GameServerRestartResponse
 	// OpcodeLeaveWorld is the wire opcode for LeaveWorld.
-	OpcodeLeaveWorld = 0x7e
+	OpcodeLeaveWorld = opcode.GameServerLeaveWorld
 )
 
 // FrameRevive builds the object revive packet.

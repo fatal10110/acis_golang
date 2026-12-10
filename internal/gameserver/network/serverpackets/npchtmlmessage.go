@@ -4,10 +4,11 @@ import (
 	"github.com/fatal10110/acis_golang/shared/wire"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // OpcodeNpcHtmlMessage is the wire opcode for NpcHtmlMessage.
-const OpcodeNpcHtmlMessage = 0x0f
+const OpcodeNpcHtmlMessage = opcode.GameServerNpcHtmlMessage
 
 // maxNpcHTML is the longest page, in UTF-16 code units, an NpcHtmlMessage
 // takes when it is set.

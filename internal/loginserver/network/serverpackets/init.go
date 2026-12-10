@@ -1,8 +1,10 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/opcode"
+
 // OpcodeInit is the wire opcode for Init, the first packet the server sends
 // after a client connects.
-const OpcodeInit = 0x00
+const OpcodeInit = opcode.LoginServerInit
 
 // protocolVersion is the Interlude client protocol revision Init advertises.
 const protocolVersion = 0x0000c621

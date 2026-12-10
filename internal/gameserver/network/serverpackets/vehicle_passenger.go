@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -9,18 +10,18 @@ import (
 const (
 	// OpcodeGetOnVehicle shows a player aboard a boat, standing at a point
 	// of its deck.
-	OpcodeGetOnVehicle = 0x5c
+	OpcodeGetOnVehicle = opcode.GameServerGetOnVehicle
 	// OpcodeGetOffVehicle shows a player stepping off a boat.
-	OpcodeGetOffVehicle = 0x5d
+	OpcodeGetOffVehicle = opcode.GameServerGetOffVehicle
 	// OpcodeMoveToLocationInVehicle shows a player walking across a boat's
 	// deck.
-	OpcodeMoveToLocationInVehicle = 0x71
+	OpcodeMoveToLocationInVehicle = opcode.GameServerMoveToLocationInVehicle
 	// OpcodeStopMoveInVehicle stops a player's walk on a boat's deck.
-	OpcodeStopMoveInVehicle = 0x72
+	OpcodeStopMoveInVehicle = opcode.GameServerStopMoveInVehicle
 	// OpcodeValidateLocationInVehicle corrects a player's position on a
 	// boat's deck. Nothing sends it: a passenger's drift is corrected with
 	// GetOnVehicle instead.
-	OpcodeValidateLocationInVehicle = 0x73
+	OpcodeValidateLocationInVehicle = opcode.GameServerValidateLocationInVehicle
 )
 
 // Boat passenger system messages.

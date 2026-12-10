@@ -6,32 +6,33 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeSellList is the wire opcode for the merchant sell-to-NPC item list.
-	OpcodeSellList = 0x10
+	OpcodeSellList = opcode.GameServerSellList
 	// OpcodeBuyList is the wire opcode for the merchant buy-from-NPC item list.
-	OpcodeBuyList = 0x11
+	OpcodeBuyList = opcode.GameServerBuyList
 	// OpcodeTradeStart is the wire opcode for a newly opened direct-trade window.
-	OpcodeTradeStart = 0x1e
+	OpcodeTradeStart = opcode.GameServerTradeStart
 	// OpcodeTradeOwnAdd is the wire opcode for adding an item on the sender side.
-	OpcodeTradeOwnAdd = 0x20
+	OpcodeTradeOwnAdd = opcode.GameServerTradeOwnAdd
 	// OpcodeTradeOtherAdd is the wire opcode for adding an item on the partner side.
-	OpcodeTradeOtherAdd = 0x21
+	OpcodeTradeOtherAdd = opcode.GameServerTradeOtherAdd
 	// OpcodeSendTradeDone is the wire opcode for final trade result.
-	OpcodeSendTradeDone = 0x22
+	OpcodeSendTradeDone = opcode.GameServerSendTradeDone
 	// OpcodeSendTradeRequest is the wire opcode for a pending direct-trade request.
-	OpcodeSendTradeRequest = 0x5e
+	OpcodeSendTradeRequest = opcode.GameServerSendTradeRequest
 	// OpcodeTradePressOwnOk is the wire opcode shown when the local player confirms.
-	OpcodeTradePressOwnOk = 0x75
+	OpcodeTradePressOwnOk = opcode.GameServerTradePressOwnOk
 	// OpcodeTradePressOtherOk is the wire opcode shown when the trade partner confirms.
-	OpcodeTradePressOtherOk = 0x7c
+	OpcodeTradePressOtherOk = opcode.GameServerTradePressOtherOk
 	// OpcodeTradeItemUpdate is the wire opcode for refreshing trade-offer availability.
-	OpcodeTradeItemUpdate = 0x74
+	OpcodeTradeItemUpdate = opcode.GameServerTradeItemUpdate
 	// OpcodeTradeUpdate is the wire opcode for one trade-offer availability row.
-	OpcodeTradeUpdate = 0x74
+	OpcodeTradeUpdate = opcode.GameServerTradeUpdate
 )
 
 // TradeItemSnapshot is one item row shown in direct-trade packets.

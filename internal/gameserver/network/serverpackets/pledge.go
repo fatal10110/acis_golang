@@ -1,22 +1,25 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Clan packet opcodes.
 const (
-	OpcodeManagePledgePower          = 0x30
-	OpcodeAskJoinPledge              = 0x32
-	OpcodeJoinPledge                 = 0x33
-	OpcodePledgeShowMemberListAdd    = 0x55
-	OpcodePledgeShowMemberListDelete = 0x56
-	OpcodePledgeShowMemberListDelAll = 0x82
-	OpcodePledgeInfo                 = 0x83
-	OpcodePledgeShowInfoUpdate       = 0x88
-	OpcodePledgeStatusChanged        = 0xcd
+	OpcodeManagePledgePower          = opcode.GameServerManagePledgePower
+	OpcodeAskJoinPledge              = opcode.GameServerAskJoinPledge
+	OpcodeJoinPledge                 = opcode.GameServerJoinPledge
+	OpcodePledgeShowMemberListAdd    = opcode.GameServerPledgeShowMemberListAdd
+	OpcodePledgeShowMemberListDelete = opcode.GameServerPledgeShowMemberListDelete
+	OpcodePledgeShowMemberListDelAll = opcode.GameServerPledgeShowMemberListDelAll
+	OpcodePledgeInfo                 = opcode.GameServerPledgeInfo
+	OpcodePledgeShowInfoUpdate       = opcode.GameServerPledgeShowInfoUpdate
+	OpcodePledgeStatusChanged        = opcode.GameServerPledgeStatusChanged
 
-	OpcodeExPledgePowerGradeList    uint16 = 0x003b
-	OpcodeExPledgeReceivePowerInfo  uint16 = 0x003c
-	OpcodeExPledgeReceiveMemberInfo uint16 = 0x003d
+	OpcodeExPledgePowerGradeList    = opcode.GameServerExPledgePowerGradeList
+	OpcodeExPledgeReceivePowerInfo  = opcode.GameServerExPledgeReceivePowerInfo
+	OpcodeExPledgeReceiveMemberInfo = opcode.GameServerExPledgeReceiveMemberInfo
 )
 
 // PledgeHeader is a clan's header as PledgeShowInfoUpdate carries it.

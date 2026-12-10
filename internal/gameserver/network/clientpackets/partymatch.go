@@ -2,21 +2,23 @@ package clientpackets
 
 import (
 	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // Party-matching client packet opcodes.
 const (
-	OpcodeRequestListPartyWaiting = 0x6f
-	OpcodeRequestManagePartyRoom  = 0x70
-	OpcodeRequestJoinPartyRoom    = 0x71
+	OpcodeRequestListPartyWaiting = opcode.GameClientRequestListPartyWaiting
+	OpcodeRequestManagePartyRoom  = opcode.GameClientRequestManagePartyRoom
+	OpcodeRequestJoinPartyRoom    = opcode.GameClientRequestJoinPartyRoom
 
-	OpcodeRequestOustFromPartyRoom            uint16 = 0x0001
-	OpcodeRequestDismissPartyRoom             uint16 = 0x0002
-	OpcodeRequestWithdrawPartyRoom            uint16 = 0x0003
-	OpcodeRequestAskJoinPartyRoom             uint16 = 0x0014
-	OpcodeAnswerJoinPartyRoom                 uint16 = 0x0015
-	OpcodeRequestListPartyMatchingWaitingRoom uint16 = 0x0016
-	OpcodeRequestExitPartyMatchingWaitingRoom uint16 = 0x0017
+	OpcodeRequestOustFromPartyRoom            = opcode.GameClientRequestOustFromPartyRoom
+	OpcodeRequestDismissPartyRoom             = opcode.GameClientRequestDismissPartyRoom
+	OpcodeRequestWithdrawPartyRoom            = opcode.GameClientRequestWithdrawPartyRoom
+	OpcodeRequestAskJoinPartyRoom             = opcode.GameClientRequestAskJoinPartyRoom
+	OpcodeAnswerJoinPartyRoom                 = opcode.GameClientAnswerJoinPartyRoom
+	OpcodeRequestListPartyMatchingWaitingRoom = opcode.GameClientRequestListPartyMatchingWaitingRoom
+	OpcodeRequestExitPartyMatchingWaitingRoom = opcode.GameClientRequestExitPartyMatchingWaitingRoom
 )
 
 // RequestListPartyWaiting opens the party-matching window: the rooms at

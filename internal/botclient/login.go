@@ -9,10 +9,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -128,7 +127,7 @@ func Login(ctx context.Context, addr, account, password string, serverID byte, t
 	if err != nil {
 		return res, fmt.Errorf("read GGAuth: %w", err)
 	}
-	if err := expectLoginReply(reply, serverpackets.OpcodeGGAuth, "GGAuth"); err != nil {
+	if err := expectLoginReply(reply, opcode.LoginServerGGAuth, "GGAuth"); err != nil {
 		return res, err
 	}
 
@@ -140,7 +139,7 @@ func Login(ctx context.Context, addr, account, password string, serverID byte, t
 	}
 	// With ShowLicence off the server answers the credentials with the
 	// ServerList itself and does not check the session keys afterwards.
-	if len(reply) > 0 && reply[0] == serverpackets.OpcodeLoginOk {
+	if len(reply) > 0 && reply[0] == opcode.LoginServerLoginOk {
 		res.Keys.LoginKey1, res.Keys.LoginKey2 = decodeLoginOk(reply)
 		if err := c.send(encodeRequestServerList(res.Keys.LoginKey1, res.Keys.LoginKey2)); err != nil {
 			return res, fmt.Errorf("send RequestServerList: %w", err)
@@ -149,7 +148,7 @@ func Login(ctx context.Context, addr, account, password string, serverID byte, t
 			return res, fmt.Errorf("read ServerList: %w", err)
 		}
 	}
-	if err := expectLoginReply(reply, serverpackets.OpcodeServerList, "ServerList"); err != nil {
+	if err := expectLoginReply(reply, opcode.LoginServerServerList, "ServerList"); err != nil {
 		return res, err
 	}
 	servers, err := decodeServerList(reply)
@@ -171,7 +170,7 @@ func Login(ctx context.Context, addr, account, password string, serverID byte, t
 	if reply, err = c.read(); err != nil {
 		return res, fmt.Errorf("read PlayOk: %w", err)
 	}
-	if err := expectLoginReply(reply, serverpackets.OpcodePlayOk, "PlayOk"); err != nil {
+	if err := expectLoginReply(reply, opcode.LoginServerPlayOk, "PlayOk"); err != nil {
 		return res, err
 	}
 	res.Keys.PlayKey1, res.Keys.PlayKey2 = decodePlayOk(reply)
@@ -179,22 +178,22 @@ func Login(ctx context.Context, addr, account, password string, serverID byte, t
 }
 
 // expectLoginReply maps a LoginFail, PlayFail or unexpected reply to an error.
-func expectLoginReply(reply []byte, opcode byte, name string) error {
+func expectLoginReply(reply []byte, want byte, name string) error {
 	if len(reply) == 0 {
 		return errors.New("empty login reply")
 	}
 	r := wire.NewReader(reply[1:])
 	switch reply[0] {
-	case opcode:
+	case want:
 		return nil
-	case serverpackets.OpcodeLoginFail:
+	case opcode.LoginServerLoginFail:
 		return &LoginError{Packet: "LoginFail", Reason: r.ReadInt32()}
-	case serverpackets.OpcodePlayFail:
+	case opcode.LoginServerPlayFail:
 		return &LoginError{Packet: "PlayFail", Reason: int32(r.ReadUint8())}
-	case serverpackets.OpcodeAccountKicked:
+	case opcode.LoginServerAccountKicked:
 		return &LoginError{Packet: "AccountKicked", Reason: r.ReadInt32()}
 	}
-	return fmt.Errorf("login reply opcode %#x, want %s (%#x)", reply[0], name, opcode)
+	return fmt.Errorf("login reply opcode %#x, want %s (%#x)", reply[0], name, want)
 }
 
 type initPacket struct {
@@ -209,7 +208,7 @@ func decodeInit(frame []byte) (initPacket, error) {
 	if err := logincrypt.DecryptFirst(frame); err != nil {
 		return p, err
 	}
-	if len(frame) < initPayloadSize || frame[0] != serverpackets.OpcodeInit {
+	if len(frame) < initPayloadSize || frame[0] != opcode.LoginServerInit {
 		return p, fmt.Errorf("first login packet is not Init (%d bytes, opcode %#x)", len(frame), frame[0])
 	}
 	r := wire.NewReader(frame[1:])
@@ -262,7 +261,7 @@ func decodeServerList(reply []byte) ([]ServerEntry, error) {
 }
 
 func encodeAuthGameGuard(sessionID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAuthGameGuard)
+	w := wire.NewPacketWriter(opcode.LoginClientAuthGameGuard)
 	w.WriteInt32(sessionID)
 	for range 4 {
 		w.WriteInt32(0)
@@ -276,20 +275,20 @@ func encodeRequestAuthLogin(pub *rsa.PublicKey, account, password string) []byte
 	var block [authBlockSize]byte
 	copy(block[authNameOffset:authNameOffset+authNameMax], account)
 	copy(block[authPassOffset:authPassOffset+authPassMax], password)
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestAuthLogin)
+	w := wire.NewPacketWriter(opcode.LoginClientRequestAuthLogin)
 	w.WriteBytes(commoncrypt.EncryptDynamicKey(pub, block[:]))
 	return w.Bytes()
 }
 
 func encodeRequestServerList(key1, key2 int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestServerList)
+	w := wire.NewPacketWriter(opcode.LoginClientRequestServerList)
 	w.WriteInt32(key1)
 	w.WriteInt32(key2)
 	return w.Bytes()
 }
 
 func encodeRequestServerLogin(key1, key2 int32, serverID byte) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestServerLogin)
+	w := wire.NewPacketWriter(opcode.LoginClientRequestServerLogin)
 	w.WriteInt32(key1)
 	w.WriteInt32(key2)
 	w.WriteUint8(serverID)

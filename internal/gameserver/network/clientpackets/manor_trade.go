@@ -3,14 +3,15 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Client packet opcodes of the manor manager's trade windows.
 const (
-	OpcodeRequestBuyProcure             = 0xc3
-	OpcodeRequestBuySeed                = 0xc4
-	OpcodeRequestProcureCropList uint16 = 0x0009
+	OpcodeRequestBuyProcure      = opcode.GameClientRequestBuyProcure
+	OpcodeRequestBuySeed         = opcode.GameClientRequestBuySeed
+	OpcodeRequestProcureCropList = opcode.GameClientRequestProcureCropList
 )
 
 const (

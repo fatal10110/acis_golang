@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestServerList is the wire opcode for RequestServerList, valid
 // once the client has authenticated its login/password.
-const OpcodeRequestServerList = 0x05
+const OpcodeRequestServerList = opcode.LoginClientRequestServerList
 
 const requestServerListSize = 8
 

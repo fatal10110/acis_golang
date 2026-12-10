@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeExHeroList is the extended sub-opcode of ExHeroList.
-const OpcodeExHeroList uint16 = 0x0023
+const OpcodeExHeroList = opcode.GameServerExHeroList
 
 // SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints tells a
 // clan its member became a hero: string parameter the hero's name, number

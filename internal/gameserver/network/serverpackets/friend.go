@@ -1,14 +1,17 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Friend and block list packet opcodes.
 const (
-	OpcodeFriendAddRequestResult = 0x77
-	OpcodeL2FriendStatus         = 0xfc
-	OpcodeFriendAddRequest       = 0x7d
-	OpcodeL2Friend               = 0xfb
-	OpcodeL2FriendSay            = 0xfd
+	OpcodeFriendAddRequestResult = opcode.GameServerFriendAddRequestResult
+	OpcodeL2FriendStatus         = opcode.GameServerL2FriendStatus
+	OpcodeFriendAddRequest       = opcode.GameServerFriendAddRequest
+	OpcodeL2Friend               = opcode.GameServerL2Friend
+	OpcodeL2FriendSay            = opcode.GameServerL2FriendSay
 )
 
 // L2Friend actions: the row is added to or removed from the client's friend

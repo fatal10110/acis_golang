@@ -3,15 +3,16 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of the manor manager's trade windows.
 const (
-	OpcodeBuyListSeed                    = 0xe8
-	OpcodeSellListProcure                = 0xe9
-	OpcodeExShowSellCropList      uint16 = 0x0021
-	OpcodeExShowProcureCropDetail uint16 = 0x0022
+	OpcodeBuyListSeed             = opcode.GameServerBuyListSeed
+	OpcodeSellListProcure         = opcode.GameServerSellListProcure
+	OpcodeExShowSellCropList      = opcode.GameServerExShowSellCropList
+	OpcodeExShowProcureCropDetail = opcode.GameServerExShowProcureCropDetail
 )
 
 // FrameBuyListSeed is the seed purchase window of castle manorID: each seed

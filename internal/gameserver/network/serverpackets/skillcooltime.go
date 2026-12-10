@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeSkillCoolTime is the wire opcode for SkillCoolTime.
-const OpcodeSkillCoolTime = 0xc1
+const OpcodeSkillCoolTime = opcode.GameServerSkillCoolTime
 
 // SkillCoolTimeEntry is one pending skill reuse timer.
 type SkillCoolTimeEntry struct {

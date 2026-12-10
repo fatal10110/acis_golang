@@ -3,9 +3,8 @@ package botclient
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -18,7 +17,7 @@ const chatAll = 0
 // decodeVersionCheck returns the full cipher key (the dynamic half the
 // packet carries plus the static half) and whether the server enabled crypt.
 func decodeVersionCheck(raw []byte) ([]byte, bool, error) {
-	if raw[0] != serverpackets.OpcodeVersionCheck || len(raw) != versionCheckSize {
+	if raw[0] != opcode.GameServerVersionCheck || len(raw) != versionCheckSize {
 		return nil, false, fmt.Errorf("first game packet is not VersionCheck (%d bytes, opcode %#x)", len(raw), raw[0])
 	}
 	key := make([]byte, gamecipher.KeySize)
@@ -67,7 +66,7 @@ func decodeObjectID(raw []byte) int32 {
 }
 
 func encodeProtocolVersion(revision int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeProtocolVersion)
+	w := wire.NewPacketWriter(opcode.GameClientProtocolVersion)
 	w.WriteInt32(revision)
 	return w.Bytes()
 }
@@ -75,7 +74,7 @@ func encodeProtocolVersion(revision int32) []byte {
 // encodeAuthLogin writes the keys in the protocol's fixed order: play key 2
 // before play key 1, then the login keys.
 func encodeAuthLogin(account string, k SessionKeys) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAuthLogin)
+	w := wire.NewPacketWriter(opcode.GameClientAuthLogin)
 	w.WriteString(account)
 	w.WriteInt32(k.PlayKey2)
 	w.WriteInt32(k.PlayKey1)
@@ -87,7 +86,7 @@ func encodeAuthLogin(account string, k SessionKeys) []byte {
 // encodeRequestCharacterCreate asks for a human fighter (race, sex and class
 // 0) named name; the six stat fields are ignored by the server.
 func encodeRequestCharacterCreate(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestCharacterCreate)
+	w := wire.NewPacketWriter(opcode.GameClientRequestCharacterCreate)
 	w.WriteString(name)
 	for range 3 + 6 {
 		w.WriteInt32(0)
@@ -99,7 +98,7 @@ func encodeRequestCharacterCreate(name string) []byte {
 }
 
 func encodeRequestGameStart(slot int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestGameStart)
+	w := wire.NewPacketWriter(opcode.GameClientRequestGameStart)
 	w.WriteInt32(slot)
 	w.WriteUint16(0)
 	for range 3 {
@@ -109,16 +108,16 @@ func encodeRequestGameStart(slot int32) []byte {
 }
 
 func encodeEnterWorld() []byte {
-	return wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes()
+	return wire.NewPacketWriter(opcode.GameClientEnterWorld).Bytes()
 }
 
 func encodeLogout() []byte {
-	return wire.NewPacketWriter(clientpackets.OpcodeLogout).Bytes()
+	return wire.NewPacketWriter(opcode.GameClientLogout).Bytes()
 }
 
 // encodeMove is a mouse-click MoveBackwardToLocation from origin to target.
 func encodeMove(tx, ty, tz, ox, oy, oz int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
+	w := wire.NewPacketWriter(opcode.GameClientMoveBackwardToLocation)
 	for _, v := range [...]int32{tx, ty, tz, ox, oy, oz, 1} {
 		w.WriteInt32(v)
 	}
@@ -126,7 +125,7 @@ func encodeMove(tx, ty, tz, ox, oy, oz int32) []byte {
 }
 
 func encodeValidatePosition(x, y, z, heading int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeValidatePosition)
+	w := wire.NewPacketWriter(opcode.GameClientValidatePosition)
 	for _, v := range [...]int32{x, y, z, heading, 0} {
 		w.WriteInt32(v)
 	}
@@ -134,7 +133,7 @@ func encodeValidatePosition(x, y, z, heading int32) []byte {
 }
 
 func encodeSay(text string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeSay2)
+	w := wire.NewPacketWriter(opcode.GameClientSay2)
 	w.WriteString(text)
 	w.WriteInt32(chatAll)
 	return w.Bytes()
@@ -154,7 +153,7 @@ func encodeTargetAction(opcode byte, objectID, x, y, z int32) []byte {
 // encodeRequestRestartPoint asks a dead character to revive in the nearest
 // village (restart type 0).
 func encodeRequestRestartPoint() []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestRestartPoint)
+	w := wire.NewPacketWriter(opcode.GameClientRequestRestartPoint)
 	w.WriteInt32(0)
 	return w.Bytes()
 }

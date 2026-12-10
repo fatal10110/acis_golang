@@ -1,6 +1,9 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // User command system message ids.
 const (
@@ -36,7 +39,7 @@ func SystemMessageLooting(rule int32) int {
 
 // OpcodeExMultiPartyCommandChannelInfo is the extended opcode of the
 // command channel overview.
-const OpcodeExMultiPartyCommandChannelInfo uint16 = 0x0030
+const OpcodeExMultiPartyCommandChannelInfo = opcode.GameServerExMultiPartyCommandChannelInfo
 
 // ChannelParty is one party row of the command channel overview.
 type ChannelParty struct {

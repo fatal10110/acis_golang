@@ -2,15 +2,16 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Symbol maker window opcodes.
 const (
-	OpcodeHennaEquipList       = 0xe2
-	OpcodeHennaItemInfo        = 0xe3
-	OpcodeHennaUnequipList     = 0xe5
-	OpcodeHennaItemUnequipInfo = 0xe6
+	OpcodeHennaEquipList       = opcode.GameServerHennaEquipList
+	OpcodeHennaItemInfo        = opcode.GameServerHennaItemInfo
+	OpcodeHennaUnequipList     = opcode.GameServerHennaUnequipList
+	OpcodeHennaItemUnequipInfo = opcode.GameServerHennaItemUnequipInfo
 )
 
 // Symbol maker system messages (no parameter).

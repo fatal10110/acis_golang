@@ -3,27 +3,28 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Private store and workshop opcodes.
 const (
-	OpcodeRequestPrivateStoreManageSell = 0x73
-	OpcodeSetPrivateStoreListSell       = 0x74
-	OpcodeRequestPrivateStoreQuitSell   = 0x76
-	OpcodeSetPrivateStoreMsgSell        = 0x77
-	OpcodeRequestPrivateStoreBuy        = 0x79
-	OpcodeRequestPrivateStoreManageBuy  = 0x90
-	OpcodeSetPrivateStoreListBuy        = 0x91
-	OpcodeRequestPrivateStoreQuitBuy    = 0x93
-	OpcodeSetPrivateStoreMsgBuy         = 0x94
-	OpcodeRequestPrivateStoreSell       = 0x96
-	OpcodeRequestRecipeShopMessageSet   = 0xb1
-	OpcodeRequestRecipeShopListSet      = 0xb2
-	OpcodeRequestRecipeShopManageQuit   = 0xb3
-	OpcodeRequestRecipeShopMakeInfo     = 0xb5
-	OpcodeRequestRecipeShopMakeItem     = 0xb6
-	OpcodeRequestRecipeShopManagePrev   = 0xb7
+	OpcodeRequestPrivateStoreManageSell = opcode.GameClientRequestPrivateStoreManageSell
+	OpcodeSetPrivateStoreListSell       = opcode.GameClientSetPrivateStoreListSell
+	OpcodeRequestPrivateStoreQuitSell   = opcode.GameClientRequestPrivateStoreQuitSell
+	OpcodeSetPrivateStoreMsgSell        = opcode.GameClientSetPrivateStoreMsgSell
+	OpcodeRequestPrivateStoreBuy        = opcode.GameClientRequestPrivateStoreBuy
+	OpcodeRequestPrivateStoreManageBuy  = opcode.GameClientRequestPrivateStoreManageBuy
+	OpcodeSetPrivateStoreListBuy        = opcode.GameClientSetPrivateStoreListBuy
+	OpcodeRequestPrivateStoreQuitBuy    = opcode.GameClientRequestPrivateStoreQuitBuy
+	OpcodeSetPrivateStoreMsgBuy         = opcode.GameClientSetPrivateStoreMsgBuy
+	OpcodeRequestPrivateStoreSell       = opcode.GameClientRequestPrivateStoreSell
+	OpcodeRequestRecipeShopMessageSet   = opcode.GameClientRequestRecipeShopMessageSet
+	OpcodeRequestRecipeShopListSet      = opcode.GameClientRequestRecipeShopListSet
+	OpcodeRequestRecipeShopManageQuit   = opcode.GameClientRequestRecipeShopManageQuit
+	OpcodeRequestRecipeShopMakeInfo     = opcode.GameClientRequestRecipeShopMakeInfo
+	OpcodeRequestRecipeShopMakeItem     = opcode.GameClientRequestRecipeShopMakeItem
+	OpcodeRequestRecipeShopManagePrev   = opcode.GameClientRequestRecipeShopManagePrev
 )
 
 const (

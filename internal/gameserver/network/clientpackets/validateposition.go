@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeValidatePosition is the wire opcode for the client's periodic
 // position report.
-const OpcodeValidatePosition = 0x48
+const OpcodeValidatePosition = opcode.GameClientValidatePosition
 
 const validatePositionSize = 5 * 4
 

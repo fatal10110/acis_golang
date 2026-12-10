@@ -1,6 +1,9 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Static system message ids used by focused packet helpers.
 const (
@@ -412,7 +415,7 @@ const (
 )
 
 // OpcodeSystemMessage is the wire opcode for a system message.
-const OpcodeSystemMessage = 0x64
+const OpcodeSystemMessage = opcode.GameServerSystemMessage
 
 // FrameSystemMessage builds a static no-parameter SystemMessage packet.
 func FrameSystemMessage(id int) wire.Frame {

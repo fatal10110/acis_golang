@@ -1,14 +1,15 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodePetInfo is the wire opcode for the owner-only pet/servitor spawn and
 // refresh window.
 const (
-	OpcodePetInfo         = 0xb1
-	OpcodePetStatusUpdate = 0xb5
+	OpcodePetInfo         = opcode.GameServerPetInfo
+	OpcodePetStatusUpdate = opcode.GameServerPetStatusUpdate
 )
 
 // PetInfoSnapshot is everything PetInfo needs for one live pet or servitor,

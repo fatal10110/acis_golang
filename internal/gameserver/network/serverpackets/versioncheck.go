@@ -1,12 +1,15 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeVersionCheck is the wire opcode for VersionCheck, the first packet
 // this server sends after a client connects: cleartext, since it carries
 // the connection's XOR cipher key itself, arming encryption for every
 // packet after it in both directions.
-const OpcodeVersionCheck = 0x00
+const OpcodeVersionCheck = opcode.GameServerVersionCheck
 
 // versionCheckKeySize is the random half of the XOR cipher key VersionCheck
 // carries. The client appends the fixed static half itself.

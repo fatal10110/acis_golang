@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestGMCommand asks for a game master's view of a character, sent
 // from the character window (Alt+G).
-const OpcodeRequestGMCommand = 0x6e
+const OpcodeRequestGMCommand = opcode.GameClientRequestGMCommand
 
 // RequestGMCommand names the player, or for a warehouse view also the clan,
 // to show, and the view to show of it.

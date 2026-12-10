@@ -4,21 +4,22 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Private store and workshop opcodes.
 const (
-	OpcodePrivateStoreManageListSell = 0x9a
-	OpcodePrivateStoreListSell       = 0x9b
-	OpcodePrivateStoreMsgSell        = 0x9c
-	OpcodePrivateStoreManageListBuy  = 0xb7
-	OpcodePrivateStoreListBuy        = 0xb8
-	OpcodePrivateStoreMsgBuy         = 0xb9
-	OpcodeRecipeShopManageList       = 0xd8
-	OpcodeRecipeShopSellList         = 0xd9
-	OpcodeRecipeShopItemInfo         = 0xda
-	OpcodeRecipeShopMsg              = 0xdb
+	OpcodePrivateStoreManageListSell = opcode.GameServerPrivateStoreManageListSell
+	OpcodePrivateStoreListSell       = opcode.GameServerPrivateStoreListSell
+	OpcodePrivateStoreMsgSell        = opcode.GameServerPrivateStoreMsgSell
+	OpcodePrivateStoreManageListBuy  = opcode.GameServerPrivateStoreManageListBuy
+	OpcodePrivateStoreListBuy        = opcode.GameServerPrivateStoreListBuy
+	OpcodePrivateStoreMsgBuy         = opcode.GameServerPrivateStoreMsgBuy
+	OpcodeRecipeShopManageList       = opcode.GameServerRecipeShopManageList
+	OpcodeRecipeShopSellList         = opcode.GameServerRecipeShopSellList
+	OpcodeRecipeShopItemInfo         = opcode.GameServerRecipeShopItemInfo
+	OpcodeRecipeShopMsg              = opcode.GameServerRecipeShopMsg
 )
 
 // FramePrivateStoreManageListSell builds the sell store's manage window:

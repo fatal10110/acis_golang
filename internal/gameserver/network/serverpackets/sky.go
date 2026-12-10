@@ -1,6 +1,9 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Sky packets switch every receiving client's sky rendering between day and
 // night. SunRise and SunSet carry only their opcode. The server sends them
@@ -9,15 +12,15 @@ import "github.com/fatal10110/acis_golang/shared/wire"
 const (
 	// OpcodeSunRise is the wire opcode for SunRise, which turns the
 	// client's sky to day.
-	OpcodeSunRise = 0x1c
+	OpcodeSunRise = opcode.GameServerSunRise
 	// OpcodeSunSet is the wire opcode for SunSet, which turns the client's
 	// sky to night.
-	OpcodeSunSet = 0x1d
+	OpcodeSunSet = opcode.GameServerSunSet
 )
 
 // OpcodeExRedSky is the extended sub-opcode for ExRedSky, which tints the
 // client's sky red for a number of seconds.
-const OpcodeExRedSky uint16 = 0x0040
+const OpcodeExRedSky = opcode.GameServerExRedSky
 
 // FrameSunRise builds the SunRise packet as an owned frame.
 func FrameSunRise() wire.Frame {

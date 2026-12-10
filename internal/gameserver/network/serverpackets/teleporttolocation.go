@@ -2,13 +2,14 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeTeleportToLocation is the wire opcode for TeleportToLocation, sent
 // when an object's position changes discontinuously (as opposed to a
 // walked/run movement).
-const OpcodeTeleportToLocation = 0x28
+const OpcodeTeleportToLocation = opcode.GameServerTeleportToLocation
 
 // FrameTeleportToLocation builds the TeleportToLocation packet as an owned
 // frame. fastTeleport selects the client's transition: false shows a black

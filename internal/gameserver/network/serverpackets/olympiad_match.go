@@ -1,13 +1,16 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Olympiad match server packet sub-opcodes.
 const (
-	OpcodeExOlympiadUserInfo    uint16 = 0x0029
-	OpcodeExOlympiadSpelledInfo uint16 = 0x002a
-	OpcodeExOlympiadMode        uint16 = 0x002b
-	OpcodeExOlympiadMatchEnd    uint16 = 0x002c
+	OpcodeExOlympiadUserInfo    = opcode.GameServerExOlympiadUserInfo
+	OpcodeExOlympiadSpelledInfo = opcode.GameServerExOlympiadSpelledInfo
+	OpcodeExOlympiadMode        = opcode.GameServerExOlympiadMode
+	OpcodeExOlympiadMatchEnd    = opcode.GameServerExOlympiadMatchEnd
 )
 
 // Olympiad modes ExOlympiadMode switches the receiver's client to.

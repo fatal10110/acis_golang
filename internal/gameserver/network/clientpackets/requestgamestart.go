@@ -3,13 +3,14 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestGameStart is the wire opcode for RequestGameStart, valid once
 // a client is authenticated; it picks the character slot to enter the world
 // with.
-const OpcodeRequestGameStart = 0x0d
+const OpcodeRequestGameStart = opcode.GameClientRequestGameStart
 
 // requestGameStartSize is the slot field plus three trailing fields the
 // client always sends but this server has no use for.

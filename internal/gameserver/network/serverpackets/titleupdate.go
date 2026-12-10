@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeTitleUpdate is the wire opcode for TitleUpdate.
-const OpcodeTitleUpdate = 0xcc
+const OpcodeTitleUpdate = opcode.GameServerTitleUpdate
 
 // FrameTitleUpdate builds the packet that redraws objectID's title as
 // title.
