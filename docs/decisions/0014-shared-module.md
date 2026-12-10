@@ -24,6 +24,11 @@ The first packages are the ones that needed no refactor: `wire`, `crypt`, `login
 `geo/block` and `geo/reader`, plus the `decodefuzz` helper their fuzz tests share with the server's.
 They moved; the old import paths are gone.
 
+The combat arithmetic and the types it is written over followed (#5654), so that a client estimating a
+fight calls the server's own functions instead of copying them: `skill/statbonus`, `skill/stat`,
+`skill/funcs`, `skill/formulas`, `skill/conditions`, `model/item`, `model/skill`, `model/location`,
+`model/geometry`, and the helpers those import (`commons`, `commons/rnd`, `commons/textfmt`).
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull

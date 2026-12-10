@@ -14,7 +14,7 @@ rtk go -C acis_golang test -race ./internal/gameserver/<affected-concurrent-pack
 ```
 
 Use the equivalent `internal/loginserver/...`, `internal/commons/...`, or `cmd/...` package when that
-is the actual scope. Do not repeatedly run the full repository suite after each small edit.
+is the actual scope (a package under `shared/` is its own module: `go -C acis_golang/shared test`). Do not repeatedly run the full repository suite after each small edit.
 
 Contract-specific checks supplement unit tests:
 

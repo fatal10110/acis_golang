@@ -50,7 +50,7 @@ var oracleVulnMul = map[stat.Stat]float64{
 // the live-actor resolvers, with each lookup the probe takes as a parameter
 // served by an oracleActor, and requires every result bit for bit.
 func TestModifiersMatchReferenceProbe(t *testing.T) {
-	f, err := os.Open("../../../skill/formulas/testdata/formulas.golden")
+	f, err := os.Open("../../../../../shared/skill/formulas/testdata/formulas.golden")
 	if err != nil {
 		t.Fatal(err)
 	}

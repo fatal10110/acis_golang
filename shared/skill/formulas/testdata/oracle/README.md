@@ -87,7 +87,7 @@ lands up to 4 ulp away on these inputs.
 From the repository root:
 
 ```
-docker run --rm -v "$PWD/internal/gameserver/skill/formulas/testdata/oracle:/p" -w /p \
+docker run --rm -v "$PWD/shared/skill/formulas/testdata/oracle:/p" -w /p \
   eclipse-temurin:21-jdk-alpine java FormulasProbe.java \
-  > internal/gameserver/skill/formulas/testdata/formulas.golden
+  > shared/skill/formulas/testdata/formulas.golden
 ```

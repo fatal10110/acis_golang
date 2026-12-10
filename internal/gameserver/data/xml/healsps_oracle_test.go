@@ -22,7 +22,7 @@ func TestHealSpsMatchesReferenceProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f, err := os.Open("../../skill/formulas/testdata/formulas.golden")
+	f, err := os.Open("../../../../shared/skill/formulas/testdata/formulas.golden")
 	if err != nil {
 		t.Fatal(err)
 	}

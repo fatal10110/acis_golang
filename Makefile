@@ -15,7 +15,7 @@ test:
 
 # Fast DB-free pure-core pass for edit feedback.
 test-unit:
-	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/link ./internal/gameserver/network/clientpackets ./internal/gameserver/network/serverpackets ./internal/gameserver/skill/formulas ./internal/gameserver/skill/stat ./internal/gameserver/skill/statbonus
+	$(GO) test ./cmd/testtiming ./internal/botclient ./internal/config ./internal/link ./internal/gameserver/network/clientpackets ./internal/gameserver/network/serverpackets
 	$(GO) test -C shared ./...
 
 # Broad internal pass, including DB and socket tests outside tests/.

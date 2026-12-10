@@ -15,7 +15,7 @@ static initializer). Only the `main` that prints the rows is added.
 From the repository root:
 
 ```
-docker run --rm -v "$PWD/internal/gameserver/skill/statbonus/testdata/oracle:/p" -w /p \
+docker run --rm -v "$PWD/shared/skill/statbonus/testdata/oracle:/p" -w /p \
   eclipse-temurin:21-jdk-alpine java StatBonusProbe.java \
-  > internal/gameserver/skill/statbonus/testdata/statbonus.golden
+  > shared/skill/statbonus/testdata/statbonus.golden
 ```
