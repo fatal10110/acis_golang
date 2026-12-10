@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func rowFrame(head []byte, fields ...int32) []byte {

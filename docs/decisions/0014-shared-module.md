@@ -1,0 +1,47 @@
+# 0014. Put the code that outside clients need in a nested `shared` module
+
+- **Status:** Accepted
+- **Date:** 2026-12-10
+- **Sources:** issue #5652 (owner approved the layout)
+
+## Context
+
+A client that plays through the real protocol, such as
+[acis_golang_bot](https://github.com/fatal10110/acis_golang_bot), needs the server's wire encoding,
+ciphers and geodata format. It is its own Go module, and Go does not let another module import
+`internal/` packages, where all our code was. So it kept hand-made copies. A copy drifts silently:
+nothing fails until a live run against the server does.
+
+## Decision
+
+We keep that code in `shared/`, a second Go module in this repository
+(`github.com/fatal10110/acis_golang/shared`). The server module requires it and points at the
+directory with a `replace`, so one checkout always builds both together. An outside consumer pins it
+at a commit of `main` by pseudo-version; a `shared/vX.Y.Z` tag is optional, and the deploy workflow
+ignores it because it runs on a published release only.
+
+The first packages are the ones that needed no refactor: `wire`, `crypt`, `login/crypt`, `cipher`,
+`geo/block` and `geo/reader`, plus the `decodefuzz` helper their fuzz tests share with the server's.
+They moved; the old import paths are gone.
+
+## Consequences
+
+- Server and client run one implementation of the encoding, and a protocol change is one pull
+  request.
+- The exported names and behavior under `shared/` are now a public API. Changing one is a new version
+  for a consumer, and the pull request says so.
+- `shared/` imports no server package. The compiler would not stop it, since the module path sits
+  under the server's, so `shared/boundary_test.go` fails on such an import or a `go.mod` requirement.
+- `./...` stops at a module boundary. CI tests, lints and format-checks both modules, and the
+  `Makefile` targets cover both.
+- A behavior only a client wants is an option the server does not turn on
+  (`wire.NewResumableFrameReader`).
+
+## Alternatives considered
+
+- **Move the packages out of `internal/` in the server module.** A consumer would then depend on the
+  whole server module: its dependencies, and a download that carries the datapack copy.
+- **A third repository.** Every protocol change would become two pull requests in two repositories.
+- **The client in this repository.** It would let a client import server internals it should only
+  know through the protocol.
+- **Keep the copies.** Drift is found only by live runs.

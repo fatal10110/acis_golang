@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npcinfo"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeNPCInfo is the wire opcode for a visible NPC entering sight.

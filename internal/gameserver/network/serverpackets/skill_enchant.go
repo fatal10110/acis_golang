@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // EnchantSkillEntry is one row in the enchantable skill list.
 type EnchantSkillEntry struct {

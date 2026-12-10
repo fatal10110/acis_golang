@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
@@ -15,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/internal/testsupport/vitals"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Reference: a castle's doors are the doors.xml doors its castles.xml

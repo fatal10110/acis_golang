@@ -3,11 +3,11 @@ package network
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // petitionSystemName is who the game masters hear petition news from.

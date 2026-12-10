@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	gamecipher "github.com/fatal10110/acis_golang/internal/gameserver/network/cipher"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // frameHeaderSize is the length of a frame's little-endian size prefix,

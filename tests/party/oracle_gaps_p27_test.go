@@ -3,11 +3,11 @@ package party
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	playermodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // progressionWorld is two players whose class has rising per-level maxima

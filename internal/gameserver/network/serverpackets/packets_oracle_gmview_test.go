@@ -3,8 +3,8 @@ package serverpackets
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // oracleGMViewCases replays ProbeGMView: the game master's views of a

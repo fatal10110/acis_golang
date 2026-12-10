@@ -6,7 +6,7 @@ import (
 	"fmt"
 	mathrand "math/rand/v2"
 
-	"github.com/fatal10110/acis_golang/internal/commons/crypt"
+	"github.com/fatal10110/acis_golang/shared/crypt"
 )
 
 // keyPoolSize is how many RSA key pairs each pool caches.

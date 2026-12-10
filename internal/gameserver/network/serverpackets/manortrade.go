@@ -1,9 +1,9 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of the manor manager's trade windows.

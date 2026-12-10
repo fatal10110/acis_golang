@@ -6,7 +6,7 @@ import (
 	"os"
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 const (

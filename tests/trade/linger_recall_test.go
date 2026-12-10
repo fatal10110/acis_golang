@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
@@ -13,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestRecalledLingeringTraderLandsBeforeTradeCancel pins the order a

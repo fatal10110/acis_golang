@@ -7,7 +7,7 @@ import (
 	"math/rand/v2"
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/commons/crypt"
+	"github.com/fatal10110/acis_golang/shared/crypt"
 )
 
 // sessionKeySize is the length of the per-connection dynamic Blowfish key

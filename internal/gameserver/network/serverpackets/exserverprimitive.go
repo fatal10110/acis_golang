@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"unicode/utf16"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeExServerPrimitive is the extended sub-opcode of ExServerPrimitive.

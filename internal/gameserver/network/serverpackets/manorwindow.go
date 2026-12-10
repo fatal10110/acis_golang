@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Extended sub-opcodes of the manor information and setting windows.

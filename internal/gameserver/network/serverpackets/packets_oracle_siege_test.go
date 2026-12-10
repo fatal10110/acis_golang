@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // oracleSiegeDates is ProbeSiege.DATES: the siege dates in milliseconds.
 var oracleSiegeDates = [...]int64{1_791_000_123_456, -1_500, 0, 3_000_000_000_999}

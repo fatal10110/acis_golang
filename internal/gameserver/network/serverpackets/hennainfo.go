@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Opcodes of the equipped-dye summaries.

@@ -1,8 +1,8 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSSQStatus is the wire opcode for SSQStatus, one page of the Record

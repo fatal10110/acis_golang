@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodePetitionVote is the wire opcode for PetitionVote.
 const OpcodePetitionVote = 0xf6

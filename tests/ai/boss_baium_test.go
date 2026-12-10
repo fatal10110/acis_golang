@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	actorai "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
@@ -29,6 +28,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
+	"github.com/fatal10110/acis_golang/shared/wire"
 	"github.com/rs/zerolog"
 )
 

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // encodeRawSay2 is Say2 with its text given as raw UTF-16 code units, so a

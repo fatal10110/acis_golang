@@ -1,7 +1,6 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
@@ -11,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // oracleShopCases are the merchant, trade, private store, recipe shop, macro

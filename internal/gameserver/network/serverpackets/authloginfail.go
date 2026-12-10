@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeAuthLoginFail is the wire opcode for AuthLoginFail, sent to refuse
 // a client's presented session keys; the connection is closed right after.

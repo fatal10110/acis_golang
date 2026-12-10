@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // Sky packets switch every receiving client's sky rendering between day and
 // night. SunRise and SunSet carry only their opcode. The server sends them

@@ -13,13 +13,13 @@ import (
 	"github.com/rs/zerolog"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
 	"github.com/fatal10110/acis_golang/internal/link"
-	logincrypt "github.com/fatal10110/acis_golang/internal/loginserver/crypt"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func TestClientLinkSendsInitOnConnect(t *testing.T) {

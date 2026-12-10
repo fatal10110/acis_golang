@@ -70,6 +70,12 @@ func (r *Reader) take(n int) []byte {
 	return b
 }
 
+// Skip consumes the next n bytes without copying them; a frame shorter than
+// n fails with ErrShortPacket.
+func (r *Reader) Skip(n int) {
+	r.take(n)
+}
+
 // ReadUint8 reads a single byte.
 func (r *Reader) ReadUint8() byte {
 	b := r.take(1)

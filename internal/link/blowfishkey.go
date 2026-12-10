@@ -4,7 +4,7 @@ import (
 	"crypto/rsa"
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/crypt"
+	"github.com/fatal10110/acis_golang/shared/crypt"
 )
 
 // OpcodeBlowFishKey is the wire opcode for BlowFishKey, the game server's

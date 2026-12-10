@@ -1,6 +1,6 @@
 package dynamic
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+import "github.com/fatal10110/acis_golang/shared/geo/block"
 
 // Object is one dynamic geodata shape positioned in geodata cell space.
 type Object interface {

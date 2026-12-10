@@ -4,7 +4,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // oracleVitals is ProbeParty.VITALS: the doubles a party window casts to an

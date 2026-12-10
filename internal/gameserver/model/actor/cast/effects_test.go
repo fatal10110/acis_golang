@@ -3,7 +3,6 @@ package cast
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/skill/skilltest"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
@@ -15,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
 	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 // ---- from effects_test.go ----

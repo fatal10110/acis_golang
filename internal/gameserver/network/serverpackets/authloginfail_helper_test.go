@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // EncodeAuthLoginFail builds the AuthLoginFail packet for reason as a plain,
 // unpooled byte slice.

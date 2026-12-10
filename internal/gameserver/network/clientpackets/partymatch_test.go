@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func joinBytes(parts ...[]byte) []byte {

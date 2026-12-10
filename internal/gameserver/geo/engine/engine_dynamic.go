@@ -3,8 +3,8 @@ package engine
 import (
 	"sync/atomic"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 type blockKey struct {

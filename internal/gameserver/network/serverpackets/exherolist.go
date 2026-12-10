@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeExHeroList is the extended sub-opcode of ExHeroList.
 const OpcodeExHeroList uint16 = 0x0023

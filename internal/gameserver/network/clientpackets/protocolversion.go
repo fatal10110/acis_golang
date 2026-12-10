@@ -3,7 +3,7 @@ package clientpackets
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeProtocolVersion is the wire opcode for SendProtocolVersion, valid

@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 func TestReadL2JDecodesRegionBlocks(t *testing.T) {

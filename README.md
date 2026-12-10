@@ -110,6 +110,7 @@ All pages are listed in [docs/README.md](docs/README.md). Good places to start:
 | `internal/gameserver/` | the game server: network, world, terrain, characters, skills, items, and one package per game system |
 | `internal/link/` | the protocol between the game server and the login server |
 | `internal/commons/`, `internal/config/` | code shared by both servers |
+| `shared/` | a separate Go module with the protocol code that outside clients import too |
 | `internal/gameservertest/`, `internal/testsupport/`, `internal/dbtest/` | the test harness |
 | `tests/` | behavior tests, one folder per game area |
 | `aCis_datapack/` | a copy of the game data for tests, without geodata |

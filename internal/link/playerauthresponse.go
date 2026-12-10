@@ -3,7 +3,7 @@ package link
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodePlayerAuthResponse is the wire opcode for PlayerAuthResponse,

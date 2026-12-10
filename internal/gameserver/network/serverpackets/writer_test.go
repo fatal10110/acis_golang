@@ -3,7 +3,7 @@ package serverpackets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // ---- from writer_test.go ----

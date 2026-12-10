@@ -16,6 +16,9 @@ ARG GO_VERSION=1.26
 FROM golang:${GO_VERSION}-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
+# go.mod replaces the shared module with this directory, so the download
+# reads its go.mod too.
+COPY shared/go.mod shared/go.sum ./shared/
 RUN go mod download
 COPY . .
 # Static binaries, as the production deploy builds them.

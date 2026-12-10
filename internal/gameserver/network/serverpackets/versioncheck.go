@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeVersionCheck is the wire opcode for VersionCheck, the first packet
 // this server sends after a client connects: cleartext, since it carries

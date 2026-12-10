@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // fuzzMaxItems is the shipped item-list cap: the larger of the default

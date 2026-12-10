@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeExPledgeSkillListAdd is the extended sub-opcode of the clan skill
 // list's single-skill addition.

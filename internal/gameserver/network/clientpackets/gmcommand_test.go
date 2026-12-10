@@ -3,7 +3,7 @@ package clientpackets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestDecodeRequestGMCommand reads the target name, then the view to show;

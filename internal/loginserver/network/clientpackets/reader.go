@@ -1,6 +1,6 @@
 package clientpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // newReader wraps payload for decoding, discarding the leading opcode byte
 // every login client packet carries.

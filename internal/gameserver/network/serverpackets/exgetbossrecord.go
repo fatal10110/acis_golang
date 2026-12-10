@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeExGetBossRecord is the extended sub-opcode of ExGetBossRecord.
 const OpcodeExGetBossRecord uint16 = 0x0033

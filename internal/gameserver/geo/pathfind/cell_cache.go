@@ -1,6 +1,6 @@
 package pathfind
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+import "github.com/fatal10110/acis_golang/shared/geo/block"
 
 // cellCache remembers one search's candidateNSWE answers. Neighboring
 // expansions read the same cells at the same z over and over (each cell is

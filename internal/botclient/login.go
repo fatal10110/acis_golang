@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"time"
 
-	commoncrypt "github.com/fatal10110/acis_golang/internal/commons/crypt"
-	"github.com/fatal10110/acis_golang/internal/commons/wire"
-	logincrypt "github.com/fatal10110/acis_golang/internal/loginserver/crypt"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
 	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Credential block layout of RequestAuthLogin: the name and password sit at

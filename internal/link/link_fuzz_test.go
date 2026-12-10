@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
 )
 
 // linkDecoder is one GS-LS link packet decoder under fuzz, with a

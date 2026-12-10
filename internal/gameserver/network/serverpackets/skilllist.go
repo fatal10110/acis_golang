@@ -1,6 +1,6 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/internal/commons/wire"
+import "github.com/fatal10110/acis_golang/shared/wire"
 
 // OpcodeSkillList is the wire opcode for SkillList, the character's known
 // skills sent on world entry and after any change to that set.

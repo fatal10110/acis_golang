@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/commons/crypt"
-	"github.com/fatal10110/acis_golang/internal/testsupport/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/decodefuzz"
 )
 
 // FuzzLoginCryptDecrypt feeds the login listener's inbound decryption an

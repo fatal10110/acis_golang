@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/block"
 )
 
 // walledEngine is open ground at height 0 with a wall on the east edge of
