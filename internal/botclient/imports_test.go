@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// TestNoPacketPackageImport keeps the client on the shared opcode constants:
-// a packet package of either server brings that server's code with it.
+// TestNoPacketPackageImport keeps the client on the shared opcode constants
+// and packet layouts: a server package brings that server's code with it.
 func TestNoPacketPackageImport(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	if err != nil {
