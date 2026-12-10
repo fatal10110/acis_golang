@@ -1,13 +1,16 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // The tutorial window's opcodes.
 const (
-	OpcodeTutorialShowHTML          = 0xa0
-	OpcodeTutorialShowQuestionMark  = 0xa1
-	OpcodeTutorialEnableClientEvent = 0xa2
-	OpcodeTutorialCloseHTML         = 0xa3
+	OpcodeTutorialShowHTML          = opcode.GameServerTutorialShowHTML
+	OpcodeTutorialShowQuestionMark  = opcode.GameServerTutorialShowQuestionMark
+	OpcodeTutorialEnableClientEvent = opcode.GameServerTutorialEnableClientEvent
+	OpcodeTutorialCloseHTML         = opcode.GameServerTutorialCloseHTML
 )
 
 // FrameTutorialShowHTML opens the tutorial window on page.
@@ -40,7 +43,7 @@ func FrameTutorialCloseHTML() wire.Frame {
 }
 
 // OpcodeRadarControl is the wire opcode of RadarControl.
-const OpcodeRadarControl = 0xeb
+const OpcodeRadarControl = opcode.GameServerRadarControl
 
 // Radar describes one RadarControl: Show is 0 to show a marker, 1 to
 // remove it and 2 to clear the markers, and Type the marker's kind.

@@ -1,16 +1,17 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeSpawnItem is the wire opcode for a ground item entering sight.
-	OpcodeSpawnItem = 0x0b
+	OpcodeSpawnItem = opcode.GameServerSpawnItem
 	// OpcodeDropItem is the wire opcode for the animated item drop packet.
-	OpcodeDropItem = 0x0c
+	OpcodeDropItem = opcode.GameServerDropItem
 	// OpcodeGetItem is the wire opcode for the animated item pickup packet.
-	OpcodeGetItem = 0x0d
+	OpcodeGetItem = opcode.GameServerGetItem
 )
 
 type groundItemPacketObject interface {

@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -37,7 +38,7 @@ func statInt32(value float64) int32 {
 // OpcodeUserInfo is the wire opcode for UserInfo, the full self-status
 // packet sent on world entry and after any change to a character's own
 // visible state.
-const OpcodeUserInfo = 0x04
+const OpcodeUserInfo = opcode.GameServerUserInfo
 
 // userInfoBonusSlots is the bonus-slot field every character reports: a
 // character always holds a weapon, its class's fists when the right hand is

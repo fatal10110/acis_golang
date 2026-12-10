@@ -1,21 +1,25 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Clan packet opcodes.
 const (
-	OpcodeRequestJoinPledge         = 0x24
-	OpcodeRequestAnswerJoinPledge   = 0x25
-	OpcodeRequestWithdrawPledge     = 0x26
-	OpcodeRequestOustPledgeMember   = 0x27
-	OpcodeRequestPledgeMemberList   = 0x3c
-	OpcodeRequestPledgeInfo         = 0x66
-	OpcodeRequestPledgePower        = 0xc0
+	OpcodeRequestJoinPledge         = opcode.GameClientRequestJoinPledge
+	OpcodeRequestAnswerJoinPledge   = opcode.GameClientRequestAnswerJoinPledge
+	OpcodeRequestWithdrawPledge     = opcode.GameClientRequestWithdrawPledge
+	OpcodeRequestOustPledgeMember   = opcode.GameClientRequestOustPledgeMember
+	OpcodeRequestPledgeMemberList   = opcode.GameClientRequestPledgeMemberList
+	OpcodeRequestPledgeInfo         = opcode.GameClientRequestPledgeInfo
+	OpcodeRequestPledgePower        = opcode.GameClientRequestPledgePower
 	pledgePowerSetPrivilegesAction  = 2
-	OpcodeRequestPledgePowerGrades  = uint16(0x001a)
-	OpcodeRequestPledgeMemberPower  = uint16(0x001b)
-	OpcodeRequestPledgeSetGrade     = uint16(0x001c)
-	OpcodeRequestPledgeMemberDetail = uint16(0x001d)
+	OpcodeRequestPledgePowerGrades  = opcode.GameClientRequestPledgePowerGrades
+	OpcodeRequestPledgeMemberPower  = opcode.GameClientRequestPledgeMemberPower
+	OpcodeRequestPledgeSetGrade     = opcode.GameClientRequestPledgeSetGrade
+	OpcodeRequestPledgeMemberDetail = opcode.GameClientRequestPledgeMemberDetail
 )
 
 // RequestJoinPledge invites a player into the requester's clan.

@@ -1,9 +1,13 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeObserverReturn asks to leave observer mode.
-const OpcodeObserverReturn = 0xb8
+const OpcodeObserverReturn = opcode.GameClientObserverReturn
 
 // ObserverReturn asks to stop watching from a viewpoint and return to the
 // position left. It carries no fields beyond the opcode.

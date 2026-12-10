@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeClanHallDecoration is the wire opcode for ClanHallDecoration.
-const OpcodeClanHallDecoration = 0xf7
+const OpcodeClanHallDecoration = opcode.GameServerClanHallDecoration
 
 // ClanHallDecoration is the decoration level each rented function shows
 // inside a clan hall; 0 shows none.

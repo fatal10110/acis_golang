@@ -3,11 +3,12 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeMultiSellChoose is the wire opcode of MultiSellChoose.
-const OpcodeMultiSellChoose = 0xa7
+const OpcodeMultiSellChoose = opcode.GameClientMultiSellChoose
 
 // MultiSellChoose asks to exchange Amount units of entry EntryID (1-based)
 // of the open multisell list ListID.

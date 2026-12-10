@@ -3,23 +3,24 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodePetStatusShow is the wire opcode for the small pet action/status
 	// window toggle packet.
-	OpcodePetStatusShow = 0xb0
+	OpcodePetStatusShow = opcode.GameServerPetStatusShow
 	// OpcodePetInventoryUpdate is the wire opcode for pet inventory deltas.
-	OpcodePetInventoryUpdate = 0xb3
+	OpcodePetInventoryUpdate = opcode.GameServerPetInventoryUpdate
 	// OpcodePetItemList is the wire opcode for a full pet inventory snapshot.
-	OpcodePetItemList = 0xb2
+	OpcodePetItemList = opcode.GameServerPetItemList
 	// OpcodePetDelete tells the owner to remove a pet/servitor object from
 	// the client.
-	OpcodePetDelete = 0xb6
+	OpcodePetDelete = opcode.GameServerPetDelete
 	// OpcodeSetSummonRemainTime is the wire opcode for a servitor's
 	// remaining-lifetime bar.
-	OpcodeSetSummonRemainTime = 0xd1
+	OpcodeSetSummonRemainTime = opcode.GameServerSetSummonRemainTime
 )
 
 // FramePetStatusShow builds a PetStatusShow packet for summonType.

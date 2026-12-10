@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeGMViewPledgeInfo is the wire opcode for a game master's view of a
 // player's clan.
-const OpcodeGMViewPledgeInfo = 0x90
+const OpcodeGMViewPledgeInfo = opcode.GameServerGMViewPledgeInfo
 
 // FrameGMViewPledgeInfo builds a game master's view of player's clan: the
 // header of list, then every member of list whatever its sub-unit; a

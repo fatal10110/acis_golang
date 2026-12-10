@@ -2,13 +2,15 @@ package clientpackets
 
 import (
 	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // Macro window and recommendation opcodes.
 const (
-	OpcodeRequestEvaluate    = 0xb9
-	OpcodeRequestMakeMacro   = 0xc1
-	OpcodeRequestDeleteMacro = 0xc2
+	OpcodeRequestEvaluate    = opcode.GameClientRequestEvaluate
+	OpcodeRequestMakeMacro   = opcode.GameClientRequestMakeMacro
+	OpcodeRequestDeleteMacro = opcode.GameClientRequestDeleteMacro
 	maxMakeMacroCommandsRead = 12
 )
 

@@ -29,6 +29,10 @@ fight calls the server's own functions instead of copying them: `skill/statbonus
 `skill/funcs`, `skill/formulas`, `skill/conditions`, `model/item`, `model/skill`, `model/location`,
 `model/geometry`, and the helpers those import (`commons`, `commons/rnd`, `commons/textfmt`).
 
+So did the opcodes of the game and login connections, in `opcode` (#5653): a client needed the values,
+and the packet packages that declared them compile most of the server. Those packages keep their own
+names and forward to it.
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull

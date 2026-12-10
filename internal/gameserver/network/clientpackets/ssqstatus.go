@@ -1,9 +1,13 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestSSQStatus asks for one page of the Record of Seven Signs.
-const OpcodeRequestSSQStatus = 0xc7
+const OpcodeRequestSSQStatus = opcode.GameClientRequestSSQStatus
 
 // RequestSSQStatus is the Record of Seven Signs page the client asks for.
 type RequestSSQStatus struct {

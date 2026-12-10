@@ -3,15 +3,16 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeShopPreviewList is the wire opcode for a merchant's try-on
 	// window.
-	OpcodeShopPreviewList = 0xef
+	OpcodeShopPreviewList = opcode.GameServerShopPreviewList
 	// OpcodeShopPreviewInfo is the wire opcode showing items tried on.
-	OpcodeShopPreviewInfo = 0xf0
+	OpcodeShopPreviewInfo = opcode.GameServerShopPreviewInfo
 )
 
 // FrameShopPreviewList builds the try-on window of list: every equipable

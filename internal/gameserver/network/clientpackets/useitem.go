@@ -3,12 +3,13 @@ package clientpackets
 import (
 	"fmt"
 
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeUseItem is the wire opcode for using or toggling the equip state
 // of an inventory item.
-const OpcodeUseItem = 0x14
+const OpcodeUseItem = opcode.GameClientUseItem
 
 const useItemSize = 2 * 4
 

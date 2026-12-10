@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestGetBossRecord is the extended sub-opcode of
 // RequestGetBossRecord.
-const OpcodeRequestGetBossRecord uint16 = 0x0018
+const OpcodeRequestGetBossRecord = opcode.GameClientRequestGetBossRecord
 
 // RequestGetBossRecord asks for the requester's raid point record. BossID
 // is read but plays no part in the answer.

@@ -7,11 +7,12 @@ import (
 	"math/big"
 
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // OpcodeRequestAuthLogin is the wire opcode for RequestAuthLogin, valid once
 // the client has answered the GameGuard challenge.
-const OpcodeRequestAuthLogin = 0x00
+const OpcodeRequestAuthLogin = opcode.LoginClientRequestAuthLogin
 
 const (
 	credentialBlockSize = 128 // raw RSA block; no padding scheme, block size == modulus size

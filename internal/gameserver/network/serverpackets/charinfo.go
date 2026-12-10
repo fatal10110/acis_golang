@@ -4,11 +4,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeCharInfo is the wire opcode for a visible player other than self.
-const OpcodeCharInfo = 0x03
+const OpcodeCharInfo = opcode.GameServerCharInfo
 
 var charInfoPaperdollOrder = [...]int{16, 6, 7, 8, 9, 10, 11, 12, 13, 7, 15, 14}
 

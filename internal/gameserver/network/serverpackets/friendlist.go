@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeFriendList is the wire opcode for FriendList.
-const OpcodeFriendList = 0xfa
+const OpcodeFriendList = opcode.GameServerFriendList
 
 // FriendListEntry is one friend row shown in the client's friend list.
 type FriendListEntry struct {

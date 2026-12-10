@@ -1,11 +1,14 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // Clan war and sub-unit extended opcodes.
 const (
-	OpcodeExPledgeReceiveWarList         uint16 = 0x003e
-	OpcodeExPledgeReceiveSubPledgeCreate uint16 = 0x003f
+	OpcodeExPledgeReceiveWarList         = opcode.GameServerExPledgeReceiveWarList
+	OpcodeExPledgeReceiveSubPledgeCreate = opcode.GameServerExPledgeReceiveSubPledgeCreate
 )
 
 // warListPageSize is how many clans one page of the attacker tab lists.

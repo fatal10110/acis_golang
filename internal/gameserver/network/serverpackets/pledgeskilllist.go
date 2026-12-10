@@ -1,10 +1,13 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeExPledgeSkillListAdd is the extended sub-opcode of the clan skill
 // list's single-skill addition.
-const OpcodeExPledgeSkillListAdd uint16 = 0x003a
+const OpcodeExPledgeSkillListAdd = opcode.GameServerExPledgeSkillListAdd
 
 // FramePledgeSkillList builds a clan skill list packet.
 func FramePledgeSkillList(skills []SkillListEntry) wire.Frame {

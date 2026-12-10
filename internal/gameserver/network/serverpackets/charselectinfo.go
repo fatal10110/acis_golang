@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeCharSelectInfo is the wire opcode for CharSelectInfo, the character
 // list shown at login and refreshed after every create/delete/restore.
-const OpcodeCharSelectInfo = 0x13
+const OpcodeCharSelectInfo = opcode.GameServerCharSelectInfo
 
 // rhandPaperdollIndex is the equip-array position item.Slot.PaperdollIndex
 // resolves a right-hand (or two-handed) weapon to.

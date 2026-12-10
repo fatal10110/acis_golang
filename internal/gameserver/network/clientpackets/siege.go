@@ -1,13 +1,17 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // Siege request opcodes.
 const (
-	OpcodeRequestSiegeAttackerList       = 0xa2
-	OpcodeRequestSiegeDefenderList       = 0xa3
-	OpcodeRequestJoinSiege               = 0xa4
-	OpcodeRequestConfirmSiegeWaitingList = 0xa5
+	OpcodeRequestSiegeAttackerList       = opcode.GameClientRequestSiegeAttackerList
+	OpcodeRequestSiegeDefenderList       = opcode.GameClientRequestSiegeDefenderList
+	OpcodeRequestJoinSiege               = opcode.GameClientRequestJoinSiege
+	OpcodeRequestConfirmSiegeWaitingList = opcode.GameClientRequestConfirmSiegeWaitingList
 )
 
 // RequestSiegeList asks for the attacking or defending clans of residence

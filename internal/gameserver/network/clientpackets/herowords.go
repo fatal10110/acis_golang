@@ -1,10 +1,14 @@
 package clientpackets
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
+)
 
 // OpcodeRequestWriteHeroWords is the extended sub-opcode of
 // RequestWriteHeroWords.
-const OpcodeRequestWriteHeroWords uint16 = 0x000c
+const OpcodeRequestWriteHeroWords = opcode.GameClientRequestWriteHeroWords
 
 // RequestWriteHeroWords sets the requester's hero message.
 type RequestWriteHeroWords struct {

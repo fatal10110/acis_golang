@@ -2,18 +2,19 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeAutoAttackStart is the wire opcode for AutoAttackStart.
-	OpcodeAutoAttackStart byte = 0x2b
+	OpcodeAutoAttackStart = opcode.GameServerAutoAttackStart
 	// OpcodeSocialAction is the wire opcode for SocialAction.
-	OpcodeSocialAction byte = 0x2d
+	OpcodeSocialAction = opcode.GameServerSocialAction
 	// OpcodeChangeMoveType is the wire opcode for ChangeMoveType.
-	OpcodeChangeMoveType byte = 0x2e
+	OpcodeChangeMoveType = opcode.GameServerChangeMoveType
 	// OpcodeChangeWaitType is the wire opcode for ChangeWaitType.
-	OpcodeChangeWaitType byte = 0x2f
+	OpcodeChangeWaitType = opcode.GameServerChangeWaitType
 )
 
 // WaitType is the animation mode used by ChangeWaitType.

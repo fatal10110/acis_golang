@@ -1,9 +1,12 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeEtcStatusUpdate is the wire opcode for EtcStatusUpdate.
-const OpcodeEtcStatusUpdate = 0xf3
+const OpcodeEtcStatusUpdate = opcode.GameServerEtcStatusUpdate
 
 // EtcStatus is the compact set of miscellaneous status flags shown in the
 // client status window.

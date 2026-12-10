@@ -1,8 +1,10 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/opcode"
+
 // OpcodeLoginFail is the wire opcode for LoginFail, sent when login
 // authentication is rejected.
-const OpcodeLoginFail = 0x01
+const OpcodeLoginFail = opcode.LoginServerLoginFail
 
 // LoginFailReason is the reason code sent in a LoginFail packet.
 type LoginFailReason int32

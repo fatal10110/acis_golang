@@ -2,21 +2,22 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Boat packet opcodes.
 const (
 	// OpcodeVehicleInfo shows a boat where it stands, facing where it faces.
-	OpcodeVehicleInfo = 0x59
+	OpcodeVehicleInfo = opcode.GameServerVehicleInfo
 	// OpcodeVehicleDeparture sets a boat moving toward a point at a given
 	// move and rotation speed.
-	OpcodeVehicleDeparture = 0x5a
+	OpcodeVehicleDeparture = opcode.GameServerVehicleDeparture
 	// OpcodeOnVehicleCheckLocation corrects a passenger's view of the boat
 	// it rides on.
-	OpcodeOnVehicleCheckLocation = 0x5b
+	OpcodeOnVehicleCheckLocation = opcode.GameServerOnVehicleCheckLocation
 	// OpcodeVehicleStarted tells whether a boat runs its route.
-	OpcodeVehicleStarted = 0xba
+	OpcodeVehicleStarted = opcode.GameServerVehicleStarted
 )
 
 // boatSayStringID is the client sysstring every boat schedule line is shown

@@ -2,13 +2,14 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeItemList is the wire opcode for ItemList, the full inventory sent on
 // world entry and after any load that replaces the client's item state
 // wholesale.
-const OpcodeItemList = 0x1b
+const OpcodeItemList = opcode.GameServerItemList
 
 // FrameItemList builds the ItemList packet for everything a character is
 // carrying: inventory items and, marked equipped, whatever sits on the

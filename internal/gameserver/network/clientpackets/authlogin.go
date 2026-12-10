@@ -3,12 +3,14 @@ package clientpackets
 import (
 	"fmt"
 	"strings"
+
+	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
 // OpcodeAuthLogin is the wire opcode for AuthLogin, presenting the account
 // name and session keys a client received from the login server while
 // selecting this game server.
-const OpcodeAuthLogin = 0x08
+const OpcodeAuthLogin = opcode.GameClientAuthLogin
 
 // AuthLogin asks the game server to confirm, with the login server, the
 // session keys this client was issued: one pair delivered at login, the

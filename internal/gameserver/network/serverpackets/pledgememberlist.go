@@ -1,12 +1,15 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 const (
 	// OpcodePledgeShowMemberListAll is the wire opcode for a pledge member list.
-	OpcodePledgeShowMemberListAll = 0x53
+	OpcodePledgeShowMemberListAll = opcode.GameServerPledgeShowMemberListAll
 	// OpcodePledgeShowMemberListUpdate is the wire opcode for a pledge member row update.
-	OpcodePledgeShowMemberListUpdate = 0x54
+	OpcodePledgeShowMemberListUpdate = opcode.GameServerPledgeShowMemberListUpdate
 )
 
 // PledgeMemberList is the clan header and member rows sent to the pledge UI.

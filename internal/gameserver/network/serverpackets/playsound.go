@@ -2,11 +2,12 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodePlaySound is the wire opcode for PlaySound.
-const OpcodePlaySound = 0x98
+const OpcodePlaySound = opcode.GameServerPlaySound
 
 // Sound describes a client-side sound playback request.
 type Sound struct {

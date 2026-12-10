@@ -2,18 +2,19 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const (
 	// OpcodeStopMove is the wire opcode for StopMove.
-	OpcodeStopMove byte = 0x47
+	OpcodeStopMove = opcode.GameServerStopMove
 	// OpcodeValidateLocation is the wire opcode for ValidateLocation.
-	OpcodeValidateLocation byte = 0x61
+	OpcodeValidateLocation = opcode.GameServerValidateLocation
 	// OpcodeStartRotation is the wire opcode for StartRotation.
-	OpcodeStartRotation byte = 0x62
+	OpcodeStartRotation = opcode.GameServerStartRotation
 	// OpcodeStopRotation is the wire opcode for StopRotation.
-	OpcodeStopRotation byte = 0x63
+	OpcodeStopRotation = opcode.GameServerStopRotation
 )
 
 // FrameStopMove builds a stopped-movement correction packet.

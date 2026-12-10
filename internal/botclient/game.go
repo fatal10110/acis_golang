@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -141,25 +141,25 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 	if err := g.Send(encodeAuthLogin(account, keys)); err != nil {
 		return Self{}, fmt.Errorf("send AuthLogin: %w", err)
 	}
-	reply, err := g.readUntil(serverpackets.OpcodeCharSelectInfo, serverpackets.OpcodeAuthLoginFail)
+	reply, err := g.readUntil(opcode.GameServerCharSelectInfo, opcode.GameServerAuthLoginFail)
 	if err != nil {
 		return Self{}, fmt.Errorf("read CharSelectInfo: %w", err)
 	}
-	if reply[0] == serverpackets.OpcodeAuthLoginFail {
+	if reply[0] == opcode.GameServerAuthLoginFail {
 		return Self{}, &GameStartError{Packet: "AuthLoginFail", Reason: wire.NewReader(reply[1:]).ReadInt32()}
 	}
 	if wire.NewReader(reply[1:]).ReadInt32() == 0 {
 		if err := g.Send(encodeRequestCharacterCreate(charName)); err != nil {
 			return Self{}, fmt.Errorf("send RequestCharacterCreate: %w", err)
 		}
-		reply, err := g.readUntil(serverpackets.OpcodeCharCreateOk, serverpackets.OpcodeCharCreateFail)
+		reply, err := g.readUntil(opcode.GameServerCharCreateOk, opcode.GameServerCharCreateFail)
 		if err != nil {
 			return Self{}, fmt.Errorf("read CharCreateOk: %w", err)
 		}
-		if reply[0] == serverpackets.OpcodeCharCreateFail {
+		if reply[0] == opcode.GameServerCharCreateFail {
 			return Self{}, &GameStartError{Packet: "CharCreateFail", Reason: wire.NewReader(reply[1:]).ReadInt32()}
 		}
-		if _, err := g.readUntil(serverpackets.OpcodeCharSelectInfo); err != nil {
+		if _, err := g.readUntil(opcode.GameServerCharSelectInfo); err != nil {
 			return Self{}, fmt.Errorf("read CharSelectInfo after create: %w", err)
 		}
 	}
@@ -167,7 +167,7 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 	if err := g.Send(encodeRequestGameStart(0)); err != nil {
 		return Self{}, fmt.Errorf("send RequestGameStart: %w", err)
 	}
-	if _, err := g.readUntil(serverpackets.OpcodeCharSelected); err != nil {
+	if _, err := g.readUntil(opcode.GameServerCharSelected); err != nil {
 		return Self{}, fmt.Errorf("read CharSelected: %w", err)
 	}
 	if err := g.Send(encodeEnterWorld()); err != nil {
@@ -181,11 +181,11 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 			return Self{}, fmt.Errorf("read UserInfo: %w", err)
 		}
 		switch raw[0] {
-		case serverpackets.OpcodeUserInfo:
+		case opcode.GameServerUserInfo:
 			self := decodeUserInfo(raw)
 			self.Burst = burst
 			return self, nil
-		case serverpackets.OpcodeServerClose:
+		case opcode.GameServerServerClose:
 			return Self{}, errServerClose
 		}
 		burst = append(burst, append([]byte(nil), raw...))
@@ -206,7 +206,7 @@ func (g *GameConn) readUntil(opcodes ...byte) ([]byte, error) {
 				return reply, nil
 			}
 		}
-		if reply[0] == serverpackets.OpcodeServerClose {
+		if reply[0] == opcode.GameServerServerClose {
 			return nil, errServerClose
 		}
 	}

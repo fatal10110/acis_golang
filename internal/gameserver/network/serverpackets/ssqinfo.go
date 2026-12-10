@@ -2,12 +2,13 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeSSQInfo is the wire opcode for SSQInfo, the seven-signs sky state
 // sent right after a character slot is chosen and on every period change.
-const OpcodeSSQInfo = 0xf8
+const OpcodeSSQInfo = opcode.GameServerSSQInfo
 
 // regularSkyState is the sky state shown outside seal validation, or when
 // the competition was tied.

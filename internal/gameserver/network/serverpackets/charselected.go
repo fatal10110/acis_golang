@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -9,7 +10,7 @@ import (
 // character slot is chosen and its state has moved to entering. It echoes
 // the chosen character and carries the session id the client presents back
 // once it sends EnterWorld.
-const OpcodeCharSelected = 0x15
+const OpcodeCharSelected = opcode.GameServerCharSelected
 
 // CharSelectedSnapshot is everything CharSelected needs about the character
 // entering the world and the session confirming it. Player is read from the
