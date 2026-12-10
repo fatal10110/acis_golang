@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // TestStatSlots pins the slot set every creature keeps: a slot is created

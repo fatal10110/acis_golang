@@ -3,7 +3,7 @@ package npc
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // FixedStatus is the status of an NPC that holds no effects, a decoration

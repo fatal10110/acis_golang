@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"

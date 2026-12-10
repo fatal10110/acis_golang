@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
 )
 

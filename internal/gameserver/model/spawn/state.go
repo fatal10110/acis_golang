@@ -3,7 +3,7 @@ package spawn
 import (
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Status is the persisted lifecycle state of one DB-backed spawn row.

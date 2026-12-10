@@ -3,8 +3,8 @@ package item
 import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 

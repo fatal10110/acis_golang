@@ -3,7 +3,7 @@ package script
 import (
 	"context"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The hook payloads, one per fact. Each carries the handles and values the

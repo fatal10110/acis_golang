@@ -1,11 +1,11 @@
 package skill
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 type magicCaster interface {

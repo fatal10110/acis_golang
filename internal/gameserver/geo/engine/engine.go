@@ -5,7 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"

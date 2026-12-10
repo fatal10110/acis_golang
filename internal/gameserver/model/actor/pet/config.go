@@ -2,7 +2,7 @@ package pet
 
 import (
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 const baseWeightLimit = 34500

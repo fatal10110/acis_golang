@@ -2,7 +2,7 @@ package script
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // The player standing, mount, equipment and status changes the freeze of

@@ -1,6 +1,6 @@
 package ai
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // SummonPickUp is the ground-item side of a pet's pick-up intention. Its
 // refusals reach the pet's owner.

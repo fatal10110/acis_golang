@@ -7,7 +7,7 @@ package symbolmaker
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Service applies the symbol rules against the loaded henna table.

@@ -3,7 +3,7 @@ package zone
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestPulseLatchHandsOverToARacingEntry pins the pulse latch of the effect

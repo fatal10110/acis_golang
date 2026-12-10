@@ -8,7 +8,7 @@
 // never removed from a live creature.
 package funcs
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // Func computes the next running value for one Stat's finalize step, given
 // the base value the calculation chain started from and the value computed

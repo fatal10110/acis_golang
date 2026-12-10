@@ -3,7 +3,7 @@ package skill
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // Activation classifies how a skill turns on: cast on demand, always in

@@ -1,8 +1,8 @@
 package player
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // FishingBait returns where this character's fishing line is cast, the

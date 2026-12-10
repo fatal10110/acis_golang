@@ -3,8 +3,8 @@ package effect
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestAttachableTestsTheAttachingPair covers #3862: a func's attached

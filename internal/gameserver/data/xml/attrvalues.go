@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // attrValues is a sticky-error reader over one element's attribute values

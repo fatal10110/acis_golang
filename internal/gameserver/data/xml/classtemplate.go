@@ -8,7 +8,7 @@ import (
 	"sort"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // classFile is the root <list> element of one class template XML file.

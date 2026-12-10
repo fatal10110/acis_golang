@@ -3,7 +3,7 @@ package formulas
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 // CastBreakRate returns the percent chance that incoming damage interrupts

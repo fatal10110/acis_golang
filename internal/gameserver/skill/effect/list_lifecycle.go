@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 func (l *List) Tick() {

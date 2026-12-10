@@ -1,6 +1,6 @@
 package player
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // CastController is the live cast-controller surface a network-owned cast
 // controller exposes back onto the character it casts for. The domain layer

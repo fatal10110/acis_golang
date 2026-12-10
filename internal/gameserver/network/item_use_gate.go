@@ -1,9 +1,9 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
 
 // olympiadBarred reports whether tmpl may not be used or worn by live

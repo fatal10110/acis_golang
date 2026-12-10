@@ -3,7 +3,7 @@ package player
 import (
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // AutoSoulShotStatus describes the outcome of an auto-shot toggle request.

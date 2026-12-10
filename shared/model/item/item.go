@@ -3,7 +3,7 @@ package item
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // Kind distinguishes the three item template categories a data file can

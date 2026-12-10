@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
 )
 
 // Node is one 2D polygon point from a <territory><node .../></territory>.

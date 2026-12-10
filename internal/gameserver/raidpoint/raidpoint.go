@@ -13,7 +13,7 @@ import (
 	"sync"
 
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/rs/zerolog"
 )

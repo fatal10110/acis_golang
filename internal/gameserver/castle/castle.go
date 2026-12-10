@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 )
 

@@ -7,7 +7,7 @@
 package conditions
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // Actor is the live combat/identity data every condition in this package

@@ -3,7 +3,7 @@ package npc
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // A stat read on an NPC no effect touched allocates nothing: the folk's and

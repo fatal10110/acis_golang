@@ -1,6 +1,6 @@
 package manager
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+import "github.com/fatal10110/acis_golang/shared/model/item"
 
 // DropRates returns the drop-rate multipliers in force, which the
 // population's kills roll their drop categories with.

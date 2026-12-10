@@ -4,7 +4,7 @@ import (
 	"sync/atomic"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // KillRewardSettings are the properties-file settings a kill's rewards

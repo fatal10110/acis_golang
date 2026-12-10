@@ -6,11 +6,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // Compile turns one parsed condition node into its runnable Condition.

@@ -3,7 +3,7 @@ package effect
 import (
 	"slices"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // AddChanceTrigger registers e, a started chance-skill-trigger effect, as

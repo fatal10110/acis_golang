@@ -3,7 +3,7 @@ package item
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // MaterialType is the substance an item is made of, used for on-hit sound

@@ -1,6 +1,6 @@
 package player
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // WyvernNPCID is the wyvern a rider flies.
 const WyvernNPCID int32 = 12621

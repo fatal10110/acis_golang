@@ -1,6 +1,6 @@
 package conditions
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // SkillStats requires the skill under test to name the given Stat. A test
 // with no skill (an item use condition, a stat func gate) fails.

@@ -1,9 +1,9 @@
 package item
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelitem "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 )
 

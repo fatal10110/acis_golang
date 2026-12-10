@@ -2,7 +2,7 @@ package player
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // InBossZone reports whether the character currently stands in a boss

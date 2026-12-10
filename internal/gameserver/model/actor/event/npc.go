@@ -1,6 +1,6 @@
 package event
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // NPCInfoChanged reports that an NPC's full client view is stale.
 // ServerObject selects the static-object view an immobile NPC uses.

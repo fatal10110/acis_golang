@@ -1,6 +1,6 @@
 package event
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // ItemsTaken reports units of ItemID a script or a summon-friend teleport
 // took from the character, with the chat line naming them; Short reports a take that found too few units

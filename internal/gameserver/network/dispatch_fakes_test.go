@@ -1,6 +1,6 @@
 package network
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 type sequentialIDs struct{ next int32 }
 

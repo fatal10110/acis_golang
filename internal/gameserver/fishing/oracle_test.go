@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // run is one "start:value" step of a golden's piecewise-constant sequence.

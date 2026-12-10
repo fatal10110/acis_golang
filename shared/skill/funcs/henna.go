@@ -1,6 +1,6 @@
 package funcs
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // hennaFunc adds a player's applied-henna bonus for s (one of the six base
 // attributes); a non-player effector is unaffected.

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // skillDOTEffectTarget is a target whose hits name their skill.

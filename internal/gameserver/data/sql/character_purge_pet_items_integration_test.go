@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestCharacterStorePurgeRemovesPetItems deletes a character whose pet

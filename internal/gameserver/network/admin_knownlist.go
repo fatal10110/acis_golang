@@ -3,7 +3,7 @@ package network
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"

@@ -3,7 +3,7 @@ package zone
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // ledgerStub is an occupant that drives the index itself, as a player's

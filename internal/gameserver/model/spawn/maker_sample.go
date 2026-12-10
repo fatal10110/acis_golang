@@ -1,9 +1,9 @@
 package spawn
 
 import (
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Terrain is the geodata a territory-random draw resolves against: the

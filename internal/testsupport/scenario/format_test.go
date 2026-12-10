@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	actorai "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 const formatScenario = `character A 20

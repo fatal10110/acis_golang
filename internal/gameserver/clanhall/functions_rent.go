@@ -1,6 +1,6 @@
 package clanhall
 
-import "github.com/fatal10110/acis_golang/internal/commons"
+import "github.com/fatal10110/acis_golang/shared/commons"
 
 // RentOutcome is how a function rental ended.
 type RentOutcome int

@@ -3,7 +3,7 @@ package player
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // BenchmarkCalcStat exercises the hot combat-resolution read path (see

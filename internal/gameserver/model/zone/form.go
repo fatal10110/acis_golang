@@ -3,8 +3,8 @@ package zone
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Form is the geometric footprint of a zone: a 3D volume that can answer

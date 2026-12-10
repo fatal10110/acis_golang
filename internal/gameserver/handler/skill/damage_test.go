@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/formulas"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 func TestPhysicalMagicBlowAndManaDamageHandlersUseFormulaInputs(t *testing.T) {

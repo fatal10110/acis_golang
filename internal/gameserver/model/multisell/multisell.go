@@ -4,8 +4,8 @@ package multisell
 import (
 	"errors"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/commons"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Ingredient is one item consumed or produced by a multisell entry.

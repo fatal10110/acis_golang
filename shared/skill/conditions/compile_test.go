@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // creature is a non-player condition view: every Actor method, plus the

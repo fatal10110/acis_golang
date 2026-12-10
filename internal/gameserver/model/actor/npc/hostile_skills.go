@@ -3,7 +3,7 @@ package npc
 import (
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // SkillDisabled reports whether h may not use the skill of reuse key key.

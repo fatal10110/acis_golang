@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	enchantflow "github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 )

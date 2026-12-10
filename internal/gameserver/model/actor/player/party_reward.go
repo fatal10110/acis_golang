@@ -3,7 +3,7 @@ package player
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // partyBonus is the party exp/sp multiplier by the number of members that

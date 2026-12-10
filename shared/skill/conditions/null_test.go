@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The two null-condition fixtures: the reference condition reader

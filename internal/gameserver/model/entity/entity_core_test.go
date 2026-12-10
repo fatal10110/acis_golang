@@ -3,7 +3,7 @@ package entity
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // ---- from cursedweapon_test.go ----

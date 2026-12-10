@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 // TestMAtkModGroupsTheSquaredFactors pins FuncMAtkMod.calc's association,

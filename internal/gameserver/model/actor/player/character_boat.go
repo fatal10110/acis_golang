@@ -3,7 +3,7 @@ package player
 import (
 	"sync"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Vessel is a boat a character can ride.

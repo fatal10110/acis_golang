@@ -1,6 +1,6 @@
 package formulas
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+import "github.com/fatal10110/acis_golang/shared/skill/statbonus"
 
 // SkillMasteryRate returns the value a uniform [0, 100) draw must stay
 // under for a skill-mastery proc: the mastery stat times the INT bonus for

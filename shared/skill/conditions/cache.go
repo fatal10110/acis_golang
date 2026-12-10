@@ -5,8 +5,8 @@ import (
 	"sync"
 	"weak"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A parsed condition is immutable once loaded, so its compiled tree is built

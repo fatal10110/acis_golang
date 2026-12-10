@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // CanCastToggle validates the pre-cast checks a toggle skill keeps: the

@@ -6,7 +6,7 @@ import (
 
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 )
 

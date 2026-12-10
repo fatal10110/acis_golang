@@ -2,7 +2,7 @@ package itemcontainer
 
 import (
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Freight is a player's freight container: items ordered from a merchant

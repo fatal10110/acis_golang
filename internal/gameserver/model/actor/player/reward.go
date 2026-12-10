@@ -3,7 +3,7 @@ package player
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // The stock kill falloff: past a 5-level gap, each further level keeps 5/6

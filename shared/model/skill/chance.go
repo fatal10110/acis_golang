@@ -3,7 +3,7 @@ package skill
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // TriggerType classifies the combat or cast event a chance-triggered skill

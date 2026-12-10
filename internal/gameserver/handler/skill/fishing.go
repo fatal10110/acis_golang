@@ -1,6 +1,6 @@
 package skill
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // FishingCast asks for a player caster's Fishing skill to cast its line, or
 // to take it out of the water when one is already cast.

@@ -1,6 +1,6 @@
 package summon
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // Weight-penalty bands a pet enters as its carried weight nears its limit,
 // from none to fully overloaded, with the speed and regeneration

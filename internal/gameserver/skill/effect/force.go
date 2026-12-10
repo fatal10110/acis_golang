@@ -1,6 +1,6 @@
 package effect
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // IncreaseForce grows the force effect of skill id that l holds by one level,
 // up to maxLevel: it removes that effect and hands reapply the grown level.

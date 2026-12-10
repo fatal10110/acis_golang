@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestGiveSPGrantsPetSP pins the pet half of GIVE_SP: a live pet target

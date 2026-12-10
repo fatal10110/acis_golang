@@ -5,7 +5,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestAttackableLayoutSize pins the per-NPC AI loop size: one inline

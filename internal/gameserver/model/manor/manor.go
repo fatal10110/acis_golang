@@ -1,6 +1,6 @@
 package manor
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // Seed is one crop/seed row from manors.xml. SeedReferencePrice and
 // CropReferencePrice are the reference prices of its seed and crop items,

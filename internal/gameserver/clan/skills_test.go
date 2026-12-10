@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 func (f *fakeStore) SaveSkill(context.Context, int32, Skill) error { return nil }

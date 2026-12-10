@@ -1,6 +1,6 @@
 package formulas
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 // meleeAttackRange is the cast range (in game units) below which a
 // non-magic skill still counts as "melee" for reflect purposes.

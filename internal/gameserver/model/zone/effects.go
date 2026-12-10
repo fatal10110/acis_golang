@@ -1,6 +1,6 @@
 package zone
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // Effects carries out what the zone rules decide beyond an occupant's flag
 // ledger, and answers what they ask of the rest of the server. Index.Wire

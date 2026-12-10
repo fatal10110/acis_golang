@@ -1,6 +1,6 @@
 package itemcontainer
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/item"
+import "github.com/fatal10110/acis_golang/shared/model/item"
 
 // Held is an inventory Exchange holds locked. Its reads see contents nothing
 // else can change until Exchange returns, and its Transfer is the only way to

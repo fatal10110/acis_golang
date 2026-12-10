@@ -1,8 +1,8 @@
 package spawn
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/geometry"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/geometry"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Contains reports whether loc lies inside this maker's merged territory:

@@ -1,6 +1,6 @@
 package duel
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // Candidate is what deciding whether a player may join a duel reads.
 type Candidate struct {

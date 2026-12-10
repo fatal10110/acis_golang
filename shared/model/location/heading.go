@@ -3,7 +3,7 @@ package location
 import (
 	"math"
 
-	"github.com/fatal10110/acis_golang/internal/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 )
 
 // headingsPerCircle is the number of client heading units in a full turn.

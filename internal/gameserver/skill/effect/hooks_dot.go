@@ -1,6 +1,6 @@
 package effect
 
-import modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 func damageOverTimeAction(e *Effect) bool {
 	target := e.Effected

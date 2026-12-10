@@ -1,6 +1,6 @@
 package npc
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/stat"
 
 // CastControl is the live cast controller surface an NPC's damage and
 // crowd-control paths drive. Its cancel broadcast and AI notification come

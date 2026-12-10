@@ -1,6 +1,6 @@
 package ai
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/model/location"
+import "github.com/fatal10110/acis_golang/shared/model/location"
 
 // PickUpRange is how close an NPC comes to a ground item before it picks it
 // up: strictly within this distance, in 3D, of where the item lies.

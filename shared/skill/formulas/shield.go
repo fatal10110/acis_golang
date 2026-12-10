@@ -1,6 +1,6 @@
 package formulas
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+import "github.com/fatal10110/acis_golang/shared/skill/statbonus"
 
 // ShieldDefense is the outcome of a shield-block attempt.
 type ShieldDefense uint8

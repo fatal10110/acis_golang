@@ -3,7 +3,7 @@ package npc
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/internal/gameserver/model/skill"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestFolkCastDesireHoldNeedsReach pins NpcAI.addCastDesire's hold gate on

@@ -1,6 +1,6 @@
 package formulas
 
-import "github.com/fatal10110/acis_golang/internal/commons"
+import "github.com/fatal10110/acis_golang/shared/commons"
 
 // pkKarmaPlateau is the karma a PK kill awards once the killer's PK count
 // reaches 180.

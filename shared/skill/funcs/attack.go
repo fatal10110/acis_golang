@@ -1,8 +1,8 @@
 package funcs
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/stat"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 // AtkAccuracy finalizes accuracy from DEX and level, with a small flat

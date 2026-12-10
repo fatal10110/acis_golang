@@ -3,7 +3,7 @@ package item
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/commons"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // ArmorType is the protection class a KindArmor template belongs to, driving
