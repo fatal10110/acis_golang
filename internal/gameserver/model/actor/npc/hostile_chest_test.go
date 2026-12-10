@@ -42,7 +42,7 @@ func TestCoreAIDisabledChestsCannotAttack(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			h, err := NewHostile(&Instance{ObjectID: 1, Template: &Template{ID: tt.id, Type: string(tt.kind)}, Kind: tt.kind}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+			h, err := NewHostile(&Instance{ObjectID: 1, Template: &Template{ID: tt.id, Type: tt.kind.String()}, Kind: tt.kind}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 			if err != nil {
 				t.Fatal(err)
 			}

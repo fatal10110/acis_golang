@@ -12,7 +12,7 @@ import (
 // aggro range, standing at the origin with no line-of-sight query attached.
 func newKindHostile(t *testing.T, id int32, kind InstanceKind, aggroRange int) *Hostile {
 	t.Helper()
-	h, err := NewHostile(&Instance{ObjectID: id, Template: &Template{ID: int(id), Type: string(kind), AggroRange: aggroRange}, Kind: kind},
+	h, err := NewHostile(&Instance{ObjectID: id, Template: &Template{ID: int(id), Type: kind.String(), AggroRange: aggroRange}, Kind: kind},
 		newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)

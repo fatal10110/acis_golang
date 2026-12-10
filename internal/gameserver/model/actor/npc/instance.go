@@ -11,7 +11,9 @@ import (
 )
 
 // InstanceKind identifies the behavior category selected by an NPC template.
-type InstanceKind uint8
+// It is wider than a byte so that vet rejects a string(kind) conversion; String
+// returns the type name.
+type InstanceKind uint16
 
 // Instance is an NPC spawned from a template.
 type Instance struct {
