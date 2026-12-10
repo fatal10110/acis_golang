@@ -5,8 +5,8 @@ import (
 	"sync/atomic"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // Item is an item instance currently placed in the visible world.

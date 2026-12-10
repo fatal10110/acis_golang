@@ -6,8 +6,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // GroundTaker takes out of the world the ground items NPCs pick up.

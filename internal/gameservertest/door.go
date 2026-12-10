@@ -12,12 +12,12 @@ import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // WithDoors spawns tmpls at boot through the production world-object owner,

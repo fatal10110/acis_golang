@@ -6,9 +6,9 @@ import (
 
 	actorai "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
 // Bloody Lord Nurka, the Partisan Hideaway's standing guards, and Nurka's

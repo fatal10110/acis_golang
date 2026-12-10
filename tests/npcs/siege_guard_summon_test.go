@@ -8,11 +8,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The servitor both siege players summon.

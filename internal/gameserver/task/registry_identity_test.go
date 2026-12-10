@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // A removal names the actor, not its object id: a second actor tracked under

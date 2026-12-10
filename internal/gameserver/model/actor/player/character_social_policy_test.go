@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // policyGraph is a fixed SocialGraph: party ids by player, command channel

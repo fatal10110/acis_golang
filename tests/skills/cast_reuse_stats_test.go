@@ -7,9 +7,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Reference: CreatureCast.doCast (CreatureCast.java:122-142) scales a

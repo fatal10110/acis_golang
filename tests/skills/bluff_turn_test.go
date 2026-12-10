@@ -4,11 +4,11 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // bluffSkillID is Bluff, whose effect turns its target to face the way its

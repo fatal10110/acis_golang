@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TestRegionDeactivationResetsHostileOnItsQueue pins that the last player

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/commons"
 )
 
 // The items and quests a tamed beast reads.

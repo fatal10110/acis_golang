@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestUnsummonOverflowDropsAroundPetAsPlayerDrop pins where and for how long

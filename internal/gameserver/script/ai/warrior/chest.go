@@ -1,8 +1,8 @@
 package warrior
 
 import (
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TreasureChest is the treasure chest: a key's skill opens it or breaks it

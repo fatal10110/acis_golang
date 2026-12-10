@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // restoredPoison is a saved poison: a damage-over-time effect whose ticks

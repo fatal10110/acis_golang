@@ -4,9 +4,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 )
 
 // TestRacingPetrificationsLeaveTargetInvulnerable pins #5190 on a player:

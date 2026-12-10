@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // The reference has no arrival timer: a pawn walk only ends on a position

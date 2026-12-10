@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // preachTimer is the timer each priest preaches on.

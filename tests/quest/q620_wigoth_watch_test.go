@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // q620WigothWatch is the name of the watch timer each ghost of Wigoth runs.

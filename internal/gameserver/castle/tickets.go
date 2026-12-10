@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // ticketSpacing is how close, in 3D, a mercenary ticket may not be placed

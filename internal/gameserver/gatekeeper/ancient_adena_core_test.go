@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestAncientAdenaPrice pins TeleportLocation.getCalculatedPriceCount for a

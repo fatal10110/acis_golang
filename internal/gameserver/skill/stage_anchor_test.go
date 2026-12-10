@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A subclass change stages the new class's saved effects for a character

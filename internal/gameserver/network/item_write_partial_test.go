@@ -9,8 +9,8 @@ import (
 	"github.com/rs/zerolog"
 
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // batchRecordingItemStore records the rows of every batch a handler writes, so

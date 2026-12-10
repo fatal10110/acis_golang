@@ -3,9 +3,9 @@ package items
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // TestFlyingPlayerClickOnGroundItemAnswersActionFailed pins the flight gate

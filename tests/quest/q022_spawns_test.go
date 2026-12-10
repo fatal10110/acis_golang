@@ -8,10 +8,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q022"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Tragedy in von Hellmann Forest's ghost of the priest and soul of the well

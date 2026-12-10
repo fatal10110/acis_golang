@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // flyOracleEngine builds the synthetic geodata testdata/oracle/FlyProbe.java

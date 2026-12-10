@@ -4,8 +4,8 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/shared/commons"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // CanFly reports whether a flier oheight tall can travel the straight 3D line

@@ -8,8 +8,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // regenPhaseWolf is a called-out wolf at full HP and MP, its regeneration

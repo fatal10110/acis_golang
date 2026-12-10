@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // doorInfoPage is d's door page: its names and ids, residence, opening

@@ -3,8 +3,8 @@ package skills
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestHotSpringNectarKillsUndyingFolk drives the shipped skill at its real

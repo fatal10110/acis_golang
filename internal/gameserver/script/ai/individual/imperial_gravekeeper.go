@@ -1,9 +1,9 @@
 package individual
 
 import (
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // imperialSlaveID is the private the Imperial Gravekeeper calls in fours.

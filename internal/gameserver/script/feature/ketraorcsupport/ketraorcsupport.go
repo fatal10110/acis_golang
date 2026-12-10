@@ -8,9 +8,9 @@ package ketraorcsupport
 import (
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The village folk.

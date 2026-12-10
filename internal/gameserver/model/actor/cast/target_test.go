@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	modelactor "github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // ---- from target_test.go ----

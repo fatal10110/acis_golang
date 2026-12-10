@@ -8,9 +8,9 @@ import (
 	"strconv"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/secondclass"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 const questName = "Q230_TestOfTheSummoner"

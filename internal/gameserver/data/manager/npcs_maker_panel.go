@@ -3,8 +3,8 @@ package manager
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // defaultMakerScript is the maker script an npcmaker whose maker type has

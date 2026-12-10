@@ -3,8 +3,8 @@ package zone
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // memberStub is a non-player occupant whose zones follow a Member.

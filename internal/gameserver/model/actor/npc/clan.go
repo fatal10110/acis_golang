@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // clanMember is an NPC the clan calls reach and make: a hostile or a

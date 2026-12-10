@@ -1,9 +1,9 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // adminBuy answers //buy: the GM shop index page; //buy <id> opens the buy

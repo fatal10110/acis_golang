@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 const flagStrikeSkillID = 9350

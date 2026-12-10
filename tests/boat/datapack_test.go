@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestShippedInnadrilSchedule runs the shipped boatRoutes.xml fleet and

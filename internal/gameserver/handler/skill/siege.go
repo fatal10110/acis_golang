@@ -4,8 +4,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // TakeCastleDeps is what the TAKE_CASTLE handler acts through.

@@ -3,8 +3,8 @@ package effect
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // landActor is an effect participant at a fixed X on the Y=Z=0 line.

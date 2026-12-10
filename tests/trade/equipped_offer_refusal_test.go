@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // equipSword gives the first trader a sword, enters both and has the first

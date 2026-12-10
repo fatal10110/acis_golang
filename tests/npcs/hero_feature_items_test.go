@@ -6,12 +6,12 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/herocirclet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/heroweapon"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // The hero's weapon and circlet (HeroWeapon, HeroCirclet) at a Monument of

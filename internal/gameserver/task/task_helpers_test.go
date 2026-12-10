@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // testLoop runs the queue of every fake actor built without one of its own;

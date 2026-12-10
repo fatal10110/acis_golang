@@ -3,12 +3,12 @@ package items
 import (
 	"testing"
 
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // punchOfDoomID is the skill whose StunSelf effect stuns its own caster.

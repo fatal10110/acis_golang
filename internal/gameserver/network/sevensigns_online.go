@@ -1,8 +1,8 @@
 package network
 
 import (
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // A GameClientLink reaches the players online as a Seven Signs period

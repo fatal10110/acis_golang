@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // adminClanSkillPageLimit is how many skills a page of //clan_skill shows.

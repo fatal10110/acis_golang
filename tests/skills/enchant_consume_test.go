@@ -3,10 +3,10 @@ package skills
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/item"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // Reference: RequestExEnchantSkill.runImpl consumes the enchant book through

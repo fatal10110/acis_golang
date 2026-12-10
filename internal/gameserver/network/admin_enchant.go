@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	enchantflow "github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
 // adminEnchant answers //enchant <slot> <level>: the item the selected

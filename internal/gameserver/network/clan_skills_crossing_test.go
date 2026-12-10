@@ -7,9 +7,9 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // crossingClan is a level 5 clan holding Clan Vitality 1 with reputation

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestAlarmDeviceWithoutItsHallMaker (#4278): an alarm dying in hall 1, 2

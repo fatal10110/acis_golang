@@ -1,8 +1,8 @@
 package item
 
 import (
-	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 // FishShotsHandler is the etc-item handler name of fishing shots.

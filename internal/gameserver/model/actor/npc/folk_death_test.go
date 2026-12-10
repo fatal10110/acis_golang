@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // nopFolkDecay is a decay effect that removes nothing: the tests only read

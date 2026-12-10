@@ -8,10 +8,10 @@ import (
 	"time"
 
 	actorai "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // opcodesOf returns, in order, the opcodes among want of the frames whose

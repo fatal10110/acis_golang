@@ -3,8 +3,8 @@ package pathfind
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // flatOpenBlock returns a region containing only block index 0 (geoX 0-7,

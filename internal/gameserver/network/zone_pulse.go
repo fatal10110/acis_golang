@@ -3,13 +3,13 @@ package network
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/zonepulse"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
 
 // systemMessageTrapDeviceTripped is A_TRAP_DEVICE_HAS_BEEN_TRIPPED.

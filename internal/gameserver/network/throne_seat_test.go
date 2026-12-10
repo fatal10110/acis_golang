@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestThroneSeatReadsOffQueue pins the seat's ownership contract: the
