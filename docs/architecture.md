@@ -174,7 +174,7 @@ shops, and HTML for NPC dialogs. Loaders in `internal/gameserver/data/xml` read 
 can be reloaded while the server runs with the `//reload` admin command.
 
 **Terrain** (geodata) says how high the ground is and where the walls are. The server uses it for
-movement, line of sight and pathfinding (`internal/gameserver/geo`). It is large, so the server
+movement, line of sight and pathfinding (`shared/geo`). It is large, so the server
 keeps it in a cache file mapped into memory instead of on the Go heap. `cmd/geopack` builds the
 cache ([decision 0008](decisions/0008-memory-mapped-geodata.md)). Doors add temporary walls on top.
 
@@ -222,7 +222,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | Start-up and runtime | `app` (shared start-up wiring), `sim` (actor queues), `persist` (database write lanes), `task` (regular jobs), `shutdown` (timed shutdown and restart) |
 | Network | `network`, `network/serverpackets` (frame builders); packet layouts are in `shared/network/clientpackets` and, for the server packets moved so far, `shared/network/serverpackets` |
 | Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/itemcontainer`, `model/zone`, and the static data types in `model/*` (items, skills, locations and shapes are in the `shared` module) |
-| World and terrain | `world`, `geo/...`, `zonepulse`, `fence` |
+| World and terrain | `world`, `geo/geoconfig`, `geo/probe` (the engine and pathfinder are in `shared/geo`), `zonepulse`, `fence` |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |
 | Rule entry points | `handler/...` (chat, item use, skill use, targeting, admin command parsing), `skill/...` (effects and the rules around them; stats and formulas are in the `shared` module) |
 | Items and trade | `inventory`, `enchant`, `augment`, `craft`, `multisell`, `merchant`, `privatestore`, `petitem`, `symbolmaker`, `itemapi` |
@@ -238,7 +238,7 @@ Outside the game server:
 | --- | --- |
 | `internal/loginserver` | the login server: client logins, the game server link, accounts, bans |
 | `internal/link` | GS-LS link messages, shared by both servers |
-| `shared` | a Go module of its own, which clients outside this repository import too: wire encoding (`wire`), the packet opcodes (`opcode`), the system message ids and wire values of server packets (`network/wireconst`), the ciphers (`crypt`, `login/crypt`, `cipher`), the geodata region format (`geo/block`, `geo/reader`); item and skill types, locations and shapes (`model/item`, `model/skill`, `model/location`, `model/geometry`); the static door templates (`model/door`); the combat arithmetic (`skill/statbonus`, `skill/stat`, `skill/funcs`, `skill/formulas`, `skill/conditions`); and the small helpers they use (`commons`, `commons/rnd`, `commons/textfmt`). It imports no server package ([decision 0014](decisions/0014-shared-module.md)) |
+| `shared` | a Go module of its own, which clients outside this repository import too: wire encoding (`wire`), the packet opcodes (`opcode`), the system message ids and wire values of server packets (`network/wireconst`), the ciphers (`crypt`, `login/crypt`, `cipher`), geodata: the region format (`geo/block`, `geo/reader`), the region loader and cache (`geo/geodata`), the terrain queries with the closed doors on top (`geo/engine`, `geo/dynamic`) and the pathfinder (`geo/pathfind`); item and skill types, locations and shapes (`model/item`, `model/skill`, `model/location`, `model/geometry`); the static door templates (`model/door`); the combat arithmetic (`skill/statbonus`, `skill/stat`, `skill/funcs`, `skill/formulas`, `skill/conditions`); and the small helpers they use (`commons`, `commons/rnd`, `commons/textfmt`). It imports no server package ([decision 0014](decisions/0014-shared-module.md)) |
 | `internal/commons` | code both servers use: database pool, logging, regular jobs, object ids, UTF-16 counting (`utf16`) |
 | `internal/config` | `.properties` file parsing |
 | `internal/gameservertest`, `internal/testsupport`, `internal/dbtest` | the test harness ([decision 0007](decisions/0007-behavior-first-tests.md)) |

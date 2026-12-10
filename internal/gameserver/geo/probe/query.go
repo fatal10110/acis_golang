@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/datadiff"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/pathfind"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
+	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
