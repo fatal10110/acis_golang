@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"sync/atomic"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
@@ -19,16 +18,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 )
-
-func providePvPFlags(opts task.PvPFlagOptions) *task.PvPFlags {
-	return task.NewPvPFlags(opts, time.Now)
-}
 
 func startPvPFlags(lc fx.Lifecycle, flags *task.PvPFlags, log zerolog.Logger) {
 	startTicker(lc, log, flags.Start)
@@ -72,28 +66,9 @@ func startSimPool(lc fx.Lifecycle, pool *sim.Pool) {
 	})
 }
 
-// provideGroundItems restores the dropped items persisted at the previous
-// shutdown before the world starts; the next shutdown saves them back
-// through the same store. It deliberately does not clear items_on_ground
-// itself: see startGroundItems.
-func provideGroundItems(ctx app.BootContext, state *world.State, opts task.GroundItemOptions, store *gamesql.GroundItemStore, queues *sim.Pool, data *app.Data, log zerolog.Logger) (*task.GroundItems, error) {
-	items := task.NewGroundItems(state, opts, time.Now, queues.NewQueue("ground-items"))
-
-	rows, err := store.Load(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if err := items.Load(rows, data.Items, log); err != nil {
-		return nil, err
-	}
-
-	log.Info().Int("restored_ground_items", items.Len()).Msg("ground items restored")
-	return items, nil
-}
-
 // startGroundItems clears the previous shutdown's items_on_ground snapshot
 // once fx confirms every constructor in the graph succeeded, then starts
-// the ticker. Clearing inside provideGroundItems instead would run even
+// the ticker. Clearing inside app.NewGroundItems instead would run even
 // when a later constructor (e.g. provideSpawns) fails: fx never runs
 // OnStart/OnStop hooks after a constructor-graph failure, since app.err
 // short-circuits both Start and Stop, so the rows would be gone with
@@ -220,21 +195,8 @@ func startGameClock(lc fx.Lifecycle, clock *task.GameClock, log zerolog.Logger) 
 // launches the ticker; PlayerClock itself registers listeners on GameClock.
 func startPlayerClock(_ *task.PlayerClock) {}
 
-func provideWalker(data *app.Data, state *world.State) (*task.Walker, error) {
-	w, err := task.NewWalker(data.Routes, task.GeoPath{Geo: data.Geo, Finder: data.Finder}, time.Now, state)
-	if err != nil {
-		return nil, err
-	}
-	w.SetRoutes(data.Routes, data.RoutesLoaded)
-	return w, nil
-}
-
 func startWalker(lc fx.Lifecycle, walker *task.Walker, log zerolog.Logger) {
 	startTicker(lc, log, walker.Start)
-}
-
-func provideWater(effects *network.TaskEffects) (*task.Water, error) {
-	return task.NewWater(effects, time.Now)
 }
 
 func startWater(lc fx.Lifecycle, water *task.Water, log zerolog.Logger) {
@@ -245,150 +207,16 @@ func startShadowItems(lc fx.Lifecycle, items *task.ShadowItems, log zerolog.Logg
 	startTicker(lc, log, items.Start)
 }
 
-func provideAutosave(effects *network.TaskEffects, roster *manager.Roster, skills *skillstate.Persistence, pets *gamesql.PetStore, worker *persist.Worker, log zerolog.Logger) (*task.Autosave, error) {
-	effects.SetAutosave(roster, skills, pets, worker, log)
-	return task.NewAutosave(effects, time.Now)
-}
-
 func startAutosave(lc fx.Lifecycle, a *task.Autosave, log zerolog.Logger) {
 	startTicker(lc, log, a.Start)
-}
-
-// worldDecayEffects removes a decayed actor from the world once its corpse
-// display interval elapses, and — once a spawn population has wired its own
-// respawn resolution in via SetRespawnHook — arms that actor's next
-// respawn. Actors without a decay hook are left alone: nothing outside the
-// corpse-decay task itself is expected to register an actor that can't
-// decay.
-//
-// The respawn hook is set after construction (manager.Npcs needs *task.Decay
-// itself to register newly spawned actors, so it can't be built first), so
-// it's published atomically: the decay ticker reads it without a lock.
-type worldDecayEffects struct {
-	state *world.State
-
-	respawnHook atomic.Pointer[func(id int32) func()]
-}
-
-type decayableActor interface {
-	Decay(*world.State, func()) bool
-}
-
-// spawnDecayer is an actor whose removal can race this corpse decay off its
-// queue; it resolves the respawn hook only once it has won its decay.
-type spawnDecayer interface {
-	DecayWithRespawn(*world.State, func(id int32) func()) bool
-}
-
-func (w *worldDecayEffects) Decay(actor task.DecayActor) {
-	obj, ok := w.state.Object(actor.ObjectID())
-	if !ok {
-		return
-	}
-
-	var hook func(id int32) func()
-	if p := w.respawnHook.Load(); p != nil {
-		hook = *p
-	}
-
-	switch d := obj.(type) {
-	case spawnDecayer:
-		d.DecayWithRespawn(w.state, hook)
-	case decayableActor:
-		var respawn func()
-		if hook != nil {
-			respawn = hook(actor.ObjectID())
-		}
-		d.Decay(w.state, respawn)
-	}
-}
-
-// SetRespawnHook records the callback used to arm a decayed actor's next
-// respawn. Call it once, before fx starts the decay ticker.
-func (w *worldDecayEffects) SetRespawnHook(f func(id int32) func()) {
-	if f == nil {
-		w.respawnHook.Store(nil)
-		return
-	}
-	w.respawnHook.Store(&f)
-}
-
-func provideDecay(state *world.State) (*task.Decay, *worldDecayEffects, error) {
-	effects := &worldDecayEffects{state: state}
-	d, err := task.NewDecay(effects, time.Now)
-	return d, effects, err
 }
 
 func startDecay(lc fx.Lifecycle, d *task.Decay, log zerolog.Logger) {
 	startTicker(lc, log, d.Start)
 }
 
-// npcRespawnEffects re-instantiates one spawn slot once its respawn
-// deadline elapses. Like worldDecayEffects, its real resolution
-// (manager.Npcs.Respawn) is wired in after construction, since Npcs itself
-// needs *task.Respawn to schedule respawns in the first place.
-type npcRespawnEffects struct {
-	hook atomic.Pointer[func(slot task.SlotID)]
-}
-
-func (e *npcRespawnEffects) Respawn(slot task.SlotID) {
-	if hook := e.hook.Load(); hook != nil {
-		(*hook)(slot)
-	}
-}
-
-// SetHook records the callback that re-instantiates a due spawn slot. Call
-// it once, before fx starts the respawn ticker.
-func (e *npcRespawnEffects) SetHook(f func(slot task.SlotID)) {
-	if f == nil {
-		e.hook.Store(nil)
-		return
-	}
-	e.hook.Store(&f)
-}
-
-func provideRespawnTask() (*task.Respawn, *npcRespawnEffects, error) {
-	effects := &npcRespawnEffects{}
-	r, err := task.NewRespawn(effects, time.Now)
-	return r, effects, err
-}
-
-// doorTimerEffects applies one door's scheduled auto open/close change once
-// its deadline elapses. Like npcRespawnEffects, its real resolution
-// (manager.WorldObjects.SetDoorOpen) is wired in after construction, since
-// WorldObjects itself needs *task.Door to schedule door timers in the first
-// place.
-type doorTimerEffects struct {
-	hook atomic.Pointer[func(id int, open bool) bool]
-}
-
-func (e *doorTimerEffects) SetDoorOpen(id int, open bool) bool {
-	hook := e.hook.Load()
-	return hook != nil && (*hook)(id, open)
-}
-
-// SetHook records the callback that applies a due door change. Call it
-// once, before fx starts the door-timer ticker.
-func (e *doorTimerEffects) SetHook(f func(id int, open bool) bool) {
-	if f == nil {
-		e.hook.Store(nil)
-		return
-	}
-	e.hook.Store(&f)
-}
-
-func provideDoorTask() (*task.Door, *doorTimerEffects, error) {
-	effects := &doorTimerEffects{}
-	d, err := task.NewDoor(effects, time.Now)
-	return d, effects, err
-}
-
 func startDoorTask(lc fx.Lifecycle, d *task.Door, log zerolog.Logger) {
 	startTicker(lc, log, d.Start)
-}
-
-func provideDoorRegen() *task.DoorRegen {
-	return task.NewDoorRegen(time.Now)
 }
 
 // startDoorRegen runs damaged doors' regeneration ticks through the world
@@ -407,19 +235,6 @@ func startAI(lc fx.Lifecycle, ai *task.AI, log zerolog.Logger) {
 
 func startInventoryUpdates(lc fx.Lifecycle, updates *task.InventoryUpdates, log zerolog.Logger) {
 	startTicker(lc, log, updates.Start)
-}
-
-// provideItemInstances builds the lazy item persistence task over the real
-// items, augmentations and pets tables, flushed in chunks that each commit
-// atomically (task.ItemInstanceSaveChunkSize).
-func provideItemInstances(pool *sql.DB, data *app.Data, worker *persist.Worker, writes *persist.Order, log zerolog.Logger) *task.ItemInstances {
-	return task.NewItemInstances(gamesql.NewItemFlushStore(pool), data.Items, worker, writes, log)
-}
-
-// provideCharacterSaves holds the character saves a session's end could not
-// land, written again through roster on the characters' persistence lanes.
-func provideCharacterSaves(roster *manager.Roster, worker *persist.Worker, log zerolog.Logger) *manager.CharacterSaves {
-	return manager.NewCharacterSaves(roster, worker, log)
 }
 
 // startItemInstances launches the persistence tick and, at shutdown, forces
@@ -485,10 +300,6 @@ func startEffects(lc fx.Lifecycle, effects *task.Effects, log zerolog.Logger) {
 
 func startNPCRegen(lc fx.Lifecycle, regen *task.NPCRegen, log zerolog.Logger) {
 	startTicker(lc, log, regen.Start)
-}
-
-func provideAttackStance(state *world.State) (*task.AttackStance, error) {
-	return task.NewAttackStance(network.NewAttackStanceEffects(state), time.Now)
 }
 
 func startAttackStance(lc fx.Lifecycle, a *task.AttackStance, log zerolog.Logger) {

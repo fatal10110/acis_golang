@@ -67,9 +67,9 @@ type idAllocator interface {
 	NextID() (int32, error)
 }
 
-// characterStore is the persistence Roster needs for the characters table.
+// CharacterStore is the persistence Roster needs for the characters table.
 // Satisfied by *sql.CharacterStore.
-type characterStore interface {
+type CharacterStore interface {
 	CreateWithStarters(ctx context.Context, c *player.Character, items []item.Instance, shortcuts []shortcut.Shortcut) error
 	Save(ctx context.Context, st player.SaveState) error
 	SaveOffline(ctx context.Context, st player.SaveState, lastAccess int64) error
@@ -96,7 +96,7 @@ type subclassStore interface {
 // (ReserveName), guarded by its own lock; otherwise it is safe for
 // concurrent use exactly to the extent its stores and id allocator are.
 type Roster struct {
-	characters characterStore
+	characters CharacterStore
 	subclasses subclassStore
 	templates  *player.TemplateTable
 	itemTable  *item.Table
@@ -130,7 +130,7 @@ func (r *Roster) SetPurged(fn func(objectID int32)) { r.purged = fn }
 // deleteAfter is the grace period MarkForDeletion schedules (see
 // DefaultDeleteAfter); a zero value means deletion is immediate. now
 // defaults to time.Now when nil.
-func NewRoster(characters characterStore, templates *player.TemplateTable, itemTable *item.Table, npcs *npc.Table, ids idAllocator, deleteAfter time.Duration, now func() time.Time) *Roster {
+func NewRoster(characters CharacterStore, templates *player.TemplateTable, itemTable *item.Table, npcs *npc.Table, ids idAllocator, deleteAfter time.Duration, now func() time.Time) *Roster {
 	if now == nil {
 		now = time.Now
 	}

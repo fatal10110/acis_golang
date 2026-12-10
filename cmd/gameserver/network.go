@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net"
 	"net/http"
@@ -347,18 +346,6 @@ func (d *gameClientLinkDeps) chatConfig() network.ChatConfig {
 		TradeDelay:       d.Gameplay.Chat.TradeDelay,
 		HeroVoiceDelay:   d.Gameplay.Chat.HeroVoiceDelay,
 	}
-}
-
-func provideSkillPersistence(pool *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, log zerolog.Logger) (*skillstate.Persistence, error) {
-	skills := skillstate.NewPersistenceWithStoreSkillCooltime(gamesql.NewSkillSaveStore(pool), data.Skills, gameplay.StoreSkillCooltime, gamesql.NewCharacterSkillStore(pool))
-	// A learn, enchant or level refresh runs on the player's queue; its
-	// character_skills write must not block that queue.
-	skills.SetPersistWorker(worker, log)
-	if err := skills.SetAugmentations(data.Augmentations); err != nil {
-		return nil, err
-	}
-	skills.SetArmorSets(data.ArmorSets)
-	return skills, nil
 }
 
 // onlineAccounts collects the account names of every player currently in

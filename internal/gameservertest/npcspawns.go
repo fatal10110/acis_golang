@@ -111,6 +111,10 @@ type npcSpawnDeps struct {
 	geo       move.Geo
 	ids       *sequentialIDs
 	decay     *task.Decay
+	// respawn and walker are the shared graph's; the harness starts neither,
+	// and leaves the respawn effects' hook unset.
+	respawn   *task.Respawn
+	walker    *task.Walker
 	ai        *task.AI
 	positions *task.PositionUpdates
 	items     *item.Table
@@ -135,11 +139,6 @@ type npcSpawnDeps struct {
 	// spawner is the scripts' spawner, bound to the population before the
 	// first NPC spawns.
 	spawner *script.Spawner
-	// routes is the walker route data.
-	routes route.WalkerRoutes
-	// walkerPath answers the route walker's reachability checks; nil for
-	// every node reachable.
-	walkerPath task.WalkerPath
 	// skills are the skills the NPCs cast, nil for none.
 	skills actorcast.Definitions
 
@@ -198,20 +197,9 @@ func (o *options) wrapBossZones(store network.BossZoneStore) network.BossZoneSto
 }
 
 // bootNpcSpawns builds the WithNpcSpawns population over deps and hands it
-// to link. It returns the population and its respawn timers.
-func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps) (*gamemanager.Npcs, *task.Respawn) {
+// to link.
+func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps) *gamemanager.Npcs {
 	t.Helper()
-	decay := deps.decay
-	if decay == nil {
-		var err error
-		if decay, err = task.NewDecay(noDecay{}, time.Now); err != nil {
-			t.Fatalf("new decay: %v", err)
-		}
-	}
-	respawn, err := task.NewRespawn(noRespawn{}, time.Now)
-	if err != nil {
-		t.Fatalf("new respawn: %v", err)
-	}
 	ai := deps.ai
 	if ai == nil {
 		ai = task.NewAI(deps.state, deps.log)
@@ -219,14 +207,6 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 	now := time.Now
 	if deps.queues != nil && deps.queues.inline != nil {
 		now = deps.queues.inline.Now
-	}
-	walkerPath := deps.walkerPath
-	if walkerPath == nil {
-		walkerPath = task.GeoPath{Geo: Geo{}}
-	}
-	walker, err := task.NewWalker(deps.routes, walkerPath, now, deps.state)
-	if err != nil {
-		t.Fatalf("new walker: %v", err)
 	}
 	templates := deps.templates
 	if templates == nil {
@@ -238,6 +218,7 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 	}
 	var states map[string]*spawn.State
 	if deps.spawnStore != nil {
+		var err error
 		if states, err = deps.spawnStore.LoadStates(context.Background()); err != nil {
 			t.Fatalf("load spawn data: %v", err)
 		}
@@ -270,8 +251,8 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 		Geo:                 deps.geo,
 		World:               deps.state,
 		IDs:                 deps.ids,
-		Decay:               decay,
-		Respawn:             respawn,
+		Decay:               deps.decay,
+		Respawn:             deps.respawn,
 		AI:                  ai,
 		Positions:           deps.positions,
 		Items:               deps.items,
@@ -281,7 +262,7 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 		Log:                 deps.log,
 		CastDefs:            deps.skills,
 		CastEffects:         castEffects,
-		Walker:              walker,
+		Walker:              deps.walker,
 		NewSink:             link.HostileSinks(deps.state, deps.stance),
 		NewFolkSink:         link.FolkSinks(deps.state, deps.stance),
 		Limits:              limits,
@@ -315,13 +296,5 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 		deps.sevenSigns.SetSpawns(npcs)
 		npcs.StartSevenSigns(deps.sevenSigns)
 	}
-	return npcs, respawn
+	return npcs
 }
-
-type noDecay struct{}
-
-func (noDecay) Decay(task.DecayActor) {}
-
-type noRespawn struct{}
-
-func (noRespawn) Respawn(task.SlotID) {}
