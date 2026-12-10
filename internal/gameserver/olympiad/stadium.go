@@ -4,8 +4,16 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
+
+// MayStayInStadium reports whether a player under rights who entered a
+// stadium, itself or through its summon, may stay there: only a competitor,
+// an observer or a game master may.
+func MayStayInStadium(rights admin.AccessLevel, competing, observing bool) bool {
+	return competing || observing || rights.IsGM
+}
 
 // MessageKind is one message a stadium's match sends.
 type MessageKind int
