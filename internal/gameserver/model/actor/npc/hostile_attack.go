@@ -3,12 +3,12 @@ package npc
 import (
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/dynamic"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
+	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"

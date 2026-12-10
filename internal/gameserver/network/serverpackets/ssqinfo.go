@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -16,10 +17,10 @@ const regularSkyState = SSQSkyRegular
 
 // Seven-signs sky states SSQInfo carries.
 const (
-	SSQSkyRegular uint16 = 256
-	SSQSkyDusk    uint16 = 257
-	SSQSkyDawn    uint16 = 258
-	SSQSkyRed     uint16 = 259
+	SSQSkyRegular = wireconst.SSQSkyRegular
+	SSQSkyDusk    = wireconst.SSQSkyDusk
+	SSQSkyDawn    = wireconst.SSQSkyDawn
+	SSQSkyRed     = wireconst.SSQSkyRed
 )
 
 // FrameSSQInfo builds the SSQInfo packet showing the regular sky as an owned

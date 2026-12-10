@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,21 +19,21 @@ const (
 )
 
 // StatusType is the numeric id used by StatusUpdate attributes.
-type StatusType int32
+type StatusType = wireconst.StatusType
 
 const (
-	StatusCurrentHP   StatusType = 9
-	StatusMaxHP       StatusType = 10
-	StatusCurrentMP   StatusType = 11
-	StatusMaxMP       StatusType = 12
-	StatusSP          StatusType = 13
-	StatusCurrentLoad StatusType = 14
-	StatusMaxLoad     StatusType = 15
-	StatusAttackSpeed StatusType = 18
-	StatusCastSpeed   StatusType = 24
-	StatusKarma       StatusType = 27
-	StatusCurrentCP   StatusType = 33
-	StatusMaxCP       StatusType = 34
+	StatusCurrentHP   = wireconst.StatusCurrentHP
+	StatusMaxHP       = wireconst.StatusMaxHP
+	StatusCurrentMP   = wireconst.StatusCurrentMP
+	StatusMaxMP       = wireconst.StatusMaxMP
+	StatusSP          = wireconst.StatusSP
+	StatusCurrentLoad = wireconst.StatusCurrentLoad
+	StatusMaxLoad     = wireconst.StatusMaxLoad
+	StatusAttackSpeed = wireconst.StatusAttackSpeed
+	StatusCastSpeed   = wireconst.StatusCastSpeed
+	StatusKarma       = wireconst.StatusKarma
+	StatusCurrentCP   = wireconst.StatusCurrentCP
+	StatusMaxCP       = wireconst.StatusMaxCP
 )
 
 // StatusAttribute is one type/value pair in a StatusUpdate packet.

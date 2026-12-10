@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/engine"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
+	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
 type counterIDs struct{ next int32 }

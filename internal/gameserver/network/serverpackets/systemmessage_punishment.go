@@ -1,7 +1,9 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // System messages of the chat ban and jail.
 const (
-	SystemMessageChattingProhibited = 147  // no parameter
-	SystemMessageTargetIsChatBanned = 1079 // no parameter
+	SystemMessageChattingProhibited = wireconst.SystemMessageChattingProhibited // no parameter
+	SystemMessageTargetIsChatBanned = wireconst.SystemMessageTargetIsChatBanned // no parameter
 )

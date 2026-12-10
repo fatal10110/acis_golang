@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -16,33 +17,33 @@ const (
 
 // Fishing system messages.
 const (
-	SystemMessageGotABite                       = 1449
-	SystemMessageFishSpitTheHook                = 1450
-	SystemMessageBaitStolenByFish               = 1451
-	SystemMessageBaitLostFishGotAway            = 1452
-	SystemMessageFishingPoleNotEquipped         = 1453
-	SystemMessageBaitOnHookBeforeFishing        = 1454
-	SystemMessageCannotFishUnderWater           = 1455
-	SystemMessageCannotFishOnBoat               = 1456
-	SystemMessageCannotFishHere                 = 1457
-	SystemMessageFishingAttemptCancelled        = 1458
-	SystemMessageNotEnoughBait                  = 1459
-	SystemMessageReelLineAndStopFishing         = 1460
-	SystemMessageCastLineAndStartFishing        = 1461
-	SystemMessageCanUsePumpingOnlyWhileFishing  = 1462
-	SystemMessageCanUseReelingOnlyWhileFishing  = 1463
-	SystemMessageFishResistedAttemptToBringItIn = 1464
-	SystemMessagePumpingSuccessfulS1Damage      = 1465 // number parameter
-	SystemMessageFishResistedPumpingS1HP        = 1466 // number parameter
-	SystemMessageReelingSuccessfulS1Damage      = 1467 // number parameter
-	SystemMessageFishResistedReelingS1HP        = 1468 // number parameter
-	SystemMessageYouCaughtSomething             = 1469
-	SystemMessageWrongFishingShotGrade          = 1479
-	SystemMessageCannotFishWhileUsingRecipeBook = 1638
-	SystemMessageCaughtSomethingSmelly          = 1655
-	SystemMessageReelingPumping3LevelsHigher    = 1670
-	SystemMessageReelingSuccessfulPenaltyS1     = 1671 // number parameter
-	SystemMessagePumpingSuccessfulPenaltyS1     = 1672 // number parameter
+	SystemMessageGotABite                       = wireconst.SystemMessageGotABite
+	SystemMessageFishSpitTheHook                = wireconst.SystemMessageFishSpitTheHook
+	SystemMessageBaitStolenByFish               = wireconst.SystemMessageBaitStolenByFish
+	SystemMessageBaitLostFishGotAway            = wireconst.SystemMessageBaitLostFishGotAway
+	SystemMessageFishingPoleNotEquipped         = wireconst.SystemMessageFishingPoleNotEquipped
+	SystemMessageBaitOnHookBeforeFishing        = wireconst.SystemMessageBaitOnHookBeforeFishing
+	SystemMessageCannotFishUnderWater           = wireconst.SystemMessageCannotFishUnderWater
+	SystemMessageCannotFishOnBoat               = wireconst.SystemMessageCannotFishOnBoat
+	SystemMessageCannotFishHere                 = wireconst.SystemMessageCannotFishHere
+	SystemMessageFishingAttemptCancelled        = wireconst.SystemMessageFishingAttemptCancelled
+	SystemMessageNotEnoughBait                  = wireconst.SystemMessageNotEnoughBait
+	SystemMessageReelLineAndStopFishing         = wireconst.SystemMessageReelLineAndStopFishing
+	SystemMessageCastLineAndStartFishing        = wireconst.SystemMessageCastLineAndStartFishing
+	SystemMessageCanUsePumpingOnlyWhileFishing  = wireconst.SystemMessageCanUsePumpingOnlyWhileFishing
+	SystemMessageCanUseReelingOnlyWhileFishing  = wireconst.SystemMessageCanUseReelingOnlyWhileFishing
+	SystemMessageFishResistedAttemptToBringItIn = wireconst.SystemMessageFishResistedAttemptToBringItIn
+	SystemMessagePumpingSuccessfulS1Damage      = wireconst.SystemMessagePumpingSuccessfulS1Damage // number parameter
+	SystemMessageFishResistedPumpingS1HP        = wireconst.SystemMessageFishResistedPumpingS1HP   // number parameter
+	SystemMessageReelingSuccessfulS1Damage      = wireconst.SystemMessageReelingSuccessfulS1Damage // number parameter
+	SystemMessageFishResistedReelingS1HP        = wireconst.SystemMessageFishResistedReelingS1HP   // number parameter
+	SystemMessageYouCaughtSomething             = wireconst.SystemMessageYouCaughtSomething
+	SystemMessageWrongFishingShotGrade          = wireconst.SystemMessageWrongFishingShotGrade
+	SystemMessageCannotFishWhileUsingRecipeBook = wireconst.SystemMessageCannotFishWhileUsingRecipeBook
+	SystemMessageCaughtSomethingSmelly          = wireconst.SystemMessageCaughtSomethingSmelly
+	SystemMessageReelingPumping3LevelsHigher    = wireconst.SystemMessageReelingPumping3LevelsHigher
+	SystemMessageReelingSuccessfulPenaltyS1     = wireconst.SystemMessageReelingSuccessfulPenaltyS1 // number parameter
+	SystemMessagePumpingSuccessfulPenaltyS1     = wireconst.SystemMessagePumpingSuccessfulPenaltyS1 // number parameter
 )
 
 // FrameExFishingStart shows objectID casting its line to bait, fishing for

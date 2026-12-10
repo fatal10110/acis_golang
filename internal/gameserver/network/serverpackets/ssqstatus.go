@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -13,37 +14,37 @@ const OpcodeSSQStatus = opcode.GameServerSSQStatus
 // System messages the Record of Seven Signs and the Seven Signs period
 // changes show.
 const (
-	SystemMessageQuestEventPeriod             = 1176
-	SystemMessageValidationPeriod             = 1177
-	SystemMessageInitialPeriod                = 1183
-	SystemMessageResultsPeriod                = 1184
-	SystemMessageQuestEventPeriodBegun        = 1210
-	SystemMessageQuestEventPeriodEnded        = 1211
-	SystemMessageDawnObtainedAvarice          = 1212
-	SystemMessageDawnObtainedGnosis           = 1213
-	SystemMessageDawnObtainedStrife           = 1214
-	SystemMessageDuskObtainedAvarice          = 1215
-	SystemMessageDuskObtainedGnosis           = 1216
-	SystemMessageDuskObtainedStrife           = 1217
-	SystemMessageSealValidationPeriodBegun    = 1218
-	SystemMessageSealValidationPeriodEnded    = 1219
-	SystemMessageDuskWon                      = 1240
-	SystemMessageDawnWon                      = 1241
-	SystemMessageUntilMonday6PM               = 1286
-	SystemMessageUntilToday6PM                = 1287
-	SystemMessageSealOwned10MoreVoted         = 1289
-	SystemMessageSealNotOwned35MoreVoted      = 1290
-	SystemMessageSealOwned10LessVoted         = 1291
-	SystemMessageSealNotOwned35LessVoted      = 1292
-	SystemMessageCompetitionTieSealNotAwarded = 1294
+	SystemMessageQuestEventPeriod             = wireconst.SystemMessageQuestEventPeriod
+	SystemMessageValidationPeriod             = wireconst.SystemMessageValidationPeriod
+	SystemMessageInitialPeriod                = wireconst.SystemMessageInitialPeriod
+	SystemMessageResultsPeriod                = wireconst.SystemMessageResultsPeriod
+	SystemMessageQuestEventPeriodBegun        = wireconst.SystemMessageQuestEventPeriodBegun
+	SystemMessageQuestEventPeriodEnded        = wireconst.SystemMessageQuestEventPeriodEnded
+	SystemMessageDawnObtainedAvarice          = wireconst.SystemMessageDawnObtainedAvarice
+	SystemMessageDawnObtainedGnosis           = wireconst.SystemMessageDawnObtainedGnosis
+	SystemMessageDawnObtainedStrife           = wireconst.SystemMessageDawnObtainedStrife
+	SystemMessageDuskObtainedAvarice          = wireconst.SystemMessageDuskObtainedAvarice
+	SystemMessageDuskObtainedGnosis           = wireconst.SystemMessageDuskObtainedGnosis
+	SystemMessageDuskObtainedStrife           = wireconst.SystemMessageDuskObtainedStrife
+	SystemMessageSealValidationPeriodBegun    = wireconst.SystemMessageSealValidationPeriodBegun
+	SystemMessageSealValidationPeriodEnded    = wireconst.SystemMessageSealValidationPeriodEnded
+	SystemMessageDuskWon                      = wireconst.SystemMessageDuskWon
+	SystemMessageDawnWon                      = wireconst.SystemMessageDawnWon
+	SystemMessageUntilMonday6PM               = wireconst.SystemMessageUntilMonday6PM
+	SystemMessageUntilToday6PM                = wireconst.SystemMessageUntilToday6PM
+	SystemMessageSealOwned10MoreVoted         = wireconst.SystemMessageSealOwned10MoreVoted
+	SystemMessageSealNotOwned35MoreVoted      = wireconst.SystemMessageSealNotOwned35MoreVoted
+	SystemMessageSealOwned10LessVoted         = wireconst.SystemMessageSealOwned10LessVoted
+	SystemMessageSealNotOwned35LessVoted      = wireconst.SystemMessageSealNotOwned35LessVoted
+	SystemMessageCompetitionTieSealNotAwarded = wireconst.SystemMessageCompetitionTieSealNotAwarded
 )
 
 // Record of Seven Signs pages.
 const (
-	SSQPageRecord     = 1
-	SSQPageFestival   = 2
-	SSQPageSeals      = 3
-	SSQPagePrediction = 4
+	SSQPageRecord     = wireconst.SSQPageRecord
+	SSQPageFestival   = wireconst.SSQPageFestival
+	SSQPageSeals      = wireconst.SSQPageSeals
+	SSQPagePrediction = wireconst.SSQPagePrediction
 )
 
 // Seal-ownership thresholds the record's third page states, in percent.

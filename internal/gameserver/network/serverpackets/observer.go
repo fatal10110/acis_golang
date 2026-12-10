@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -19,13 +20,13 @@ const (
 const (
 	// SystemMessageOnlyViewSiege: a castle viewpoint is only open during
 	// that castle's siege.
-	SystemMessageOnlyViewSiege = 780
+	SystemMessageOnlyViewSiege = wireconst.SystemMessageOnlyViewSiege
 	// SystemMessageNoObserveWithPet: a castle viewpoint refuses a player
 	// with a summon out.
-	SystemMessageNoObserveWithPet = 782
+	SystemMessageNoObserveWithPet = wireconst.SystemMessageNoObserveWithPet
 	// SystemMessageCannotObserveInCombat: no viewpoint takes a player in
 	// combat.
-	SystemMessageCannotObserveInCombat = 1599
+	SystemMessageCannotObserveInCombat = wireconst.SystemMessageCannotObserveInCombat
 )
 
 // FrameObserverStart builds the ObserverStart packet: the viewpoint's

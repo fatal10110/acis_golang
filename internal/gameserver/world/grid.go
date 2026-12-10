@@ -1,6 +1,6 @@
 package world
 
-import "github.com/fatal10110/acis_golang/internal/gameserver/geo"
+import "github.com/fatal10110/acis_golang/shared/geo"
 
 // World bounds, in game coordinates. Derived from the game's fixed 32768-unit
 // tile size and the map's tile span (X 16..26, Y 10..25).

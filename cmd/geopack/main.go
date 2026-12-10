@@ -11,7 +11,8 @@ import (
 	"os"
 
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geodata"
+	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
+	"github.com/fatal10110/acis_golang/shared/geo/geodata"
 	"github.com/rs/zerolog"
 )
 
@@ -40,7 +41,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		dir = geodata.ResolveDir(*dataRoot, props.String("GeoDataPath", ""))
 	}
 	geoType := geodata.GeoType(props.String("GeoDataType", string(geodata.L2OFF)))
-	regions := geodata.ListedRegions(props)
+	regions := geoconfig.ListedRegions(props)
 
 	stats, err := geodata.WriteCache(*out, dir, geoType, regions, zerolog.New(stderr))
 	if err != nil {

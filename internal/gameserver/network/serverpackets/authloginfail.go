@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,11 +11,11 @@ import (
 const OpcodeAuthLoginFail = opcode.GameServerAuthLoginFail
 
 // LoginFailReason is the reason code sent in an AuthLoginFail packet.
-type LoginFailReason int32
+type LoginFailReason = wireconst.LoginFailReason
 
 // LoginFailSystemErrorTryLater is sent when the login server rejects a
 // client's presented session keys as invalid.
-const LoginFailSystemErrorTryLater LoginFailReason = 0x01
+const LoginFailSystemErrorTryLater = wireconst.LoginFailSystemErrorTryLater
 
 // FrameAuthLoginFail builds the AuthLoginFail packet as an owned frame.
 func FrameAuthLoginFail(reason LoginFailReason) wire.Frame {

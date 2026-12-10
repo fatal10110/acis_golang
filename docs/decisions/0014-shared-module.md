@@ -33,9 +33,19 @@ So did the opcodes of the game and login connections, in `opcode` (#5653): a cli
 and the packet packages that declared them compile most of the server. Those packages keep their own
 names and forward to it.
 
+The system message ids and the other numbers server packets carry followed, in `network/wireconst`
+(#5669), for the same reason and with the same forwarding names. Enum types are aliases, so a value
+crosses between the two packages without a conversion.
+
 Then the static door templates, in `model/door` (#5656): shaping a closed door into geodata needs the
 template only, and the server's door package also holds the live door and everything it imports. That
 package keeps the names and forwards to it.
+
+Then the terrain engine, region loader and pathfinder, in `geo`, `geo/engine`, `geo/dynamic`,
+`geo/geodata` and `geo/pathfind` (#5656), so that a client moves over the same ground the server
+does. They take plain values: reading `geoengine.properties` into them stays on the server
+(`internal/gameserver/geo/geoconfig`), because the properties reader is the server's configuration
+layer and a client has its own. The `geoprobe` query code stays on the server too.
 
 Then the game client packets, in `network/clientpackets` (#5657): each packet's struct with its
 decoder, which the server runs, and its encoder, which a client runs. The old import path is gone.

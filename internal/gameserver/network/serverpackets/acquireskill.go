@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -15,15 +16,15 @@ const (
 )
 
 // AcquireSkillType is the trainer list mode sent in AcquireSkillList.
-type AcquireSkillType int32
+type AcquireSkillType = wireconst.AcquireSkillType
 
 const (
 	// AcquireSkillTypeUsual is the ordinary class trainer skill list.
-	AcquireSkillTypeUsual AcquireSkillType = 0
+	AcquireSkillTypeUsual = wireconst.AcquireSkillTypeUsual
 	// AcquireSkillTypeFishing is the common/fishing skill list.
-	AcquireSkillTypeFishing AcquireSkillType = 1
+	AcquireSkillTypeFishing = wireconst.AcquireSkillTypeFishing
 	// AcquireSkillTypeClan is the clan skill list.
-	AcquireSkillTypeClan AcquireSkillType = 2
+	AcquireSkillTypeClan = wireconst.AcquireSkillTypeClan
 )
 
 // AcquireSkillListEntry is one row in an AcquireSkillList packet.

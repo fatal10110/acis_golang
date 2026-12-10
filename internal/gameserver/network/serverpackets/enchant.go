@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -14,14 +15,14 @@ const (
 )
 
 // EnchantResult is the result code carried by EnchantResult.
-type EnchantResult int32
+type EnchantResult = wireconst.EnchantResult
 
 const (
-	EnchantResultSuccess            EnchantResult = 0
-	EnchantResultBrokenWithCrystals EnchantResult = 1
-	EnchantResultCancelled          EnchantResult = 2
-	EnchantResultUnsuccess          EnchantResult = 3
-	EnchantResultBrokenNoCrystals   EnchantResult = 4
+	EnchantResultSuccess            = wireconst.EnchantResultSuccess
+	EnchantResultBrokenWithCrystals = wireconst.EnchantResultBrokenWithCrystals
+	EnchantResultCancelled          = wireconst.EnchantResultCancelled
+	EnchantResultUnsuccess          = wireconst.EnchantResultUnsuccess
+	EnchantResultBrokenNoCrystals   = wireconst.EnchantResultBrokenNoCrystals
 )
 
 // FrameChooseInventoryItem builds the ChooseInventoryItem packet for an

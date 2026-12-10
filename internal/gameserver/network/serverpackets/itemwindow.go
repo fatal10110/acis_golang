@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -17,8 +18,8 @@ const (
 
 // Dice throw system message ids.
 const (
-	SystemMessageS1RolledS2                = 834 // text (roller name) then number parameter
-	SystemMessageCannotThrowDiceAtThisTime = 835 // no parameter
+	SystemMessageS1RolledS2                = wireconst.SystemMessageS1RolledS2                // text (roller name) then number parameter
+	SystemMessageCannotThrowDiceAtThisTime = wireconst.SystemMessageCannotThrowDiceAtThisTime // no parameter
 )
 
 // RegularMapID is the map the client's own mini-map request opens: the

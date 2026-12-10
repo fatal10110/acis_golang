@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -17,8 +18,8 @@ const (
 // L2Friend actions: the row is added to or removed from the client's friend
 // list.
 const (
-	L2FriendAdd    int32 = 1
-	L2FriendRemove int32 = 3
+	L2FriendAdd    = wireconst.L2FriendAdd
+	L2FriendRemove = wireconst.L2FriendRemove
 )
 
 // FrameFriendAddRequestResult builds the invitation outcome sent to each

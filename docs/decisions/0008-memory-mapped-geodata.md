@@ -3,7 +3,7 @@
 - **Status:** Accepted and implemented (phase P1 of the memory redesign plan)
 - **Date:** 2026-11
 - **Sources:** [memory-redesign-plan.md](../memory-redesign-plan.md) (sections 1 and P1),
-  `internal/gameserver/geo/geodata`, `cmd/geopack`
+  `shared/geo/geodata`, `cmd/geopack`
 
 ## Context
 
