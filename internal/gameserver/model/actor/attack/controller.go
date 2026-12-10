@@ -14,19 +14,20 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 const (
 	// HitSoulshot marks a hit using a soulshot charge.
-	HitSoulshot = 0x10
+	HitSoulshot = wireconst.AttackHitSoulshot
 	// HitCritical marks a critical hit.
-	HitCritical = 0x20
+	HitCritical = wireconst.AttackHitCritical
 	// HitShield marks a shield-blocked hit.
-	HitShield = 0x40
+	HitShield = wireconst.AttackHitShield
 	// HitMiss marks an evaded hit.
-	HitMiss = 0x80
+	HitMiss = wireconst.AttackHitMiss
 )
 
 // hitAnimationTail is how long the hit animation lasts after the first hit

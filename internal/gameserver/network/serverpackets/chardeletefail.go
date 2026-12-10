@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -12,12 +13,12 @@ const OpcodeCharDeleteFail = opcode.GameServerCharDeleteFail
 // CharDeleteFailReason is a client-facing character-deletion rejection
 // reason. The values start at 1, matching the client contract; there is no
 // 0 reason.
-type CharDeleteFailReason int32
+type CharDeleteFailReason = wireconst.CharDeleteFailReason
 
 const (
-	CharDeleteFailReasonDeletionFailed CharDeleteFailReason = iota + 1
-	CharDeleteFailReasonClanMemberMayNotDelete
-	CharDeleteFailReasonClanLeaderMayNotDelete
+	CharDeleteFailReasonDeletionFailed         = wireconst.CharDeleteFailReasonDeletionFailed
+	CharDeleteFailReasonClanMemberMayNotDelete = wireconst.CharDeleteFailReasonClanMemberMayNotDelete
+	CharDeleteFailReasonClanLeaderMayNotDelete = wireconst.CharDeleteFailReasonClanLeaderMayNotDelete
 )
 
 // FrameCharDeleteFail builds the CharDeleteFail packet as an owned frame.

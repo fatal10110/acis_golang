@@ -1,9 +1,11 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Title system message ids (RequestGiveNickName).
 const (
-	SystemMessageNotWorkingPleaseTryAgainLater = 213  // no parameter
-	SystemMessageTitleChanged                  = 214  // no parameter
-	SystemMessageClanLvl3NeededToEndowTitle    = 271  // no parameter
-	SystemMessageClanMemberS1TitleChangedToS2  = 1760 // text: the member's name, then the title
+	SystemMessageNotWorkingPleaseTryAgainLater = wireconst.SystemMessageNotWorkingPleaseTryAgainLater // no parameter
+	SystemMessageTitleChanged                  = wireconst.SystemMessageTitleChanged                  // no parameter
+	SystemMessageClanLvl3NeededToEndowTitle    = wireconst.SystemMessageClanLvl3NeededToEndowTitle    // no parameter
+	SystemMessageClanMemberS1TitleChangedToS2  = wireconst.SystemMessageClanMemberS1TitleChangedToS2  // text: the member's name, then the title
 )

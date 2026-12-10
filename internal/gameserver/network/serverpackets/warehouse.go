@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,17 +19,17 @@ const (
 )
 
 // WarehouseType identifies which warehouse tab the client displays.
-type WarehouseType uint16
+type WarehouseType = wireconst.WarehouseType
 
 const (
 	// WarehousePrivate is a player's private warehouse.
-	WarehousePrivate WarehouseType = 1
+	WarehousePrivate = wireconst.WarehousePrivate
 	// WarehouseClan is a clan warehouse.
-	WarehouseClan WarehouseType = 2
+	WarehouseClan = wireconst.WarehouseClan
 	// WarehouseCastle is a castle warehouse.
-	WarehouseCastle WarehouseType = 3
+	WarehouseCastle = wireconst.WarehouseCastle
 	// WarehouseFreight is freight storage.
-	WarehouseFreight WarehouseType = 4
+	WarehouseFreight = wireconst.WarehouseFreight
 )
 
 // PackageRecipient is one same-account character that can receive freight.

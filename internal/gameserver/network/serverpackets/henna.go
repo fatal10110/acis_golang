@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -16,11 +17,11 @@ const (
 
 // Symbol maker system messages (no parameter).
 const (
-	SystemMessageSymbolAdded    = 877
-	SystemMessageSymbolDeleted  = 878
-	SystemMessageCantDrawSymbol = 899
-	SystemMessageSymbolsFull    = 900
-	SystemMessageSymbolNotFound = 901
+	SystemMessageSymbolAdded    = wireconst.SystemMessageSymbolAdded
+	SystemMessageSymbolDeleted  = wireconst.SystemMessageSymbolDeleted
+	SystemMessageCantDrawSymbol = wireconst.SystemMessageCantDrawSymbol
+	SystemMessageSymbolsFull    = wireconst.SystemMessageSymbolsFull
+	SystemMessageSymbolNotFound = wireconst.SystemMessageSymbolNotFound
 )
 
 // HennaStats are the six base attributes a symbol window compares a

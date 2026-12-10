@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,13 +19,13 @@ const (
 )
 
 // GaugeColor is the client gauge color ordinal.
-type GaugeColor int32
+type GaugeColor = wireconst.GaugeColor
 
 const (
-	GaugeBlue GaugeColor = iota
-	GaugeRed
-	GaugeCyan
-	GaugeGreen
+	GaugeBlue  = wireconst.GaugeBlue
+	GaugeRed   = wireconst.GaugeRed
+	GaugeCyan  = wireconst.GaugeCyan
+	GaugeGreen = wireconst.GaugeGreen
 )
 
 // SkillCastObject is one caster or target endpoint in a skill animation

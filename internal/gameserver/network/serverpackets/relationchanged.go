@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,15 +11,15 @@ const OpcodeRelationChanged = opcode.GameServerRelationChanged
 
 // Relation bitmask flags carried by RelationChanged.
 const (
-	RelationPvPFlag     = 0x00002
-	RelationHasKarma    = 0x00004
-	RelationLeader      = 0x00080
-	RelationInSiege     = 0x00200
-	RelationAttacker    = 0x00400
-	RelationAlly        = 0x00800
-	RelationEnemy       = 0x01000
-	RelationMutualWar   = 0x08000
-	RelationOneSidedWar = 0x10000
+	RelationPvPFlag     = wireconst.RelationPvPFlag
+	RelationHasKarma    = wireconst.RelationHasKarma
+	RelationLeader      = wireconst.RelationLeader
+	RelationInSiege     = wireconst.RelationInSiege
+	RelationAttacker    = wireconst.RelationAttacker
+	RelationAlly        = wireconst.RelationAlly
+	RelationEnemy       = wireconst.RelationEnemy
+	RelationMutualWar   = wireconst.RelationMutualWar
+	RelationOneSidedWar = wireconst.RelationOneSidedWar
 )
 
 // RelationChangedInfo carries a single playable's relation state as seen by

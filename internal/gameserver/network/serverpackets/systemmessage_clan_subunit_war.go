@@ -1,41 +1,43 @@
 package serverpackets
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Clan war and sub-unit system message ids.
 const (
-	SystemMessageYouHaveSurrenderedToS1Clan     = 218  // text parameter
-	SystemMessageWarProclamationRefused         = 626  // no parameter
-	SystemMessageAlreadyAtWarWithS1Wait5Days    = 628  // text parameter
-	SystemMessageNotInvolvedInWar               = 636  // no parameter
-	SystemMessageClanS1DeclaredWar              = 1561 // text parameter
-	SystemMessageWarDeclaredAgainstS1           = 1562 // text parameter
-	SystemMessageS1ClanCannotDeclareWarTooWeak  = 1563 // text parameter
-	SystemMessageWarNeedsLevel3Or15Members      = 1564 // no parameter
-	SystemMessageWarClanDoesNotExist            = 1565 // no parameter
-	SystemMessageClanS1DecidedToStopWar         = 1566 // text parameter
-	SystemMessageWarAgainstS1Stopped            = 1567 // text parameter
-	SystemMessageWarAgainstAlliedClan           = 1569 // no parameter
-	SystemMessageTooManyClanWars                = 1570 // no parameter
-	SystemMessageWarAlreadyDeclared             = 1609 // no parameter
-	SystemMessageCannotDeclareAgainstOwnClan    = 1610 // no parameter
-	SystemMessageCannotStopWarInCombat          = 1677 // no parameter
-	SystemMessageNoWarAgainstDissolvingClan     = 1684 // no parameter
-	SystemMessageNotMeetCriteriaForAcademy      = 1730 // no parameter
-	SystemMessageAcademyRequirements            = 1734 // no parameter
-	SystemMessageS1NotMeetAcademyRequirements   = 1735 // text parameter
-	SystemMessageClanAlreadyHasAcademy          = 1738 // no parameter
-	SystemMessageS1ClanAcademyCreated           = 1741 // text parameter
-	SystemMessageClanMemberGraduatedFromAcademy = 1748 // text then number parameter
-	SystemMessageAcademyMembershipTerminated    = 1749 // no parameter
-	SystemMessageS2DesignatedApprenticeOfS1     = 1755 // two text parameters
-	SystemMessageYourApprenticeS1HasLoggedIn    = 1756 // text parameter
-	SystemMessageYourSponsorS1HasLoggedIn       = 1758 // text parameter
-	SystemMessageNoRightToDismissApprentice     = 1762 // no parameter
-	SystemMessageS2ApprenticeOfS1Removed        = 1763 // two text parameters
-	SystemMessageNotMeetCriteriaForMilitaryUnit = 1791 // no parameter
-	SystemMessageS1SelectedAsCaptainOfS2        = 1793 // two text parameters
-	SystemMessageKnightsOfS1Created             = 1794 // text parameter
-	SystemMessageRoyalGuardOfS1Created          = 1795 // text parameter
-	SystemMessageKnightCaptainCannotBeAppointed = 1850 // no parameter
-	SystemMessageRoyalCaptainCannotBeAppointed  = 1851 // no parameter
-	SystemMessageMilitaryUnitNameTaken          = 1855 // no parameter
+	SystemMessageYouHaveSurrenderedToS1Clan     = wireconst.SystemMessageYouHaveSurrenderedToS1Clan     // text parameter
+	SystemMessageWarProclamationRefused         = wireconst.SystemMessageWarProclamationRefused         // no parameter
+	SystemMessageAlreadyAtWarWithS1Wait5Days    = wireconst.SystemMessageAlreadyAtWarWithS1Wait5Days    // text parameter
+	SystemMessageNotInvolvedInWar               = wireconst.SystemMessageNotInvolvedInWar               // no parameter
+	SystemMessageClanS1DeclaredWar              = wireconst.SystemMessageClanS1DeclaredWar              // text parameter
+	SystemMessageWarDeclaredAgainstS1           = wireconst.SystemMessageWarDeclaredAgainstS1           // text parameter
+	SystemMessageS1ClanCannotDeclareWarTooWeak  = wireconst.SystemMessageS1ClanCannotDeclareWarTooWeak  // text parameter
+	SystemMessageWarNeedsLevel3Or15Members      = wireconst.SystemMessageWarNeedsLevel3Or15Members      // no parameter
+	SystemMessageWarClanDoesNotExist            = wireconst.SystemMessageWarClanDoesNotExist            // no parameter
+	SystemMessageClanS1DecidedToStopWar         = wireconst.SystemMessageClanS1DecidedToStopWar         // text parameter
+	SystemMessageWarAgainstS1Stopped            = wireconst.SystemMessageWarAgainstS1Stopped            // text parameter
+	SystemMessageWarAgainstAlliedClan           = wireconst.SystemMessageWarAgainstAlliedClan           // no parameter
+	SystemMessageTooManyClanWars                = wireconst.SystemMessageTooManyClanWars                // no parameter
+	SystemMessageWarAlreadyDeclared             = wireconst.SystemMessageWarAlreadyDeclared             // no parameter
+	SystemMessageCannotDeclareAgainstOwnClan    = wireconst.SystemMessageCannotDeclareAgainstOwnClan    // no parameter
+	SystemMessageCannotStopWarInCombat          = wireconst.SystemMessageCannotStopWarInCombat          // no parameter
+	SystemMessageNoWarAgainstDissolvingClan     = wireconst.SystemMessageNoWarAgainstDissolvingClan     // no parameter
+	SystemMessageNotMeetCriteriaForAcademy      = wireconst.SystemMessageNotMeetCriteriaForAcademy      // no parameter
+	SystemMessageAcademyRequirements            = wireconst.SystemMessageAcademyRequirements            // no parameter
+	SystemMessageS1NotMeetAcademyRequirements   = wireconst.SystemMessageS1NotMeetAcademyRequirements   // text parameter
+	SystemMessageClanAlreadyHasAcademy          = wireconst.SystemMessageClanAlreadyHasAcademy          // no parameter
+	SystemMessageS1ClanAcademyCreated           = wireconst.SystemMessageS1ClanAcademyCreated           // text parameter
+	SystemMessageClanMemberGraduatedFromAcademy = wireconst.SystemMessageClanMemberGraduatedFromAcademy // text then number parameter
+	SystemMessageAcademyMembershipTerminated    = wireconst.SystemMessageAcademyMembershipTerminated    // no parameter
+	SystemMessageS2DesignatedApprenticeOfS1     = wireconst.SystemMessageS2DesignatedApprenticeOfS1     // two text parameters
+	SystemMessageYourApprenticeS1HasLoggedIn    = wireconst.SystemMessageYourApprenticeS1HasLoggedIn    // text parameter
+	SystemMessageYourSponsorS1HasLoggedIn       = wireconst.SystemMessageYourSponsorS1HasLoggedIn       // text parameter
+	SystemMessageNoRightToDismissApprentice     = wireconst.SystemMessageNoRightToDismissApprentice     // no parameter
+	SystemMessageS2ApprenticeOfS1Removed        = wireconst.SystemMessageS2ApprenticeOfS1Removed        // two text parameters
+	SystemMessageNotMeetCriteriaForMilitaryUnit = wireconst.SystemMessageNotMeetCriteriaForMilitaryUnit // no parameter
+	SystemMessageS1SelectedAsCaptainOfS2        = wireconst.SystemMessageS1SelectedAsCaptainOfS2        // two text parameters
+	SystemMessageKnightsOfS1Created             = wireconst.SystemMessageKnightsOfS1Created             // text parameter
+	SystemMessageRoyalGuardOfS1Created          = wireconst.SystemMessageRoyalGuardOfS1Created          // text parameter
+	SystemMessageKnightCaptainCannotBeAppointed = wireconst.SystemMessageKnightCaptainCannotBeAppointed // no parameter
+	SystemMessageRoyalCaptainCannotBeAppointed  = wireconst.SystemMessageRoyalCaptainCannotBeAppointed  // no parameter
+	SystemMessageMilitaryUnitNameTaken          = wireconst.SystemMessageMilitaryUnitNameTaken          // no parameter
 )

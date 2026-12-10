@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -28,36 +29,36 @@ const (
 
 // Party and command channel system message ids.
 const (
-	SystemMessageYouInvitedS1ToParty                  = 105
-	SystemMessageYouJoinedS1Party                     = 106
-	SystemMessageS1JoinedParty                        = 107
-	SystemMessageS1LeftParty                          = 108
-	SystemMessageYouHaveInvitedTheWrongTarget         = 152
-	SystemMessageOnlyLeaderCanInvite                  = 154
-	SystemMessagePartyFull                            = 155
-	SystemMessageS1IsAlreadyInParty                   = 160
-	SystemMessageWaitingForAnotherReply               = 164
-	SystemMessageFirstSelectUserToInviteToParty       = 185
-	SystemMessageYouLeftParty                         = 200
-	SystemMessageS1WasExpelledFromParty               = 201
-	SystemMessageHaveBeenExpelledFromParty            = 202
-	SystemMessagePartyDispersed                       = 203
-	SystemMessageS1HasBecomeAPartyLeader              = 1384
-	SystemMessageOnlyPartyLeaderCanTransferRights     = 1399
-	SystemMessageYouCannotTransferRightsToYourself    = 1401
-	SystemMessageCommandChannelConfirmFromS1          = 1529
-	SystemMessageCommandChannelOnlyByLevel5ClanLeader = 1575
-	SystemMessageCommandChannelFormed                 = 1580
-	SystemMessageCommandChannelDisbanded              = 1581
-	SystemMessageJoinedCommandChannel                 = 1582
-	SystemMessageDismissedFromCommandChannel          = 1583
-	SystemMessageS1PartyDismissedFromCommandChannel   = 1584
-	SystemMessageCommandChannelLeaderNowS1            = 1589
-	SystemMessageCannotLongerSetupCommandChannel      = 1592
-	SystemMessageCannotInviteToCommandChannel         = 1593
-	SystemMessageS1AlreadyMemberOfCommandChannel      = 1594
-	SystemMessageS1DeclinedChannelInvitation          = 1680
-	SystemMessageTargetCantFound                      = 50
+	SystemMessageYouInvitedS1ToParty                  = wireconst.SystemMessageYouInvitedS1ToParty
+	SystemMessageYouJoinedS1Party                     = wireconst.SystemMessageYouJoinedS1Party
+	SystemMessageS1JoinedParty                        = wireconst.SystemMessageS1JoinedParty
+	SystemMessageS1LeftParty                          = wireconst.SystemMessageS1LeftParty
+	SystemMessageYouHaveInvitedTheWrongTarget         = wireconst.SystemMessageYouHaveInvitedTheWrongTarget
+	SystemMessageOnlyLeaderCanInvite                  = wireconst.SystemMessageOnlyLeaderCanInvite
+	SystemMessagePartyFull                            = wireconst.SystemMessagePartyFull
+	SystemMessageS1IsAlreadyInParty                   = wireconst.SystemMessageS1IsAlreadyInParty
+	SystemMessageWaitingForAnotherReply               = wireconst.SystemMessageWaitingForAnotherReply
+	SystemMessageFirstSelectUserToInviteToParty       = wireconst.SystemMessageFirstSelectUserToInviteToParty
+	SystemMessageYouLeftParty                         = wireconst.SystemMessageYouLeftParty
+	SystemMessageS1WasExpelledFromParty               = wireconst.SystemMessageS1WasExpelledFromParty
+	SystemMessageHaveBeenExpelledFromParty            = wireconst.SystemMessageHaveBeenExpelledFromParty
+	SystemMessagePartyDispersed                       = wireconst.SystemMessagePartyDispersed
+	SystemMessageS1HasBecomeAPartyLeader              = wireconst.SystemMessageS1HasBecomeAPartyLeader
+	SystemMessageOnlyPartyLeaderCanTransferRights     = wireconst.SystemMessageOnlyPartyLeaderCanTransferRights
+	SystemMessageYouCannotTransferRightsToYourself    = wireconst.SystemMessageYouCannotTransferRightsToYourself
+	SystemMessageCommandChannelConfirmFromS1          = wireconst.SystemMessageCommandChannelConfirmFromS1
+	SystemMessageCommandChannelOnlyByLevel5ClanLeader = wireconst.SystemMessageCommandChannelOnlyByLevel5ClanLeader
+	SystemMessageCommandChannelFormed                 = wireconst.SystemMessageCommandChannelFormed
+	SystemMessageCommandChannelDisbanded              = wireconst.SystemMessageCommandChannelDisbanded
+	SystemMessageJoinedCommandChannel                 = wireconst.SystemMessageJoinedCommandChannel
+	SystemMessageDismissedFromCommandChannel          = wireconst.SystemMessageDismissedFromCommandChannel
+	SystemMessageS1PartyDismissedFromCommandChannel   = wireconst.SystemMessageS1PartyDismissedFromCommandChannel
+	SystemMessageCommandChannelLeaderNowS1            = wireconst.SystemMessageCommandChannelLeaderNowS1
+	SystemMessageCannotLongerSetupCommandChannel      = wireconst.SystemMessageCannotLongerSetupCommandChannel
+	SystemMessageCannotInviteToCommandChannel         = wireconst.SystemMessageCannotInviteToCommandChannel
+	SystemMessageS1AlreadyMemberOfCommandChannel      = wireconst.SystemMessageS1AlreadyMemberOfCommandChannel
+	SystemMessageS1DeclinedChannelInvitation          = wireconst.SystemMessageS1DeclinedChannelInvitation
+	SystemMessageTargetCantFound                      = wireconst.SystemMessageTargetCantFound
 )
 
 // PartyMember is one member row of a party window packet. The gauges are
