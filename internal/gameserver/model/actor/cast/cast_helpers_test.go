@@ -393,7 +393,7 @@ func newHealTargetNPC(t *testing.T, hp int) (*npc.Hostile, *event.Recorder) {
 		t.Fatal(err)
 	}
 	live.SetQueue(idleQueue())
-	h, err := npc.NewHostile(&npc.Instance{ObjectID: 1, Kind: "Monster", Template: &npc.Template{ID: 1, Type: "Monster", HPMax: 1000}}, live, castHostileMove{}, castHostileAttack{})
+	h, err := npc.NewHostile(&npc.Instance{ObjectID: 1, Kind: npc.KindMonster, Template: &npc.Template{ID: 1, Type: "Monster", HPMax: 1000}}, live, castHostileMove{}, castHostileAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}

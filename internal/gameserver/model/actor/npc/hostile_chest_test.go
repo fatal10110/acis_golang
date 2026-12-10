@@ -4,7 +4,7 @@ import "testing"
 
 func TestChestClaimInteractionOnlyOnce(t *testing.T) {
 	chest := newCombatHostile(t, 1, &Template{ID: 18265, Type: "Chest"})
-	chest.Instance.Kind = "Chest"
+	chest.Instance.Kind = KindChest
 	if !chest.Box() {
 		t.Fatal("chest 18265 is not a box")
 	}
@@ -34,11 +34,11 @@ func TestCoreAIDisabledChestsCannotAttack(t *testing.T) {
 		kind     InstanceKind
 		disabled bool
 	}{
-		{"first box", 18265, "Chest", true},
-		{"last box", 18298, "Chest", true},
-		{"mimic chest", 21671, "Chest", false},
-		{"halisha chest", 18256, "HalishaChest", true},
-		{"monster with a box id", 18265, "Monster", false},
+		{"first box", 18265, KindChest, true},
+		{"last box", 18298, KindChest, true},
+		{"mimic chest", 21671, KindChest, false},
+		{"halisha chest", 18256, KindHalishaChest, true},
+		{"monster with a box id", 18265, KindMonster, false},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

@@ -33,7 +33,7 @@ func TowerTemplate(life bool, hp, pDef, mDef float64) *Template {
 	return &Template{
 		ID: id, TemplateID: id,
 		Name: name,
-		Type: string(kind), Level: 1,
+		Type: kind.String(), Level: 1,
 
 		BaseDamageRange: []int{0, 0, 80, 120},
 		Race:            RaceDummy,

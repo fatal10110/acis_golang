@@ -50,7 +50,7 @@ func BenchmarkHostileSpawnStats(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := range b.N {
-		h, err := NewHostile(&Instance{ObjectID: int32(i + 1), Template: tpl, Kind: "Monster"}, newHostileLive(b), &hostileMove{}, &hostileAttack{}, table)
+		h, err := NewHostile(&Instance{ObjectID: int32(i + 1), Template: tpl, Kind: KindMonster}, newHostileLive(b), &hostileMove{}, &hostileAttack{}, table)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -96,7 +96,7 @@ func attachedOneByOne(mods []effect.Mod, s stat.Stat, actor stat.Actor, base flo
 
 func newSharedPassivesHostile(t testing.TB, tpl *Template, table *skill.Table, objectID int32) *Hostile {
 	t.Helper()
-	h, err := NewHostile(&Instance{ObjectID: objectID, Template: tpl, Kind: "Monster"}, newHostileLive(t), &hostileMove{}, &hostileAttack{}, table)
+	h, err := NewHostile(&Instance{ObjectID: objectID, Template: tpl, Kind: KindMonster}, newHostileLive(t), &hostileMove{}, &hostileAttack{}, table)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,12 +1,13 @@
 package npc
 
 import (
+	"fmt"
 	"sort"
 	"testing"
 )
 
 // ---- from instance_test.go ----
-var supportedKindsOracle = []InstanceKind{
+var supportedKindsOracle = []string{
 	"Adventurer", "Auctioneer", "BabyPet", "CastleBlacksmith", "CastleChamberlain",
 	"CastleDoorman", "CastleGatekeeper", "CastleMagician", "CastleWarehouseKeeper", "Chest",
 	"ChristmasTree", "ClanHallDoorman", "ClanHallManagerNpc", "ClassMaster", "Cubic",
@@ -24,17 +25,63 @@ func TestNewInstance_AllSupportedKinds(t *testing.T) {
 	if len(supportedKindsOracle) != 65 {
 		t.Fatalf("oracle has %d kinds, want 65", len(supportedKindsOracle))
 	}
+	if kindCount != 66 {
+		t.Fatalf("kind table has %d kinds, want 65", kindCount-1)
+	}
 
-	for _, kind := range supportedKindsOracle {
-		t.Run(string(kind), func(t *testing.T) {
-			got, err := NewInstance(101, &Template{ID: 9001, Type: string(kind)})
-			if err != nil {
-				t.Fatalf("NewInstance() error: %v", err)
-			}
-			if got.ObjectID != 101 || got.Template.ID != 9001 || got.Kind != kind {
-				t.Fatalf("instance = %+v", got)
+	for _, name := range supportedKindsOracle {
+		t.Run(name, func(t *testing.T) {
+			// A template the loader built and one built by hand name the same kind.
+			for _, tpl := range []*Template{
+				NewTemplate(Template{ID: 9001, Type: name}, TemplateSkills{}),
+				{ID: 9001, Type: name},
+			} {
+				got, err := NewInstance(101, tpl)
+				if err != nil {
+					t.Fatalf("NewInstance() error: %v", err)
+				}
+				if got.ObjectID != 101 || got.Template.ID != 9001 || got.Kind.String() != name || tpl.Kind() != got.Kind {
+					t.Fatalf("instance = %+v", got)
+				}
 			}
 		})
+	}
+}
+
+// A type naming no kind, matched case-sensitively, is kept as spelled and
+// refused only when an NPC of the template is built.
+func TestUnknownTypeIsKeptAndRefusedAtSpawn(t *testing.T) {
+	for _, name := range []string{"", "NotAType", "monster"} {
+		tpl := NewTemplate(Template{ID: 9001, Type: name}, TemplateSkills{})
+		if tpl.Type != name || tpl.Kind() != KindUnknown {
+			t.Fatalf("NewTemplate(%q): Type = %q, Kind() = %d, want the type kept and no kind", name, tpl.Type, tpl.Kind())
+		}
+		_, err := NewInstance(1, tpl)
+		if want := fmt.Sprintf("npc 9001: unsupported instance type %q", name); err == nil || err.Error() != want {
+			t.Fatalf("NewInstance(%q) error = %v, want %s", name, err, want)
+		}
+	}
+}
+
+func TestNotAttackableErrorNamesTemplateType(t *testing.T) {
+	for _, name := range []string{"Folk", "NotAType"} {
+		_, err := NewHostile(&Instance{ObjectID: 1, Template: &Template{ID: 9001, Type: name}}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+		if want := fmt.Sprintf("npc 9001: instance type %q is not attackable", name); err == nil || err.Error() != want {
+			t.Fatalf("NewHostile(%q) error = %v, want %s", name, err, want)
+		}
+	}
+}
+
+func TestTemplateKindFollowsTypeChange(t *testing.T) {
+	tpl := NewTemplate(Template{ID: 9001, Type: "Monster"}, TemplateSkills{})
+	for _, tc := range []struct {
+		name string
+		want InstanceKind
+	}{{"Guard", KindGuard}, {"NotAType", KindUnknown}, {"Monster", KindMonster}} {
+		tpl.Type = tc.name
+		if got := tpl.Kind(); got != tc.want {
+			t.Fatalf("Kind() with Type %q = %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }
 

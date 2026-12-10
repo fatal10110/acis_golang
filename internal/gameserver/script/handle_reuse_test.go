@@ -40,7 +40,7 @@ func TestHostileHandleIsKeptAcrossHooks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := npc.NewHostile(&npc.Instance{ObjectID: 7, Kind: "Monster", Template: &npc.Template{ID: 20001, Type: "Monster", HPMax: 100}}, live, reuseMove{}, reuseAttack{})
+	h, err := npc.NewHostile(&npc.Instance{ObjectID: 7, Kind: npc.KindMonster, Template: &npc.Template{ID: 20001, Type: "Monster", HPMax: 100}}, live, reuseMove{}, reuseAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}

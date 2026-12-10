@@ -126,7 +126,7 @@ func TestMakeAttackHitAppliesFacingAndNight(t *testing.T) {
 		state := world.New()
 		target := newCombatHostile(t, 1, tpl)
 		live := newHostileLive(t, effect.WithEnv(effect.Env{Night: hitNight(night)}))
-		attacker, err := NewHostile(&Instance{ObjectID: 2, Template: tpl, Kind: "Monster"}, live, &hostileMove{}, &hostileAttack{})
+		attacker, err := NewHostile(&Instance{ObjectID: 2, Template: tpl, Kind: KindMonster}, live, &hostileMove{}, &hostileAttack{})
 		if err != nil {
 			t.Fatal(err)
 		}

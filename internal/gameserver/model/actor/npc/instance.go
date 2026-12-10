@@ -11,7 +11,7 @@ import (
 )
 
 // InstanceKind identifies the behavior category selected by an NPC template.
-type InstanceKind string
+type InstanceKind uint8
 
 // Instance is an NPC spawned from a template.
 type Instance struct {
@@ -62,8 +62,15 @@ type Instance struct {
 	form atomic.Pointer[Template]
 }
 
-// Kind returns the instance kind t's type names, known or not.
-func (t *Template) Kind() InstanceKind { return InstanceKind(t.Type) }
+// Kind returns the instance kind t's type names, or KindUnknown when it
+// names none. A template NewTemplate built holds it already parsed; one built
+// otherwise, or whose Type has changed since, is parsed here.
+func (t *Template) Kind() InstanceKind {
+	if t.kind != KindUnknown && t.kind.String() == t.Type {
+		return t.kind
+	}
+	return ParseInstanceKind(t.Type)
+}
 
 // NewInstance creates an NPC instance for a supported template type.
 func NewInstance(objectID int32, template *Template) (*Instance, error) {

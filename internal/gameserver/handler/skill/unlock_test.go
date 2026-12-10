@@ -31,7 +31,7 @@ func (c *racedChest) AddAttackDesire(attackable.Combatant, float64) { c.desired 
 func newBoxChest(t *testing.T) *npc.Hostile {
 	t.Helper()
 	h := newTestHostile(t, 18265, 0)
-	h.Instance.Kind = "Chest"
+	h.Instance.Kind = npc.KindChest
 	h.Instance.Template.Type = "Chest"
 	if !h.Box() {
 		t.Fatal("chest 18265 is not a box")

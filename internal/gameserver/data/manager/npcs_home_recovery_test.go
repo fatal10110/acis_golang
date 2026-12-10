@@ -65,7 +65,7 @@ func TestLiveHostileMoveHomeTeleportsThroughLocatedRef(t *testing.T) {
 			RunSpeed:    100,
 			NoSleepMode: true,
 		},
-		Kind:    "SiegeGuard",
+		Kind:    npc.KindSiegeGuard,
 		HasHome: true,
 		Home:    home,
 	}
@@ -126,7 +126,7 @@ func TestHostileControlClosesAbortedCastWithCancelAnimation(t *testing.T) {
 	inst := &npc.Instance{
 		ObjectID: 7,
 		Template: &npc.Template{ID: 9001, Type: "Monster", RunSpeed: 100},
-		Kind:     "Monster",
+		Kind:     npc.KindMonster,
 	}
 	state := world.New()
 	hostile, _, err := newLiveHostile(inst, 100, blockedHomeGeo{}, task.NewPositionUpdates(state), &testLog, nil, &actorcast.EffectHandlers{}, nil, 0, nil, nil, npcQueues().NewQueue("npc"))
@@ -170,7 +170,7 @@ func newTeleportTestHostile(t *testing.T, id int32, geo move.Geo, zones *zone.In
 	inst := &npc.Instance{
 		ObjectID: id,
 		Template: &npc.Template{ID: 9001, Type: "Monster", RunSpeed: 100, CanMove: true},
-		Kind:     "Monster",
+		Kind:     npc.KindMonster,
 	}
 	hostile, _, err := newLiveHostile(inst, 100, geo, task.NewPositionUpdates(state), &testLog, nil, &actorcast.EffectHandlers{}, nil, 0, zones, nil, npcQueues().NewQueue("npc"))
 	if err != nil {

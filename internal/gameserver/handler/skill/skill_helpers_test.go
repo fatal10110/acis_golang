@@ -364,7 +364,7 @@ func newTestHostile(t testing.TB, id int32, pAtk float64) *npc.Hostile {
 	live.SetQueue(idleQueue())
 	h, err := npc.NewHostile(&npc.Instance{
 		ObjectID: id,
-		Kind:     "Monster",
+		Kind:     npc.KindMonster,
 		Template: &npc.Template{
 			ID:              int(id),
 			Type:            "Monster",

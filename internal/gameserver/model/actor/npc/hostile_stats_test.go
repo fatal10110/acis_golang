@@ -50,7 +50,7 @@ func TestHostileCancelVulnerabilityAppliesCancelVulnStat(t *testing.T) {
 	hostile, err := NewHostile(&Instance{
 		ObjectID: 101,
 		Template: &Template{ID: 9001, Type: "Monster", Level: 20},
-		Kind:     "Monster",
+		Kind:     KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestHostileConditionalStatFuncGatesOnRealLevel(t *testing.T) {
 			Type:  "Monster",
 			Level: 15,
 		},
-		Kind: "Monster",
+		Kind: KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestHostileCalcStatFloorsNonNegativeStatsAtOne(t *testing.T) {
 	hostile, err := NewHostile(&Instance{
 		ObjectID: 101,
 		Template: &Template{ID: 9001, Type: "Monster", Level: 20, PAtk: 100},
-		Kind:     "Monster",
+		Kind:     KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +153,7 @@ func TestHostileHealInputScalesShotsAsNPC(t *testing.T) {
 	hostile, err := NewHostile(&Instance{
 		ObjectID: 101,
 		Template: &Template{ID: 9001, Type: "Monster", Level: 20, MAtk: 64},
-		Kind:     "Monster",
+		Kind:     KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +177,7 @@ func TestHostileStatActorImplementsConditionsActor(t *testing.T) {
 	hostile, err := NewHostile(&Instance{
 		ObjectID: 101,
 		Template: &Template{ID: 9001, Type: "Monster", Level: 20, HPMax: 1000},
-		Kind:     "Monster",
+		Kind:     KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
@@ -315,7 +315,7 @@ func compareHostileGolden(t testing.TB, want, got map[string]float64) {
 
 func TestNewHostileAppliesTemplatePassivesBeforeHPSeed(t *testing.T) {
 	baseTpl := &Template{ID: 9001, Type: "Monster", Level: 20, HPMax: 1000, CON: 40}
-	base, err := NewHostile(&Instance{ObjectID: 1, Template: baseTpl, Kind: "Monster"}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
+	base, err := NewHostile(&Instance{ObjectID: 1, Template: baseTpl, Kind: KindMonster}, newHostileLive(t), &hostileMove{}, &hostileAttack{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +328,7 @@ func TestNewHostileAppliesTemplatePassivesBeforeHPSeed(t *testing.T) {
 		Funcs:      []skill.FuncTemplate{{Op: skill.FuncAdd, Stat: "maxHp", Value: 250}},
 	}})
 	tpl := &Template{ID: 9001, Type: "Monster", Level: 20, HPMax: 1000, CON: 40, Passives: []skill.Ref{passive}}
-	got, err := NewHostile(&Instance{ObjectID: 2, Template: tpl, Kind: "Monster"}, newHostileLive(t), &hostileMove{}, &hostileAttack{}, table)
+	got, err := NewHostile(&Instance{ObjectID: 2, Template: tpl, Kind: KindMonster}, newHostileLive(t), &hostileMove{}, &hostileAttack{}, table)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +377,7 @@ func TestNewHostileFailsOnTemplatePassiveBuildError(t *testing.T) {
 			HPMax:    1000,
 			Passives: []skill.Ref{{ID: 99, Level: 1}},
 		},
-		Kind: "Monster",
+		Kind: KindMonster,
 	}, newHostileLive(t), &hostileMove{}, &hostileAttack{}, table)
 	if err == nil {
 		t.Fatal("NewHostile() error = nil, want template-passive build error")

@@ -36,7 +36,7 @@ func TestNpcDropContentIterationsRate(t *testing.T) {
 		{"raid boss drop", &npc.Instance{Template: withType(tmpl, "RaidBoss")}, true, 1, "Category: DROP - Rate: 70% - Iterations: x5<"},
 		{"grand boss drop", &npc.Instance{Template: withType(tmpl, "GrandBoss")}, true, 1, "Category: DROP - Rate: 70% - Iterations: x5<"},
 		{"raid boss currency", &npc.Instance{Template: withType(tmpl, "RaidBoss")}, true, 2, "Category: CURRENCY - Rate: 100% - Iterations: x3<"},
-		{"raid boss kind", &npc.Instance{Template: withType(tmpl, "Monster"), Kind: "RaidBoss"}, true, 1, "Category: DROP - Rate: 70% - Iterations: x5<"},
+		{"raid boss kind", &npc.Instance{Template: withType(tmpl, "Monster"), Kind: npc.KindRaidBoss}, true, 1, "Category: DROP - Rate: 70% - Iterations: x5<"},
 	} {
 		content, ok := l.npcDropContent(tc.inst, rates, tc.page, 1, tc.isDrop)
 		if !ok || !strings.Contains(content, tc.want) {

@@ -237,7 +237,7 @@ func TestReturnHomeAtExactTerritoryBoundaryWalksBack(t *testing.T) {
 	home := location.Location{X: 100, Y: 0, Z: 0}
 	movement := &hostileMove{}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "Monster"
+	hostile.Instance.Kind = KindMonster
 	hostile.Instance.HasHome = true
 	hostile.Instance.Home = home
 	world.New().Spawn(hostile, home.X+defaultDriftRange, home.Y, home.Z, 0)
@@ -270,15 +270,15 @@ func TestReturnHomeDriftRangeIsStrict2D(t *testing.T) {
 		z        int
 		wantHome bool
 	}{
-		{kind: "Monster", offset: defaultDriftRange - 1, z: aboveTerritory, wantHome: false},
-		{kind: "Monster", offset: defaultDriftRange, z: aboveTerritory, wantHome: true},
-		{kind: "Monster", offset: defaultDriftRange + 1, z: aboveTerritory, wantHome: true},
-		{kind: "Guard", offset: 19, z: aboveTerritory, wantHome: false},
-		{kind: "Guard", offset: 20, z: aboveTerritory, wantHome: true},
-		{kind: "Guard", offset: 21, z: aboveTerritory, wantHome: true},
-		{kind: "SiegeGuard", offset: 19, z: 0, wantHome: false},
-		{kind: "SiegeGuard", offset: 20, z: 0, wantHome: true},
-		{kind: "SiegeGuard", offset: 21, z: 0, wantHome: true},
+		{kind: KindMonster, offset: defaultDriftRange - 1, z: aboveTerritory, wantHome: false},
+		{kind: KindMonster, offset: defaultDriftRange, z: aboveTerritory, wantHome: true},
+		{kind: KindMonster, offset: defaultDriftRange + 1, z: aboveTerritory, wantHome: true},
+		{kind: KindGuard, offset: 19, z: aboveTerritory, wantHome: false},
+		{kind: KindGuard, offset: 20, z: aboveTerritory, wantHome: true},
+		{kind: KindGuard, offset: 21, z: aboveTerritory, wantHome: true},
+		{kind: KindSiegeGuard, offset: 19, z: 0, wantHome: false},
+		{kind: KindSiegeGuard, offset: 20, z: 0, wantHome: true},
+		{kind: KindSiegeGuard, offset: 21, z: 0, wantHome: true},
 	}
 	for _, tc := range cases {
 		t.Run(fmt.Sprintf("%s/%d", tc.kind, tc.offset), func(t *testing.T) {
@@ -295,7 +295,7 @@ func TestReturnHomeDriftRangeIsStrict2D(t *testing.T) {
 				t.Fatalf("ReturnHome() = %v, want %v", got, tc.wantHome)
 			}
 			if tc.wantHome {
-				if tc.kind == "SiegeGuard" {
+				if tc.kind == KindSiegeGuard {
 					if movement.home != (location.Location{}) {
 						t.Fatalf("MoveHome destination = %#v, want no walk until RunAI", movement.home)
 					}
@@ -322,7 +322,7 @@ func TestReturnHomeDriftRangeIsStrict2D(t *testing.T) {
 func TestSiegeGuardReturnHomeBypassesTerritoryGate(t *testing.T) {
 	movement := &hostileMove{}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "SiegeGuard"
+	hostile.Instance.Kind = KindSiegeGuard
 	hostile.Instance.HasHome = true
 	hostile.Instance.Home = location.Location{}
 	world.New().Spawn(hostile, 100, 0, 0, 0)
@@ -351,7 +351,7 @@ func TestSiegeGuardReturnHomeBypassesTerritoryGate(t *testing.T) {
 func TestSiegeGuardUnreachableHomeTeleportsAfterFailLimit(t *testing.T) {
 	movement := &hostileMove{denyMove: true}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "SiegeGuard"
+	hostile.Instance.Kind = KindSiegeGuard
 	hostile.Instance.HasHome = true
 	home := location.Location{X: 100, Y: 0, Z: 0}
 	hostile.Instance.Home = home
@@ -379,7 +379,7 @@ func TestSiegeGuardUnreachableHomeTeleportsAfterFailLimit(t *testing.T) {
 func TestSiegeGuardMovementDisabledDoesNotCountGeoFail(t *testing.T) {
 	movement := &hostileMove{}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "SiegeGuard"
+	hostile.Instance.Kind = KindSiegeGuard
 	hostile.Instance.HasHome = true
 	hostile.Instance.Template.CanMove = false
 	home := location.Location{X: 100, Y: 0, Z: 0}
@@ -554,7 +554,7 @@ func TestMoveFromSpawnUsingRandomOffsetHonorsMovementLock(t *testing.T) {
 			hostile, err := NewHostile(&Instance{
 				ObjectID: 101,
 				Template: &Template{ID: 9001, Type: "Monster", CanMove: true},
-				Kind:     "Monster",
+				Kind:     KindMonster,
 				HasHome:  true,
 			}, live, movement, &hostileAttack{})
 			if err != nil {
@@ -608,7 +608,7 @@ func TestGrandBossReturnHomeNeverWalksBack(t *testing.T) {
 	// delayed backward nudge.
 	movement := &hostileMove{moved: make(chan location.Location, 1)}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "GrandBoss"
+	hostile.Instance.Kind = KindGrandBoss
 	hostile.Instance.HasHome = true
 	hostile.Instance.Home = location.Location{X: 100, Y: 0, Z: 0}
 	hostile.Instance.Template.WalkSpeed = 100
@@ -633,7 +633,7 @@ func TestGrandBossReturnHomeNeverWalksBack(t *testing.T) {
 func TestSiegeGuardReturnHomeDoesNotRecheckWander(t *testing.T) {
 	movement := &hostileMove{moved: make(chan location.Location, 1)}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
-	hostile.Instance.Kind = "SiegeGuard"
+	hostile.Instance.Kind = KindSiegeGuard
 	hostile.Instance.HasHome = true
 	hostile.Instance.Home = location.Location{X: 100, Y: 0, Z: 0}
 	hostile.Instance.Template.RunSpeed = 100
@@ -688,7 +688,7 @@ func TestSiegeGuardReturnHomeForceRunStanceBroadcast(t *testing.T) {
 	movement := &hostileMove{}
 	hostile := newTestHostile(t, movement, &hostileAttack{})
 	rec := &event.Recorder{}
-	hostile.Instance.Kind = "SiegeGuard"
+	hostile.Instance.Kind = KindSiegeGuard
 	w := world.New()
 	w.Spawn(hostile, 100, 0, 0, 0)
 	hostile.Attach(Runtime{World: w, Sink: rec})

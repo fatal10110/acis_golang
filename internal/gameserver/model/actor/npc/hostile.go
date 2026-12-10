@@ -1,6 +1,7 @@
 package npc
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math"
@@ -275,7 +276,8 @@ func newHostile(inst *Instance, live *creature.Live, movement ai.AttackableMoveC
 	}
 	kind := hostileKind(inst)
 	if !kind.in(familyHostile) {
-		return nil, fmt.Errorf("npc %d: instance type %q is not attackable", inst.Template.ID, kind)
+		// An unknown kind has no name of its own; report the template's.
+		return nil, fmt.Errorf("npc %d: instance type %q is not attackable", inst.Template.ID, cmp.Or(kind.String(), inst.Template.Type))
 	}
 	if live == nil {
 		return nil, errors.New("npc: nil hostile creature")
@@ -1238,7 +1240,7 @@ func (h *Hostile) InTerritory() bool {
 }
 
 func hostileKind(inst *Instance) InstanceKind {
-	if inst.Kind != "" {
+	if inst.Kind != KindUnknown {
 		return inst.Kind
 	}
 	return inst.Template.Kind()

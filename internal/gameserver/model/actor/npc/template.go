@@ -26,6 +26,9 @@ type Template struct {
 	UsingServerSideName  bool
 	UsingServerSideTitle bool
 
+	// Type is the instance type as the template spells it, kept even when it
+	// names no InstanceKind: NewInstance refuses such a template only when an
+	// NPC of it is built.
 	Type          string
 	Level         int
 	HitTimeFactor float64
@@ -64,6 +67,8 @@ type Template struct {
 	CanMove       bool
 	Seedable      bool
 	CanSeeThrough bool
+	// kind is Type as NewTemplate parsed it; read it through Kind.
+	kind InstanceKind
 
 	// AIParams carries the template's <ai> tuning values verbatim; nil
 	// when the template defines no <ai> block. A spawn's own values shadow
@@ -161,10 +166,12 @@ type TemplateSkills struct {
 	Passives []skill.Ref
 }
 
-// NewTemplate returns t with its <skills> block applied: SkillsByType and
-// Passives from skills, and Skills derived from them. The loader decodes
-// every other field.
+// NewTemplate returns t with its Type parsed into its instance kind and its
+// <skills> block applied: SkillsByType and Passives from skills, and Skills
+// derived from them. The loader decodes every other field. A Type naming no
+// kind is not an error here.
 func NewTemplate(t Template, skills TemplateSkills) *Template {
+	t.kind = ParseInstanceKind(t.Type)
 	t.SkillsByType = skills.ByType
 	t.Passives = skills.Passives
 	t.passives = &passiveCache{}

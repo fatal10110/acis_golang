@@ -46,7 +46,7 @@ func SiegeFlagTemplate(clanName string, advanced bool) *Template {
 	return &Template{
 		ID: SiegeFlagNpcID, TemplateID: SiegeFlagNpcID,
 		Name: clanName, UsingServerSideName: true,
-		Type:  string(KindSiegeFlag),
+		Type:  KindSiegeFlag.String(),
 		Level: 1,
 
 		BaseDamageRange: []int{0, 0, 80, 120},
