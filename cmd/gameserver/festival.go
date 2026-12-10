@@ -1,16 +1,13 @@
 package main
 
 import (
-	"database/sql"
 	"time"
+
+	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
-	"github.com/rs/zerolog"
 )
 
 // loadFestivalConfig reads the events.properties Festival of Darkness
@@ -38,15 +35,4 @@ func loadFestivalConfig(paths app.Paths, log zerolog.Logger) (festival.Config, e
 		ChestSpawn:   millis("FestivalChestSpawn", def.ChestSpawn),
 	}
 	return cfg, f.Err()
-}
-
-// provideFestival returns the Festival of Darkness, persisting through the
-// gameserver database on worker, following the Seven Signs calendar and
-// running its steps on the Seven Signs' queue.
-func provideFestival(paths app.Paths, db *sql.DB, queue sevenSignsQueue, worker *persist.Worker, sevenSigns *sevensigns.State, log zerolog.Logger) (*festival.Manager, error) {
-	cfg, err := loadFestivalConfig(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	return festival.New(cfg, gamesql.NewFestivalStore(db), sevenSigns, log, time.Now, queue.Queue, worker, nil), nil
 }

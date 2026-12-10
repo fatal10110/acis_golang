@@ -19,9 +19,10 @@ import (
 // source (gameservertest's clockSeams); the timed tasks' and services'
 // clocks, the id source, the roster's character store, the skill
 // persistence, the item flusher, the walkers' paths and the executor
-// (taskSeams); and the restorer, the Olympiad calendar, the hero store, the
+// (taskSeams); the restorer, the Olympiad calendar, the hero store, the
 // lottery, championship and manor options, the race runners and the scheme
-// buffer (socialSeams).
+// buffer (socialSeams); and the Seven Signs and festival timers, the NPCs'
+// geodata and skills and the spawn_data table (populationSeams).
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
 	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
@@ -35,25 +36,30 @@ var bootOverrides = map[string]string{
 
 	"app.SocialConfig":     "built from Boot's options",
 	"*cache.Crests":        "WithCrests' cache, or an empty one",
-	"castle.Doors":         "the WithDoors doors, which Boot spawns after the graph is built",
 	"*skill.BufferTable":   "none: the scheme buffer's buffs come with WithSchemeBuffer",
 	"xml.AnnouncementFile": "WithAnnouncements' content in a temporary file",
+
+	"*spawn.Table":             "WithNpcSpawns' makers, or none",
+	"app.BoatRoutes":           "WithBoats' itineraries",
+	"manager.KillRewardConfig": "built from Boot's options",
+	"pet.Config":               "the shipped settings",
+	"skill.BookPolicy":         "WithSpellbooks' policy, or none",
+	"festival.Config":          "WithFestival's settings, or the shipped ones",
+	"signspriest.Config":       "the shipped settings",
 }
 
 // notShared are the types the production graph still provides from
 // cmd/gameserver. Each slice of #4709 moves some into internal/gameserver/app
-// and deletes them here.
+// and deletes them here. *manager.Npcs plugs into the client link and the
+// scripts; both composition roots build it with app.NewNpcs, and its
+// provider moves once they do.
 var notShared = []string{
-	"*boat.Fleet",
 	"*cache.HTML",
 	"*config.Properties",
-	"*festival.Manager",
 	"*main.clientBans",
 	"*main.loginLinkState",
 	"*main.serverSession",
 	"*manager.Npcs",
-	"*manager.Spawns",
-	"*manager.WorldObjects",
 	"*network.GameClientLink",
 	"*network.LoginStatus",
 	"*script.Env",
@@ -63,18 +69,12 @@ var notShared = []string{
 	"*script.RateBook",
 	"*script.Registry",
 	"*script.Spawner",
-	"*sevensigns.State",
 	"*shutdown.Countdown",
 	"main.chatLogger",
 	"main.gmAuditLogger",
 	"main.hexIDProperties",
 	"main.itemLogger",
-	"main.sevenSignsQueue",
-	"manager.KillRewardConfig",
 	"network.DataReloads",
-	"pet.Config",
-	"signspriest.Config",
-	"skill.BookPolicy",
 }
 
 // TestBootBuildsFromTheProductionGraph fails when the graph the test harness

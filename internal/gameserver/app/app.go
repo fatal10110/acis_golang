@@ -21,11 +21,12 @@ import (
 // root provides the config and data roots, Paths, ServerConfig,
 // GameplayConfig, SocialConfig, *Data, task.PvPFlagOptions,
 // task.GroundItemOptions, the *cache.Crests the clans' crests are checked
-// against, the castle.Doors the gate upgrades reach, the scheme buffer's
-// *skill.BufferTable and the announcements' xml.AnnouncementFile:
-// production loads them from its config files and datapack, the test
-// harness builds them from its options and fixtures.
-var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy)
+// against, the scheme buffer's *skill.BufferTable, the announcements'
+// xml.AnnouncementFile, the *spawn.Table spawn list, BoatRoutes,
+// manager.KillRewardConfig, pet.Config, skill.BookPolicy, festival.Config
+// and signspriest.Config: production loads them from its config files and
+// datapack, the test harness builds them from its options and fixtures.
+var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns)
 
 // boot provides the deadline constructor-time I/O runs under.
 var boot = fx.Provide(NewBootContext)

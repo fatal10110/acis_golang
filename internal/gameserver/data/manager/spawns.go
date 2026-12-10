@@ -67,16 +67,20 @@ func LoadSpawns(ctx context.Context, dir string, store spawnStateStore, log zero
 	if err != nil {
 		return nil, err
 	}
+	if store == nil {
+		return NewSpawns(table, nil), nil
+	}
+	return RestoreSpawns(ctx, table, store)
+}
 
-	states := map[string]*spawn.State{}
-	if store != nil {
-		states, err = store.LoadStates(ctx)
-		// A failed read fails the load, so boot and //respawnall stop
-		// rather than go on with every row lost and later overwritten
-		// (deliberate parity exception, #4785, porting-playbook).
-		if err != nil {
-			return nil, fmt.Errorf("load spawn states: %w", err)
-		}
+// RestoreSpawns is LoadSpawns over an already loaded table.
+func RestoreSpawns(ctx context.Context, table *spawn.Table, store spawnStateStore) (*Spawns, error) {
+	// A failed read fails the load, so boot and //respawnall stop rather
+	// than go on with every row lost and later overwritten (deliberate
+	// parity exception, #4785, porting-playbook).
+	states, err := store.LoadStates(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load spawn states: %w", err)
 	}
 	return NewSpawns(table, states), nil
 }

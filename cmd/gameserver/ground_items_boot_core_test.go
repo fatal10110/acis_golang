@@ -25,7 +25,7 @@ type failingComponent struct{}
 // TestGroundItemsSurviveConstructorFailureAfterRestore drives
 // app.NewGroundItems and startGroundItems through a real fx app whose graph
 // has a constructor that fails after ground items have already been
-// restored — mirroring provideSpawns or the id scan running out of the
+// restored — mirroring app.NewSpawns or the id scan running out of the
 // shared app.BootContext budget. Before this fix, app.NewGroundItems cleared
 // items_on_ground itself, so a later constructor failure lost every
 // restored row permanently: fx never runs OnStart/OnStop hooks once a

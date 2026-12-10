@@ -2,32 +2,25 @@ package gameservertest
 
 import (
 	"cmp"
-	"context"
 	"maps"
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/rs/zerolog"
 )
 
 // WithNpcSpawns gives the server a live NPC population wired into the link
@@ -104,25 +97,17 @@ func WithMakers(catalog script.MakerCatalog) Option {
 	return func(o *options) { o.makerCatalog = catalog }
 }
 
-// npcSpawnDeps are the server parts a live NPC population is built over.
+// npcSpawnDeps are what a live NPC population takes beside the shared
+// graph's parts: the scripts it plugs into, and the harness's own choices.
 type npcSpawnDeps struct {
-	state     *world.State
-	templates *npc.Table
-	geo       move.Geo
-	ids       *sequentialIDs
-	decay     *task.Decay
-	// respawn and walker are the shared graph's; the harness starts neither,
-	// and leaves the respawn effects' hook unset.
-	respawn   *task.Respawn
-	walker    *task.Walker
-	ai        *task.AI
-	positions *task.PositionUpdates
-	items     *item.Table
-	ground    *task.GroundItems
-	effects   effect.Env
-	queues    *queues
-	stance    network.AttackStanceTracker
-	makers    *spawn.Table
+	// decay is WithDecay's task; nil keeps the shared graph's.
+	decay *task.Decay
+	// ai is the shared graph's task where a test drives it; nil gives the
+	// population one nothing ticks.
+	ai     *task.AI
+	queues *queues
+	stance network.AttackStanceTracker
+	// dropRates are the drop rates the population's kills roll with.
 	dropRates item.Rates
 	// channels resolves the command channel that wins a raid boss's loot
 	// rights, as the link's does.
@@ -130,7 +115,6 @@ type npcSpawnDeps struct {
 	// partyRange is the WithPartyRange party range; 0 keeps the shipped
 	// one.
 	partyRange int
-	log        zerolog.Logger
 	// sevenSigns is the state the Seven Signs groups follow, and whose
 	// period changes swap them.
 	sevenSigns *sevensigns.State
@@ -139,19 +123,6 @@ type npcSpawnDeps struct {
 	// spawner is the scripts' spawner, bound to the population before the
 	// first NPC spawns.
 	spawner *script.Spawner
-	// skills are the skills the NPCs cast, nil for none.
-	skills actorcast.Definitions
-
-	// zones is the WithZones index the spawned NPCs enter, as production
-	// hands the population its zones; nil when none was supplied.
-	zones *zone.Index
-
-	// spawnStore restores and saves the database-tracked spawns' rows; nil
-	// keeps them in memory only.
-	spawnStore *gamesql.SpawnStore
-	// spawnWrites is the persistence worker the rows' writes run on as they
-	// change, used with spawnStore.
-	spawnWrites *persist.Worker
 	// rand is the scripts' random source the makers draw from; nil draws
 	// at random.
 	rand func(n int) int
@@ -160,9 +131,6 @@ type npcSpawnDeps struct {
 	// makerHeard is told of the script events sent to the makers by name;
 	// nil for none.
 	makerHeard func(maker, event string, int1, int2 int)
-	// driftRange is the WithMaxDriftRange drift range; 0 keeps the shipped
-	// one.
-	driftRange int
 	// night tells the makers whether it is night in the game world; nil
 	// says it is day.
 	night func() bool
@@ -172,8 +140,6 @@ type npcSpawnDeps struct {
 	sieges  *siege.Engine
 	// doors are the doors the makers find by name; nil finds none.
 	doors *gamemanager.WorldObjects
-	// noSpawns is WithNoSpawns.
-	noSpawns bool
 }
 
 // WithDataReloads gives the link the //reload and //respawnall hooks; by
@@ -196,32 +162,22 @@ func (o *options) wrapBossZones(store network.BossZoneStore) network.BossZoneSto
 	return o.bossZoneStore(store)
 }
 
-// bootNpcSpawns builds the WithNpcSpawns population over deps and hands it
-// to link.
-func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps) *gamemanager.Npcs {
+// bootNpcSpawns builds the WithNpcSpawns population over the shared
+// graph's parts and hands it to link. Its kills reward under settings of
+// their own (stock exp/sp, WithNpcDropRates' drops, one item per category),
+// and only the loot rights reach the link's command channels.
+func bootNpcSpawns(t *testing.T, link *network.GameClientLink, parts app.NpcParts, deps npcSpawnDeps) *gamemanager.Npcs {
 	t.Helper()
-	ai := deps.ai
-	if ai == nil {
-		ai = task.NewAI(deps.state, deps.log)
+	parts.AI = deps.ai
+	if parts.AI == nil {
+		parts.AI = task.NewAI(parts.State, parts.Log)
 	}
+	parts.Decay = cmp.Or(deps.decay, parts.Decay)
+	rewards := gamemanager.KillRewardSettings{Rates: deps.dropRates, PartyRange: cmp.Or(deps.partyRange, fixturePartyRange), RateXP: 1, RateSP: 1}
+	parts.Rewards = gamemanager.KillRewardConfig{Settings: gamemanager.NewKillRewardBook(rewards), Channels: deps.channels}
 	now := time.Now
-	if deps.queues != nil && deps.queues.inline != nil {
+	if deps.queues.inline != nil {
 		now = deps.queues.inline.Now
-	}
-	templates := deps.templates
-	if templates == nil {
-		templates = npc.NewTable(nil)
-	}
-	castEffects := actorcast.EffectHandlers{}
-	if deps.skills != nil {
-		castEffects = link.HostileCastEffects()
-	}
-	var states map[string]*spawn.State
-	if deps.spawnStore != nil {
-		var err error
-		if states, err = deps.spawnStore.LoadStates(context.Background()); err != nil {
-			t.Fatalf("load spawn data: %v", err)
-		}
 	}
 	makers := script.MakerCatalog{"no_on_start_maker": maker.NoOnStart, "event_maker": maker.Event}
 	maps.Copy(makers, deps.makerCatalog)
@@ -237,64 +193,17 @@ func bootNpcSpawns(t *testing.T, link *network.GameClientLink, deps npcSpawnDeps
 	if deps.doors != nil {
 		makerWorld.Doors = deps.doors
 	}
-	limits := npc.DefaultLimits()
-	if deps.driftRange != 0 {
-		limits.DriftRange = deps.driftRange
-	}
-	spawns := gamemanager.NewSpawns(deps.makers, states)
-	if deps.spawnStore != nil {
-		spawns.WriteRows(deps.spawnStore, deps.spawnWrites, deps.log)
-	}
-	npcs, err := gamemanager.NewNpcs(gamemanager.NpcsConfig{
-		Spawns:              spawns,
-		Templates:           templates,
-		Geo:                 deps.geo,
-		World:               deps.state,
-		IDs:                 deps.ids,
-		Decay:               deps.decay,
-		Respawn:             deps.respawn,
-		AI:                  ai,
-		Positions:           deps.positions,
-		Items:               deps.items,
-		Ground:              deps.ground,
-		Rewards:             gamemanager.KillRewardConfig{Settings: gamemanager.NewKillRewardBook(gamemanager.KillRewardSettings{Rates: deps.dropRates, PartyRange: cmp.Or(deps.partyRange, fixturePartyRange), RateXP: 1, RateSP: 1}), Channels: deps.channels},
-		Now:                 time.Now,
-		Log:                 deps.log,
-		CastDefs:            deps.skills,
-		CastEffects:         castEffects,
-		Walker:              deps.walker,
-		NewSink:             link.HostileSinks(deps.state, deps.stance),
-		NewFolkSink:         link.FolkSinks(deps.state, deps.stance),
-		Limits:              limits,
-		RandomWalkRate:      0,
-		MaxGeoPathFailCount: 0,
-		RaidMultipliers:     npc.DefaultRaidMultipliers(),
-		AIConfig:            npc.DefaultAIConfig(),
-		SpawnEvents:         gamemanager.DefaultSpawnEvents(),
-		Effects:             deps.effects,
-		Queues:              deps.queues,
-		Makers:              script.NewMakers(makers, maker.Default, makerWorld, deps.log),
-		Scripts:             deps.scripts,
-		GroundTaker:         link,
-		GuardedSieges:       link.GuardedSiege,
-		ResidenceOwners:     link.NPCResidenceOwner,
-		HallSupportMagic:    link.HallSupportMagic,
-		Regen:               link.PlayerRules(),
-		Zones:               deps.zones,
+	npcs, err := app.NewNpcs(parts, app.NpcHost{
+		Link:         link,
+		AttackStance: deps.stance,
+		Makers:       script.NewMakers(makers, maker.Default, makerWorld, parts.Log),
+		Scripts:      deps.scripts,
+		Spawner:      deps.spawner,
 	})
 	if err != nil {
 		t.Fatalf("new npc spawns: %v", err)
 	}
-	if deps.spawner != nil {
-		deps.spawner.Bind(npcs)
-	}
-	npcs.SetSpawnTimes(network.SpawnTimes(link))
-	link.SetNpcSpawns(npcs)
-	npcs.SetNoSpawns(deps.noSpawns)
-	npcs.SpawnOnStart()
-	if deps.sevenSigns != nil {
-		deps.sevenSigns.SetSpawns(npcs)
-		npcs.StartSevenSigns(deps.sevenSigns)
-	}
+	deps.sevenSigns.SetSpawns(npcs)
+	npcs.StartSevenSigns(deps.sevenSigns)
 	return npcs
 }

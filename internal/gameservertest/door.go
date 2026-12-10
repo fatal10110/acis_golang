@@ -4,17 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -29,9 +23,10 @@ func WithDoors(tmpls ...*door.Template) Option {
 	return func(o *options) { o.doors = append(o.doors, tmpls...) }
 }
 
-// bootDoors builds the WithDoors world objects over h's timers and
-// regeneration, filling in h's geodata.
-func bootDoors(t *testing.T, tmpls []*door.Template, ids *sequentialIDs, state *world.State, h *doorHarness, hooks *app.DoorTimerEffects) *gamemanager.WorldObjects {
+// doorData is the door and static object data of the WithDoors doors: flat
+// geodata under each at its template Z, and no static object. Without
+// WithDoors the world holds neither.
+func doorData(t *testing.T, tmpls []*door.Template) (*door.Table, *staticobject.Table, *engine.Engine) {
 	t.Helper()
 	geo := engine.New()
 	for _, tmpl := range tmpls {
@@ -54,13 +49,7 @@ func bootDoors(t *testing.T, tmpls []*door.Template, ids *sequentialIDs, state *
 	if err != nil {
 		t.Fatalf("static object table: %v", err)
 	}
-	h.geo = geo
-	objs, err := gamemanager.NewWorldObjects(doors, statics, ids, geo, state, h.timers, h.regen, network.DoorSinks(state), zerolog.Nop())
-	if err != nil {
-		t.Fatalf("world objects: %v", err)
-	}
-	hooks.SetHook(objs.SetDoorOpen)
-	return objs
+	return doors, statics, geo
 }
 
 // doorHarness keeps the geodata WithDoors' doors block, their production

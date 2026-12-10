@@ -9,14 +9,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
+	"go.uber.org/fx"
+
 	"github.com/fatal10110/acis_golang/internal/dbtest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/rs/zerolog"
-	"go.uber.org/fx"
 )
 
 // unreadableSpawnData returns a data root holding a one-maker spawn list
@@ -39,7 +40,7 @@ func unreadableSpawnData(t *testing.T) (app.Paths, *sql.DB) {
 
 // TestBootAbortsWhenSpawnDataCannotBeRead pins the owner ruling on #4785: a
 // spawn_data read that fails stops boot (the reference logs it and goes on
-// with every spawn row lost). The fx graph fails at provideSpawns, so
+// with every spawn row lost). The fx graph fails at app.NewSpawns, so
 // nothing that takes the spawns is built and the server never starts.
 func TestBootAbortsWhenSpawnDataCannotBeRead(t *testing.T) {
 	paths, db := unreadableSpawnData(t)
@@ -53,7 +54,9 @@ func TestBootAbortsWhenSpawnDataCannotBeRead(t *testing.T) {
 			func() *sql.DB { return db },
 			func() *persist.Worker { return nil },
 			gamesql.NewSpawnStore,
-			provideSpawns,
+			provideSpawnList,
+			app.NewSpawnData,
+			app.NewSpawns,
 		),
 		fx.Invoke(func(*manager.Spawns) { started = true }),
 	)
