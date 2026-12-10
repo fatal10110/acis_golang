@@ -7,6 +7,8 @@
 # Its raid music, its curse and mute of an over-levelled character and its return home are
 # in tests/ai/raid_boss_test.go: the format compares no packet of an NPC's appearance and
 # no level of its own.
+# The first cast lands 96 ms after the 1 s check, so the check needs the driven clock.
+driven
 character Hunter 1
 random always 0
 script script.ai.individual.DefaultNpc
