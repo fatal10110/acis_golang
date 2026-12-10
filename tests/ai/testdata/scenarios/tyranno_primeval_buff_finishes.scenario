@@ -1,7 +1,9 @@
 # TyrannoPrimeval (22215, its shipped buffs), every draw 0: a hit on it with its top desire target set drops its
 # attack desires, remembers that target (c_ai1) and wants its second self buff on itself; the buff finishing in a
 # fight sets its chance multiplier (i_ai3) to ProbMultiplier2 (5) and forgets the target, wanting to attack it again
-# (100) on top of the 125 the second hit added.
+# (100) on top of the 125 the second hit added. The attack skill it casts after the buff lands under a second after
+# the advance ends, so the run's own work between steps must not count against it.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
