@@ -242,9 +242,13 @@ func TestTeleportBombJumpsOntoTheCharacterThenBlows(t *testing.T) {
 		frames = append(frames, ind5bRunUntil(t, w, "the teleport effect's end", func() bool {
 			return len(castsOf(frames, h, ind5bTeleportFx)) == 1 && len(ind1Casts(h)) == 0 && h.AI().CurrentIntention() != actorai.IntentionCast
 		})...)
-		w.srv.Advance(t, 4500*time.Millisecond)
-		if h.Dead() || len(ind1Casts(h)) != 0 {
-			t.Fatalf("draw %d: the bomb wants %v, dead %v, before its 5 s timer", row.draw, ind1Casts(h), h.Dead())
+		// The timer armed up to one AI cycle before the effect's end was
+		// seen, so on the wall clock it can fire before this pin.
+		if w.srv.DrivesClock() {
+			w.srv.Advance(t, 4500*time.Millisecond)
+			if h.Dead() || len(ind1Casts(h)) != 0 {
+				t.Fatalf("draw %d: the bomb wants %v, dead %v, before its 5 s timer", row.draw, ind1Casts(h), h.Dead())
+			}
 		}
 		frames = append(frames, ind5bRunUntil(t, w, "the bomb's death", h.Dead)...)
 		for _, id := range []modelskill.ID{ind5bBlast, ind5bBlast2, ind5bBlast3} {
