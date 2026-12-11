@@ -207,12 +207,16 @@ func TestHostileStatActorImplementsConditionsActor(t *testing.T) {
 // rawPAtk, rawPDef and rawMDef read the finalized stat before the getters
 // truncate it, so the pipeline golden stays sensitive to sub-integer float
 // drift (func insertion order, association) that truncation would hide.
-func rawPAtk(h *Hostile) float64 { return h.calcStat(stat.PowerAttack, h.Instance.Template.PAtk) }
+func rawPAtk(h *Hostile) float64 { return h.CalcStat(stat.PowerAttack, h.Instance.Template.PAtk) }
 
-func rawPDef(h *Hostile) float64 { return h.calcStat(stat.PowerDefence, h.Instance.Template.PDef) }
+func rawPDef(h *Hostile) float64 { return h.CalcStat(stat.PowerDefence, h.Instance.Template.PDef) }
 
 func rawMDef(h *Hostile) float64 {
-	return h.calcStat(stat.MagicDefence, positiveStat(h.Instance.Template.MDef))
+	mDef := h.Instance.Template.MDef
+	if mDef <= 0 {
+		mDef = 1
+	}
+	return h.CalcStat(stat.MagicDefence, mDef)
 }
 
 // goldenHostileScenarios is npc.Hostile's half of the stat pipeline parity

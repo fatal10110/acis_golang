@@ -11,8 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 var _ attack.Target = (*Hostile)(nil)
@@ -153,14 +152,14 @@ func (h *Hostile) HeldWeaponType() (item.WeaponType, bool) { return item.WeaponN
 
 // AttackSpeed returns this NPC's physical attack speed stat.
 func (h *Hostile) AttackSpeed() int {
-	return int(h.calcStat(stat.PowerAttackSpeed, h.Instance.Template.AtkSpd))
+	return creaturestat.NPCAttackSpeed(hostileChain{h}, hostileStatActor{h})
 }
 
 // MagicAttackSpeed returns this NPC's casting speed stat, finalized from
 // every creature's base casting speed rather than the template's physical
 // attack speed.
 func (h *Hostile) MagicAttackSpeed() int {
-	return int(h.calcStat(stat.MagicAttackSpeed, formulas.AttackSpeedBase))
+	return creaturestat.NPCMagicAttackSpeed(hostileChain{h}, hostileStatActor{h})
 }
 
 // ActiveWeaponItem returns this NPC's resolved right-hand weapon, nil when
@@ -263,7 +262,7 @@ func (h *Hostile) Evasion() int { return hostileSkillStats{h: h}.Evasion() }
 // formula stats) always misses.
 func (h *Hostile) MakeAttackHit(target attackable.Combatant, split bool) attack.Hit {
 	return attack.ResolveHit(h, target, attack.HitRoll{
-		Accuracy: int(h.calcStat(stat.AccuracyCombat, 0)),
+		Accuracy: creaturestat.NPCAccuracy(hostileChain{h}, hostileStatActor{h}),
 		Night:    h.EffectList().IsNight(),
 	}, split)
 }

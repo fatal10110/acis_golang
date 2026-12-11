@@ -2,7 +2,7 @@ package npc
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // Running reports whether this NPC is in run rather than walk stance.
@@ -77,11 +77,7 @@ func (h *Hostile) MovementSpeedMultiplier() float32 {
 // moveSpeedAndBase reads the stance once and returns the move speed with
 // the template base it was computed from.
 func (h *Hostile) moveSpeedAndBase() (float64, int) {
-	base := int(h.Instance.Template.WalkSpeed)
-	if h.Running() {
-		base = int(h.Instance.Template.RunSpeed)
-	}
-	return float64(float32(h.calcStat(stat.RunSpeed, float64(base)))), base
+	return creaturestat.NPCMoveSpeed(hostileChain{h}, hostileStatActor{h}, h.Running())
 }
 
 // refreshMoveSpeed hands the current move speed to the movement

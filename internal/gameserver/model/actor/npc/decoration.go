@@ -19,7 +19,6 @@ import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -416,33 +415,29 @@ type fixedStats struct {
 func settleFixedStats(inst *Instance) fixedStats {
 	t := inst.Template
 	fs := fixedStats{template: t}
-	fs.maxHP = int(fs.calc(stat.MaxHP, t.HPMax))
-	fs.pAtkSpd = int(fs.calc(stat.PowerAttackSpeed, t.AtkSpd))
-	fs.mAtkSpd = int(fs.calc(stat.MagicAttackSpeed, formulas.AttackSpeedBase))
+	fs.maxHP = int(creaturestat.NPCMaxHP(builtinChain{}, fs.facts()))
+	fs.pAtkSpd = creaturestat.NPCAttackSpeed(builtinChain{}, fs.facts())
+	fs.mAtkSpd = creaturestat.NPCMagicAttackSpeed(builtinChain{}, fs.facts())
 	fs.atkSpdMultiplier = npcinfo.AttackSpeedMultiplier(fs.pAtkSpd, t.AtkSpd)
 	// The move speed over the stance's base speed, as a moving NPC computes
 	// it; 0 for a stance whose base is 0.
-	fs.moveSpeed, fs.moveMultiplier = fs.stanceSpeed(int(t.RunSpeed))
-	fs.walkMoveSpeed, fs.walkMoveMultiplier = fs.stanceSpeed(int(t.WalkSpeed))
+	fs.moveSpeed, fs.moveMultiplier = fs.stanceSpeed(true)
+	fs.walkMoveSpeed, fs.walkMoveMultiplier = fs.stanceSpeed(false)
 	return fs
 }
 
-// stanceSpeed is the move speed over the stance base speed base, narrowed
-// to float32 like the client-facing speed, and that speed over base; both
-// are 0 when base is 0.
-func (fs fixedStats) stanceSpeed(base int) (speed, multiplier float64) {
+// stanceSpeed is the move speed of the run or walk stance and that speed over
+// the stance's base speed; both are 0 when that base is 0.
+func (fs fixedStats) stanceSpeed(running bool) (speed, multiplier float64) {
+	speed, base := creaturestat.NPCMoveSpeed(builtinChain{}, fs.facts(), running)
 	if base == 0 {
 		return 0, 0
 	}
-	s := float32(fs.calc(stat.RunSpeed, float64(base)))
-	return float64(s), float64(s / float32(base))
+	return speed, float64(float32(speed) / float32(base))
 }
 
-// calc finalizes base for s through the builtin stat funcs, flooring a
-// non-positive stat that can't go negative at one.
-func (fs fixedStats) calc(s stat.Stat, base float64) float64 {
-	return creaturestat.Calc(builtinChain{}, s, templateStatActor{t: fs.template}, base, nil, nil)
-}
+// facts is the NPC as the finals read it.
+func (fs fixedStats) facts() templateStatActor { return templateStatActor{t: fs.template} }
 
 // builtinChain resolves the stat chain of an NPC that holds no modifier: the
 // builtin step alone.

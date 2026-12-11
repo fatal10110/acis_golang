@@ -136,7 +136,7 @@ func TestMakeAttackHitAppliesFacingAndNight(t *testing.T) {
 	}
 
 	attacker, target := place(t, 100, 0, false)
-	acc := int(attacker.calcStat(stat.AccuracyCombat, 0))
+	acc := int(attacker.CalcStat(stat.AccuracyCombat, 0))
 	eva := target.Evasion()
 	frontRate := formulas.HitRate(acc, eva, 0, false, false, true)
 	behindRate := formulas.HitRate(acc, eva, 0, false, true, false)

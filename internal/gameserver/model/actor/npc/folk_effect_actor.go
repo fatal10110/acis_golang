@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
@@ -41,7 +42,9 @@ func (f *Folk) SetImmobilized(v bool) bool { return f.immobilized.Set(creature.D
 func (f *Folk) SetImmobilizedSource(src any, on bool) bool { return f.immobilized.Set(src, on) }
 
 // CancelVulnerability returns the cancel vulnerability multiplier.
-func (f *Folk) CancelVulnerability(string) float64 { return f.CalcStat(stat.CancelVuln, 1) }
+func (f *Folk) CancelVulnerability(string) float64 {
+	return creaturestat.NPCCancelVulnerability(folkChain{f}, f.statActor())
+}
 
 // StopEffects removes every effect of type t the NPC holds.
 func (f *Folk) StopEffects(t effect.Type) { f.effects.StopByType(t) }
@@ -118,16 +121,12 @@ func (f *Folk) EffectSuccessInput(caster creature.FormulaActor, def modelskill.D
 
 // SkillReflectInput resolves the NPC's chance to reflect def.
 func (f *Folk) SkillReflectInput(def modelskill.Definition) formulas.SkillReflectInput {
-	reflectStat := stat.ReflectSkillPhysic
-	if def.Magic {
-		reflectStat = stat.ReflectSkillMagic
-	}
 	return formulas.SkillReflectInput{
 		IgnoreResists:  def.IgnoreResists,
 		CanBeReflected: def.CanBeReflected,
 		Magic:          def.Magic,
 		CastRange:      def.CastRange,
-		ReflectChance:  f.calcFor(reflectStat, 0, nil, conditions.SkillOf(def.Extra().Stat)),
+		ReflectChance:  creaturestat.NPCReflectChance(folkChain{f}, f.statActor(), def.Magic, conditions.SkillOf(def.Extra().Stat)),
 	}
 }
 
@@ -147,7 +146,7 @@ func (f *Folk) RaceMultiplier(attacker creature.FormulaActor) float64 {
 		return 1
 	}
 	self := f.ConditionActor()
-	return 1 + ((attacker.Against(self, nil).CalcStat(atk, 1) - f.calcFor(res, 1, self, nil)) / 100)
+	return 1 + ((attacker.Against(self, nil).CalcStat(atk, 1) - creaturestat.NPCRaceResistance(folkChain{f}, f.statActor(), res, self)) / 100)
 }
 
 // PhysicalSkillInput resolves a physical skill's damage against the NPC.
@@ -172,7 +171,7 @@ func (f *Folk) ManaDamageInput(caster creature.FormulaActor, def modelskill.Defi
 
 // CounterSkillPhysical returns the NPC's physical skill counter rate.
 func (f *Folk) CounterSkillPhysical() float64 {
-	return f.calcFor(stat.CounterSkillPhysical, 0, f.ConditionActor(), nil)
+	return creaturestat.NPCCounterSkillPhysical(folkChain{f}, f.statActor(), f.ConditionActor())
 }
 
 // LethalInput resolves a lethal-strike roll against the NPC.

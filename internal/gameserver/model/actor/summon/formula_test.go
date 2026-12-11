@@ -40,15 +40,15 @@ func TestSummonCancelVulnerabilityAppliesCancelVulnStat(t *testing.T) {
 // truncate it, so the pipeline golden stays sensitive to sub-integer float
 // drift (func insertion order, association) that truncation would hide.
 func rawPAtk(a *Actor) float64 {
-	return a.calcStat(stat.PowerAttack, positiveBase(a.combatStats().PAtk))
+	return a.CalcStat(stat.PowerAttack, max(a.combatStats().PAtk, 1))
 }
 
 func rawPDef(a *Actor) float64 {
-	return a.calcStat(stat.PowerDefence, positiveBase(a.combatStats().PDef))
+	return a.CalcStat(stat.PowerDefence, max(a.combatStats().PDef, 1))
 }
 
 func rawMDef(a *Actor) float64 {
-	return a.calcStat(stat.MagicDefence, positiveBase(a.combatStats().MDef))
+	return a.CalcStat(stat.MagicDefence, max(a.combatStats().MDef, 1))
 }
 
 // goldenSummonScenarios is summon.Actor's half of the stat pipeline parity
@@ -416,9 +416,9 @@ func TestActorMAtkSpdHungryHalvesBase(t *testing.T) {
 }
 
 func TestActorCriticalRateCapsAt500(t *testing.T) {
-	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Roll: zeroSummonRoll})
-	if got := pet.CriticalRate(600); got != 500 {
-		t.Fatalf("CriticalRate(600) = %v, want capped at 500", got)
+	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Stats: CombatStats{CritRate: 600}, Roll: zeroSummonRoll})
+	if got := pet.CriticalRate(); got != 500 {
+		t.Fatalf("CriticalRate() with base 600 = %v, want capped at 500", got)
 	}
 }
 
@@ -428,9 +428,9 @@ func TestActorCriticalRateCapsAt500(t *testing.T) {
 // finalizes to 84.8 (base*10, no DEX bonus for summons); truncating first
 // yields the int 84, not the untruncated 84.8.
 func TestActorCriticalRateTruncatesBeforeCap(t *testing.T) {
-	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Roll: zeroSummonRoll})
-	if got := pet.CriticalRate(8.48); got != 84 {
-		t.Fatalf("CriticalRate(8.48) = %v, want truncated to 84", got)
+	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Stats: CombatStats{CritRate: 8.48}, Roll: zeroSummonRoll})
+	if got := pet.CriticalRate(); got != 84 {
+		t.Fatalf("CriticalRate() with base 8.48 = %v, want truncated to 84", got)
 	}
 }
 

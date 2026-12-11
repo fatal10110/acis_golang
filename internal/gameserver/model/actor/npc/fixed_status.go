@@ -1,8 +1,7 @@
 package npc
 
 import (
-	"math"
-
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -21,7 +20,9 @@ func (d *Decoration) Status() FixedStatus { return FixedStatus{d.stats, d.HP()} 
 func (ep *EffectPoint) Status() FixedStatus { return FixedStatus{ep.stats, float64(ep.stats.maxHP)} }
 
 // CalcStat finalizes base for s.
-func (s FixedStatus) CalcStat(st stat.Stat, base float64) float64 { return s.fs.calc(st, base) }
+func (s FixedStatus) CalcStat(st stat.Stat, base float64) float64 {
+	return creaturestat.Calc(builtinChain{}, st, s.fs.facts(), base, nil, nil)
+}
 
 // HP returns the current HP.
 func (s FixedStatus) HP() float64 { return s.hp }
@@ -34,31 +35,33 @@ func (s FixedStatus) MPValue() float64 { return s.MaxMPValue() }
 
 // MaxMPValue returns the maximum MP in whole points.
 func (s FixedStatus) MaxMPValue() float64 {
-	return math.Trunc(s.fs.calc(stat.MaxMP, s.fs.template.MPMax))
+	return creaturestat.NPCMaxMP(builtinChain{}, s.fs.facts())
 }
 
 // PAtk returns the physical attack, truncated to a whole number.
 func (s FixedStatus) PAtk() float64 {
-	return math.Trunc(s.fs.calc(stat.PowerAttack, s.fs.template.PAtk))
+	return creaturestat.NPCPAtk(builtinChain{}, s.fs.facts(), nil)
 }
 
 // MAtk returns the magic attack, truncated to a whole number.
 func (s FixedStatus) MAtk() float64 {
-	return math.Trunc(s.fs.calc(stat.MagicAttack, positiveStat(s.fs.template.MAtk)))
+	return creaturestat.NPCMAtk(builtinChain{}, s.fs.facts(), nil, nil)
 }
 
 // PDef returns the physical defence, truncated to a whole number.
 func (s FixedStatus) PDef() float64 {
-	return math.Trunc(s.fs.calc(stat.PowerDefence, s.fs.template.PDef))
+	return creaturestat.NPCPDef(builtinChain{}, s.fs.facts(), 1, nil)
 }
 
 // MDef returns the magic defence, truncated to a whole number.
 func (s FixedStatus) MDef() float64 {
-	return math.Trunc(s.fs.calc(stat.MagicDefence, positiveStat(s.fs.template.MDef)))
+	return creaturestat.NPCMDef(builtinChain{}, s.fs.facts(), 1, nil, nil)
 }
 
 // Evasion returns the physical evasion.
-func (s FixedStatus) Evasion() int { return int(s.fs.calc(stat.EvasionRate, 0)) }
+func (s FixedStatus) Evasion() int {
+	return creaturestat.NPCEvasion(builtinChain{}, s.fs.facts(), nil)
+}
 
 // MoveSpeed returns the speed the stance it was placed in moves at.
 func (s FixedStatus) MoveSpeed() float64 { return s.fs.moveSpeed }

@@ -1,21 +1,16 @@
 package summon
 
-import "github.com/fatal10110/acis_golang/shared/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 
 // Weight-penalty bands a pet enters as its carried weight nears its limit,
-// from none to fully overloaded, with the speed and regeneration
-// multiplier each band applies.
+// from none to fully overloaded. The speed and regeneration finals of the
+// creaturestat package apply the multipliers of each band.
 const (
 	weightPenaltyNone = iota
 	weightPenaltyLevel1
 	weightPenaltyLevel2
 	weightPenaltyLevel3
 	weightPenaltyLevel4
-)
-
-var (
-	weightPenaltySpeed = [...]float64{1, 1, .5, .5, 0}
-	weightPenaltyRegen = [...]float64{1, .5, .5, .5, .1}
 )
 
 // InventoryLimit returns how many item stacks a pet may carry; a servitor
@@ -34,7 +29,7 @@ func (a *Actor) WeightLimit() int {
 	if !a.isPet || a.petConfig == nil {
 		return 0
 	}
-	return int(a.calcFor(stat.WeightLimit, a.petConfig.BaseWeightLimit(a.CON()), a.ConditionActor(), nil))
+	return creaturestat.SummonWeightLimit(summonChain{a}, summonStatActor{a}, a.petConfig.BaseWeightLimit(a.CON()), a.ConditionActor())
 }
 
 // WeightPenalty returns this summon's current weight-penalty band, 0 when
@@ -74,7 +69,7 @@ func (a *Actor) storeWeightPenalty() bool {
 	if limit <= 0 {
 		return false
 	}
-	ratio := (float64(inv.TotalWeight()) - a.calcFor(stat.WeightPenalty, 0, a.ConditionActor(), nil)) / float64(limit)
+	ratio := (float64(inv.TotalWeight()) - creaturestat.SummonWeightPenalty(summonChain{a}, summonStatActor{a}, a.ConditionActor())) / float64(limit)
 	band := int32(weightPenaltyLevel4)
 	switch {
 	case ratio < .5:

@@ -4,21 +4,21 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // HPRegenRate returns a's HP regeneration per tick: the configured multiple
 // of its npc template's base through its live stat calculator, scaled by a
 // pet's weight-penalty band.
 func (a *Actor) HPRegenRate() float64 {
-	return a.calcStat(stat.RegenerateHPRate, a.combatStats().HPRegen*a.regenMultipliers().HP) * weightPenaltyRegen[a.weightPenalty.Load()]
+	return creaturestat.SummonHPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().HP, int(a.weightPenalty.Load()))
 }
 
 // MPRegenRate returns a's MP regeneration per tick: the configured multiple
 // of its npc template's base through its live stat calculator, scaled by a
 // pet's weight-penalty band.
 func (a *Actor) MPRegenRate() float64 {
-	return a.calcStat(stat.RegenerateMPRate, a.combatStats().MPRegen*a.regenMultipliers().MP) * weightPenaltyRegen[a.weightPenalty.Load()]
+	return creaturestat.SummonMPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().MP, int(a.weightPenalty.Load()))
 }
 
 // regenMultipliers are the base regeneration multipliers in force for a,

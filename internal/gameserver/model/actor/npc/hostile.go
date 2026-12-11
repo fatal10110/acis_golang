@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -23,8 +25,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
-	"github.com/rs/zerolog"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // defaultDriftRange is the shipped npcs.properties MaxDriftRange.
@@ -1198,7 +1199,7 @@ func (h *Hostile) PhysicalAttackRange() int {
 
 // PoleAttackAngle returns the finalized forward cone used by pole attacks.
 func (h *Hostile) PoleAttackAngle() int {
-	return int(h.calcStat(stat.PowerAttackAngle, 120))
+	return creaturestat.NPCPoleAttackAngle(hostileChain{h}, hostileStatActor{h})
 }
 
 // PoleAttackCountMax returns the primary-inclusive pole target cap.
@@ -1208,7 +1209,7 @@ func (h *Hostile) PoleAttackCountMax() int {
 			return 1
 		}
 	}
-	return int(h.calcStat(stat.AttackCountMax, 0))
+	return creaturestat.NPCAttackCountMax(hostileChain{h}, hostileStatActor{h})
 }
 
 // ReturnHome reports whether this NPC started returning to its spawn.
