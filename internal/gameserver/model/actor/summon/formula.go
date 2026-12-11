@@ -317,7 +317,7 @@ func (s skillStats) Evasion() int {
 }
 
 func (s skillStats) CriticalRate() float64 {
-	return creaturestat.SummonCriticalRate(summonChain{s.a}, summonStatActor{s.a}, s.a.combatStats().CritRate, s.target)
+	return creaturestat.SummonCriticalRate(summonChain{s.a}, summonStatActor{s.a}, s.target)
 }
 
 func (s skillStats) MagicCriticalRate() float64 {
@@ -334,11 +334,10 @@ func (a *Actor) EvasionRate() float64 {
 	return creaturestat.SummonEvasionRate(summonChain{a}, summonStatActor{a}, nil)
 }
 
-// CriticalRate returns this summon's physical critical rate, given
-// baseCritRate from its npc template, truncated to an int and capped at 500:
-// min(int(stat), 500).
-func (a *Actor) CriticalRate(baseCritRate float64) float64 {
-	return creaturestat.SummonCriticalRate(summonChain{a}, summonStatActor{a}, baseCritRate, nil)
+// CriticalRate returns this summon's physical critical rate, truncated to an
+// int and capped at 500: min(int(stat), 500).
+func (a *Actor) CriticalRate() float64 {
+	return creaturestat.SummonCriticalRate(summonChain{a}, summonStatActor{a}, nil)
 }
 
 // MoveSpeed returns this summon's current move speed from its template

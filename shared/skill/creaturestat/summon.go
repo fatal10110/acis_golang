@@ -133,10 +133,10 @@ func SummonEvasion(r Resolver, f SummonFacts, target conditions.Actor) int {
 	return int(SummonEvasionRate(r, f, target))
 }
 
-// SummonCriticalRate is the physical critical rate from base against target
-// (nil for none), in whole points and at most 500.
-func SummonCriticalRate(r Resolver, f SummonFacts, base float64, target conditions.Actor) float64 {
-	return float64(min(int(Calc(r, stat.CriticalRate, f, base, target, nil)), 500))
+// SummonCriticalRate is the physical critical rate against target (nil for
+// none), in whole points and at most 500.
+func SummonCriticalRate(r Resolver, f SummonFacts, target conditions.Actor) float64 {
+	return float64(min(int(Calc(r, stat.CriticalRate, f, f.SummonNumbers().CritRate, target, nil)), 500))
 }
 
 // SummonMagicCriticalRate is the magic critical rate against target for skill

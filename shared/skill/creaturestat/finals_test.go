@@ -95,6 +95,7 @@ func TestFinalsChooseTheBaseAndShapeTheResult(t *testing.T) {
 		{"summon M.Atk", func() float64 { return creaturestat.SummonMAtk(chain, pet, foe, cast) }, 20, chainRun{stat: stat.MagicAttack, base: 20, target: foe, skill: cast}},
 		{"summon M.Def", func() float64 { return creaturestat.SummonMDef(chain, pet, foe, cast) }, 1, chainRun{stat: stat.MagicDefence, base: 1, target: foe, skill: cast}},
 		{"summon accuracy", func() float64 { return creaturestat.SummonAccuracy(chain, pet) }, 0.25, chainRun{stat: stat.AccuracyCombat}},
+		{"summon critical rate", func() float64 { return creaturestat.SummonCriticalRate(chain, pet, foe) }, 4, chainRun{stat: stat.CriticalRate, base: 4, target: foe}},
 		{"summon HP regen unloaded", func() float64 { return creaturestat.SummonHPRegen(chain, pet, 2, 0) }, 6.25, chainRun{stat: stat.RegenerateHPRate, base: 6}},
 		// The load scales what the chain gave, not the base.
 		{"summon HP regen overloaded", func() float64 { return creaturestat.SummonHPRegen(chain, pet, 2, 4) }, 0.625, chainRun{stat: stat.RegenerateHPRate, base: 6}},

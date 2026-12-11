@@ -532,7 +532,7 @@ func petInfoSnapshot(a *summon.Actor, owner *livePlayer, npcs *npc.Table) (serve
 		MDef:              int(a.MDef()),
 		Accuracy:          int(a.Accuracy()),
 		EvasionRate:       int(a.EvasionRate()),
-		CriticalHit:       int(a.CriticalRate(tmpl.CritRate)),
+		CriticalHit:       int(a.CriticalRate()),
 		MoveSpeed:         int(a.MoveSpeed()),
 		AbnormalEffect:    petAbnormalEffect(a, owner),
 		Mountable:         petmodel.IsMountable(a.NPCID()),

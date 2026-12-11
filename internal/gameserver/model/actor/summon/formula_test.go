@@ -416,9 +416,9 @@ func TestActorMAtkSpdHungryHalvesBase(t *testing.T) {
 }
 
 func TestActorCriticalRateCapsAt500(t *testing.T) {
-	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Roll: zeroSummonRoll})
-	if got := pet.CriticalRate(600); got != 500 {
-		t.Fatalf("CriticalRate(600) = %v, want capped at 500", got)
+	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Stats: CombatStats{CritRate: 600}, Roll: zeroSummonRoll})
+	if got := pet.CriticalRate(); got != 500 {
+		t.Fatalf("CriticalRate() with base 600 = %v, want capped at 500", got)
 	}
 }
 
@@ -428,9 +428,9 @@ func TestActorCriticalRateCapsAt500(t *testing.T) {
 // finalizes to 84.8 (base*10, no DEX bonus for summons); truncating first
 // yields the int 84, not the untruncated 84.8.
 func TestActorCriticalRateTruncatesBeforeCap(t *testing.T) {
-	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Roll: zeroSummonRoll})
-	if got := pet.CriticalRate(8.48); got != 84 {
-		t.Fatalf("CriticalRate(8.48) = %v, want truncated to 84", got)
+	pet := mustPet(t, PetConfig{ObjectID: 1, Level: 10, Stats: CombatStats{CritRate: 8.48}, Roll: zeroSummonRoll})
+	if got := pet.CriticalRate(); got != 84 {
+		t.Fatalf("CriticalRate() with base 8.48 = %v, want truncated to 84", got)
 	}
 }
 

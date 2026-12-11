@@ -22,7 +22,7 @@ func TestSummonFinalsAllocateNothing(t *testing.T) {
 			creaturestat.SummonPAtk(chain, facts, nil) + creaturestat.SummonPDef(chain, facts, nil) +
 			creaturestat.SummonMAtk(chain, facts, nil, nil) + creaturestat.SummonMDef(chain, facts, nil, nil) +
 			creaturestat.SummonAccuracy(chain, facts) + creaturestat.SummonEvasionRate(chain, facts, nil) +
-			creaturestat.SummonCriticalRate(chain, facts, 4, nil) + creaturestat.SummonMagicCriticalRate(chain, facts, nil, nil) +
+			creaturestat.SummonCriticalRate(chain, facts, nil) + creaturestat.SummonMagicCriticalRate(chain, facts, nil, nil) +
 			creaturestat.SummonAttackSpeed(chain, facts, 300, false) + creaturestat.SummonMagicAttackSpeed(chain, facts, true) +
 			creaturestat.SummonMoveSpeed(chain, facts, 120, -50, 2) +
 			creaturestat.SummonHealEffectiveness(chain, facts) + creaturestat.SummonHealProficiency(chain, facts) +
