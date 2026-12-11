@@ -6,7 +6,6 @@
 package gameservertest
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"math"
@@ -2199,55 +2198,36 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	restores := &heldRestores{}
 	calendar := &bootCalendar{}
 	var optional optionalServices
-	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar))
+	roots.HTML = HTMLCache(t, o.pages())
+	roots.Scripts, roots.EventRules, roots.QuestRates = o.scriptRoots()
+	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB))
+	servers, sessions := login.servers, login.sessions
+	servers.Register(1, HexID)
+	shutdownState := newShutdownHarness(servers)
+	idle := &idleReads{}
+	bl := &bootLink{
+		t: t, o: o, db: db, ids: ids, itemTemplates: itemTemplates, crests: roots.Crests,
+		loginAddr: loginAddr, shutdown: shutdownState, idle: idle,
+		jstore:        &journalStore{loadErr: o.questLoadErr},
+		loginLinkDown: new(atomic.Bool),
+	}
+	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar), bl.seams())
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
 	shortcuts := graph.Shortcuts
 	hennas := graph.Hennas
 	recipeBooks := graph.RecipeBooks
-	subclasses := graph.Subclasses
 	knownSkills := gamesql.NewCharacterSkillStore(db)
 	o.skills = graph.Skills
 	relationRows := graph.Relations
 	relations := graph.Friends
-	crests := roots.Crests
 	cursed := graph.Data.CursedWeapons
 	cursedState := graph.CursedWeapons
 
-	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB))
-	servers, sessions := login.servers, login.sessions
-	servers.Register(1, HexID)
-	shutdownState := newShutdownHarness(servers)
-
-	validator := graph.Sessions
-	// The link's handlers run on its reader goroutine, which starts before
-	// the link and the game client link exist; each reaches them through
-	// a pointer published once they do, as production's link holder does.
-	var linked atomic.Pointer[network.LoginLink]
-	var kicks atomic.Pointer[network.GameClientLink]
-	loginLink, err := network.DialLoginLink(context.Background(), loginAddr,
-		network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300},
-		network.LoginLinkHandlers{
-			PlayerAuthResponse: shutdownState.authResponse(network.PlayerAuthAnswers(validator, linked.Load, zerolog.Nop())),
-			KickPlayer: func(account string) {
-				if gcl := kicks.Load(); gcl != nil {
-					gcl.KickPlayer(account)
-				}
-				select {
-				case shutdownState.kicked <- account:
-				default:
-				}
-			},
-		}, zerolog.Nop())
-	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
-	}
-	linked.Store(loginLink)
+	loginLink := bl.loginLink
 	cleanup(t, func() { loginLink.Close() })
-	// loginLinkDown makes the game server see no login server link, as
-	// production's link holder does while the login server is away.
-	loginLinkDown := new(atomic.Bool)
+	loginLinkDown := bl.loginLinkDown
 
 	state := graph.State
 	taskEffects := graph.Effects
@@ -2262,8 +2242,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	effectEnv := graph.EffectEnv
 	groundStore := graph.GroundItems
 	clock := graph.GameClock
-	playerClock := graph.PlayerClock
-	effects := graph.TaskEffects
 	shadowItems := graph.ShadowItems
 	templates := graph.Data.Players
 	var worldObjects *gamemanager.WorldObjects
@@ -2273,7 +2251,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		worldObjects = graph.WorldObjects
 	}
 	boats := graph.Boats
-	derbyTrack := optional.derby
+	derbyTrack := graph.Derby
 	inventoryUpdates := graph.InventoryUpdates
 	persistWorker := graph.Persist
 	// Stopping the shared graph drains the persistence worker. Registered
@@ -2294,7 +2272,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		drivenNow.Store(&now)
 	}
 	// Both writers of the items table share one ordering, as production does.
-	itemWrites := graph.ItemWrites
 	itemInstances := graph.ItemInstances
 	petStore := graph.Pets
 
@@ -2328,7 +2305,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		t.Fatalf("clear ground items: %v", err)
 	}
 
-	roster := graph.Roster
 	characterSaves := graph.CharacterSaves
 	autosave := graph.Autosave
 	positions := graph.PositionUpdates
@@ -2341,233 +2317,28 @@ func Boot(t *testing.T, opts ...Option) *Server {
 			o.attackStanceNow = time.Now
 		}
 	}
-	shops, stock := graph.Merchant, graph.BuyListStock
+	stock := graph.BuyListStock
 	killRewards := graph.KillRewards.Settings
-	signsPriest := graph.SignsPriest
-	events := script.NewEventBook(fixtureEventRules(o))
-	questRates := script.NewRateBook(script.DefaultRates())
-	if r := o.scriptHelpers().rates; r != nil {
-		questRates.Set(*r)
-	}
-	idle := &idleReads{}
-	gclConfig := network.GameClientLinkConfig{
-		ReadIdleTimeout: idle.timeout,
-		Flow:            network.CharacterFlowConfig{Validator: validator, PlayerClock: playerClock, Autosave: autosave},
-		Belongings: network.BelongingsConfig{
-			Items:            items,
-			Shortcuts:        shortcuts,
-			Hennas:           hennas,
-			HennaTable:       cmp.Or(o.hennas, HennaTemplates(t)),
-			RecipeBooks:      recipeBooks,
-			GroundItems:      groundItems,
-			InventoryUpdates: inventoryUpdates,
-			ItemInstances:    itemInstances,
-		},
-		Combat: network.CombatConfig{
-			PvPFlags: graph.PvPFlags,
-			HealSps:  o.healSps,
-		},
-		Summoning: network.SummoningConfig{
-			Items:      o.summonItems,
-			Store:      petStore,
-			Config:     graph.Pet,
-			Roll:       o.petRoll,
-			FeedPeriod: o.petFeedPeriod,
-			Decay:      o.decay,
-
-			SpawnDirection: summonSpawnDirection(o.randomSummonSpawn),
-		},
-		Enchanting: network.EnchantingConfig{
-			Roll:      o.enchantRoll,
-			SkillRoll: o.skillEnchantRoll,
-			ArmorSets: o.armorSets,
-		},
-		KillRewards: killRewards,
-		Events:      events,
-		QuestRates:  questRates,
-		Merchant:    shops,
-		Effects:     effectEnv,
-		LoginLink: func() *network.LoginLink {
-			if loginLinkDown.Load() {
-				return nil
-			}
-			return loginLink
-		},
-		Roster:           roster,
-		Subclasses:       subclasses,
-		Recipes:          cmp.Or(o.recipes, RecipeTemplates()),
-		Multisells:       o.multisells,
-		CraftRoll:        o.craftRoll,
-		Fish:             o.fish,
-		FishingRoll:      o.fishingRoll,
-		OlympiadDraw:     o.olympiadDraw,
-		Templates:        templates,
-		ItemTemplates:    itemTemplates,
-		HTML:             HTMLCache(t, o.pages()),
-		Reloads:          o.dataReloads,
-		Boats:            boats,
-		BossZones:        o.wrapBossZones(graph.BossZones),
-		Crests:           crests,
-		Skills:           o.skills,
-		Spellbooks:       graph.Spellbooks,
-		SignsPriest:      &signsPriest,
-		SkillTrees:       graph.Data.Trees,
-		CursedWeapons:    cursed,
-		World:            state,
-		NPCs:             o.npcs, // nil without WithNPCs, unlike the roster's table
-		Geo:              bootGeo(o.geo),
-		GeoBugs:          o.geoBugs,
-		IDs:              ids,
-		Positions:        positions,
-		GameClock:        clock,
-		SevenSigns:       sevenSigns,
-		Festival:         fest,
-		Persist:          persistWorker,
-		ItemWrites:       itemWrites,
-		PersistWait:      o.persistWait,
-		CharacterSaves:   characterSaves,
-		Queues:           queues,
-		ShadowItems:      shadowItems,
-		PlayerConfig:     bootPlayerConfig(graph.Config, graph.Gameplay, o.freight),
-		Restarts:         graph.Data.Restarts,
-		ClanHallData:     o.clanHallData,
-		CastleData:       o.castleData,
-		Observers:        graph.Data.Observers,
-		Teleports:        graph.Data.Teleports,
-		InstantTeleports: graph.Data.InstantTeleports,
-		FreeTeleport:     graph.Gameplay.FreeTeleport,
-		ShowNPCCrest:     graph.Gameplay.ShowNPCCrest,
-		TeleportClock:    o.teleportClock,
-		TradeClock:       o.tradeClock,
-		Zones:            graph.Data.Zones,
-		Levels:           levels,
-		Admin:            graph.Data.Admin,
-		GMAudit:          o.gmAudit,
-		ItemLog:          o.itemLog,
-		Chat:             o.chat,
-		Log:              o.log,
-	}
-	// The clans, castles and mail are restored once the characters are
-	// seeded, below.
-	gclConfig.Clans = graph.Clans
-	gclConfig.Castles = graph.Castles
-	gclConfig.Board, gclConfig.ShowServerNews = graph.Board.Config, graph.Board.ShowServerNews
-	gclConfig.Mailbox, gclConfig.Forums, gclConfig.Favorites = graph.Board.Mailbox, graph.Board.Forums, graph.Board.Favorites
-	startAnnouncements(t, graph.Announcements)
-	gclConfig.Announcements = graph.Announcements
-	gclConfig.PlayerConfig.AwardPKKillPVPPoint = o.awardPKKillPVPPoint
-	gclConfig.ClassMaster = graph.Gameplay.ClassMaster
-	gclConfig.ShowSummonCrest = graph.Gameplay.ShowSummonCrest
-	gclConfig.Augmentations, gclConfig.AugmentRoll = o.augmentations, o.augmentRoll
-	gclConfig.Manor = o.manor
-	// WithSchemeBuffer's buffer keeps no rows to restore.
-	if o.schemeBuffer == nil || o.newSchemeBuffer != nil {
-		restoreSchemeBuffer(t, graph.SchemeBuffer, db, o.log)
-	}
-	gclConfig.SchemeBuffer = graph.SchemeBuffer
-	gclConfig.Derby = derbyTrack
-	gclConfig.Relations, gclConfig.Characters = relations, chars
-	gclConfig.AccessLevels = chars
-	gclConfig.CharacterEdits = chars
-	if f := o.characterNameFault; f.Lookup != nil || f.Store != nil || f.StoreHold != nil {
-		gclConfig.CharacterEdits = faultyCharacterNameStore{CharacterStore: chars, fault: o.characterNameFault}
-	}
-	gclConfig.Punishments = chars
+	gclConfig := bl.cfg
+	quests := bl.quests
+	attackStance := bl.attackStance
 	petitions := graph.PetitionBook
 	petitionRows := graph.Petitions
-	gclConfig.Petitions = petitions
 	couples := graph.Wedding
 	coupleRows := graph.Couples
-	gclConfig.Wedding = couples
-	gclConfig.Macros = graph.Macros
-	gclConfig.Bookmarks = graph.Bookmarks
-	gclConfig.Recommendations = graph.Recommendations
-	quests := bootQuests(graph.Quests, persistWorker, ids, queues.NewQueue("script-engine"), state, clock, itemTemplates, gclConfig.HTML, sevenSigns, killRewards, events, questRates, o)
-	gclConfig.Quests, gclConfig.Scripts, gclConfig.Journals = quests.store, quests.registry, quests.journals
-	quests.memos = &memoStore{MemoStore: graph.Memos, loadErr: o.memoLoadErr}
-	gclConfig.Memos = quests.memos
-	gclConfig.AugmentationChances = augmentation.DefaultChances()
-	if o.augmentationChances != nil {
-		gclConfig.AugmentationChances = *o.augmentationChances
-	}
 	var water *task.Water
 	if o.water {
 		water = graph.Water
-		gclConfig.Water = water
 	}
-	if o.subclassFault != nil {
-		gclConfig.Subclasses = faultySubclassStore{SubclassStore: subclasses, fault: o.subclassFault}
-	}
-	if o.slowStores > 0 {
-		gclConfig.Belongings.Items = slowItemStore{ItemStore: items, delay: o.slowStores}
-		gclConfig.Belongings.Shortcuts = slowShortcutStore{ShortcutStore: shortcuts, delay: o.slowStores}
-		gclConfig.Summoning.Store = slowPetStore{PetStore: petStore, delay: o.slowStores}
-	}
-	if o.petNameLookupErr != nil || o.petNameLookupHold != nil {
-		if o.slowStores > 0 {
-			t.Fatal("gameservertest: WithPetNameLookupError and WithPetNameLookupHold cannot be combined with WithSlowStores")
-		}
-		gclConfig.Summoning.Store = failingPetNameStore{PetStore: petStore, err: o.petNameLookupErr, hold: o.petNameLookupHold}
-	}
-	// Assign through the interface only when set: a typed-nil
-	// *task.AttackStance would otherwise become a non-nil interface and defeat
-	// the link's nil checks.
-	attackStance := o.attackStance
-	if attackStance == nil && o.attackStanceNow != nil {
-		attackStance = graph.AttackStance
-	}
-	// Checked here rather than with the other option validation: the wiring
-	// below is unconditional, so a guard inside any narrower block would be
-	// dead for the suites that can actually trip it.
-	if o.attackStance != nil && o.attackStanceTracker != nil {
-		t.Fatalf("WithAttackStance and WithAttackStanceTracker both set: they wire the same link collaborator")
-	}
-	if o.attackStanceTracker != nil {
-		gclConfig.Combat.AttackStance = o.attackStanceTracker
-	} else if attackStance != nil {
-		gclConfig.Combat.AttackStance = attackStance
-	}
-	if o.pvpFlags != nil {
-		gclConfig.Combat.PvPFlags = o.pvpFlags
-	}
-	if ai != nil {
-		gclConfig.Combat.AI = ai
-	}
-	if worldObjects != nil {
-		gclConfig.Doors = worldObjects
-	}
-	// The Olympiad's records are restored once the characters are seeded,
-	// below; its calendar is started only for WithOlympiadCompetition or
-	// WithOlympiadValidation.
 	heroes := graph.Heroes
-	gclConfig.Heroes = heroes
 	olympiadState := graph.Olympiad
-	gclConfig.Olympiad = olympiadState
 	raidPoints := graph.RaidPoints
-	gclConfig.RaidPoints = raidPoints
-	gclConfig.CursedRuntime = cursedState
-	lotteryState := optional.lottery
+	lotteryState := graph.Lottery
 	hallFunctions := graph.HallFunctions
-	gclConfig.ClanHallFunctions = hallFunctions
 	halls := graph.Halls
-	gclConfig.ClanHalls = halls
-	gclConfig.Lottery = lotteryState
-	fishChampState := optional.fishChamp
-	gclConfig.FishingChampionship = fishChampState
-	gclConfig.Sieges = optional.sieges
-	quests.bindResidences(worldObjects, gclConfig.Castles, o.clanHallData, gclConfig.Sieges, halls, gclConfig.Clans.Table())
-	gclConfig.CastleManor = optional.castleManor
-	gclConfig.LoginStatus, gclConfig.Shutdown = shutdownState.wire(loginLink, 300, queues, network.NewShutdownNotices(state), o.log)
-	fillLinkStandIns(&gclConfig, queues, o.log)
-	gcl, err := network.NewGameClientLink(gclConfig)
-	if err != nil {
-		t.Fatalf("gameservertest: build game client link: %v", err)
-	}
-	kicks.Store(gcl)
-	effects.SetShadowItemExpiry(gcl.ExpireShadowItem)
-	if worldObjects != nil {
-		worldObjects.SetRegenSettings(gcl.PlayerRules())
-	}
+	fishChampState := graph.FishChamp
+	gcl := graph.link
+	bl.kicks.Store(gcl)
 	// Production hands the link over before the period-change timer is
 	// armed; here the link exists only now, so a change firing earlier
 	// reaches no player, as none is online yet.
@@ -2582,11 +2353,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	}
 	if o.npcSpawns != nil {
 		npcRespawns = graph.Respawn
-		npcSpawns = bootNpcSpawns(t, gcl, optional.npcParts, npcSpawnDeps{
-			makerCatalog: o.makerCatalog, makerHeard: o.makerHeard, night: clock.IsNight, castles: gclConfig.Castles, sieges: gclConfig.Sieges, doors: worldObjects,
-			decay: o.decay, ai: ai, queues: queues, stance: gclConfig.Combat.AttackStance, channels: o.lootChannels(gcl),
-			dropRates: o.npcDropRates, partyRange: o.partyRange, sevenSigns: sevenSigns, scripts: quests.registry, spawner: quests.env.Spawner, rand: quests.env.Rand,
-		})
+		npcSpawns = optional.npcs
+		npcSpawns.SpawnOnStart()
+		sevenSigns.SetSpawns(npcSpawns)
+		npcSpawns.StartSevenSigns(sevenSigns)
 		// As the game server does once the spawns are up, every castle's
 		// control towers, then its holy artifacts, are placed, the
 		// artifacts built from the WithNPCs templates.

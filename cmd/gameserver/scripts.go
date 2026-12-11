@@ -3,65 +3,31 @@ package main
 import (
 	"context"
 	"path/filepath"
-	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/idfactory"
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
-	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 
-	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/catalog"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
-	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 )
 
-// provideScripts builds the script registry from scripts.xml and the
-// catalogs, against the NPC templates the boot loaded. Bindings and the
-// seam gate are computed once, here, and the registry is never rebuilt:
-// ids that had a template at boot keep their bindings across a later
-// //reload npc, ids a reload adds stay unbound, and a template whose kind
-// a reload changes is not re-checked by the seam gate until restart.
-//
-// The engine's own work (the NPC dying hooks, and the script timers bound to
-// no NPC or player queue) runs on an engine queue of pool, closed on
-// shutdown before the persistence worker drains.
-func provideScripts(lc fx.Lifecycle, paths app.Paths, data *app.Data, env *script.Env, pool *sim.Pool, log zerolog.Logger) (*script.Registry, error) {
+// provideScriptSources returns what the script registry is built from:
+// scripts.xml's listing, the catalogs, and the kind of each NPC template
+// the boot loaded.
+func provideScriptSources(paths app.Paths, data *app.Data, log zerolog.Logger) (app.ScriptSources, error) {
 	list, err := script.LoadList(filepath.Join(paths.DataRoot, "data", "xml", "scripts.xml"), log)
 	if err != nil {
-		return nil, err
+		return app.ScriptSources{}, err
 	}
 	joined, err := catalog.ScriptCatalog(data.SoulCrystals, data.NewbieBuffs)
 	if err != nil {
-		return nil, err
+		return app.ScriptSources{}, err
 	}
-	engine := pool.NewQueue("script-engine")
-	lc.Append(fx.Hook{OnStop: func(context.Context) error {
-		engine.Close()
-		return nil
-	}})
-	return script.Build(list, joined, script.Config{KindOf: script.NPCKindOf(data.NPCs), Log: log, Env: env, HandleOps: catalog.HandleOps(), Queue: engine}), nil
-}
-
-// provideScriptSpawner returns the spawner scripts place NPCs with. It is
-// built ahead of the NPC population, which takes the script registry, and
-// provideNpcs binds it to that population before the first NPC spawns.
-func provideScriptSpawner(log zerolog.Logger) *script.Spawner {
-	return script.NewSpawner(nil, log)
+	return app.ScriptSources{List: list, Catalog: joined, HandleOps: catalog.HandleOps(), KindOf: script.NPCKindOf(data.NPCs)}, nil
 }
 
 // loadQuestRates reads the server.properties RateQuestDrop, RateQuestReward,
@@ -88,76 +54,15 @@ func loadQuestRates(serverProps *config.Properties) (script.Rates, error) {
 	return rates, nil
 }
 
-// provideQuestRates returns the quest rates read from server.properties,
-// in a book //reload config sets whole.
-func provideQuestRates(serverProps *config.Properties) (*script.RateBook, error) {
-	r, err := loadQuestRates(serverProps)
-	if err != nil {
-		return nil, err
-	}
-	return script.NewRateBook(r), nil
-}
-
-// provideScriptEnv returns what the script helpers act through: the quest
-// rates of server.properties, the party range and multiple item drop the
-// kill rewards read, the item id allocator, the NPC spawner, the shared
-// random source, the world the scripts look NPCs up in, the skill and item
-// definitions, the in-game clock and the wall clock, the datapack pages a
-// script reads, the Seven Signs state, the grand boss wait times, the doors
-// scripts open and close, the castles NPCs belong to with their sieges, and
-// the clan halls with the siegable halls' sieges, and the clans.
-func provideScriptEnv(rewards manager.KillRewardConfig, journals *script.Quests, ids *idfactory.Allocator, spawner *script.Spawner, state *world.State, data *app.Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay app.GameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
-	return &script.Env{
-		Quests:       journals,
-		Rates:        rates,
-		Drops:        rewards.Settings,
-		Events:       events,
-		NewItemID:    ids.NextID,
-		Spawner:      spawner,
-		Rand:         rnd.Get,
-		World:        state,
-		Skills:       data.Skills,
-		GameHour:     clock.Hour,
-		Uptime:       clock.Uptime,
-		Now:          time.Now,
-		Items:        data.Items,
-		Page:         html.Get,
-		SevenSigns:   sevenSigns,
-		BossWaits:    gameplay.BossWaits,
-		Doors:        doors,
-		Castles:      castles,
-		SiegableHall: data.ClanHalls.Siegable,
-		Sieges:       sieges,
-		Halls:        halls,
-		Clans:        clanTable(clans),
-		Zones:        data.Zones,
-	}
-}
-
-// provideQuestJournals returns the quest journal writer, draining each
-// player's journal writes on its persistence lane.
-func provideQuestJournals(store *gamesql.QuestStore, worker *persist.Worker, log zerolog.Logger) *script.Quests {
-	return script.NewQuests(store, worker, log)
+// provideQuestRates returns the quest rates read from server.properties.
+func provideQuestRates(serverProps *config.Properties) (script.Rates, error) {
+	return loadQuestRates(serverProps)
 }
 
 // buildScripts makes the boot build the registry, so scripts.xml is read
 // and every unported or refused script is reported, before the slices that
 // raise hooks take it as a dependency.
 func buildScripts(*script.Registry) {}
-
-// provideMakers returns the maker registry: every npcmaker runs the maker
-// of its type, the default maker when its type has none, reads the time of
-// day from the game clock, finds the castles and their sieges and the
-// doors, draws from the scripts' random source and reads the wall clock
-// the NPC population runs on.
-func provideMakers(clock *task.GameClock, castles *castle.Manager, sieges *siege.Engine, doors *manager.WorldObjects, log zerolog.Logger) (*script.Makers, error) {
-	makers, err := catalog.MakerCatalog()
-	if err != nil {
-		return nil, err
-	}
-	world := script.MakerWorld{Night: clock.IsNight, Castles: castles, Sieges: sieges, Doors: doors, Rand: rnd.Get, Now: time.Now}
-	return script.NewMakers(makers, maker.Default, world, log), nil
-}
 
 // startSchedule runs the scheduled tasks against link. It starts once
 // everything the tasks act on is restored (it is invoked after the Seven
@@ -177,12 +82,4 @@ func startSchedule(lc fx.Lifecycle, scripts *script.Registry, link *network.Game
 			return nil
 		},
 	})
-}
-
-// clanTable is clans' table, none for no clans.
-func clanTable(clans *clan.Service) script.Clans {
-	if clans == nil {
-		return nil
-	}
-	return clans.Table()
 }

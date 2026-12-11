@@ -39,9 +39,9 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 		if err != nil {
 			t.Fatalf("provideQuestRates(%q) error = %v", tc.body, err)
 		}
-		env := provideScriptEnv(manager.KillRewardConfig{Settings: manager.NewKillRewardBook(manager.KillRewardSettings{PartyRange: 1500, MultipleItemDrop: true})}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{}, nil, nil, nil, nil, nil, nil, rates)
+		env := app.NewScriptEnv(manager.KillRewardConfig{Settings: manager.NewKillRewardBook(manager.KillRewardSettings{PartyRange: 1500, MultipleItemDrop: true})}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{}, nil, nil, nil, nil, nil, nil, app.NewRateBook(rates))
 		if env.Rates.Rates() != tc.want || env.Drops.PartyRange() != 1500 || !env.Drops.MultipleItemDrop() {
-			t.Fatalf("provideScriptEnv(%q) = %+v, want rates %+v", tc.body, env, tc.want)
+			t.Fatalf("app.NewScriptEnv(%q) = %+v, want rates %+v", tc.body, env, tc.want)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(dir, "server.properties"), []byte("RateQuestDrop = fast\n"), 0o600); err != nil {

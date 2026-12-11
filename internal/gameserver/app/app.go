@@ -23,10 +23,12 @@ import (
 // task.GroundItemOptions, the *cache.Crests the clans' crests are checked
 // against, the scheme buffer's *skill.BufferTable, the announcements'
 // xml.AnnouncementFile, the *spawn.Table spawn list, BoatRoutes,
-// manager.KillRewardConfig, pet.Config, skill.BookPolicy, festival.Config
-// and signspriest.Config: production loads them from its config files and
-// datapack, the test harness builds them from its options and fixtures.
-var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns)
+// manager.KillRewardConfig, pet.Config, skill.BookPolicy, festival.Config,
+// signspriest.Config, the *cache.HTML pages, ScriptSources, script.EventRules
+// and script.Rates, and LinkHost, the login side of the game client link:
+// production loads them from its config files and datapack, the test
+// harness builds them from its options and fixtures.
+var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns, scripts, links)
 
 // boot provides the deadline constructor-time I/O runs under.
 var boot = fx.Provide(NewBootContext)

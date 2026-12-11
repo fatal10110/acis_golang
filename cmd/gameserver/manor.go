@@ -9,7 +9,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -55,14 +54,4 @@ func loadManorSettings(paths app.Paths, log zerolog.Logger) (app.ManorSettings, 
 		return app.ManorSettings{}, err
 	}
 	return settings, nil
-}
-
-// manorConfig is the manor the game client link reads.
-func manorConfig(settings app.ManorSettings, data *app.Data) network.ManorConfig {
-	return network.ManorConfig{
-		Allowed:  settings.Allowed,
-		CropRate: settings.CropRate,
-		Seeds:    data.Manors,
-		Areas:    data.ManorAreas,
-	}
 }

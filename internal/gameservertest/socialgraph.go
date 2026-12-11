@@ -10,17 +10,13 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
-	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
-	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 )
 
@@ -156,36 +152,14 @@ func (q *queues) now() time.Time {
 // optionalServices are the shared services Boot takes only when their
 // option asks for them, so a server without the option runs none.
 type optionalServices struct {
-	sieges      *siege.Engine
-	castleManor *castlemanor.Manager
-	lottery     *lottery.Lottery
-	fishChamp   *fishchamp.Championship
-	derby       *derby.Track
-	// npcParts is what WithNpcSpawns' population is built over, the spawn
-	// list restored among it.
-	npcParts app.NpcParts
+	// npcs is the population WithNpcSpawns' spawn list is built into.
+	npcs *gamemanager.Npcs
 }
 
 // take has the graph build into s the services o asks for.
 func (s *optionalServices) take(o *options) fx.Option {
-	var opts []fx.Option
-	if o.sieges != nil {
-		opts = append(opts, fx.Populate(&s.sieges))
+	if o.npcSpawns == nil {
+		return fx.Options()
 	}
-	if o.castleManor != nil {
-		opts = append(opts, fx.Populate(&s.castleManor))
-	}
-	if o.lottery != nil {
-		opts = append(opts, fx.Populate(&s.lottery))
-	}
-	if o.fishChamp != nil {
-		opts = append(opts, fx.Populate(&s.fishChamp))
-	}
-	if o.derby != nil {
-		opts = append(opts, fx.Populate(&s.derby))
-	}
-	if o.npcSpawns != nil {
-		opts = append(opts, fx.Populate(&s.npcParts))
-	}
-	return fx.Options(opts...)
+	return fx.Populate(&s.npcs)
 }

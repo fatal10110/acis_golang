@@ -238,7 +238,7 @@ func TestAdminShowPathOnPlayer(t *testing.T) {
 	drain(t, watcher)
 
 	assertTexts(t, exchangeZones(t, gm, encodeBuildCmd("show path")), "Debug path enabled on Other")
-	assertTexts(t, exchangeZones(t, other, nil), "Debug path was enabled.")
+	assertTexts(t, settle(t, other), "Debug path was enabled.")
 
 	// The commanding game master is a game master too.
 	drawing := "PATH" + strconv.Itoa(int(otherID))
@@ -248,13 +248,13 @@ func TestAdminShowPathOnPlayer(t *testing.T) {
 	}
 	assertTexts(t, frames[:1], "Debug path disabled on Other")
 	assertBlank(t, decodePrimitive(t, frames[1]), drawing)
-	frames = exchangeZones(t, other, nil)
+	frames = settle(t, other)
 	if len(frames) != 2 {
 		t.Fatalf("player frames = %x, want the message then its blanked drawing", opcodes(frames))
 	}
 	assertTexts(t, frames[:1], "Debug path was disabled.")
 	assertBlank(t, decodePrimitive(t, frames[1]), drawing)
-	frames = exchangeZones(t, watcher, nil)
+	frames = settle(t, watcher)
 	if len(frames) != 1 {
 		t.Fatalf("watching game master frames = %x, want the blanked drawing", opcodes(frames))
 	}
