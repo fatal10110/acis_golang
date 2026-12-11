@@ -1,125 +1,18 @@
 package effect
 
-import (
-	"fmt"
-
-	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
-)
+import "github.com/fatal10110/acis_golang/shared/skill/modbuild"
 
 // ItemOwner is the owner and item enchant-data source for the stat
 // functions one equipped item instance's Modifiers contribute. As a
-// ModOwner it is Inst alone, so RemoveStatsByOwner drops only the functions
-// attached for that specific instance even when another equipped item
-// shares its template, and drops them whatever template it is given: Tmpl
-// is the template the functions were attached with, which an item template
-// reload may since have replaced or removed.
-// EnchantLevel reads Inst's live snapshot on every call rather than a value
-// captured at attach time, so a scroll of enchant used on an
-// already-equipped item needs no explicit re-attach.
-type ItemOwner struct {
-	Inst *item.Instance
-	Tmpl *item.Template
-}
-
-// EnchantLevel reads Inst's live enchant level.
-func (o ItemOwner) EnchantLevel() int {
-	if o.Inst == nil {
-		return 0
-	}
-	return o.Inst.Snapshot().EnchantLevel
-}
-
-// Weapon reports Tmpl's weapon type, if any.
-func (o ItemOwner) Weapon() (item.WeaponType, bool) {
-	if o.Tmpl == nil || o.Tmpl.Weapon == nil {
-		return 0, false
-	}
-	return o.Tmpl.Weapon.Type, true
-}
-
-// Crystal reports Tmpl's crystal grade.
-func (o ItemOwner) Crystal() item.CrystalType {
-	if o.Tmpl == nil {
-		return item.CrystalNone
-	}
-	return o.Tmpl.Crystal
-}
+// ModOwner it is Inst alone (see ModOwner.Is).
+type ItemOwner = modbuild.ItemOwner
 
 // ItemModifierFuncs builds the stat functions owner.Tmpl.Modifiers
 // contributes while equipped, attributed to owner.
 func ItemModifierFuncs(owner ItemOwner) ([]Mod, error) {
-	if owner.Tmpl == nil {
-		return nil, nil
-	}
-	mods := make([]Mod, 0, len(owner.Tmpl.Modifiers))
-	for _, mod := range owner.Tmpl.Modifiers {
-		gate, attach, err := itemModifierCondition(mod)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %w", owner.Tmpl.ID, err)
-		}
-		s, err := stat.ByName(mod.Stat)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %w", owner.Tmpl.ID, err)
-		}
-		m, err := itemStatFunc(owner, s, mod, gate)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %w", owner.Tmpl.ID, err)
-		}
-		m.Attach = attach
-		mods = append(mods, m)
-	}
-	return mods, nil
+	return modbuild.ItemModifierFuncs(owner, ModOwnerItem)
 }
 
-// itemModifierCondition builds the same gate and attached condition as
-// funcCondition and attachCondition, converting item.StatModifier's own
-// Condition/AttachCondition (an XML-shape twin of modelskill.Condition/
-// ConditionClause, parsed independently for item templates) to the shared
-// tree first. An item's func has no owning skill: its attached <cond> is
-// tested with none.
-func itemModifierCondition(mod item.StatModifier) (Condition, conditions.Condition, error) {
-	gate, err := gateOf(conditions.CompiledItemNode(mod.Condition))
-	if err != nil {
-		return nil, nil, err
-	}
-	attach, err := conditions.CompiledItemUse(mod.AttachCondition)
-	return gate, attach, err
-}
-
-func itemStatFunc(owner ItemOwner, s stat.Stat, mod item.StatModifier, cond Condition) (Mod, error) {
-	modOwner := ModOwnerItem(owner)
-	op, err := itemOp(mod.Op)
-	if err != nil {
-		return Mod{}, err
-	}
-	return Mod{Stat: s, Op: op, Value: mod.Value, Cond: cond, Owner: modOwner}, nil
-}
-
-func itemOp(op item.FuncOp) (Op, error) {
-	switch op {
-	case item.FuncAdd:
-		return OpAdd, nil
-	case item.FuncAddMul:
-		return OpAddMul, nil
-	case item.FuncSub:
-		return OpSub, nil
-	case item.FuncSubDiv:
-		return OpSubDiv, nil
-	case item.FuncMul:
-		return OpMul, nil
-	case item.FuncBaseMul:
-		return OpBaseMul, nil
-	case item.FuncDiv:
-		return OpDiv, nil
-	case item.FuncSet:
-		return OpSet, nil
-	case item.FuncBaseAdd:
-		return OpBaseAdd, nil
-	case item.FuncEnchant:
-		return OpEnchant, nil
-	default:
-		return 0, fmt.Errorf("unknown item stat modifier op %s", op)
-	}
-}
+// OfItem reports whether o is an item with a template (see
+// modbuild.AttachOwner).
+func (o ModOwner) OfItem() bool { return o.item.Tmpl != nil }

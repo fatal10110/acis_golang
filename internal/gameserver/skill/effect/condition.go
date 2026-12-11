@@ -3,52 +3,8 @@ package effect
 import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/modbuild"
 )
-
-// funcCondition builds the Condition gate for one stat func from its own
-// direct predicate (a func element's child, e.g. <add ...><using
-// .../></add>), tested on every calculation against the calculation's
-// target and skill. A predicate that holds no condition (see
-// conditions.Compile) gates nothing. Returns (nil, nil) when it does not
-// gate, matching every unconditional stat func today.
-func funcCondition(direct *modelskill.Condition) (Condition, error) {
-	return gateOf(conditions.CompiledNode(direct))
-}
-
-// gateOf wraps a compiled func predicate as a Condition, nil when it holds
-// no condition.
-func gateOf(c conditions.Condition, err error) (Condition, error) {
-	if err != nil || c == nil {
-		return nil, err
-	}
-	return conditionGate{c}, nil
-}
-
-// attachCondition compiles the <cond> block attached to a func's enclosing
-// <for>/<effect> group, or nil when there is none or it holds no condition.
-func attachCondition(attach *modelskill.ConditionClause) (conditions.Condition, error) {
-	return conditions.CompiledClause(attach)
-}
-
-// conditionGate adapts a built condition into a Condition: it resolves
-// effector (as passed to Calculator.Calc) to a conditions.Actor. In every
-// Calc call site, effector is the calculation-only wrapper
-// (characterStatActor/hostileStatActor/summonStatActor) around a creature,
-// which also implements conditions.Actor (see
-// model/actor/player/character_conditions.go,
-// model/actor/npc/hostile_conditions.go, model/actor/summon/conditions.go).
-// A test that aborts (it reached a <not> around no condition, see
-// conditions.Evaluate) does not hold.
-type conditionGate struct{ cond conditions.Condition }
-
-func (g conditionGate) Test(effector stat.Actor, effected conditions.Actor, skill conditions.Skill) bool {
-	actor, ok := effector.(conditions.Actor)
-	if !ok {
-		return false
-	}
-	return g.cond.Test(actor, effected, skill)
-}
 
 // Attachable returns the mods of fns, attached to owner outside an effect
 // list, whose attached <cond> holds: a skill's funcs are tested against no
@@ -56,38 +12,13 @@ func (g conditionGate) Test(effector stat.Actor, effected conditions.Actor, skil
 // its list each time the effect activates. fns itself is returned when
 // every mod attaches.
 func Attachable(fns []Mod, owner conditions.Actor) []Mod {
-	return keepMods(fns, func(m Mod) bool {
-		var effected conditions.Actor
-		if m.Owner.item.Tmpl != nil {
-			effected = owner
-		}
-		return m.Attaches(owner, effected)
-	})
+	return modbuild.Attachable(fns, owner)
 }
 
 // attachableFuncs is e's funcs whose attached condition holds for e's
 // effector applying it to its effected.
 func (e *Effect) attachableFuncs() []Mod {
-	effector, effected := conditions.ActorOf(e.Effector), conditions.ActorOf(e.Effected)
-	return keepMods(e.Funcs, func(m Mod) bool { return m.Attaches(effector, effected) })
-}
-
-// keepMods returns the mods of fns keep accepts, fns itself when it
-// accepts every one.
-func keepMods(fns []Mod, keep func(Mod) bool) []Mod {
-	for i, m := range fns {
-		if keep(m) {
-			continue
-		}
-		kept := append(make([]Mod, 0, len(fns)-1), fns[:i]...)
-		for _, rest := range fns[i+1:] {
-			if keep(rest) {
-				kept = append(kept, rest)
-			}
-		}
-		return kept
-	}
-	return fns
+	return modbuild.Attaching(e.Funcs, conditions.ActorOf(e.Effector), conditions.ActorOf(e.Effected))
 }
 
 // Admits reports whether tmpl's attached <cond> (the <cond> sibling gating
