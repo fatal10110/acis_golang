@@ -18,7 +18,7 @@ func TestGameServerConfigRequiresGameserverHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hexProps := hexIDProperties{Props: props}
+	hexProps := app.HexIDProperties{Props: props}
 
 	absent, err := config.ParseString("GameserverPort = 7777\n")
 	if err != nil {

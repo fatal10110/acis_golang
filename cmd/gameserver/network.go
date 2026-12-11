@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/http"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -18,46 +17,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/itemapi"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/shutdown"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 )
-
-type loginLinkState struct {
-	link atomic.Pointer[network.LoginLink]
-}
-
-func provideLoginLinkState() *loginLinkState {
-	return &loginLinkState{}
-}
-
-func (s *loginLinkState) set(link *network.LoginLink) {
-	s.link.Store(link)
-}
-
-func (s *loginLinkState) clear(link *network.LoginLink) {
-	s.link.CompareAndSwap(link, nil)
-}
-
-func (s *loginLinkState) get() *network.LoginLink {
-	return s.link.Load()
-}
-
-// provideLinkHost returns what the game client link takes from this
-// composition root: the login link its handlers reach, the audit, item and
-// chat logs (off ones discard), the //reload hooks, the login status and the
-// timed shutdown.
-func provideLinkHost(links *loginLinkState, gmAudit gmAuditLogger, itemLog itemLogger, chatLog chatLogger, gameplay app.GameplayConfig, reloads network.DataReloads, status *network.LoginStatus, countdown *shutdown.Countdown) app.LinkHost {
-	return app.LinkHost{
-		LoginLink:   links.get,
-		GMAudit:     gmAudit.enabled(gameplay.Admin.GMAudit),
-		ItemLog:     itemLog.enabled(gameplay.LogItems),
-		ChatLog:     chatLog.enabled(gameplay.Chat.LogChat),
-		Reloads:     reloads,
-		LoginStatus: status,
-		Shutdown:    countdown,
-	}
-}
 
 // onlineAccounts collects the account names of every player currently in
 // the world, forming the roster reported to the login server at
@@ -77,9 +39,9 @@ func onlineAccounts(state *world.State) []string {
 // to the hexid file the next boot reads, and reports every account in the
 // world as the online roster, in as many messages as it needs. A failed
 // hexid write is logged and keeps the link.
-func onLoginLink(links *loginLinkState, status *network.LoginStatus, state *world.State, hexIDPath string, hexID []byte, log zerolog.Logger) func(*network.LoginLink) {
+func onLoginLink(links *app.LoginLinks, status *network.LoginStatus, state *world.State, hexIDPath string, hexID []byte, log zerolog.Logger) func(*network.LoginLink) {
 	return func(ll *network.LoginLink) {
-		links.set(ll)
+		links.Set(ll)
 		status.Registered(ll.ServerName)
 		if err := link.WriteHexIDFile(hexIDPath, int(ll.ServerID), hexID, time.Now()); err != nil {
 			log.Error().Err(err).Str("path", hexIDPath).Msg("save hexid")
@@ -93,31 +55,20 @@ func onLoginLink(links *loginLinkState, status *network.LoginStatus, state *worl
 		}
 		go func() {
 			<-ll.Done()
-			links.clear(ll)
+			links.Clear(ll)
 		}()
 		log.Info().Int("server_id", int(ll.ServerID)).Str("name", ll.ServerName).Msg("linked to loginserver")
 	}
 }
 
-// clientBans is the game-client port's IP ban list and accept filter,
-// shared by the listener and the ban API.
-type clientBans struct {
-	bans   *netutil.BanList
-	filter *netutil.AcceptFilter
-}
-
-func provideClientBans(cfg app.ServerConfig, log zerolog.Logger) *clientBans {
-	return &clientBans{bans: netutil.NewBanList(time.Now), filter: netutil.NewAcceptFilter(cfg.AcceptFilter, log)}
-}
-
-func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *clientBans, link *network.GameClientLink, log zerolog.Logger) {
+func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *app.ClientBans, link *network.GameClientLink, log zerolog.Logger) {
 	debughttp.SetPlayersOnlineFunc(func() int { return len(state.Players()) })
 	if paths.DebugAddr == "" {
 		return
 	}
 	api := debughttp.BanHandler("game", []debughttp.BanStore{
-		{Name: "game-ban", Bans: bans.bans},
-		{Name: "game-accept-filter", Bans: bans.filter},
+		{Name: "game-ban", Bans: bans.Bans},
+		{Name: "game-accept-filter", Bans: bans.Filter},
 	}, log)
 	var srv *http.Server
 	lc.Append(fx.Hook{
@@ -140,7 +91,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *
 	})
 }
 
-func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *loginLinkState, status *network.LoginStatus, clients *network.GameClientLink, state *world.State, bans *clientBans, log zerolog.Logger) {
+func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *app.LoginLinks, status *network.LoginStatus, clients *network.GameClientLink, state *world.State, bans *app.ClientBans, log zerolog.Logger) {
 	var cancel context.CancelFunc
 	var wg sync.WaitGroup
 	lc.Append(fx.Hook{
@@ -153,7 +104,7 @@ func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *
 				defer wg.Done()
 				auth := func() network.LoginServerAuth { return status.Auth(cfg.Auth) }
 				network.Maintain(runCtx, cfg.LoginAddr, auth, network.LoginLinkHandlers{
-					PlayerAuthResponse: network.PlayerAuthAnswers(validator, links.get, log),
+					PlayerAuthResponse: network.PlayerAuthAnswers(validator, links.Get, log),
 					KickPlayer:         clients.KickPlayer,
 				}, network.DefaultReconnectDelay, onLoginLink(links, status, state, paths.HexIDPath, cfg.Auth.HexID, log), log)
 			}()
@@ -170,7 +121,7 @@ func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *
 				// Banned addresses, then connection bursts from one
 				// address, are refused at accept; a banned address's
 				// attempts do not count toward a burst.
-				filtered := netutil.FilterAccepts(netutil.RefuseBanned(ln, bans.bans), bans.filter, time.Now)
+				filtered := netutil.FilterAccepts(netutil.RefuseBanned(ln, bans.Bans), bans.Filter, time.Now)
 				if err := network.Serve(runCtx, filtered, clients.Handle, log); err != nil {
 					log.Error().Err(err).Str("addr", addr).Msg("game client listener stopped")
 				}

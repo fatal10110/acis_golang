@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
+	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
@@ -56,13 +57,29 @@ import (
 // cmd/gameserver's.
 func BootGraph(db *sql.DB, log zerolog.Logger, roots Roots) fx.Option {
 	return fx.Options(
-		fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Social, roots.Data, roots.PvPFlags, roots.GroundItems, roots.Crests, roots.BufferSkills, roots.Announcements),
+		fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Social, roots.Data, roots.PvPFlags, roots.GroundItems, roots.BufferSkills, roots.Announcements),
 		fx.Supply(roots.SpawnList, roots.BoatRoutes, roots.KillRewards, roots.Pet, roots.Spellbooks, roots.Festival, roots.SignsPriest),
-		fx.Supply(roots.HTML, roots.Scripts, roots.EventRules, roots.QuestRates),
-		// The login side Boot dials and wires itself (bootLink's host seam).
-		fx.Supply(app.LinkHost{}),
+		fx.Supply(roots.Scripts, roots.EventRules, roots.QuestRates),
+		// Boot reads no file: the properties files are empty, the //reload
+		// hooks are WithDataReloads', and the audit, item and chat logs stay
+		// off (Boot's link configuration takes its own).
+		fx.Supply(roots.Reloads, app.HexIDProperties{Props: emptyProperties()}, app.GMAuditLog{}, app.ChatLog{}, app.ItemLog{}),
+		fx.Provide(emptyProperties),
 		app.Graph,
+		// The caches the graph loads from Paths are the fixtures' instead; the
+		// loaders never run.
+		fx.Decorate(
+			func() *datacache.HTML { return roots.HTML },
+			func() *datacache.Crests { return roots.Crests },
+		),
 	)
+}
+
+// emptyProperties is the properties file Boot reads in place of each file
+// production loads: one with no key.
+func emptyProperties() *config.Properties {
+	props, _ := config.ParseString("")
+	return props
 }
 
 // graphValues are the values Boot takes from BootGraph.

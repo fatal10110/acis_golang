@@ -34,7 +34,7 @@ func TestShippedBootDataLoadsWithoutDiagnostics(t *testing.T) {
 		t.Fatalf("loadManor: %v", err)
 	}
 	paths := app.Paths{DataRoot: root}
-	if _, err := loadHTMLCache(paths, log); err != nil {
+	if _, err := app.NewHTMLCache(paths, log); err != nil {
 		t.Fatalf("loadHTMLCache: %v", err)
 	}
 	crestRoot := t.TempDir()
@@ -47,7 +47,7 @@ func TestShippedBootDataLoadsWithoutDiagnostics(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	crests, err := loadCrestCache(app.Paths{DataRoot: crestRoot}, log)
+	crests, err := app.NewCrests(app.Paths{DataRoot: crestRoot}, log)
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}

@@ -15,57 +15,21 @@ import (
 	"go.uber.org/fx"
 )
 
-// gmAuditLogger is the gmaudit log sink, apart from the process logger.
-type gmAuditLogger zerolog.Logger
-
-// enabled returns the audit sink when on is set (server.properties
-// GMAudit), else the zero logger, which records nothing.
-func (g gmAuditLogger) enabled(on bool) zerolog.Logger {
-	if !on {
-		return zerolog.Logger{}
-	}
-	return zerolog.Logger(g)
-}
-
-// chatLogger is the chat log sink, apart from the process logger.
-type chatLogger zerolog.Logger
-
-// enabled returns the chat sink when on is set (server.properties LogChat),
-// else the zero logger, which records nothing.
-func (c chatLogger) enabled(on bool) zerolog.Logger {
-	if !on {
-		return zerolog.Logger{}
-	}
-	return zerolog.Logger(c)
-}
-
-// itemLogger is the item log sink, apart from the process logger.
-type itemLogger zerolog.Logger
-
-// enabled returns the item sink when on is set (server.properties
-// LogItems), else the zero logger, which records nothing.
-func (i itemLogger) enabled(on bool) zerolog.Logger {
-	if !on {
-		return zerolog.Logger{}
-	}
-	return zerolog.Logger(i)
-}
-
-func provideGameServerLogger(lc fx.Lifecycle, paths app.Paths) (zerolog.Logger, gmAuditLogger, chatLogger, itemLogger, error) {
+func provideGameServerLogger(lc fx.Lifecycle, paths app.Paths) (zerolog.Logger, app.GMAuditLog, app.ChatLog, app.ItemLog, error) {
 	props, err := config.LoadFile(paths.LoggingPath, config.StderrLogger())
 	if err != nil {
-		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
+		return zerolog.Logger{}, app.GMAuditLog{}, app.ChatLog{}, app.ItemLog{}, err
 	}
 	cfg, err := logging.ConfigFromProperties(props)
 	if err != nil {
-		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
+		return zerolog.Logger{}, app.GMAuditLog{}, app.ChatLog{}, app.ItemLog{}, err
 	}
 	rt, err := logging.Setup(paths.LogRoot, cfg, os.Stderr)
 	if err != nil {
-		return zerolog.Logger{}, gmAuditLogger{}, chatLogger{}, itemLogger{}, err
+		return zerolog.Logger{}, app.GMAuditLog{}, app.ChatLog{}, app.ItemLog{}, err
 	}
 	lc.Append(fx.Hook{OnStop: func(context.Context) error { return rt.Close() }})
-	return rt.Logger, gmAuditLogger(rt.GMAudit), chatLogger(rt.Chat), itemLogger(rt.Item), nil
+	return rt.Logger, app.GMAuditLog(rt.GMAudit), app.ChatLog(rt.Chat), app.ItemLog(rt.Item), nil
 }
 
 // provideGameServerDatabase opens the pool, reaches the database once and

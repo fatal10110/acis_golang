@@ -785,20 +785,16 @@ func loadPvPFlagOptions(paths app.Paths, log zerolog.Logger) (task.PvPFlagOption
 	return task.PvPFlagOptionsFromProperties(props)
 }
 
-type hexIDProperties struct {
-	Props *config.Properties
-}
-
-func loadHexIDProperties(paths app.Paths, log zerolog.Logger) (hexIDProperties, error) {
+func loadHexIDProperties(paths app.Paths, log zerolog.Logger) (app.HexIDProperties, error) {
 	props, err := config.LoadFile(paths.HexIDPath, log)
 	if err != nil {
-		return hexIDProperties{}, err
+		return app.HexIDProperties{}, err
 	}
-	return hexIDProperties{Props: props}, nil
+	return app.HexIDProperties{Props: props}, nil
 }
 
 // gameServerConfigFromLoadedProperties builds the boot configuration.
-func gameServerConfigFromLoadedProperties(paths app.Paths, serverProps *config.Properties, hexProps hexIDProperties) (app.ServerConfig, error) {
+func gameServerConfigFromLoadedProperties(paths app.Paths, serverProps *config.Properties, hexProps app.HexIDProperties) (app.ServerConfig, error) {
 	// #4776: the listen host has no default; an absent key aborts boot and
 	// only an explicit "*" listens on every address.
 	if _, ok := serverProps.Lookup("GameserverHostname"); !ok {

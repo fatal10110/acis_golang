@@ -96,10 +96,10 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 	}
 
 	paths := app.Paths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}
-	links := provideLoginLinkState()
+	links := app.NewLoginLinks()
 	status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
 	onLoginLink(links, status, world.New(), paths.HexIDPath, key, zerolog.Nop())(l)
-	if links.get() != l {
+	if links.Get() != l {
 		t.Fatal("link not published")
 	}
 
@@ -135,7 +135,7 @@ func TestOnLoginLinkKeepsLinkWhenHexIDWriteFails(t *testing.T) {
 	}
 	defer l.Close()
 
-	links := provideLoginLinkState()
+	links := app.NewLoginLinks()
 	status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
 	onLoginLink(links, status, world.New(), filepath.Join(t.TempDir(), "missing", "hexid.txt"), key, zerolog.Nop())(l)
 
@@ -145,7 +145,7 @@ func TestOnLoginLinkKeepsLinkWhenHexIDWriteFails(t *testing.T) {
 		t.Fatal("link ended after the failed hexid write")
 	default:
 	}
-	if links.get() != l {
+	if links.Get() != l {
 		t.Fatal("link not published")
 	}
 }
@@ -174,7 +174,7 @@ func TestOnLoginLinkReportsRosterLargerThanOneFrame(t *testing.T) {
 	for i := range online {
 		state.AddPlayer(&rosterPlayerStub{id: int32(i + 1), account: fmt.Sprintf("roster%08d", i)})
 	}
-	onLoginLink(provideLoginLinkState(), network.NewLoginStatus(false, 5000, func(link.ServerStatus) {}),
+	onLoginLink(app.NewLoginLinks(), network.NewLoginStatus(false, 5000, func(link.ServerStatus) {}),
 		state, filepath.Join(t.TempDir(), "hexid.txt"), key, zerolog.Nop())(l)
 
 	syncLink(t, l, answers)

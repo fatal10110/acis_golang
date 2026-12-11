@@ -3,6 +3,32 @@
 // listener wired through the production GameClientLink, a scripted client
 // positioned right after the initial (empty) CharSelectInfo, and handles for
 // world state, persistence stores, and the batching inventory task.
+//
+// Boot builds its server from the production provider graph
+// (internal/gameserver/app, which cmd/gameserver composes too, #4709) and
+// only replaces its seams. Every With* option is one of these test seams; no
+// option selects a subsystem the graph builds anyway, and the type-level
+// divergence test in cmd/gameserver fails when the two graphs drift apart.
+// The seams, by kind:
+//   - fixtures: the datapack data Boot has no files for (templates, skill
+//     trees, doors, zones, multisells, HTML pages, crests, spawn lists, boat
+//     itineraries, scripts), supplied as the graph's roots;
+//   - configuration: the server and gameplay settings production reads from
+//     its properties files, built from the option values (the roots'
+//     defaults are production's shipped ones);
+//   - clocks and timers: the game, task and service clocks and the timer
+//     hooks, so no test follows the wall clock unless it asks;
+//   - randomness: the rolls and random sources the formulas draw from;
+//   - seeds and restores: rows written before the graph starts and the
+//     moment the restored state is released;
+//   - faults and holds: failing, slow or blocked stores, and the holds a test
+//     releases to order two goroutines;
+//   - optional services: the sieges, manor, lottery, fishing championship
+//     and derby the graph builds only when an option asks for them;
+//   - the network edge: the login server Boot dials, the login link, the idle
+//     read timeout and the stand-ins for the services a link needs.
+//
+// An option that carries none of these belongs in the graph, not here.
 package gameservertest
 
 import (
@@ -2199,6 +2225,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	calendar := &bootCalendar{}
 	var optional optionalServices
 	roots.HTML = HTMLCache(t, o.pages())
+	roots.Reloads = o.dataReloads
 	roots.Scripts, roots.EventRules, roots.QuestRates = o.scriptRoots()
 	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB))
 	servers, sessions := login.servers, login.sessions

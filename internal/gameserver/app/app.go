@@ -20,15 +20,17 @@ import (
 // and the zerolog.Logger its providers log to. Beside it, each composition
 // root provides the config and data roots, Paths, ServerConfig,
 // GameplayConfig, SocialConfig, *Data, task.PvPFlagOptions,
-// task.GroundItemOptions, the *cache.Crests the clans' crests are checked
-// against, the scheme buffer's *skill.BufferTable, the announcements'
+// task.GroundItemOptions, the scheme buffer's *skill.BufferTable, the announcements'
 // xml.AnnouncementFile, the *spawn.Table spawn list, BoatRoutes,
 // manager.KillRewardConfig, pet.Config, skill.BookPolicy, festival.Config,
-// signspriest.Config, the *cache.HTML pages, ScriptSources, script.EventRules
-// and script.Rates, and LinkHost, the login side of the game client link:
-// production loads them from its config files and datapack, the test
-// harness builds them from its options and fixtures.
-var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns, scripts, links)
+// signspriest.Config, ScriptSources, script.EventRules and script.Rates, the
+// network.DataReloads hooks, the GMAuditLog, ChatLog and ItemLog sinks, and
+// the properties files the config roots are read from (*config.Properties,
+// HexIDProperties): production loads them from its config files and
+// datapack, the test harness builds them from its options and fixtures.
+// The *cache.HTML pages and *cache.Crests are loaded here from Paths, which
+// the test harness decorates with its own.
+var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns, scripts, login, links)
 
 // boot provides the deadline constructor-time I/O runs under.
 var boot = fx.Provide(NewBootContext)

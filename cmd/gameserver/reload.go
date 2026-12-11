@@ -46,7 +46,7 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 		// A crest read fails only on an unreadable crest directory: a bad
 		// crest file is skipped, as at boot.
 		Crests: func(dir string) (*datacache.Crests, error) {
-			return loadCrestDir(dir, log)
+			return app.LoadCrestDir(dir, log)
 		},
 		CursedWeapons: func() (*entity.CursedWeaponTable, error) {
 			return gamexml.LoadCursedWeapons(filepath.Join(xmlRoot, "cursedWeapons.xml"), data.Skills)
@@ -55,7 +55,7 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 			return gamexml.LoadDoors(filepath.Join(xmlRoot, "doors.xml"), log)
 		},
 		HTML: func() (*datacache.HTML, error) {
-			return loadHTMLCache(paths, log)
+			return app.NewHTMLCache(paths, log)
 		},
 		Items: func() (*item.Table, error) {
 			return gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), log)

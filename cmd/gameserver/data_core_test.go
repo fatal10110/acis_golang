@@ -41,7 +41,7 @@ func TestLoadHTMLCacheUsesDatapackRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	html, err := loadHTMLCache(app.Paths{DataRoot: root}, zerolog.Nop())
+	html, err := app.NewHTMLCache(app.Paths{DataRoot: root}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadHTMLCache: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestLoadCrestCacheUsesDatapackRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	crests, err := loadCrestCache(app.Paths{DataRoot: root}, zerolog.Nop())
+	crests, err := app.NewCrests(app.Paths{DataRoot: root}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}
@@ -73,7 +73,7 @@ func TestLoadCrestCacheUsesDatapackRoot(t *testing.T) {
 }
 
 func TestLoadCrestCacheAllowsMissingDirectory(t *testing.T) {
-	crests, err := loadCrestCache(app.Paths{DataRoot: t.TempDir()}, zerolog.Nop())
+	crests, err := app.NewCrests(app.Paths{DataRoot: t.TempDir()}, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v", err)
 	}

@@ -41,15 +41,15 @@ func TestLoadLogItemsUsesServerProperties(t *testing.T) {
 // item sink unwritten, and True hands it through.
 func TestItemLoggerWritesOnlyWhenEnabled(t *testing.T) {
 	var out bytes.Buffer
-	sink := itemLogger(zerolog.New(&out))
+	sink := app.ItemLog(zerolog.New(&out))
 
-	off := sink.enabled(false)
+	off := sink.Enabled(false)
 	off.Info().Msg("ADDED")
 	if out.Len() != 0 {
 		t.Fatalf("item log with LogItems off = %q, want nothing", out.String())
 	}
 
-	on := sink.enabled(true)
+	on := sink.Enabled(true)
 	on.Info().Msg("ADDED")
 	if out.Len() == 0 {
 		t.Fatal("item log with LogItems on wrote nothing")

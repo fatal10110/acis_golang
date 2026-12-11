@@ -34,7 +34,7 @@ func TestLoadCrestCacheReportsPartialLoad(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	crests, err := loadCrestCache(app.Paths{DataRoot: root}, zerolog.New(&out))
+	crests, err := app.NewCrests(app.Paths{DataRoot: root}, zerolog.New(&out))
 	if err != nil {
 		t.Fatalf("loadCrestCache: %v, want the partial cache and no boot failure", err)
 	}
@@ -60,7 +60,7 @@ func TestLoadCrestCacheReportsPartialLoad(t *testing.T) {
 // does, and leaves an empty cache.
 func TestLoadCrestCacheReportsMissingDirectory(t *testing.T) {
 	var out bytes.Buffer
-	crests, err := loadCrestCache(app.Paths{DataRoot: t.TempDir()}, zerolog.New(&out))
+	crests, err := app.NewCrests(app.Paths{DataRoot: t.TempDir()}, zerolog.New(&out))
 	if err != nil || crests.Len() != 0 {
 		t.Fatalf("loadCrestCache = %d crests, %v; want an empty cache", crests.Len(), err)
 	}
@@ -83,7 +83,7 @@ func TestCrestReloadHookServesUploadedCrest(t *testing.T) {
 		t.Fatal(err)
 	}
 	paths := app.Paths{DataRoot: root}
-	crests, err := loadCrestCache(paths, zerolog.Nop())
+	crests, err := app.NewCrests(paths, zerolog.Nop())
 	if err != nil {
 		t.Fatal(err)
 	}
