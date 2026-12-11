@@ -1,7 +1,6 @@
 package xml
 
 import (
-	"encoding/xml"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -24,12 +23,6 @@ type classElement struct {
 	Items  []attrsElement    `xml:"items>item"`
 	Skills []attrsElement    `xml:"skills>skill"`
 	Spawns []locationElement `xml:"spawns>spawn"`
-}
-
-// attrsElement captures every attribute of an element, whatever their
-// names, so they can be folded into a name-keyed value map.
-type attrsElement struct {
-	Attrs []xml.Attr `xml:",any,attr"`
 }
 
 // LoadPlayerTemplates parses class template files below dir and returns a
@@ -108,7 +101,7 @@ func buildTemplate(c classElement) (*player.Template, error) {
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("player template %d", id)
+	a.Prefix = fmt.Sprintf("player template %d", id)
 
 	t := &player.Template{
 		ID:          id,
@@ -178,7 +171,7 @@ func buildTemplate(c classElement) (*player.Template, error) {
 	if len(c.Spawns) > 0 {
 		t.Spawns = make([]location.Location, 0, len(c.Spawns))
 		for _, node := range c.Spawns {
-			spawn, err := node.loc()
+			spawn, err := node.Loc()
 			if err != nil {
 				return nil, fmt.Errorf("spawn point: %w", err)
 			}

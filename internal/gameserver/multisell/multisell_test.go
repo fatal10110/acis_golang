@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	modelmultisell "github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
+	modelmultisell "github.com/fatal10110/acis_golang/shared/model/multisell"
 )
 
 // TestMergeIngredients pins the merge ahead of the ingredient check:

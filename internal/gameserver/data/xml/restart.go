@@ -122,7 +122,7 @@ func buildRestartPoint(el restartPointElement) (restart.Point, error) {
 	if err := a.Err(); err != nil {
 		return restart.Point{}, err
 	}
-	a.prefix = fmt.Sprintf("restart: point %q", name)
+	a.Prefix = fmt.Sprintf("restart: point %q", name)
 	p := restart.Point{
 		Name:       name,
 		Points:     points,

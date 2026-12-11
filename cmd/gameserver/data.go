@@ -9,6 +9,7 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/geodata"
 	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
@@ -113,10 +114,10 @@ func loadWorldData(d *app.Data, xmlRoot string, cfg app.ServerConfig, diag *load
 	if d.Restarts, err = gamexml.LoadRestartPoints(filepath.Join(xmlRoot, "restartPointAreas.xml")); err != nil {
 		return err
 	}
-	if d.Teleports, err = gamexml.LoadTeleports(filepath.Join(xmlRoot, "teleports.xml")); err != nil {
+	if d.Teleports, err = sharedxml.LoadTeleports(filepath.Join(xmlRoot, "teleports.xml")); err != nil {
 		return err
 	}
-	if d.InstantTeleports, err = gamexml.LoadInstantTeleports(filepath.Join(xmlRoot, "instantTeleports.xml")); err != nil {
+	if d.InstantTeleports, err = sharedxml.LoadInstantTeleports(filepath.Join(xmlRoot, "instantTeleports.xml")); err != nil {
 		return err
 	}
 	if d.Admin, err = gamexml.LoadAdminData(xmlRoot); err != nil {
@@ -129,19 +130,19 @@ func loadWorldData(d *app.Data, xmlRoot string, cfg app.ServerConfig, diag *load
 // it needs the item table.
 func loadEconomyData(d *app.Data, xmlRoot string, diag *loadDiagnostics) error {
 	var err error
-	if d.Hennas, err = gamexml.LoadHennas(filepath.Join(xmlRoot, "hennas.xml")); err != nil {
+	if d.Hennas, err = sharedxml.LoadHennas(filepath.Join(xmlRoot, "hennas.xml")); err != nil {
 		return err
 	}
 	if d.HealSps, err = gamexml.LoadHealSps(filepath.Join(xmlRoot, "healSps.xml")); err != nil {
 		return err
 	}
-	if d.Recipes, err = gamexml.LoadRecipes(filepath.Join(xmlRoot, "recipes.xml")); err != nil {
+	if d.Recipes, err = sharedxml.LoadRecipes(filepath.Join(xmlRoot, "recipes.xml")); err != nil {
 		return err
 	}
-	if d.BuyLists, err = gamexml.LoadBuyLists(filepath.Join(xmlRoot, "buyLists.xml"), d.Items); err != nil {
+	if d.BuyLists, err = sharedxml.LoadBuyLists(filepath.Join(xmlRoot, "buyLists.xml"), d.Items); err != nil {
 		return err
 	}
-	if d.Multisells, err = gamexml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), d.Items); err != nil {
+	if d.Multisells, err = sharedxml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), d.Items); err != nil {
 		return err
 	}
 	if d.Augmentations, err = gamexml.LoadAugmentations(filepath.Join(xmlRoot, "augmentation")); err != nil {

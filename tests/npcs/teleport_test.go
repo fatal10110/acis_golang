@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -515,7 +515,7 @@ func TestBypassAdventurerCommands(t *testing.T) {
 // noble hunting zone ones that follow them.
 func TestBypassTeleportListShippedGatekeeper(t *testing.T) {
 	t.Parallel()
-	teleports, err := gamexml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
+	teleports, err := sharedxml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
 	if err != nil {
 		t.Fatalf("load teleports.xml: %v", err)
 	}

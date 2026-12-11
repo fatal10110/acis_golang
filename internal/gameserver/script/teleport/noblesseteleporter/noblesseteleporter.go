@@ -6,8 +6,8 @@ package noblesseteleporter
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 // New returns the teleporter.

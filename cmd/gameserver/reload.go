@@ -11,16 +11,17 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/multisell"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 	"github.com/rs/zerolog"
 )
 
@@ -40,7 +41,7 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 			return loadBoatRoutes(paths)
 		},
 		BuyLists: func() (*buylist.Table, error) {
-			return gamexml.LoadBuyLists(filepath.Join(xmlRoot, "buyLists.xml"), data.Items)
+			return sharedxml.LoadBuyLists(filepath.Join(xmlRoot, "buyLists.xml"), data.Items)
 		},
 		// A crest read fails only on an unreadable crest directory: a bad
 		// crest file is skipped, as at boot.
@@ -60,7 +61,7 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 			return gamexml.LoadItemTemplates(filepath.Join(xmlRoot, "items"), log)
 		},
 		Multisells: func() (*multisell.Table, error) {
-			return gamexml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), data.Items)
+			return sharedxml.LoadMultiSellLists(filepath.Join(xmlRoot, "multisell"), data.Items)
 		},
 		NPCs: func() (*npc.Table, error) {
 			return gamexml.LoadNPCTemplates(filepath.Join(xmlRoot, "npcs"), data.Items, data.Skills, log)
@@ -72,11 +73,11 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 			return gamexml.LoadWalkerRoutes(filepath.Join(xmlRoot, "walkerRoutes.xml"))
 		},
 		Teleports: func() (travel.TeleportTable, travel.InstantTable, error) {
-			teleports, err := gamexml.LoadTeleports(filepath.Join(xmlRoot, "teleports.xml"))
+			teleports, err := sharedxml.LoadTeleports(filepath.Join(xmlRoot, "teleports.xml"))
 			if err != nil {
 				return nil, nil, err
 			}
-			instants, err := gamexml.LoadInstantTeleports(filepath.Join(xmlRoot, "instantTeleports.xml"))
+			instants, err := sharedxml.LoadInstantTeleports(filepath.Join(xmlRoot, "instantTeleports.xml"))
 			if err != nil {
 				return nil, nil, err
 			}

@@ -121,7 +121,7 @@ func buildTerritory(el territoryElement) (*spawn.Territory, error) {
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("spawn territory %q", name)
+	a.Prefix = fmt.Sprintf("spawn territory %q", name)
 	minZ := int(a.int32Literal("minZ"))
 	maxZ := int(a.int32Literal("maxZ"))
 	if err := a.Err(); err != nil {
@@ -157,7 +157,7 @@ func buildMaker(el makerElement, territories map[string]*spawn.Territory, log ze
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("spawn maker %q", name)
+	a.Prefix = fmt.Sprintf("spawn maker %q", name)
 	maker := spawn.Maker{
 		Name:              name,
 		Territories:       refs,
@@ -178,7 +178,7 @@ func buildMaker(el makerElement, territories map[string]*spawn.Territory, log ze
 func buildEntry(el spawnNPCElement, spawnMultiplier float64) (spawn.Entry, error) {
 	a := newAttrValues(foldAttrs(el.Attrs), "spawn entry")
 	npcID := a.strDefault("id", "?")
-	if err := canonicalizeLiteralAttrs(a.vals, "id", "total"); err != nil {
+	if err := canonicalizeLiteralAttrs(a.Vals, "id", "total"); err != nil {
 		return spawn.Entry{}, fmt.Errorf("npc %q: %w", npcID, err)
 	}
 
@@ -203,7 +203,7 @@ func buildEntry(el spawnNPCElement, spawnMultiplier float64) (spawn.Entry, error
 	if err := a.Err(); err != nil {
 		return spawn.Entry{}, fmt.Errorf("npc %q: %w", npcID, err)
 	}
-	a.prefix = fmt.Sprintf("spawn entry %d", id)
+	a.Prefix = fmt.Sprintf("spawn entry %d", id)
 	entry := spawn.Entry{
 		NPCID:         id,
 		Total:         a.int("total"),

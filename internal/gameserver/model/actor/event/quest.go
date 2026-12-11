@@ -2,7 +2,7 @@ package event
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 // QuestListChanged reports that the character's quest window changed:

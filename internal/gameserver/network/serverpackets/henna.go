@@ -1,7 +1,7 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
+	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"

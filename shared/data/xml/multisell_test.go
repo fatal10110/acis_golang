@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
-	"github.com/rs/zerolog"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
 func writeMultiSellFile(t *testing.T, dir, name, body string) {
@@ -25,20 +25,10 @@ func writeMultiSellFile(t *testing.T, dir, name, body string) {
 
 func TestLoadMultiSellLists(t *testing.T) {
 	t.Parallel()
-	itemDir := t.TempDir()
-	writeItemFile(t, itemDir, "items.xml", `
-	<item id="57" type="EtcItem" name="Adena">
-		<set name="is_stackable" val="true" />
-		<set name="weight" val="1" />
-	</item>
-	<item id="1000" type="Weapon" name="Sword">
-		<set name="bodypart" val="rhand" />
-		<set name="weight" val="1600" />
-	</item>`)
-	items, err := LoadItemTemplates(itemDir, zerolog.Nop())
-	if err != nil {
-		t.Fatalf("LoadItemTemplates(%q): %v", itemDir, err)
-	}
+	items := item.NewTable([]*item.Template{
+		{ID: 57, Kind: item.KindEtcItem, Stackable: true, Weight: 1},
+		{ID: 1000, Kind: item.KindWeapon, Weight: 1600},
+	})
 
 	dir := t.TempDir()
 	writeMultiSellFile(t, dir, "1005.xml", `
@@ -136,15 +126,7 @@ func TestLoadMultiSellListsFilenameKeying(t *testing.T) {
 
 func TestLoadMultiSellListsErrors(t *testing.T) {
 	t.Parallel()
-	itemDir := t.TempDir()
-	writeItemFile(t, itemDir, "items.xml", `
-	<item id="57" type="EtcItem" name="Adena">
-		<set name="is_stackable" val="true" />
-	</item>`)
-	items, err := LoadItemTemplates(itemDir, zerolog.Nop())
-	if err != nil {
-		t.Fatalf("LoadItemTemplates(%q): %v", itemDir, err)
-	}
+	items := itemTableWithIDs(57)
 
 	cases := []struct {
 		name    string
@@ -201,14 +183,8 @@ func TestLoadMultiSellListsErrors(t *testing.T) {
 
 func TestLoadMultiSellListsDatapackSmoke(t *testing.T) {
 	t.Parallel()
-	itemsDir := datapackPath(t, filepath.Join("data", "xml", "items"))
-	items, err := LoadItemTemplates(itemsDir, zerolog.Nop())
-	if err != nil {
-		t.Fatalf("LoadItemTemplates(%q): %v", itemsDir, err)
-	}
-
 	dir := datapackPath(t, filepath.Join("data", "xml", "multisell"))
-	table, err := LoadMultiSellLists(dir, items)
+	table, err := LoadMultiSellLists(dir, nil)
 	if err != nil {
 		t.Fatalf("LoadMultiSellLists(%q): %v", dir, err)
 	}

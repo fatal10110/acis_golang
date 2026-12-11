@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
+	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 

@@ -153,34 +153,6 @@ func TestIntAttrsRejectMalformedValues(t *testing.T) {
 				return 0, fmt.Errorf("no group loaded under the expected id")
 			},
 		},
-		{
-			name: "teleport list npcId", attr: "npcId",
-			doc: `<list><telPosList %s><loc desc="a" priceId="57" priceCount="1" x="1" y="2" z="3"/></telPosList></list>`,
-			load: func(path string) (int, error) {
-				table, err := LoadTeleports(path)
-				if err != nil {
-					return 0, err
-				}
-				for id := range table {
-					return id, nil
-				}
-				return 0, fmt.Errorf("no teleport list loaded")
-			},
-		},
-		{
-			name: "instant teleport list npcId", attr: "npcId",
-			doc: `<list><telPosList %s><loc x="1" y="2" z="3"/></telPosList></list>`,
-			load: func(path string) (int, error) {
-				table, err := LoadInstantTeleports(path)
-				if err != nil {
-					return 0, err
-				}
-				for id := range table {
-					return id, nil
-				}
-				return 0, fmt.Errorf("no instant teleport list loaded")
-			},
-		},
 	}
 
 	values := []struct {

@@ -7,9 +7,10 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/multisell"
 )
 
 var multisellFilenameXML = regexp.MustCompile(".xml")
@@ -43,15 +44,29 @@ func (n *npcIDText) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 }
 
 type multiSellItem struct {
-	Ingredients []attrsElement `xml:"ingredient"`
-	Products    []attrsElement `xml:"production"`
+	Ingredients []xmlread.Element `xml:"ingredient"`
+	Products    []xmlread.Element `xml:"production"`
 }
+
+var multiSellShape = func() shape {
+	ingredient := shape{attrs: []string{"id", "count", "isTaxIngredient", "maintainIngredient"}}
+	return shape{
+		attrs: []string{"applyTaxes", "maintainEnchantment"},
+		children: map[string]shape{
+			"npcs": {children: map[string]shape{"npc": {}}},
+			"item": {children: map[string]shape{"ingredient": ingredient, "production": ingredient}},
+		},
+	}
+}()
 
 // LoadMultiSellLists parses every ".xml" file directly under dir and returns
 // the loaded lists keyed by the bare filename's legacy hash. If items is
 // non-nil, ingredient/product templates are resolved against it.
-func LoadMultiSellLists(dir string, items *item.Table) (*multisell.Table, error) {
-	docs, err := loadXMLDocuments[multiSellFile](dir, "multisell")
+func LoadMultiSellLists(dir string, items *item.Table, opts ...Option) (*multisell.Table, error) {
+	o := newOptions(opts)
+	docs, err := xmlread.ReadDir[multiSellFile](dir, "multisell", func(path string, dst any) error {
+		return o.read(path, dst, multiSellShape)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -69,12 +84,12 @@ func LoadMultiSellLists(dir string, items *item.Table) (*multisell.Table, error)
 
 func buildMultiSellList(path string, file multiSellFile, items *item.Table) (*multisell.List, error) {
 	id := textfmt.LegacyStringHash(multisellFilenameXML.ReplaceAllString(filepath.Base(path), ""))
-	attrs := newAttrValues(foldAttrs(file.Attrs), "")
+	attrs := xmlread.NewValues(xmlread.Fold(file.Attrs), "")
 
 	list := &multisell.List{
 		ID:                  id,
-		ApplyTaxes:          attrs.boolDefault("applyTaxes", false),
-		MaintainEnchantment: attrs.boolDefault("maintainEnchantment", false),
+		ApplyTaxes:          attrs.BoolDefault("applyTaxes", false),
+		MaintainEnchantment: attrs.BoolDefault("maintainEnchantment", false),
 		Entries:             make([]multisell.Entry, 0, len(file.Items)),
 	}
 
@@ -87,7 +102,7 @@ func buildMultiSellList(path string, file multiSellFile, items *item.Table) (*mu
 	for itemIndex, el := range file.Items {
 		ingredients := make([]multisell.Ingredient, 0, len(el.Ingredients))
 		for _, ingredientEl := range el.Ingredients {
-			in, err := buildMultiSellIngredient(newAttrValues(foldAttrs(ingredientEl.Attrs), ""), items)
+			in, err := buildMultiSellIngredient(xmlread.NewValues(xmlread.Fold(ingredientEl.Attrs), ""), items)
 			if err != nil {
 				return nil, fmt.Errorf("data/xml: %s: item %d ingredient: %w", path, itemIndex+1, err)
 			}
@@ -96,7 +111,7 @@ func buildMultiSellList(path string, file multiSellFile, items *item.Table) (*mu
 
 		products := make([]multisell.Ingredient, 0, len(el.Products))
 		for _, productEl := range el.Products {
-			in, err := buildMultiSellIngredient(newAttrValues(foldAttrs(productEl.Attrs), ""), items)
+			in, err := buildMultiSellIngredient(xmlread.NewValues(xmlread.Fold(productEl.Attrs), ""), items)
 			if err != nil {
 				return nil, fmt.Errorf("data/xml: %s: item %d production: %w", path, itemIndex+1, err)
 			}
@@ -112,16 +127,16 @@ func buildMultiSellList(path string, file multiSellFile, items *item.Table) (*mu
 // buildMultiSellIngredient builds one <ingredient> or <production>. id and
 // count are required; isTaxIngredient and maintainIngredient default to
 // false.
-func buildMultiSellIngredient(a *attrValues, items *item.Table) (multisell.Ingredient, error) {
-	a.prefix = "multisell ingredient"
-	itemID := a.int32("id")
+func buildMultiSellIngredient(a *xmlread.Values, items *item.Table) (multisell.Ingredient, error) {
+	a.Prefix = "multisell ingredient"
+	itemID := a.Int32("id")
 	if err := a.Err(); err != nil {
 		return multisell.Ingredient{}, err
 	}
-	a.prefix = fmt.Sprintf("multisell ingredient %d", itemID)
-	count := a.int("count")
-	taxIngredient := a.boolDefault("isTaxIngredient", false)
-	maintainIngredient := a.boolDefault("maintainIngredient", false)
+	a.Prefix = fmt.Sprintf("multisell ingredient %d", itemID)
+	count := a.Int("count")
+	taxIngredient := a.BoolDefault("isTaxIngredient", false)
+	maintainIngredient := a.BoolDefault("maintainIngredient", false)
 	if err := a.Err(); err != nil {
 		return multisell.Ingredient{}, err
 	}

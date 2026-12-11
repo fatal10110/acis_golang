@@ -212,7 +212,7 @@ func newItemTemplate(kind string, vals map[string]string) (*item.Template, error
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("item template %d", id)
+	a.Prefix = fmt.Sprintf("item template %d", id)
 
 	tpl := &item.Template{
 		ID:             id,
@@ -308,7 +308,7 @@ func buildWeaponDetail(a *attrValues) *item.WeaponDetail {
 // value with no skill to gate is never read at all). Returns nil when
 // skillKey is absent.
 func parseSkillTriggerAttr(a *attrValues, skillKey, chanceKey string) *item.SkillTrigger {
-	if a.err != nil || !a.has(skillKey) {
+	if a.Err() != nil || !a.has(skillKey) {
 		return nil
 	}
 	ref, err := item.ParseSkillRef(a.strDefault(skillKey, ""))
@@ -321,7 +321,7 @@ func parseSkillTriggerAttr(a *attrValues, skillKey, chanceKey string) *item.Skil
 	if a.has(chanceKey) {
 		chance = a.int32(chanceKey)
 	}
-	if a.err != nil {
+	if a.Err() != nil {
 		return nil
 	}
 	return &item.SkillTrigger{Skill: ref, Chance: chance}
@@ -332,10 +332,10 @@ func parseSkillTriggerAttr(a *attrValues, skillKey, chanceKey string) *item.Skil
 // integers is recorded on a. Deliberately strict (issue #4779): such a value
 // fails the item instead of reading as (0, 0) or dropping extra parts.
 func parseIntPairAttr(a *attrValues, key string) (int32, int32) {
-	if a.err != nil || !a.has(key) {
+	if a.Err() != nil || !a.has(key) {
 		return 0, 0
 	}
-	raw := a.vals[key]
+	raw := a.Vals[key]
 	parts := strings.Split(raw, ",")
 	if len(parts) != 2 {
 		a.fail(fmt.Errorf("attribute %q: want \"a,b\", got %q", key, raw))
@@ -384,16 +384,6 @@ func buildDropCategory(attrs []xml.Attr, drops []item.Drop) (item.DropCategory, 
 		return item.DropCategory{}, err
 	}
 	return c, nil
-}
-
-// foldAttrs folds an attribute list into a name-keyed value map, last value
-// winning.
-func foldAttrs(attrs []xml.Attr) map[string]string {
-	vals := make(map[string]string, len(attrs))
-	for _, attr := range attrs {
-		vals[attr.Name.Local] = attr.Value
-	}
-	return vals
 }
 
 // buildItemFor builds the stat modifiers of one <for> block of item id.

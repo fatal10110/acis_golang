@@ -10,7 +10,8 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 )
 
 var gmShopBuy = regexp.MustCompile(`admin_buy (\d+)`)
@@ -27,7 +28,7 @@ func TestGMShopBuyListsAgainstDatapack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadItemTemplates error: %v", err)
 	}
-	table, err := LoadBuyLists(filepath.Join(xmlDir, "buyLists.xml"), items)
+	table, err := sharedxml.LoadBuyLists(filepath.Join(xmlDir, "buyLists.xml"), items)
 	if err != nil {
 		t.Fatalf("LoadBuyLists error: %v", err)
 	}

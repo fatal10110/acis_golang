@@ -1,7 +1,7 @@
 package player
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
+	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 

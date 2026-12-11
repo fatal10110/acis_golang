@@ -342,22 +342,6 @@ func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 			return probeInt(func(v int) bool { _, ok := table.Group(v); return ok })
 		}},
 
-		// teleports.xml, instantTeleports.xml: decimal controls.
-		{name: "teleport list npcId", attr: "npcId", decimal: true, doc: `<list><telPosList %s><loc desc="a" priceId="57" priceCount="1" x="1" y="2" z="3"/></telPosList></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadTeleports(path)
-			if err != nil {
-				return 0, err
-			}
-			return probeInt(func(v int) bool { _, ok := table[v]; return ok })
-		}},
-		{name: "instant teleport list npcId", attr: "npcId", decimal: true, doc: `<list><telPosList %s><loc x="1" y="2" z="3"/></telPosList></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadInstantTeleports(path)
-			if err != nil {
-				return 0, err
-			}
-			return probeInt(func(v int) bool { _, ok := table[v]; return ok })
-		}},
-
 		// announcements.xml: an automatic announcement's schedule.
 		{name: "announcement initial_delay", attr: "initial_delay", doc: `<list><announcement message="m" auto="true" %s delay="1" limit="1"/></list>`, load: func(dir, path string) (int, error) {
 			a, err := LoadAnnouncements(path)
@@ -379,23 +363,6 @@ func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 				return 0, err
 			}
 			return a[0].Limit, nil
-		}},
-
-		// buyLists.xml
-		{name: "buylist id", attr: "id", doc: `<list><buyList %s npcId="1"/></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadBuyLists(path, nil)
-			if err != nil {
-				return 0, err
-			}
-			return probeInt(func(v int) bool { _, ok := table.Find(v); return ok })
-		}},
-		{name: "buylist npcId", attr: "npcId", doc: `<list><buyList id="1" %s/></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadBuyLists(path, nil)
-			if err != nil {
-				return 0, err
-			}
-			l, _ := table.Find(1)
-			return l.NPCID, nil
 		}},
 
 		// zones/*.xml: the zone id is the decimal control.

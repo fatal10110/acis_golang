@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 // shippedTeleportLists is the shipped gatekeeper teleport lists, loaded once
@@ -29,11 +29,11 @@ func (r *run) teleportOptions(t *testing.T) []gameservertest.Option {
 	instants := datapack.Path(t, "data", "xml", "instantTeleports.xml")
 	shippedTeleportLists.once.Do(func() {
 		var err error
-		if shippedTeleportLists.teleport, err = gamexml.LoadTeleports(teleports); err != nil {
+		if shippedTeleportLists.teleport, err = sharedxml.LoadTeleports(teleports); err != nil {
 			shippedTeleportLists.err = err
 			return
 		}
-		shippedTeleportLists.instant, shippedTeleportLists.err = gamexml.LoadInstantTeleports(instants)
+		shippedTeleportLists.instant, shippedTeleportLists.err = sharedxml.LoadInstantTeleports(instants)
 	})
 	if shippedTeleportLists.err != nil {
 		t.Fatalf("load shipped teleports: %v", shippedTeleportLists.err)

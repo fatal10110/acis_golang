@@ -59,6 +59,14 @@ Game server packets follow a few at a time, in `network/serverpackets`: the stru
 server runs and the decoder a client runs. The server's package keeps the functions that build a
 frame from server values, so its callers do not change.
 
+Then the datapack loaders start to follow (#5655), with the types they fill, so that a client reads a
+datapack file with the code the server reads it with: `data/xml` holds the loaders, `data/xmlread`
+the attribute and file readers they share with the loaders still on the server, and the types are in
+`model/recipe`, `model/buylist`, `model/henna`, `model/multisell` and `model/travel`. The old type
+import paths are gone. A shared loader takes no logger: a file or row it cannot load is its returned
+error, and what it passed over without failing (an element or attribute it does not know, a row it
+skipped) goes to a function the caller may give it (`xml.OnProblem`). The server gives none.
+
 ## Consequences
 
 - Server and client run one implementation of the encoding, and a protocol change is one pull

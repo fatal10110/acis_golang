@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
@@ -14,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -64,7 +64,7 @@ func q628Boot(t *testing.T, cond string, badge int32) *dialogWorld {
 			t.Fatal(err)
 		}
 	}
-	lists, err := gamexml.LoadMultiSellLists(dir, items)
+	lists, err := sharedxml.LoadMultiSellLists(dir, items)
 	if err != nil {
 		t.Fatal(err)
 	}

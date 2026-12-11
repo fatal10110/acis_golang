@@ -75,13 +75,6 @@ var attrBuilders = []struct {
 		build:    func(a *attrValues) error { _, err := buildStaticObject(a); return err },
 	},
 	{
-		name:     "teleport",
-		valid:    attrSet{"desc": "Gludio", "x": "1", "y": "2", "z": "3", "priceId": "57", "priceCount": "100"},
-		required: []string{"desc", "x", "y", "z", "priceId", "priceCount"},
-		ints:     []string{"x", "y", "z", "priceId", "priceCount", "castleId"},
-		build:    func(a *attrValues) error { _, err := buildTeleport(a); return err },
-	},
-	{
 		name:     "boat location",
 		valid:    attrSet{"x": "1", "y": "2", "z": "3"},
 		required: []string{"x", "y", "z"},
@@ -106,23 +99,6 @@ var attrBuilders = []struct {
 		build:    func(a *attrValues) error { _, err := buildSeed(a, 1); return err },
 	},
 	{
-		name: "recipe",
-		valid: attrSet{
-			"id": "1", "material": "1864-1", "product": "1-1", "itemId": "1", "level": "1",
-			"mpConsume": "1", "successRate": "100", "isDwarven": "true", "alias": "a",
-		},
-		required: []string{"id", "material", "product", "itemId", "level", "mpConsume", "successRate", "isDwarven", "alias"},
-		ints:     []string{"id", "itemId", "level", "mpConsume", "successRate"},
-		build:    func(a *attrValues) error { _, err := buildRecipe(a); return err },
-	},
-	{
-		name:     "buylist product",
-		valid:    attrSet{"id": "57"},
-		required: []string{"id"},
-		ints:     []string{"id", "price", "restockDelay", "count"},
-		build:    func(a *attrValues) error { _, err := buildBuyListProduct(a, 1); return err },
-	},
-	{
 		name: "armor set",
 		valid: attrSet{
 			"name": "set", "chest": "1", "legs": "2", "head": "3", "gloves": "4", "feet": "5",
@@ -131,13 +107,6 @@ var attrBuilders = []struct {
 		required: []string{"name", "chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
 		ints:     []string{"chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
 		build:    func(a *attrValues) error { _, err := buildArmorSet(a); return err },
-	},
-	{
-		name:     "multisell ingredient",
-		valid:    attrSet{"id": "57", "count": "1"},
-		required: []string{"id", "count"},
-		ints:     []string{"id", "count"},
-		build:    func(a *attrValues) error { _, err := buildMultiSellIngredient(a, nil); return err },
 	},
 }
 
@@ -174,10 +143,7 @@ func TestAttrBuildersRejectInt32Overflow(t *testing.T) {
 	for _, tc := range []struct {
 		builder, key string
 	}{
-		{"recipe", "itemId"},
-		{"buylist product", "id"},
 		{"armor set", "chest"},
-		{"multisell ingredient", "id"},
 		{"observer spawn", "x"},
 	} {
 		for _, b := range attrBuilders {

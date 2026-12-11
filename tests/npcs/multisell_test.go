@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -127,7 +127,7 @@ func msLoadLists(t *testing.T, items *item.Table) gameservertest.Option {
 			t.Fatal(err)
 		}
 	}
-	table, err := gamexml.LoadMultiSellLists(dir, items)
+	table, err := sharedxml.LoadMultiSellLists(dir, items)
 	if err != nil {
 		t.Fatal(err)
 	}

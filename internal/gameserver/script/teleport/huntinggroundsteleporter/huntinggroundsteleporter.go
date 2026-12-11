@@ -7,9 +7,9 @@ package huntinggroundsteleporter
 import (
 	"slices"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 // priests are the priests of both sides.

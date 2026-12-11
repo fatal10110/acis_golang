@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -109,7 +110,7 @@ func (r residenceAttrs) requiredInt(key string) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("%s is required", key)
 	}
-	n, err := parseDecimal(raw)
+	n, err := xmlread.ParseDecimal(raw)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", key, err)
 	}
@@ -122,7 +123,7 @@ func (r residenceAttrs) optionalInt64(key string) (int64, bool, error) {
 	if !ok {
 		return 0, false, nil
 	}
-	n, err := parseDecimal64(raw)
+	n, err := xmlread.ParseDecimal64(raw)
 	if err != nil {
 		return 0, true, fmt.Errorf("%s: %w", key, err)
 	}
@@ -271,7 +272,7 @@ func buildCastle(el castleElement) (*castle.Castle, error) {
 	var npcs []int
 	if npcsRaw := joinVals(el.NPCs); npcsRaw != "" {
 		var err error
-		npcs, err = parseIntsOrNil(npcsRaw)
+		npcs, err = xmlread.ParseIntsOrNil(npcsRaw)
 		if err != nil {
 			return nil, fmt.Errorf("castle %d: npcs: %w", id, err)
 		}
@@ -400,7 +401,7 @@ func buildClanHall(el clanHallElement) (*clanhall.Hall, error) {
 		if raw == "" {
 			return nil, fmt.Errorf("clanhall %d: scheduleConfig is required for a siegable hall", id)
 		}
-		if scheduleConfig, err = parseIntsOrNil(raw); err != nil {
+		if scheduleConfig, err = xmlread.ParseIntsOrNil(raw); err != nil {
 			return nil, fmt.Errorf("clanhall %d: scheduleConfig: %w", id, err)
 		}
 	}
@@ -413,7 +414,7 @@ func buildClanHall(el clanHallElement) (*clanhall.Hall, error) {
 	var npcs []int
 	if npcsRaw := joinVals(el.NPCs); npcsRaw != "" {
 		var err error
-		npcs, err = parseIntsOrNil(npcsRaw)
+		npcs, err = xmlread.ParseIntsOrNil(npcsRaw)
 		if err != nil {
 			return nil, fmt.Errorf("clanhall %d: npcs: %w", id, err)
 		}

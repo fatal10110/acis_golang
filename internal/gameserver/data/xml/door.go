@@ -77,7 +77,7 @@ func buildDoorTemplate(el doorElement) (*door.Template, error) {
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("door: template %d", id)
+	a.Prefix = fmt.Sprintf("door: template %d", id)
 
 	t := &door.Template{
 		ID:       id,

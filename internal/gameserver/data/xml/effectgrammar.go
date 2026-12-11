@@ -28,7 +28,7 @@ func readEffectTemplate(vals map[string]string) (skill.EffectTemplate, error) {
 	if !effect.Known(name) {
 		return skill.EffectTemplate{}, fmt.Errorf("effect: no effect implementation named %q", name)
 	}
-	a.prefix = "effect " + name
+	a.Prefix = "effect " + name
 
 	eff := skill.EffectTemplate{
 		Name:             name,
@@ -74,7 +74,7 @@ func readEffectTemplate(vals map[string]string) (skill.EffectTemplate, error) {
 // stat exactly as written.
 func readFuncStat(a *attrValues) string {
 	name := a.str("stat")
-	if a.err != nil {
+	if a.Err() != nil {
 		return ""
 	}
 	if _, err := stat.ByName(name); err != nil {
