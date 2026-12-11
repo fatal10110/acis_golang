@@ -273,7 +273,7 @@ func buildZoneForm(attrs *attrValues, nodeEls []pointElement) (zone.Form, error)
 
 	nodes := make([]location.Point, 0, len(nodeEls))
 	for _, el := range nodeEls {
-		point, err := el.point()
+		point, err := el.Point()
 		if err != nil {
 			return nil, err
 		}

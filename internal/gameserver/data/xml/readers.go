@@ -16,6 +16,8 @@ type (
 	intListAttr        = xmlread.IntList
 	locationElement    = xmlread.Location
 	attrsElement       = xmlread.Element
+	literal32          = xmlread.Literal32
+	pointElement       = xmlread.PointElement
 	xmlDocument[T any] = xmlread.Document[T]
 )
 
@@ -28,12 +30,6 @@ func readXML(path string, dst any) error {
 
 func loadXMLDocuments[T any](dir, kind string) ([]xmlDocument[T], error) {
 	return xmlread.ReadDir[T](dir, kind, readXML)
-}
-
-// loadTemplateDocuments is loadXMLDocuments for skill and item files, whose
-// readers tell a CDATA section from the text around it (see readTemplateXML).
-func loadTemplateDocuments[T any](dir, kind string) ([]xmlDocument[T], error) {
-	return xmlread.ReadDir[T](dir, kind, readTemplateXML)
 }
 
 func buildAll[T any](path string, els []attrsElement, build func(*attrValues) (T, error)) ([]T, error) {
@@ -58,20 +54,12 @@ func (a *attrValues) strArray(key string) []string      { return a.StrArray(key)
 
 func (a *attrValues) boolDefault(key string, def bool) bool { return a.BoolDefault(key, def) }
 
-func (a *attrValues) int(key string) int                       { return a.Int(key) }
-func (a *attrValues) intDefault(key string, def int) int       { return a.IntDefault(key, def) }
-func (a *attrValues) int32(key string) int32                   { return a.Int32(key) }
-func (a *attrValues) int32Default(key string, def int32) int32 { return a.Int32Default(key, def) }
-func (a *attrValues) int64(key string) int64                   { return a.Int64(key) }
-func (a *attrValues) int32Literal(key string) int32            { return a.Int32Literal(key) }
-func (a *attrValues) int32LiteralDefault(key string, def int32) int32 {
-	return a.Int32LiteralDefault(key, def)
-}
-
-func (a *attrValues) float32Default(key string, def float32) float32 {
-	return a.Float32Default(key, def)
-}
-func (a *attrValues) float64(key string) float64 { return a.Float64(key) }
+func (a *attrValues) int(key string) int                 { return a.Int(key) }
+func (a *attrValues) intDefault(key string, def int) int { return a.IntDefault(key, def) }
+func (a *attrValues) int32(key string) int32             { return a.Int32(key) }
+func (a *attrValues) int64(key string) int64             { return a.Int64(key) }
+func (a *attrValues) int32Literal(key string) int32      { return a.Int32Literal(key) }
+func (a *attrValues) float64(key string) float64         { return a.Float64(key) }
 func (a *attrValues) float64Default(key string, def float64) float64 {
 	return a.Float64Default(key, def)
 }
@@ -83,8 +71,4 @@ func (a *attrValues) gameDuration(key string) time.Duration { return a.GameDurat
 
 func attrEnum[E any](a *attrValues, key string, parse func(string) (E, error)) E {
 	return xmlread.Enum(a.Values, key, parse)
-}
-
-func attrEnumDefault[E any](a *attrValues, key string, parse func(string) (E, error), def E) E {
-	return xmlread.EnumDefault(a.Values, key, parse, def)
 }

@@ -1,6 +1,6 @@
 package xml
 
-import "unique"
+import "github.com/fatal10110/acis_golang/shared/data/xmlread"
 
 // intern returns the one shared copy of s. A loaded template keeps the
 // strings it reads, and some of them repeat across thousands of templates
@@ -8,7 +8,7 @@ import "unique"
 // interned one is held once, not once per template. The copy is independent
 // of s, so it never keeps a decode buffer alive either.
 func intern(s string) string {
-	return unique.Make(s).Value()
+	return xmlread.Intern(s)
 }
 
 // internAll interns every element of ss in place and returns ss.

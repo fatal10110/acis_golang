@@ -7,8 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rs/zerolog"
-
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
@@ -97,7 +96,7 @@ func TestItemCondThatHoldsNoCondition(t *testing.T) {
 		<item id="75" type="EtcItem" name="a"><for><cond msgId="#10"><game chance="50"/></cond><add stat="pAtk" val="1"/></for></item>
 		<item id="76" type="EtcItem" name="a"><cond msgId="#10"><and><game chance="50"/></and></cond></item>`)
 
-	table, err := LoadItemTemplates(dir, zerolog.Nop())
+	table, err := LoadItemTemplates(dir)
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}
@@ -141,11 +140,11 @@ func (condNullActor) Level() int { return 40 }
 // that attribute alone is a condition).
 func TestShippedConditionsHoldNoNullNode(t *testing.T) {
 	t.Parallel()
-	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")), zerolog.Nop())
+	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")))
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
-	items, err := LoadItemTemplates(datapackPath(t, filepath.Join("data", "xml", "items")), zerolog.Nop())
+	items, err := LoadItemTemplates(datapackPath(t, filepath.Join("data", "xml", "items")))
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}
@@ -201,7 +200,7 @@ func TestShippedConditionsHoldNoNullNode(t *testing.T) {
 	// The item loader drops a top-level or <for>-leading <cond> that holds no
 	// condition, so the walk above cannot see one: read the raw elements and
 	// require each of them to build a condition.
-	docs, err := loadTemplateDocuments[itemFile](datapackPath(t, filepath.Join("data", "xml", "items")), "item template")
+	docs, err := readTemplates[itemFile](datapackPath(t, filepath.Join("data", "xml", "items")), "item template")
 	if err != nil {
 		t.Fatalf("loadXMLDocuments: %v", err)
 	}
@@ -216,7 +215,7 @@ func TestShippedConditionsHoldNoNullNode(t *testing.T) {
 	}
 	for _, doc := range docs {
 		for _, el := range doc.Data.Items {
-			id := newAttrValues(foldAttrs(el.Attrs), "item").int32("id")
+			id := xmlread.NewValues(xmlread.Fold(el.Attrs), "item").Int32("id")
 			where := fmt.Sprintf("%s item %d", filepath.Base(doc.Path), id)
 			for _, c := range el.Children {
 				if c.Cond != nil {

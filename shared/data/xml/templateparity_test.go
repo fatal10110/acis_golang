@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
 )
 
 // The expectations in this file come from loading the same fixtures with the
@@ -25,7 +24,7 @@ func loadTemplateParitySkill(t *testing.T, body string) *skill.Table {
 			`<table name="#t"> 1 2 </table><table name="#st"> a b </table>`+
 			`<set name="target" val="SELF"/><set name="skillType" val="BUFF"/><set name="operateType" val="ACTIVE"/>`+
 			body+`</skill></list>`)
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
@@ -55,7 +54,7 @@ func TestEffectStackTypeIsReadAsWritten(t *testing.T) {
 // every level shares the literal stack type "#stackType".
 func TestShippedFrintezzaSongsStackTypeIsLiteral(t *testing.T) {
 	t.Parallel()
-	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")), zerolog.Nop())
+	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")))
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
@@ -210,7 +209,7 @@ func TestItemEffectReadWithSkillGrammar(t *testing.T) {
 		<item id="68" type="EtcItem" name="a"><for><add stat="#t" val="1"/></for></item>
 		<item id="99" type="EtcItem" name="a"></item>`)
 
-	table, err := LoadItemTemplates(dir, zerolog.Nop())
+	table, err := LoadItemTemplates(dir)
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}
@@ -239,7 +238,7 @@ func TestItemForCondNeedsToBeFirstNode(t *testing.T) {
 		<item id="58" type="EtcItem" name="a"><for><cond msg="x"><player level="1"/></cond><add stat="pAtk" val="1"/></for></item>
 		<item id="59" type="EtcItem" name="a"><for><cond msgId="1"></cond><add stat="pAtk" val="1"/></for></item>`)
 
-	table, err := LoadItemTemplates(dir, zerolog.Nop())
+	table, err := LoadItemTemplates(dir)
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}

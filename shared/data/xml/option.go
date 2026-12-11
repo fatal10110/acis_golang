@@ -9,6 +9,13 @@ type options struct {
 	report func(Problem)
 }
 
+// problem reports p to the function OnProblem was given, if any.
+func (o options) problem(p Problem) {
+	if o.report != nil {
+		o.report(p)
+	}
+}
+
 func newOptions(opts []Option) options {
 	var o options
 	for _, opt := range opts {
@@ -38,6 +45,9 @@ const (
 	// rest without. A loader whose bad rows fail the whole load returns an
 	// error instead.
 	RejectedRow
+	// UnresolvedValue is a value that names a table entry that is not
+	// there. The loader read it as empty and kept the row it belongs to.
+	UnresolvedValue
 )
 
 // String names the kind.
@@ -49,6 +59,8 @@ func (k ProblemKind) String() string {
 		return "unknown attribute"
 	case RejectedRow:
 		return "rejected row"
+	case UnresolvedValue:
+		return "unresolved value"
 	}
 	return fmt.Sprintf("ProblemKind(%d)", int(k))
 }
@@ -59,13 +71,17 @@ type Problem struct {
 	Kind ProblemKind
 	// File is the path of the data file.
 	File string
-	// Line is the line the element's start tag ends on, counting from 1.
+	// Line is the line the element's start tag ends on, counting from 1; 0
+	// means the loader did not track it (RejectedRow and UnresolvedValue
+	// problems of the item, skill and door loaders).
 	Line int
 	// Element is the element's path from the root, as "list/buyList/product".
 	Element string
 	// Attr is the attribute's name, for UnknownAttribute.
 	Attr string
-	// Err says why a RejectedRow was left out.
+	// Err says why a RejectedRow was left out or what an UnresolvedValue
+	// could not be resolved to. A loader that has more to say about it than
+	// the cause gives an error type of its own (see OutOfWorldDoorError).
 	Err error
 }
 

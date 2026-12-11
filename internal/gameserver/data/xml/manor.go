@@ -104,7 +104,7 @@ func LoadManorAreas(path string) (manor.AreaTable, error) {
 		}
 		nodes := make([]location.Point, 0, len(el.Nodes))
 		for _, node := range el.Nodes {
-			point, err := node.point()
+			point, err := node.Point()
 			if err != nil {
 				return nil, fmt.Errorf("xml: %s: manor area %q: %w", path, el.Name, err)
 			}

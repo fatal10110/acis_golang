@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
 )
 
 // The expectations in this file are the reference loaders' output on the
@@ -27,7 +26,7 @@ func loadedItems(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
 	writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), "<list>"+body+"</list>")
-	table, err := LoadItemTemplates(dir, zerolog.Nop())
+	table, err := LoadItemTemplates(dir)
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}
@@ -46,7 +45,7 @@ func loadedSkills(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
 	writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), abortFile(`<skill id="2" name="b" levels="1">`, body))
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
