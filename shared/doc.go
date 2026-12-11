@@ -3,9 +3,10 @@
 // the system message ids and other values server packets carry, the layouts
 // of the game client packets and of some game server packets, the login, link
 // and game ciphers, geodata (the region format, the region loader, the terrain
-// engine and the pathfinder), the item and skill types, the combat arithmetic
-// over them, the static door templates, and the datapack loaders of recipes,
-// shop lists, hennas, multisells and teleports with the types they fill.
+// engine, the pathfinder and the step arithmetic of a move over them), the
+// item and skill types, the combat arithmetic over them, the static door
+// templates, and the datapack loaders of recipes, shop lists, hennas,
+// multisells and teleports with the types they fill.
 //
 // It never imports a server package. Its exported names and their behavior
 // are a public API: changing one is a new version for a consumer.
