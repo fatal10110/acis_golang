@@ -12,8 +12,8 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/funcs"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -120,7 +120,7 @@ func (a *Actor) statCalculator(s stat.Stat) *effect.Calculator {
 
 // newStatCalc returns a fresh chain for s: its builtin finalize step alone.
 func newStatCalc(s stat.Stat) effect.Calculator {
-	return effect.NewCalculator(defaultBuiltin(s))
+	return effect.NewCalculator(creaturestat.Builtin(creaturestat.Summon, s))
 }
 
 func (a *Actor) calcStat(s stat.Stat, base float64) float64 {
@@ -130,60 +130,20 @@ func (a *Actor) calcStat(s stat.Stat, base float64) float64 {
 // calcFor is calcStat for a calculation against target run for skill (nil
 // for none).
 func (a *Actor) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	value := a.statCalculator(s).Calc(summonStatActor{a: a}, base, target, skill)
-	// A non-positive result floors at one even when no modifier or builtin
-	// applies to s, where the base would otherwise pass through unchanged.
-	// Nothing reads such a stat at zero: shield defence is read only after a
-	// successful block, and every shield carries its own defence.
-	if s.CantBeNegative() && value <= 0 {
-		return 1
-	}
-	return value
+	return creaturestat.Calc(summonChain{a: a}, s, summonStatActor{a: a}, base, target, skill)
+}
+
+// summonChain resolves a summon's stat chain: the live calculator, created on
+// first touch.
+type summonChain struct{ a *Actor }
+
+func (r summonChain) Calc(s stat.Stat, actor stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
+	return r.a.statCalculator(s).Calc(actor, base, target, skill)
 }
 
 // CalcStat finalizes base for s through a's live stat calculator.
 func (a *Actor) CalcStat(s stat.Stat, base float64) float64 {
 	return a.calcStat(s, base)
-}
-
-// defaultBuiltin returns the static, attribute-driven finalize step every
-// summon's calculation chain for s runs at order 10, or nil for a Stat with
-// no builtin.
-func defaultBuiltin(s stat.Stat) funcs.Func {
-	switch s {
-	case stat.MaxHP:
-		return funcs.MaxHpMul
-	case stat.MaxMP:
-		return funcs.MaxMpMul
-	case stat.RegenerateHPRate:
-		return funcs.RegenHpMul
-	case stat.RegenerateMPRate:
-		return funcs.RegenMpMul
-	case stat.PowerAttack:
-		return funcs.PAtkMod
-	case stat.PowerDefence:
-		return funcs.PDefMod
-	case stat.MagicAttack:
-		return funcs.MAtkMod
-	case stat.MagicDefence:
-		return funcs.MDefMod
-	case stat.PowerAttackSpeed:
-		return funcs.PAtkSpeed
-	case stat.MagicAttackSpeed:
-		return funcs.MAtkSpeed
-	case stat.AccuracyCombat:
-		return funcs.AtkAccuracy
-	case stat.EvasionRate:
-		return funcs.AtkEvasion
-	case stat.CriticalRate:
-		return funcs.AtkCritical
-	case stat.MCriticalRate:
-		return funcs.MAtkCritical
-	case stat.RunSpeed:
-		return funcs.MoveSpeed
-	default:
-		return nil
-	}
 }
 
 type summonStatActor struct{ a *Actor }

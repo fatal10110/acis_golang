@@ -23,3 +23,15 @@ func BenchmarkCalcStat(b *testing.B) {
 		c.CalcStat(stat.PowerAttack, tmpl.PAtk)
 	}
 }
+
+// A warm CalcStat allocates nothing: the finalize path boxes only adapters
+// that hold one pointer.
+func TestCalcStatDoesNotAllocate(t *testing.T) {
+	tmpl := combatTemplate()
+	c := liveCharacter(1, tmpl, combatItems())
+	c.CalcStat(stat.PowerAttack, tmpl.PAtk)
+
+	if n := testing.AllocsPerRun(100, func() { c.CalcStat(stat.PowerAttack, tmpl.PAtk) }); n != 0 {
+		t.Errorf("CalcStat allocates %v times, want 0", n)
+	}
+}

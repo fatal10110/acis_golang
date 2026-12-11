@@ -7,7 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/skill/funcs"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -140,7 +140,7 @@ func (h *Hostile) templatePassives() *effect.StatMods {
 // newStatCalc returns a fresh chain for s: s's template passives, then its
 // builtin finalize step.
 func (h *Hostile) newStatCalc(s stat.Stat) effect.Calculator {
-	return h.templatePassives().NewCalculator(s, defaultBuiltin(s))
+	return h.templatePassives().NewCalculator(s, creaturestat.Builtin(creaturestat.NPC, s))
 }
 
 // calcStat runs s's finalization chain (the base funcs every NPC attaches
@@ -153,69 +153,23 @@ func (h *Hostile) calcStat(s stat.Stat, base float64) float64 {
 // calcFor is calcStat for a calculation against target run for skill (nil
 // for none).
 func (h *Hostile) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	calc := h.statSlots.Lookup(s)
-	passives := h.templatePassives()
-	actor := hostileStatActor{h: h}
-	var value float64
-	if calc != nil {
-		value = calc.Calc(actor, base, target, skill)
-	} else {
-		value = passives.Calc(s, defaultBuiltin(s), actor, base, target, skill)
+	return creaturestat.Calc(hostileChain{h: h}, s, hostileStatActor{h: h}, base, target, skill)
+}
+
+// hostileChain resolves a Hostile's stat chain: the live calculator, else,
+// without creating one, its template passives around the builtin step.
+type hostileChain struct{ h *Hostile }
+
+func (r hostileChain) Calc(s stat.Stat, actor stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
+	if calc := r.h.statSlots.Lookup(s); calc != nil {
+		return calc.Calc(actor, base, target, skill)
 	}
-	// A non-positive result floors at one even when no modifier or builtin
-	// applies to s, where the base would otherwise pass through unchanged.
-	// Nothing reads such a stat at zero: shield defence is read only after a
-	// successful block, and every shield carries its own defence.
-	if s.CantBeNegative() && value <= 0 {
-		return 1
-	}
-	return value
+	return r.h.templatePassives().Calc(s, creaturestat.Builtin(creaturestat.NPC, s), actor, base, target, skill)
 }
 
 // CalcStat finalizes base for s through h's live stat calculator.
 func (h *Hostile) CalcStat(s stat.Stat, base float64) float64 {
 	return h.calcStat(s, base)
-}
-
-// defaultBuiltin returns the static, attribute-driven finalize step every
-// NPC's calculation chain for s runs at order 10, or nil for a Stat with no
-// builtin. Unlike a player, an NPC gets no henna or CP funcs — the
-// a monster only ever gets the shared creature set.
-func defaultBuiltin(s stat.Stat) funcs.Func {
-	switch s {
-	case stat.MaxHP:
-		return funcs.MaxHpMul
-	case stat.MaxMP:
-		return funcs.MaxMpMul
-	case stat.RegenerateHPRate:
-		return funcs.RegenHpMul
-	case stat.RegenerateMPRate:
-		return funcs.RegenMpMul
-	case stat.PowerAttack:
-		return funcs.PAtkMod
-	case stat.PowerDefence:
-		return funcs.PDefMod
-	case stat.MagicAttack:
-		return funcs.MAtkMod
-	case stat.MagicDefence:
-		return funcs.MDefMod
-	case stat.PowerAttackSpeed:
-		return funcs.PAtkSpeed
-	case stat.MagicAttackSpeed:
-		return funcs.MAtkSpeed
-	case stat.AccuracyCombat:
-		return funcs.AtkAccuracy
-	case stat.EvasionRate:
-		return funcs.AtkEvasion
-	case stat.CriticalRate:
-		return funcs.AtkCritical
-	case stat.MCriticalRate:
-		return funcs.MAtkCritical
-	case stat.RunSpeed:
-		return funcs.MoveSpeed
-	default:
-		return nil
-	}
 }
 
 // hostileStatActor adapts a Hostile's template attributes to the surface

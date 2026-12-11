@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/funcs"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -28,7 +29,7 @@ func (f *Folk) builtin(s stat.Stat) funcs.Func {
 		// A siege headquarters has none of a creature's built-in bonuses.
 		return nil
 	}
-	return defaultBuiltin(s)
+	return creaturestat.Builtin(creaturestat.NPC, s)
 }
 
 // CalcStat finalizes base for s through the NPC's builtin funcs and the
@@ -41,21 +42,18 @@ func (f *Folk) CalcStat(s stat.Stat, base float64) float64 {
 // conditional func tests f against them. A non-positive stat that can't go
 // negative is floored at one.
 func (f *Folk) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	calc := f.statSlots.Lookup(s)
-	var value float64
-	if calc != nil {
-		value = calc.Calc(f.statActor(), base, target, skill)
-	} else {
-		value = effect.CalcBuiltin(f.builtin(s), f.statActor(), base, target, skill)
+	return creaturestat.Calc(folkChain{f: f}, s, f.statActor(), base, target, skill)
+}
+
+// folkChain resolves a Folk's stat chain: the live calculator, else, without
+// creating one, the builtin step alone.
+type folkChain struct{ f *Folk }
+
+func (r folkChain) Calc(s stat.Stat, actor stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
+	if calc := r.f.statSlots.Lookup(s); calc != nil {
+		return calc.Calc(actor, base, target, skill)
 	}
-	// A non-positive result floors at one even when no modifier or builtin
-	// applies to s, where the base would otherwise pass through unchanged.
-	// Nothing reads such a stat at zero: shield defence is read only after a
-	// successful block, and every shield carries its own defence.
-	if s.CantBeNegative() && value <= 0 {
-		return 1
-	}
-	return value
+	return effect.CalcBuiltin(r.f.builtin(s), actor, base, target, skill)
 }
 
 // AttachStatFuncs attaches fns to the NPC's stat calculators without

@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -81,7 +82,7 @@ var sharedPassiveStats = []struct {
 // mods one at a time, the way a chain was built before passives were
 // shared.
 func attachedOneByOne(mods []effect.Mod, s stat.Stat, actor stat.Actor, base float64) float64 {
-	calc := effect.NewCalculator(defaultBuiltin(s))
+	calc := effect.NewCalculator(creaturestat.Builtin(creaturestat.NPC, s))
 	for _, m := range mods {
 		if m.Stat == s {
 			calc.AddMod(m)
