@@ -324,6 +324,96 @@ jobs:
             ~/go/pkg/mod
           key: lint-${{ runner.os }}-${{ github.sha }}
 
+  # Fails when arm64 (the deploy host) or amd64 GOAMD64=v3 would fuse a float
+  # multiply and add into one differently rounded instruction. The tests build
+  # amd64 v1, which never does, so only this job sees a new site.
+  fused-float:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          # As in test: setup-go's go.sum-keyed cache is never refreshed.
+          cache: false
+
+      - name: Restore Go cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: fma-${{ runner.os }}-${{ github.sha }}
+          restore-keys: fma-${{ runner.os }}-
+
+      # Pruned like the test caches (see the test job).
+      - name: Mark Go cache entries unused
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p ~/.cache/go-build
+          find ~/.cache/go-build -type f -name '*-[ad]' -exec touch -d '2 hours ago' {} +
+          touch "$RUNNER_TEMP/go-cache-start"
+
+      - name: Check for fused multiply-add
+        run: .github/scripts/fma-check.sh
+
+      - name: Drop Go cache entries this run did not use
+        if: github.event_name == 'push'
+        run: |
+          cd ~/.cache/go-build
+          find . -type f -name '*-a' -newer "$RUNNER_TEMP/go-cache-start" \
+            -exec awk '{print substr($3, 1, 2) "/" $3 "-d"}' {} + | xargs -r touch -c
+          find . -type f -name '*-[ad]' ! -newer "$RUNNER_TEMP/go-cache-start" -delete
+
+      - name: Save Go cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: fma-${{ runner.os }}-${{ github.sha }}
+
+  # The test shards build amd64 v1, which never fuses, so the tests that tell
+  # fused float math from unfused prove something only here: natively on arm64
+  # (the deploy host's architecture) and built for amd64 GOAMD64=v3.
+  fused-float-tests:
+    name: fused-float tests (${{ matrix.target.name }})
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: arm64
+            runner: ubuntu-24.04-arm
+            goamd64: v1
+          - name: amd64-v3
+            runner: ubuntu-latest
+            goamd64: v3
+    env:
+      # arm64 ignores it.
+      GOAMD64: ${{ matrix.target.goamd64 }}
+      ACIS_REQUIRE_DATAPACK: "1"
+      ACIS_REQUIRE_REFERENCE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # A handful of packages, so a cold build is short: no cache to keep.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Test
+        run: .github/scripts/fma-tests.sh
+
   # Builds the Dockerfile, runs its binaries, and seeds the compose db from a
   # stub datapack and from the real schema in aCis_datapack/
   # (ops/docker/smoke-test.sh). Not path-filtered: a Go change (a cgo-only
@@ -346,10 +436,11 @@ jobs:
         run: ops/docker/smoke-test.sh
 
   # The ruleset requires a single check named "go"; it passes only when
-  # every shard, the lint job and the Docker smoke test do.
+  # every shard, the lint job, the fused multiply-add check and its tests, and
+  # the Docker smoke test do.
   go:
     if: always()
-    needs: [test, lint, docker]
+    needs: [test, lint, fused-float, fused-float-tests, docker]
     runs-on: ubuntu-latest
     steps:
-      - run: '[ "${{ needs.test.result }}" = success ] && [ "${{ needs.lint.result }}" = success ] && [ "${{ needs.docker.result }}" = success ]'
+      - run: '[ "${{ needs.test.result }}" = success ] && [ "${{ needs.lint.result }}" = success ] && [ "${{ needs.fused-float.result }}" = success ] && [ "${{ needs.fused-float-tests.result }}" = success ] && [ "${{ needs.docker.result }}" = success ]'

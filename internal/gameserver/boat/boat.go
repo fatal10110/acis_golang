@@ -149,17 +149,20 @@ func (b *Boat) updatePosition() bool {
 	dx := float64(dest.X) - b.xAccurate
 	dy := float64(dest.Y) - b.yAccurate
 	dz := float64(dest.Z - z)
-	left := math.Sqrt(dx*dx + dy*dy + dz*dz)
+	left := math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 	// The step is a single-precision tenth of the speed.
 	passed := float64(float32(speed) / 10)
 
 	nx, ny, nz := dest.X, dest.Y, min(dest.Z, worldZMax)
 	if passed < left {
 		fraction := passed / left
-		b.xAccurate += dx * fraction
-		b.yAccurate += dy * fraction
+		// Each product is rounded before it is added: a fused multiply-add
+		// rounds once and can truncate to the neighbouring unit. The same
+		// holds for every float64(x*y) in this package.
+		b.xAccurate += float64(dx * fraction)
+		b.yAccurate += float64(dy * fraction)
 		nx, ny = int(b.xAccurate), int(b.yAccurate)
-		nz = min(z+int(dz*fraction+0.5), worldZMax)
+		nz = min(z+int(float64(dz*fraction)+0.5), worldZMax)
 	}
 	if nx != x || ny != y || nz != z {
 		// A boat never leaves the world bounds its route data keeps it in;

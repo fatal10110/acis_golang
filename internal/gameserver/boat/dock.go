@@ -91,8 +91,8 @@ func (d *Dock) AdjustedBoardingPoint(origin, dest Point, inBoat bool) Point {
 	}
 	ratio := boardingRatio(inBoat)
 	return Point{
-		X: roundHalfUp(float64(origin.X) + ratio*float64(dest.X-origin.X)),
-		Y: roundHalfUp(float64(origin.Y) + ratio*float64(dest.Y-origin.Y)),
+		X: roundHalfUp(float64(origin.X) + float64(ratio*float64(dest.X-origin.X))),
+		Y: roundHalfUp(float64(origin.Y) + float64(ratio*float64(dest.Y-origin.Y))),
 	}
 }
 
@@ -143,7 +143,7 @@ type Point struct{ X, Y int }
 // Distance returns the straight-line distance from p to q.
 func (p Point) Distance(q Point) float64 {
 	dx, dy := float64(p.X-q.X), float64(p.Y-q.Y)
-	return math.Sqrt(dx*dx + dy*dy)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy))
 }
 
 func (p Point) length() float64 { return math.Sqrt(float64(p.X*p.X + p.Y*p.Y)) }
@@ -158,7 +158,7 @@ func (p Point) angleTo(q Point) float64 {
 func (p Point) rotate(angle float64) Point {
 	cos, sin := math.Cos(angle), math.Sin(angle)
 	x, y := float64(p.X), float64(p.Y)
-	return Point{X: roundHalfUp(x*cos - y*sin), Y: roundHalfUp(x*sin + y*cos)}
+	return Point{X: roundHalfUp(float64(x*cos) - float64(y*sin)), Y: roundHalfUp(float64(x*sin) + float64(y*cos))}
 }
 
 // scale multiplies p by factor, rounding each coordinate.
@@ -166,8 +166,9 @@ func (p Point) scale(factor float64) Point {
 	return Point{X: roundHalfUp(float64(p.X) * factor), Y: roundHalfUp(float64(p.Y) * factor)}
 }
 
-// roundHalfUp rounds half up, toward positive infinity.
-func roundHalfUp(v float64) int { return int(math.Floor(v + 0.5)) }
+// roundHalfUp rounds half up, toward positive infinity. A product passed in
+// is rounded before the half is added.
+func roundHalfUp(v float64) int { return int(math.Floor(float64(v) + 0.5)) }
 
 // line is a segment from (x1, y1) to (x2, y2).
 type line struct{ x1, y1, x2, y2 int }
@@ -183,16 +184,16 @@ func (l line) vector() Point { return Point{X: l.x2 - l.x1, Y: l.y2 - l.y1} }
 func (l line) intersection(start, end Point) (Point, bool) {
 	dx1, dy1 := float64(l.x2-l.x1), float64(l.y2-l.y1)
 	dx2, dy2 := float64(end.X-start.X), float64(end.Y-start.Y)
-	delta := dx1*dy2 - dy1*dx2
+	delta := float64(dx1*dy2) - float64(dy1*dx2)
 	if delta == 0 {
 		return Point{}, false
 	}
-	t := (float64(l.y1-start.Y)*dx2 - float64(l.x1-start.X)*dy2) / delta
-	u := (float64(l.y1-start.Y)*dx1 - float64(l.x1-start.X)*dy1) / delta
+	t := (float64(float64(l.y1-start.Y)*dx2) - float64(float64(l.x1-start.X)*dy2)) / delta
+	u := (float64(float64(l.y1-start.Y)*dx1) - float64(float64(l.x1-start.X)*dy1)) / delta
 	if t < 0 || t > 1 || u < 0 || u > 1 {
 		return Point{}, false
 	}
-	return Point{X: int(float64(l.x1) + t*dx1), Y: int(float64(l.y1) + t*dy1)}, true
+	return Point{X: int(float64(l.x1) + float64(t*dx1)), Y: int(float64(l.y1) + float64(t*dy1))}, true
 }
 
 // adjustedIntersection moves the crossing of l and the walk from start to
@@ -203,7 +204,7 @@ func (l line) adjustedIntersection(start, end Point, ratio float64) (Point, bool
 		return Point{}, false
 	}
 	return Point{
-		X: roundHalfUp(float64(start.X) + ratio*float64(p.X-start.X)),
-		Y: roundHalfUp(float64(start.Y) + ratio*float64(p.Y-start.Y)),
+		X: roundHalfUp(float64(start.X) + float64(ratio*float64(p.X-start.X))),
+		Y: roundHalfUp(float64(start.Y) + float64(ratio*float64(p.Y-start.Y))),
 	}, true
 }

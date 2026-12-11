@@ -83,7 +83,7 @@ func (e *Engine) flyLine(ox, oy, oz int, oheight float64, tx, ty, tz int, bounde
 		fromX, fromY := gox, goy
 		fromGridX, fromGridY := gridX, gridY
 		checkX := gridX + dir.offsetX
-		checkY := int(float64(oy) + m*float64(checkX-ox))
+		checkY := int(float64(oy) + float64(m*float64(checkX-ox)))
 
 		inX := dir.stepX != 0 && GeoY(checkY) == goy
 		if inX {

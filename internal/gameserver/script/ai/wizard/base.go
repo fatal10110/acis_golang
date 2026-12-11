@@ -34,7 +34,7 @@ func fighting(i script.Intention) bool {
 // multiplier: amount scaled down by the NPC's level and up by its hate
 // ratio for the attacker, in percent.
 func damageHate(n *script.NPC, amount, hateRatio float64) float64 {
-	return ((1.0 * amount) / float64(n.Level()+7)) + ((hateRatio / 100) * ((1.0 * amount) / float64(n.Level()+7)))
+	return ((1.0 * amount) / float64(n.Level()+7)) + float64((hateRatio/100)*((1.0*amount)/float64(n.Level()+7)))
 }
 
 // BaseHooks are WizardBase's hooks, which the Wizard behaviors derive

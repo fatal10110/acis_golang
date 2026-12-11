@@ -50,7 +50,7 @@ func treasureChestAttacked(s *script.Script, e script.Attacked) {
 			i2 = i0
 		}
 	case k.ID == 2065:
-		i2 = int(60 - (float64(npcLvl-((i1-1)*10)) * 1.5))
+		i2 = int(60 - float64(float64(npcLvl-((i1-1)*10))*1.5))
 		if i2 > 60 {
 			i2 = 60
 		}
@@ -114,37 +114,37 @@ func deluxeKeyChance(i1, npcLvl int) int {
 		if i3 = npcLvl - 19; i3 < 0 {
 			return 100
 		}
-		return int((((0.000200 * float64(i3*i3)) - (0.026400 * float64(i3))) + 0.769500) * 100)
+		return int(((float64(0.000200*float64(i3*i3)) - float64(0.026400*float64(i3))) + 0.769500) * 100)
 	case 2:
 		if i3 = npcLvl - 29; i3 < 0 {
 			return 100
 		}
-		return int(((((0.000300 * float64(i3)) * float64(i3)) - (0.027900 * float64(i3))) + 0.756800) * 100)
+		return int(((float64((0.000300*float64(i3))*float64(i3)) - float64(0.027900*float64(i3))) + 0.756800) * 100)
 	case 3:
 		if i3 = npcLvl - 39; i3 < 0 {
 			return 100
 		}
-		return int(((((0.000300 * float64(i3)) * float64(i3)) - (0.026900 * float64(i3))) + 0.733400) * 100)
+		return int(((float64((0.000300*float64(i3))*float64(i3)) - float64(0.026900*float64(i3))) + 0.733400) * 100)
 	case 4:
 		if i3 = npcLvl - 49; i3 < 0 {
 			return 100
 		}
-		return int(((((0.000300 * float64(i3)) * float64(i3)) - (0.028400 * float64(i3))) + 0.803400) * 100)
+		return int(((float64((0.000300*float64(i3))*float64(i3)) - float64(0.028400*float64(i3))) + 0.803400) * 100)
 	case 5:
 		if i3 = npcLvl - 59; i3 < 0 {
 			return 100
 		}
-		return int(((((0.000500 * float64(i3)) * float64(i3)) - (0.035600 * float64(i3))) + 0.906500) * 100)
+		return int(((float64((0.000500*float64(i3))*float64(i3)) - float64(0.035600*float64(i3))) + 0.906500) * 100)
 	case 6:
 		if i3 = npcLvl - 69; i3 < 0 {
 			return 100
 		}
-		return int(((((0.000900 * float64(i3)) * float64(i3)) - (0.037300 * float64(i3))) + 0.857200) * 100)
+		return int(((float64((0.000900*float64(i3))*float64(i3)) - float64(0.037300*float64(i3))) + 0.857200) * 100)
 	case 7:
 		if i3 = npcLvl - 79; i3 < 0 {
 			return 100
 		}
-		return int(((((0.004300 * float64(i3)) * float64(i3)) - (0.067100 * float64(i3))) + 0.959300) * 100)
+		return int(((float64((0.004300*float64(i3))*float64(i3)) - float64(0.067100*float64(i3))) + 0.959300) * 100)
 	case 8:
 		return 100
 	}

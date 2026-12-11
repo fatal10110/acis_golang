@@ -49,7 +49,7 @@ func lv3MonsterHooks() script.Hooks {
 				}
 				if attacker.Playable() {
 					f0 := defaultnpc.HateRatio(n, attacker)
-					f0 = ((1.0 * float64(e.Damage)) / float64(n.Level()+7)) + ((f0 / 100) * ((1.0 * float64(e.Damage)) / float64(n.Level()+7)))
+					f0 = ((1.0 * float64(e.Damage)) / float64(n.Level()+7)) + float64((f0/100)*((1.0*float64(e.Damage))/float64(n.Level()+7)))
 					n.AddAttackDesire(attacker, f0*100)
 				}
 			}

@@ -71,9 +71,9 @@ func RoundHalfUp(v float64) int {
 // walker, through space for a swimmer or a flier.
 func Span(spatial bool, dx, dy, dz float64) float64 {
 	if !spatial {
-		return math.Sqrt(dx*dx + dy*dy)
+		return math.Sqrt(float64(dx*dx) + float64(dy*dy))
 	}
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 }
 
 // Advance takes a walker passed units along leg, the leg measured on the
@@ -95,7 +95,9 @@ func Advance(leg *Leg, passed float64, player, spatial bool) (to Point, fraction
 		return leg.Accurate, 1, true
 	}
 	fraction = passed / left
-	return Point{X: leg.Accurate.X + dx*fraction, Y: leg.Accurate.Y + dy*fraction, Z: leg.Accurate.Z + dz*fraction}, fraction, false
+	// Each product is rounded before it is added: the position accumulates
+	// over the leg and a fused multiply-add rounds once.
+	return Point{X: leg.Accurate.X + float64(dx*fraction), Y: leg.Accurate.Y + float64(dy*fraction), Z: leg.Accurate.Z + float64(dz*fraction)}, fraction, false
 }
 
 // Land is at moved onto the floor of its cell nearest its height, no higher

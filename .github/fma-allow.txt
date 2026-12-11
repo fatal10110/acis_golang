@@ -1,0 +1,4 @@
+# Functions .github/scripts/fma-check.sh lets the compiler fuse a multiply-add
+# in. One per line: the symbol as the check prints it, a tab, and why a fused
+# result is acceptable there. Rounding the product, float64(x*y)+z, is almost
+# always the right fix instead.

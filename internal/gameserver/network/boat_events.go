@@ -98,7 +98,7 @@ func (s *boatSink) audience(a event.BoatAudience) []frameReceiver {
 		x, y, _ := receiver.Position()
 		for _, c := range a.Centers {
 			dx, dy := float64(x-c.X), float64(y-c.Y)
-			if math.Sqrt(dx*dx+dy*dy) < float64(a.Radius) {
+			if math.Sqrt(float64(dx*dx)+float64(dy*dy)) < float64(a.Radius) {
 				out = append(out, receiver)
 				break
 			}

@@ -81,7 +81,7 @@ func InRadius3D(a, b Place, radius int) bool {
 
 func distance3D(a, b Loc) float64 {
 	dx, dy, dz := float64(a.X)-float64(b.X), float64(a.Y)-float64(b.Y), float64(a.Z)-float64(b.Z)
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 }
 
 // CastUnchecked starts the NPC's cast of ref at target at once, outside its

@@ -96,7 +96,7 @@ func slowType1Hooks() script.Hooks {
 				n.RemoveAllAttackDesire()
 				if attacker.Playable() {
 					perLevel := float64(e.Damage) / float64(n.Level()+7)
-					f0 := perLevel + defaultnpc.HateRatio(n, attacker)/100*perLevel
+					f0 := perLevel + float64(defaultnpc.HateRatio(n, attacker)/100*perLevel)
 					n.AddAttackDesire(attacker, f0*30)
 				}
 			}

@@ -292,10 +292,10 @@ func spawnTimeStamp(secs int) string {
 
 func distance2D(a, b location.Location) float64 {
 	dx, dy := float64(a.X-b.X), float64(a.Y-b.Y)
-	return math.Sqrt(dx*dx + dy*dy)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy))
 }
 
 func distance3D(a, b location.Location) float64 {
 	dx, dy, dz := float64(a.X-b.X), float64(a.Y-b.Y), float64(a.Z-b.Z)
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 }

@@ -45,7 +45,7 @@ func TravelTicks(distance float64, startLeft int, startSpeed, speed float64) flo
 			return math.Ceil(distance / startStep)
 		}
 		ticks = startTicks
-		distance -= startTicks * startStep
+		distance -= float64(startTicks * startStep)
 	}
 	return ticks + math.Ceil(distance/(speed/10))
 }
