@@ -40,18 +40,7 @@ func (c *Character) refreshWeightPenalty() bool {
 	if limit <= 0 {
 		return false
 	}
-	weight := c.CurrentWeight() - creaturestat.PlayerWeightAllowance(c.statChain(), c.statFacts(), c.ConditionActor())
-	penalty := 4
-	switch ratio := float64(weight) / float64(limit); {
-	case ratio < .5:
-		penalty = 0
-	case ratio < .666:
-		penalty = 1
-	case ratio < .8:
-		penalty = 2
-	case ratio < 1:
-		penalty = 3
-	}
+	penalty := weightPenaltyBand(c.CurrentWeight(), creaturestat.PlayerWeightAllowance(c.statChain(), c.statFacts(), c.ConditionActor()), limit)
 	c.stateMu.Lock()
 	changed := c.weightPenalty != penalty
 	c.weightPenalty = penalty
@@ -84,4 +73,20 @@ func (c *Character) weightPenaltyRegenMultiplier() float64 {
 	default:
 		return 1
 	}
+}
+
+// weightPenaltyBand is the overload band (0 to 4) of weight carried against
+// limit once allowance, the untruncated weight the bands ignore, is taken off.
+func weightPenaltyBand(weight int, allowance float64, limit int) int {
+	switch ratio := (float64(weight) - allowance) / float64(limit); {
+	case ratio < .5:
+		return 0
+	case ratio < .666:
+		return 1
+	case ratio < .8:
+		return 2
+	case ratio < 1:
+		return 3
+	}
+	return 4
 }

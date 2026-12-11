@@ -3,6 +3,8 @@ package skill
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -1329,10 +1331,13 @@ func (p *Persistence) restoreKnownSkills(ctx context.Context, c *player.Characte
 }
 
 // applyKnownSkills gives c each learned skill of levels, attaching a
-// passive one's stat functions. A skill whose definition is no longer
-// loaded is skipped.
+// passive one's stat functions, in ascending skill id (the order the
+// character_skills primary key returns the rows in): float stat functions of
+// one phase do not combine associatively, so the attach order is observable.
+// A skill whose definition is no longer loaded is skipped.
 func (p *Persistence) applyKnownSkills(c *player.Character, levels player.SkillLevels) error {
-	for id, level := range levels {
+	for _, id := range slices.Sorted(maps.Keys(levels)) {
+		level := levels[id]
 		if level <= 0 {
 			continue
 		}
