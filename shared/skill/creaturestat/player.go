@@ -489,9 +489,9 @@ func PlayerWeightLimit(r Resolver, f PlayerFacts, multiplier float64, self condi
 }
 
 // PlayerWeightAllowance returns how much carried weight the overload bands
-// leave out, truncated. self is the player as its conditions test it.
-func PlayerWeightAllowance(r Resolver, f PlayerFacts, self conditions.Actor) int {
-	return int(Calc(r, stat.WeightPenalty, f, 0, self, nil))
+// leave out, untruncated. self is the player as its conditions test it.
+func PlayerWeightAllowance(r Resolver, f PlayerFacts, self conditions.Actor) float64 {
+	return Calc(r, stat.WeightPenalty, f, 0, self, nil)
 }
 
 // PlayerStorageBonus returns the slots the player's s modifiers add to a
