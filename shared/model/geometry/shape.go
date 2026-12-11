@@ -62,14 +62,16 @@ func relativeCCW(x1, y1, x2, y2, px, py float64) int {
 	y2 -= y1
 	px -= x1
 	py -= y1
-	ccw := px*y2 - py*x2
+	// Each product is rounded before the sum, here and below: a fused
+	// multiply-add can put a collinear point on one side.
+	ccw := float64(px*y2) - float64(py*x2)
 	if ccw == 0.0 {
 		// Collinear: decide by projection onto the segment direction.
-		ccw = px*x2 + py*y2
+		ccw = float64(px*x2) + float64(py*y2)
 		if ccw > 0.0 {
 			px -= x2
 			py -= y2
-			ccw = px*x2 + py*y2
+			ccw = float64(px*x2) + float64(py*y2)
 			if ccw < 0.0 {
 				ccw = 0.0
 			}
@@ -195,19 +197,19 @@ func pointSegmentDistSq(px, py, x1, y1, x2, y2 int) float64 {
 	fx1, fy1, fx2, fy2 := float64(x1), float64(y1), float64(x2), float64(y2)
 	fpx, fpy := float64(px), float64(py)
 	dx, dy := fx2-fx1, fy2-fy1
-	lenSq := dx*dx + dy*dy
+	lenSq := float64(dx*dx) + float64(dy*dy)
 	if lenSq == 0 {
 		ddx, ddy := fpx-fx1, fpy-fy1
-		return ddx*ddx + ddy*ddy
+		return float64(ddx*ddx) + float64(ddy*ddy)
 	}
-	t := ((fpx-fx1)*dx + (fpy-fy1)*dy) / lenSq
+	t := (float64((fpx-fx1)*dx) + float64((fpy-fy1)*dy)) / lenSq
 	switch {
 	case t < 0:
 		t = 0
 	case t > 1:
 		t = 1
 	}
-	cx, cy := fx1+t*dx, fy1+t*dy
+	cx, cy := fx1+float64(t*dx), fy1+float64(t*dy)
 	ddx, ddy := fpx-cx, fpy-cy
-	return ddx*ddx + ddy*ddy
+	return float64(ddx*ddx) + float64(ddy*ddy)
 }

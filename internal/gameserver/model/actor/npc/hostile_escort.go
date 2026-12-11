@@ -197,7 +197,8 @@ func (h *Hostile) thinkLooseFollow(target attackable.Combatant) {
 	}
 	if h.roll(100) > 50 {
 		distance := math.Sqrt(float64(h.roll(1000000))/1000000) * 300
-		angle := float64(h.roll(1000000)) / 1000000 * math.Pi * 2
+		// Doubling compiles to an add, so the product is rounded first.
+		angle := float64(float64(h.roll(1000000))/1000000*math.Pi) * 2
 		h.moveTo(location.Location{
 			X: int(distance*math.Cos(angle)) + pos.X,
 			Y: int(distance*math.Sin(angle)) + pos.Y,

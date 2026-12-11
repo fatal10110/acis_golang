@@ -50,7 +50,7 @@ func (k SkillInfo) Power(c Creature) float64 {
 	case skill.SkillTypeDeathLink:
 		return power * math.Pow(1.7165-c.HPRatio(), 2) * 0.577
 	case skill.SkillTypeFatal:
-		return power + power*math.Pow(1.7165-c.HPRatio(), 3.5)*0.577
+		return power + float64(power*math.Pow(1.7165-c.HPRatio(), 3.5)*0.577)
 	}
 	return power
 }

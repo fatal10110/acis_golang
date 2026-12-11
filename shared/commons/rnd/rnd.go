@@ -22,9 +22,10 @@ func GetRange(min, max int) int {
 	return min + rand.IntN(max-min+1)
 }
 
-// GetFloat returns a pseudo-random float64 in [0, n).
+// GetFloat returns a pseudo-random float64 in [0, n). The product is rounded
+// here, so a caller's add or subtract cannot fuse with it once inlined.
 func GetFloat(n float64) float64 {
-	return rand.Float64() * n
+	return float64(rand.Float64() * n)
 }
 
 // NextGaussian returns a pseudo-random float64 from the standard normal

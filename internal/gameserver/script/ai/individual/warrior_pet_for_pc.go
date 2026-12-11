@@ -219,13 +219,13 @@ func WarriorPetForPC() script.Script {
 				deltaX := float64(to.X - at.X)
 				deltaY := float64(to.Y - at.Y)
 
-				magnitude := math.Sqrt(deltaX*deltaX + deltaY*deltaY)
+				magnitude := math.Sqrt(float64(deltaX*deltaX) + float64(deltaY*deltaY))
 
 				unitX := deltaX / magnitude
 				unitY := deltaY / magnitude
 
-				desiredX := commons.TruncInt32Sat(float64(to.X) - 150*unitX)
-				desiredY := commons.TruncInt32Sat(float64(to.Y) - 150*unitY)
+				desiredX := commons.TruncInt32Sat(float64(to.X) - float64(150*unitX))
+				desiredY := commons.TruncInt32Sat(float64(to.Y) - float64(150*unitY))
 
 				n.SetRunning(true)
 				n.AddMoveToDesire(script.Loc{X: int(desiredX), Y: int(desiredY), Z: to.Z}, 10000)

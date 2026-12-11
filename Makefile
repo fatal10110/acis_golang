@@ -1,10 +1,15 @@
 GO ?= go
 
-.PHONY: hooks test test-unit test-internal test-one test-race fuzz test-db-up test-db-down
+.PHONY: hooks fma-check test test-unit test-internal test-one test-race fuzz test-db-up test-db-down
 
 # Enable the formatting and lint pre-commit hook for this clone.
 hooks:
 	git config core.hooksPath .githooks
+
+# Fail when an arm64 or amd64 GOAMD64=v3 build would fuse a float multiply-add
+# (write float64(x*y)+z). Needs no database.
+fma-check:
+	.github/scripts/fma-check.sh
 
 # Full test run: core + behavior suites. Behavior suites read/write a single
 # shared MariaDB instance (see docker-compose.test.yml, internal/dbtest) and

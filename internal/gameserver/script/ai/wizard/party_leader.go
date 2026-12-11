@@ -87,7 +87,7 @@ func partyLeaderHooks() script.Hooks {
 						}
 						hateList.Clear()
 						f0 := damageHate(n, float64(e.Damage), defaultnpc.HateRatio(n, attacker))
-						hateList.Add(attacker, (f0*1000)+300)
+						hateList.Add(attacker, float64(f0*1000)+300)
 						n.SetInt(script.SlotFlag, attacker.ObjectID())
 						s.BroadcastScriptEvent(n, eventMasterTarget, n.ObjectID(), 300)
 					}

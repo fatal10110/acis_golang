@@ -51,7 +51,7 @@ func LV3Dwarf() script.Script {
 			caller, called, target := e.Caller, e.Called, e.Target
 			if !script.Same(caller, called) && target.Playable() {
 				f0 := defaultnpc.HateRatio(called, target)
-				f0 = ((1.0 * float64(e.Damage)) / float64(called.Level()+7)) + ((f0 / 100) * ((1.0 * float64(e.Damage)) / float64(called.Level()+7)))
+				f0 = ((1.0 * float64(e.Damage)) / float64(called.Level()+7)) + float64((f0/100)*((1.0*float64(e.Damage))/float64(called.Level()+7)))
 				called.AddAttackDesire(target, ((f0*float64(e.Damage))*float64(caller.Int(script.SlotWeightPoint)))*10)
 			}
 			base.PartyAttacked(s, e)
@@ -76,7 +76,7 @@ func LV3Healer() script.Script {
 			caller, called, target := e.Caller, e.Called, e.Target
 			if !script.Same(caller, called) && target.Playable() {
 				f0 := defaultnpc.HateRatio(called, target)
-				f0 = ((1.0 * float64(e.Damage)) / float64(called.Level()+7)) + ((f0 / 100) * ((1.0 * float64(e.Damage)) / float64(called.Level()+7)))
+				f0 = ((1.0 * float64(e.Damage)) / float64(called.Level()+7)) + float64((f0/100)*((1.0*float64(e.Damage))/float64(called.Level()+7)))
 				called.AddAttackDesire(target, ((f0*float64(e.Damage))*float64(caller.Int(script.SlotWeightPoint)))*10)
 			}
 			base.PartyAttacked(s, e)

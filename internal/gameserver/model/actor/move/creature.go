@@ -1429,7 +1429,7 @@ func (m *CreatureMove) spatialStepLocked(passed float64, moveType MoveType, maxZ
 	next.X, next.Y = accurate.Cell(player)
 	if !player {
 		dz := float64(m.destination.Z) - float64(m.origin.Z)
-		next.Z = min(m.origin.Z+int(dz*fraction+0.5), maxZ)
+		next.Z = min(m.origin.Z+int(float64(dz*fraction)+0.5), maxZ)
 		accurate.Z = float64(next.Z)
 		return next, accurate, false
 	}

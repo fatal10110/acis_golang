@@ -43,7 +43,7 @@ func (e *Engine) CanMoveTraced(ox, oy, oz, tx, ty, tz int, tr *Trace) bool {
 	ny := goy
 	for gox != gtx || goy != gty {
 		checkX := gridX + dir.offsetX
-		checkY := int(float64(oy) + m*float64(checkX-ox))
+		checkY := int(float64(oy) + float64(m*float64(checkX-ox)))
 
 		step := dir.dirY
 		if dir.stepX != 0 && GeoY(checkY) == goy {
@@ -211,7 +211,7 @@ func (e *Engine) canSee(ox, oy, oz int, oheight float64, tx, ty, tz int, theight
 
 	for gox != gtx || goy != gty {
 		checkX := gridX + dir.offsetX
-		checkY := int(float64(oy) + m*float64(checkX-ox))
+		checkY := int(float64(oy) + float64(m*float64(checkX-ox)))
 
 		step := dir.dirY
 		if dir.stepX != 0 && GeoY(checkY) == goy {
@@ -235,7 +235,7 @@ func (e *Engine) canSee(ox, oy, oz int, oheight float64, tx, ty, tz int, theight
 		// squared as int32 before math.Sqrt.
 		stepDX := int32(checkX - ox)
 		stepDY := int32(checkY - oy)
-		losZ += mz * math.Sqrt(float64(stepDX*stepDX+stepDY*stepDY))
+		losZ += float64(mz * math.Sqrt(float64(stepDX*stepDX+stepDY*stepDY)))
 
 		if nswe.Allows(step) {
 			layer, cell = current.belowCell(localCell(gox), localCell(goy), int32(groundZ+block.CellIgnoreHeight), ignore)

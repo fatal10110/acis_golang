@@ -58,7 +58,7 @@ func (e *Engine) ValidLocationTraced(ox, oy, oz, tx, ty, tz int, tr *Trace) loca
 	maxGeoY := GeoY(WorldYMax)
 	for gox != gtx || goy != gty {
 		checkX := gridX + dir.offsetX
-		checkY := int(float64(oy) + m*float64(checkX-ox))
+		checkY := int(float64(oy) + float64(m*float64(checkX-ox)))
 
 		step := dir.dirY
 		if dir.stepX != 0 && GeoY(checkY) == goy {

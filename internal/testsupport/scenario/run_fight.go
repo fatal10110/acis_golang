@@ -377,7 +377,7 @@ func (r *run) away(t *testing.T) {
 	}
 	for role, h := range r.live {
 		hx, hy, hz := h.Position()
-		if dx, dy, dz := float64(hx-x), float64(hy-y), float64(hz-z); dx*dx+dy*dy+dz*dz <= npc.DefaultSeeRange*npc.DefaultSeeRange {
+		if dx, dy, dz := float64(hx-x), float64(hy-y), float64(hz-z); float64(dx*dx)+float64(dy*dy)+float64(dz*dz) <= npc.DefaultSeeRange*npc.DefaultSeeRange {
 			t.Fatalf("%s: away: NPC %s still sees the character", r.sc.Name, role)
 		}
 	}

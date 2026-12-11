@@ -78,7 +78,7 @@ func DoormanOfDrain() script.Script {
 			if called.LifeTime() > 7 && attacker.Playable() {
 				f0 := damageHate(called, float64(e.Damage), defaultnpc.HateRatio(called, attacker))
 				if called.HateList().Empty() {
-					called.AddAttackDesire(attacker, f0*30+300)
+					called.AddAttackDesire(attacker, float64(f0*30)+300)
 				} else {
 					called.AddAttackDesire(attacker, f0*30)
 				}

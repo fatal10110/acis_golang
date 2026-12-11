@@ -70,7 +70,7 @@ func lv3PartyPrivateHooks() script.Hooks {
 					if n.AttackingNow() && len(e.Targets) > 0 && script.Same(n.TopDesireTarget(), e.Targets[0]) {
 						i0 := s.Skill(e.Skill).AggroPoints()
 						f0 := defaultnpc.HateRatio(n, e.Caster)
-						f0 = ((1.000000 * float64(i0)) / float64(n.Level()+7)) + ((f0 / 100) * ((1.000000 * float64(i0)) / float64(n.Level()+7)))
+						f0 = ((1.000000 * float64(i0)) / float64(n.Level()+7)) + float64((f0/100)*((1.000000*float64(i0))/float64(n.Level()+7)))
 						n.AddAttackDesire(e.Caster, f0*150)
 					}
 				}

@@ -17,7 +17,7 @@ type Location struct {
 func (l Location) Distance2D(other Location) float64 {
 	dx := float64(l.X - other.X)
 	dy := float64(l.Y - other.Y)
-	return math.Sqrt(dx*dx + dy*dy)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy))
 }
 
 // Distance3D returns the straight-line distance between l and other.
@@ -25,7 +25,7 @@ func (l Location) Distance3D(other Location) float64 {
 	dx := float64(l.X - other.X)
 	dy := float64(l.Y - other.Y)
 	dz := float64(l.Z - other.Z)
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+	return math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 }
 
 // In3DRange reports whether other is within radius units of l, including

@@ -856,8 +856,8 @@ func inRange(rng int, a, b Tracked, metric rangeMetric) bool {
 	dx := float64(ax - bx)
 	dy := float64(ay - by)
 	if metric == rangePoint2D {
-		return dx*dx+dy*dy <= total*total
+		return float64(dx*dx)+float64(dy*dy) <= total*total
 	}
 	dz := float64(az - bz)
-	return dx*dx+dy*dy+dz*dz <= total*total
+	return float64(dx*dx)+float64(dy*dy)+float64(dz*dz) <= total*total
 }
