@@ -3,10 +3,11 @@ package player
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 const (
-	expertiseSkillID    = 239
+	expertiseSkillID    = creaturestat.PlayerExpertiseSkillID
 	gradePenaltySkillID = 4267
 )
 
@@ -29,26 +30,13 @@ func (c *Character) refreshExpertisePenalty() bool {
 	c.penaltyMu.Lock()
 	defer c.penaltyMu.Unlock()
 	expertise := c.SkillLevel(expertiseSkillID)
-	armorPenalty := 0
-	weaponPenalty := false
+	var worn []*item.Template
 	for _, inst := range c.Inventory().PaperdollItems() {
-		tmpl, ok := c.Inventory().Templates().Get(inst.TemplateID)
-		if !ok || (tmpl.EtcItem != nil && tmpl.EtcItem.Type == item.EtcItemArrow) || int(tmpl.Crystal) <= expertise {
-			continue
-		}
-		if tmpl.Weapon != nil {
-			weaponPenalty = true
-			continue
-		}
-		if tmpl.Slot == item.SlotFullArmor {
-			armorPenalty += 2
-		} else {
-			armorPenalty++
+		if tmpl, ok := c.Inventory().Templates().Get(inst.TemplateID); ok {
+			worn = append(worn, tmpl)
 		}
 	}
-	if armorPenalty > 4 {
-		armorPenalty = 4
-	}
+	weaponPenalty, armorPenalty := creaturestat.PlayerGradePenalty(expertise, worn)
 
 	c.stateMu.Lock()
 	changed := c.weaponGradePenalty != weaponPenalty || c.armorGradePenalty != armorPenalty

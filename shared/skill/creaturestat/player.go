@@ -103,6 +103,48 @@ const (
 	playerBaseWeightLimit = 69000
 )
 
+// PlayerExpertiseSkillID is the skill whose level is the highest item grade a
+// player wears without penalty.
+const PlayerExpertiseSkillID = 239
+
+// maxArmorGradePenalty caps the count of over-grade armor.
+const maxArmorGradePenalty = 4
+
+// PlayerGradePenalty returns the grade penalties of a player at expertise (the
+// level of its Expertise skill) wearing worn: whether a weapon is above its
+// grade, and the capped count of other items that are, a full-body piece
+// counting twice. Arrows never count.
+func PlayerGradePenalty(expertise int, worn []*item.Template) (weapon bool, armor int) {
+	for _, t := range worn {
+		if (t.EtcItem != nil && t.EtcItem.Type == item.EtcItemArrow) || int(t.Crystal) <= expertise {
+			continue
+		}
+		switch {
+		case t.Weapon != nil:
+			weapon = true
+		case t.Slot == item.SlotFullArmor:
+			armor += 2
+		default:
+			armor++
+		}
+	}
+	return weapon, min(armor, maxArmorGradePenalty)
+}
+
+// PlayerWeightSpeedMultiplier is what the overload band (0, none, to 4) leaves
+// of a player's move speed: all of it in bands 0 and 1, half in 2 and 3, none
+// in 4.
+func PlayerWeightSpeedMultiplier(band int) float64 {
+	switch band {
+	case 2, 3:
+		return .5
+	case 4:
+		return 0
+	default:
+		return 1
+	}
+}
+
 // PlayerLevel is the level a player's chain reads: at least one.
 func PlayerLevel(level int) int { return max(level, 1) }
 
