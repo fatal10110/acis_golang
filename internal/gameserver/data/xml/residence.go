@@ -487,7 +487,7 @@ func buildResidenceZones(elems []residenceZoneElement) ([]residence.Zone, error)
 		}
 		nodes := make([]location.Point, 0, len(el.Nodes))
 		for _, nodeEl := range el.Nodes {
-			node, err := nodeEl.point()
+			node, err := nodeEl.Point()
 			if err != nil {
 				return nil, err
 			}

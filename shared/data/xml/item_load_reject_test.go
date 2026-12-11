@@ -2,8 +2,6 @@ package xml
 
 import (
 	"testing"
-
-	"github.com/rs/zerolog"
 )
 
 // TestItemRejectedAtLoadLikeReference checks that an item is skipped, and the
@@ -34,7 +32,7 @@ func TestItemRejectedAtLoadLikeReference(t *testing.T) {
 				<item id="2" type="Weapon" name="b"><set name="bodypart" val="rhand"/>`+body+`</item>
 				<item id="3" type="EtcItem" name="c"/>`)
 
-			table, err := LoadItemTemplates(dir, zerolog.Nop())
+			table, err := LoadItemTemplates(dir)
 			if err != nil {
 				t.Fatalf("LoadItemTemplates: %v", err)
 			}

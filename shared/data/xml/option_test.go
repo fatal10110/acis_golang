@@ -38,6 +38,10 @@ var problemLoaders = []struct {
 		_, err := LoadInstantTeleports(path, opts...)
 		return err
 	}},
+	{name: "doors", shipped: "doors.xml", load: func(path string, opts ...Option) error {
+		_, err := LoadDoors(path, opts...)
+		return err
+	}},
 }
 
 // Every name the shipped files use is one the loaders know, so a consumer may
@@ -137,6 +141,23 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 </telPosList>
 </list>`,
 			want: []Problem{attr(3, "list/telPosList/loc", "desc")},
+		},
+		"doors": {
+			doc: `<list>
+<door id="1" type="DOOR" level="1" name="d" fence="1">
+<position x="1" y="2" z="3" w="4"/>
+<coordinates><loc x="1" y="2" t="1"/><loc x="1" y="3"/><loc x="2" y="3"/></coordinates>
+<stats hp="1" pDef="1" mDef="1" height="1" armor="2"/>
+<gate/>
+</door>
+</list>`,
+			want: []Problem{
+				attr(2, "list/door", "fence"),
+				attr(3, "list/door/position", "w"),
+				attr(4, "list/door/coordinates/loc", "t"),
+				attr(5, "list/door/stats", "armor"),
+				element(6, "list/door/gate"),
+			},
 		},
 	}
 	for _, l := range problemLoaders {

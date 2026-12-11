@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
 )
 
 // TestShippedItemSkillTypeAttrs pins, against the shipped XML, the
@@ -19,7 +18,7 @@ import (
 func TestShippedItemSkillTypeAttrs(t *testing.T) {
 	t.Parallel()
 	dir := datapackPath(t, filepath.Join("data", "xml", "skills"))
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions(%q) error: %v", dir, err)
 	}

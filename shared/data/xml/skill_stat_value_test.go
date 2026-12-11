@@ -3,8 +3,6 @@ package xml
 import (
 	"path/filepath"
 	"testing"
-
-	"github.com/rs/zerolog"
 )
 
 // TestSkillStatValueMustNameAStat covers #3669: a level's "stat" set value
@@ -18,7 +16,7 @@ func TestSkillStatValueMustNameAStat(t *testing.T) {
 	writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), `<list><skill id="8" name="x" levels="3">`+abortSets+
 		`<table name="#stat"> MAX_HP maxHp POWER_ATTACK </table><set name="stat" val="#stat"/></skill>`+
 		`<skill id="9" name="y" levels="1">`+abortSets+`</skill></list>`)
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}

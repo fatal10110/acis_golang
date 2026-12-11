@@ -70,7 +70,7 @@ func buildRestartArea(el restartAreaElement) (restart.Area, error) {
 	}
 	nodes := make([]location.Point, 0, len(el.Nodes))
 	for _, node := range el.Nodes {
-		point, err := node.point()
+		point, err := node.Point()
 		if err != nil {
 			return restart.Area{}, err
 		}
