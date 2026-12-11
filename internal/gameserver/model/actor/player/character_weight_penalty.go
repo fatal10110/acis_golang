@@ -2,16 +2,12 @@ package player
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
-	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
-
-const baseWeightLimit = 69000
 
 // WeightLimit returns the current stat-modified carrying limit.
 func (c *Character) WeightLimit() int {
-	multiplier := c.rules().WeightLimitMultiplier
-	return int(c.calcFor(stat.WeightLimit, baseWeightLimit*statbonus.CONBonus[c.CON()]*multiplier, c.ConditionActor(), nil))
+	return creaturestat.PlayerWeightLimit(c.statChain(), c.statFacts(), c.rules().WeightLimitMultiplier, c.ConditionActor())
 }
 
 // CurrentWeight returns the attached inventory's current carried weight.
@@ -44,7 +40,7 @@ func (c *Character) refreshWeightPenalty() bool {
 	if limit <= 0 {
 		return false
 	}
-	weight := c.CurrentWeight() - int(c.calcFor(stat.WeightPenalty, 0, c.ConditionActor(), nil))
+	weight := c.CurrentWeight() - creaturestat.PlayerWeightAllowance(c.statChain(), c.statFacts(), c.ConditionActor())
 	penalty := 4
 	switch ratio := float64(weight) / float64(limit); {
 	case ratio < .5:

@@ -3,8 +3,8 @@ package player
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 const fallingValidationDelay = 10 * time.Second
@@ -31,7 +31,7 @@ func (c *Character) CheckFall(reportedZ int, ground, enabled bool, now time.Time
 	}
 
 	if enabled {
-		damage = int(c.CalcStat(stat.Fall, formulas.FallDamageBase(deltaZ, int(c.MaxHPValue()))))
+		damage = creaturestat.PlayerFallDamage(c.statChain(), c.statFacts(), formulas.FallDamageBase(deltaZ, int(c.MaxHPValue())))
 		if damage > 0 {
 			applied := min(float64(damage), c.HP()-1)
 			if applied > 0 {

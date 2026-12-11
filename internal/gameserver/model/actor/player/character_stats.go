@@ -17,7 +17,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/funcs"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -32,16 +31,6 @@ func newStatCalc(s stat.Stat) effect.Calculator {
 	return effect.NewCalculator(creaturestat.Builtin(creaturestat.Player, s))
 }
 
-func (c *Character) calcStat(s stat.Stat, base float64) float64 {
-	return c.calcFor(s, base, nil, nil)
-}
-
-// calcFor is calcStat for a calculation against target run for skill (nil
-// for none).
-func (c *Character) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	return creaturestat.Calc(characterChain{c: c}, s, characterStatActor{c: c}, base, target, skill)
-}
-
 // characterChain resolves a player's stat chain: the live calculator,
 // created on first touch.
 type characterChain struct{ c *Character }
@@ -50,133 +39,25 @@ func (r characterChain) Calc(s stat.Stat, actor stat.Actor, base float64, target
 	return r.c.statCalc(s).Calc(actor, base, target, skill)
 }
 
+// statChain and statFacts are what c's stat finals take: its chain, and c as
+// the facts they start from and the actor the chain runs for.
+func (c *Character) statChain() characterChain { return characterChain{c: c} }
+
+func (c *Character) statFacts() characterStatActor { return characterStatActor{c: c} }
+
 // CalcStat finalizes base for s through c's live stat calculator.
 func (c *Character) CalcStat(s stat.Stat, base float64) float64 {
-	return c.calcStat(s, base)
+	return creaturestat.PlayerStat(c.statChain(), c.statFacts(), s, base, nil, nil)
 }
 
-type characterStatActor struct {
-	c *Character
-}
+func (c *Character) STR() int { return c.statFacts().STR() }
+func (c *Character) CON() int { return c.statFacts().CON() }
+func (c *Character) DEX() int { return c.statFacts().DEX() }
+func (c *Character) INT() int { return c.statFacts().INT() }
+func (c *Character) WIT() int { return c.statFacts().WIT() }
+func (c *Character) MEN() int { return c.statFacts().MEN() }
 
-var _ stat.PlayerActor = characterStatActor{}
-
-func (a characterStatActor) STR() int {
-	return int(a.c.calcStat(stat.StatSTR, a.c.baseAttribute(stat.StatSTR)))
-}
-
-func (a characterStatActor) CON() int {
-	return int(a.c.calcStat(stat.StatCON, a.c.baseAttribute(stat.StatCON)))
-}
-
-func (a characterStatActor) DEX() int {
-	return int(a.c.calcStat(stat.StatDEX, a.c.baseAttribute(stat.StatDEX)))
-}
-
-func (a characterStatActor) INT() int {
-	return int(a.c.calcStat(stat.StatINT, a.c.baseAttribute(stat.StatINT)))
-}
-
-func (a characterStatActor) WIT() int {
-	return int(a.c.calcStat(stat.StatWIT, a.c.baseAttribute(stat.StatWIT)))
-}
-
-func (a characterStatActor) MEN() int {
-	return int(a.c.calcStat(stat.StatMEN, a.c.baseAttribute(stat.StatMEN)))
-}
-
-func (a characterStatActor) Level() int {
-	return max(a.c.Level(), 1)
-}
-
-func (a characterStatActor) LevelMod() float64 {
-	return (89 + float64(a.Level())) / 100
-}
-
-func (a characterStatActor) IsSummon() bool { return false }
-
-func (a characterStatActor) IsMageClass() bool { return ClassMage(a.c.ClassID()) }
-
-func (a characterStatActor) HennaBonus(s stat.Stat) float64 { return hennaBonusFor(a.c, s) }
-
-func (a characterStatActor) HasEquipped(slotMask int) bool {
-	return a.hasEquipped(slotMask, funcs.SlotLFinger, itemcontainer.LFinger) ||
-		a.hasEquipped(slotMask, funcs.SlotRFinger, itemcontainer.RFinger) ||
-		a.hasEquipped(slotMask, funcs.SlotLEar, itemcontainer.LEar) ||
-		a.hasEquipped(slotMask, funcs.SlotREar, itemcontainer.REar) ||
-		a.hasEquipped(slotMask, funcs.SlotNeck, itemcontainer.Neck) ||
-		a.hasEquipped(slotMask, funcs.SlotHead, itemcontainer.Head) ||
-		a.hasEquipped(slotMask, funcs.SlotChest, itemcontainer.Chest) ||
-		a.hasEquipped(slotMask, funcs.SlotLegs, itemcontainer.Legs) ||
-		a.hasEquipped(slotMask, funcs.SlotGloves, itemcontainer.Gloves) ||
-		a.hasEquipped(slotMask, funcs.SlotFeet, itemcontainer.Feet) ||
-		a.hasFullBodyArmor(slotMask)
-}
-
-func (a characterStatActor) hasEquipped(slotMask, bit, paperdoll int) bool {
-	if slotMask&bit == 0 || a.c.inventory == nil {
-		return false
-	}
-	return a.c.inventory.ItemAt(paperdoll) != nil
-}
-
-func (a characterStatActor) hasFullBodyArmor(slotMask int) bool {
-	if slotMask&funcs.FullBodyArmor == 0 || a.c.inventory == nil {
-		return false
-	}
-	inst := a.c.inventory.ItemAt(itemcontainer.Chest)
-	if inst == nil {
-		return false
-	}
-	tmpl, ok := a.c.inventory.Templates().Get(inst.TemplateID)
-	// Formal wear sits in the chest slot but is not a full-body piece: it
-	// takes the chest penalty only.
-	return ok && tmpl.Slot == item.SlotFullArmor
-}
-
-func (a characterStatActor) HasWeaponEquipped() bool {
-	if a.c.inventory == nil {
-		return false
-	}
-	inst := a.c.inventory.ItemAt(itemcontainer.RHand)
-	if inst == nil {
-		return false
-	}
-	tmpl, ok := a.c.inventory.Templates().Get(inst.TemplateID)
-	return ok && tmpl.Kind == item.KindWeapon
-}
-
-func (c *Character) baseAttribute(s stat.Stat) float64 {
-	tmpl := c.template()
-	if tmpl == nil {
-		return 0
-	}
-	switch s {
-	case stat.StatSTR:
-		return float64(tmpl.STR)
-	case stat.StatCON:
-		return float64(tmpl.CON)
-	case stat.StatDEX:
-		return float64(tmpl.DEX)
-	case stat.StatINT:
-		return float64(tmpl.INT)
-	case stat.StatWIT:
-		return float64(tmpl.WIT)
-	case stat.StatMEN:
-		return float64(tmpl.MEN)
-	default:
-		return 0
-	}
-}
-
-func (c *Character) STR() int { return characterStatActor{c: c}.STR() }
-func (c *Character) CON() int { return characterStatActor{c: c}.CON() }
-func (c *Character) DEX() int { return characterStatActor{c: c}.DEX() }
-func (c *Character) INT() int { return characterStatActor{c: c}.INT() }
-func (c *Character) WIT() int { return characterStatActor{c: c}.WIT() }
-func (c *Character) MEN() int { return characterStatActor{c: c}.MEN() }
-
-func (c *Character) LevelMod() float64 { return characterStatActor{c: c}.LevelMod() }
+func (c *Character) LevelMod() float64 { return c.statFacts().LevelMod() }
 
 // ShieldDefense resolves c's shield-block outcome against an incoming skill.
 func (c *Character) ShieldDefense(caster creature.FormulaActor, def modelskill.Definition, isCrit bool) formulas.ShieldDefense {
@@ -184,12 +65,12 @@ func (c *Character) ShieldDefense(caster creature.FormulaActor, def modelskill.D
 		return formulas.ShieldFailed
 	}
 
-	baseRate := c.calcFor(stat.ShieldRate, 0, conditions.ActorOf(caster), nil)
+	baseRate := creaturestat.PlayerShieldRate(c.statChain(), c.statFacts(), conditions.ActorOf(caster))
 	if baseRate == 0 {
 		return formulas.ShieldFailed
 	}
 
-	degrees := int(c.calcStat(stat.ShieldDefenceAngle, 120))
+	degrees := creaturestat.PlayerShieldDefenceAngle(c.statChain(), c.statFacts())
 	if degrees < 360 && !c.facing(caster, degrees) {
 		return formulas.ShieldFailed
 	}
@@ -248,15 +129,7 @@ func (c *Character) MAtk() float64 { return c.mAtk(nil, nil) }
 // mAtk is MAtk for a calculation against target run for skill. A rider's
 // M.Atk. is calculated against no target for no skill.
 func (c *Character) mAtk(target conditions.Actor, skill conditions.Skill) float64 {
-	if m, ok := c.ridden(); ok {
-		return math.Trunc(c.calcStat(stat.MagicAttack, m.mAtk))
-	}
-	tmpl := c.template()
-	base := 1.0
-	if tmpl != nil && tmpl.MAtk > 0 {
-		base = tmpl.MAtk
-	}
-	return math.Trunc(c.calcFor(stat.MagicAttack, c.activeWeapon().stat("mAtk", base), target, skill))
+	return creaturestat.PlayerMAtk(c.statChain(), c.statFacts(), target, skill)
 }
 
 // MDef returns the current magic defence value, truncated to a whole
@@ -265,12 +138,7 @@ func (c *Character) MDef() float64 { return c.mDef(nil, nil) }
 
 // mDef is MDef for a calculation against target run for skill.
 func (c *Character) mDef(target conditions.Actor, skill conditions.Skill) float64 {
-	tmpl := c.template()
-	base := 1.0
-	if tmpl != nil && tmpl.MDef > 0 {
-		base = tmpl.MDef
-	}
-	return math.Trunc(c.calcFor(stat.MagicDefence, base, target, skill))
+	return creaturestat.PlayerMDef(c.statChain(), c.statFacts(), target, skill)
 }
 
 // HP returns current HP as a floating-point skill-resource value.
@@ -302,11 +170,10 @@ func (c *Character) MaxCPValue() float64 { return c.ResourceValues().MaxCP }
 // clan hall, posture and weight penalty multipliers, plus the Mother Tree
 // bonus.
 func (c *Character) HPRegenRate() float64 {
-	tmpl := c.template()
-	if tmpl == nil {
-		return c.calcStat(stat.RegenerateHPRate, 0)
+	if c.template() == nil {
+		return creaturestat.PlayerHPRegen(c.statChain(), c.statFacts(), 0)
 	}
-	rate := float64(c.calcStat(stat.RegenerateHPRate, c.levelTableValue(tmpl.HPRegenTable, 0)*c.rules().Regen.InForce().HP) * c.hpRegenHeadquartersMultiplier() * c.hpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
+	rate := float64(creaturestat.PlayerHPRegen(c.statChain(), c.statFacts(), c.rules().Regen.InForce().HP) * c.hpRegenHeadquartersMultiplier() * c.hpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
 	hp, _ := c.motherTreeRegenBonus()
 	return rate + hp
 }
@@ -315,11 +182,10 @@ func (c *Character) HPRegenRate() float64 {
 // multiple of its base through the stat, times the clan hall, posture and
 // weight penalty multipliers, plus the Mother Tree bonus.
 func (c *Character) MPRegenRate() float64 {
-	tmpl := c.template()
-	if tmpl == nil {
-		return c.calcStat(stat.RegenerateMPRate, 0)
+	if c.template() == nil {
+		return creaturestat.PlayerMPRegen(c.statChain(), c.statFacts(), 0)
 	}
-	rate := float64(c.calcStat(stat.RegenerateMPRate, c.levelTableValue(tmpl.MPRegenTable, 0)*c.rules().Regen.InForce().MP) * c.mpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
+	rate := float64(creaturestat.PlayerMPRegen(c.statChain(), c.statFacts(), c.rules().Regen.InForce().MP) * c.mpRegenHallMultiplier() * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier())
 	_, mp := c.motherTreeRegenBonus()
 	return rate + mp
 }
@@ -328,19 +194,10 @@ func (c *Character) MPRegenRate() float64 {
 // multiple of its base through the stat, times the posture and weight
 // penalty multipliers.
 func (c *Character) CPRegenRate() float64 {
-	tmpl := c.template()
-	if tmpl == nil {
-		return c.calcStat(stat.RegenerateCPRate, 0)
+	if c.template() == nil {
+		return creaturestat.PlayerCPRegen(c.statChain(), c.statFacts(), 0)
 	}
-	return c.calcStat(stat.RegenerateCPRate, c.levelTableValue(tmpl.CPRegenTable, 0)*c.rules().Regen.InForce().CP) * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier()
-}
-
-func (c *Character) levelTableValue(values []float64, fallback float64) float64 {
-	idx := max(c.Level(), 1) - 1
-	if idx < 0 || idx >= len(values) {
-		return fallback
-	}
-	return values[idx]
+	return creaturestat.PlayerCPRegen(c.statChain(), c.statFacts(), c.rules().Regen.InForce().CP) * c.postureRegenMultiplier() * c.weightPenaltyRegenMultiplier()
 }
 
 // AddHP restores HP, clamped to MaxHP, and returns the applied amount. A
@@ -593,7 +450,7 @@ func (c *Character) shareDamageWithServitor(amount float64, attacker attackable.
 	if !location.In3DRadius(x, y, z, sx, sy, sz, servitorDamageShareRadius) {
 		return 0
 	}
-	share := int(commons.TruncInt32Sat(amount * c.calcStat(stat.TransferDamagePercent, 0) / 100))
+	share := int(commons.TruncInt32Sat(amount * creaturestat.PlayerTransferDamagePercent(c.statChain(), c.statFacts()) / 100))
 	share = min(int(servitor.HP())-1, share)
 	if share <= 0 {
 		return 0
@@ -860,17 +717,17 @@ func (c *Character) Invulnerable() bool { return c.Invul() }
 
 // HealEffectiveness returns the percentage multiplier applied to incoming heals.
 func (c *Character) HealEffectiveness() float64 {
-	return c.calcStat(stat.HealEffectiveness, 100)
+	return creaturestat.PlayerHealEffectiveness(c.statChain(), c.statFacts())
 }
 
 // HealProficiency returns the flat heal-power bonus c contributes.
 func (c *Character) HealProficiency() float64 {
-	return c.calcStat(stat.HealProficiency, 0)
+	return creaturestat.PlayerHealProficiency(c.statChain(), c.statFacts())
 }
 
 // RechargeMP applies c's MP recharge multiplier to amount.
 func (c *Character) RechargeMP(amount float64) float64 {
-	return c.calcStat(stat.RechargeMPRate, amount)
+	return creaturestat.PlayerRechargeMP(c.statChain(), c.statFacts(), amount)
 }
 
 // HealInput resolves c's side of an outgoing HEAL. A mage-class player's
@@ -902,7 +759,7 @@ func (c *Character) BlowInput(caster creature.FormulaActor, def modelskill.Defin
 }
 
 func (c *Character) CounterSkillPhysical() float64 {
-	return c.calcFor(stat.CounterSkillPhysical, 0, c.ConditionActor(), nil)
+	return creaturestat.PlayerCounterSkillPhysical(c.statChain(), c.statFacts(), c.ConditionActor())
 }
 
 // CancelVulnerability returns c's CANCEL_VULN multiplier for the cancel and
@@ -910,21 +767,17 @@ func (c *Character) CounterSkillPhysical() float64 {
 // CANCEL_VULN applies uniformly, without the per-classification switch the
 // other _VULN stats use.
 func (c *Character) CancelVulnerability(_ string) float64 {
-	return c.CalcStat(stat.CancelVuln, 1)
+	return creaturestat.PlayerCancelVulnerability(c.statChain(), c.statFacts())
 }
 
 // SkillReflectInput resolves c's reflected-skill chance for def.
 func (c *Character) SkillReflectInput(def modelskill.Definition) formulas.SkillReflectInput {
-	reflectStat := stat.ReflectSkillPhysic
-	if def.Magic {
-		reflectStat = stat.ReflectSkillMagic
-	}
 	return formulas.SkillReflectInput{
 		IgnoreResists:  def.IgnoreResists,
 		CanBeReflected: def.CanBeReflected,
 		Magic:          def.Magic,
 		CastRange:      def.CastRange,
-		ReflectChance:  c.calcFor(reflectStat, 0, nil, conditions.SkillOf(def.Extra().Stat)),
+		ReflectChance:  creaturestat.PlayerSkillReflect(c.statChain(), c.statFacts(), def.Magic, conditions.SkillOf(def.Extra().Stat)),
 	}
 }
 
