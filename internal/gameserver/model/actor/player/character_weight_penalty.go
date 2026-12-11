@@ -69,18 +69,10 @@ func (c *Character) WeightPenalty() int {
 	return c.weightPenalty
 }
 
-// weightPenaltySpeedMultiplier is the weight penalty's per-band speed
-// multiplier: NONE/LEVEL_1 1, LEVEL_2/LEVEL_3 0.5,
-// LEVEL_4 0 — a fully overloaded player cannot move.
+// weightPenaltySpeedMultiplier is what the character's weight penalty leaves
+// of its move speed.
 func (c *Character) weightPenaltySpeedMultiplier() float64 {
-	switch c.WeightPenalty() {
-	case 2, 3:
-		return .5
-	case 4:
-		return 0
-	default:
-		return 1
-	}
+	return creaturestat.PlayerWeightSpeedMultiplier(c.WeightPenalty())
 }
 
 func (c *Character) weightPenaltyRegenMultiplier() float64 {
