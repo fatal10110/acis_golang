@@ -47,6 +47,11 @@ does. They take plain values: reading `geoengine.properties` into them stays on 
 (`internal/gameserver/geo/geoconfig`), because the properties reader is the server's configuration
 layer and a client has its own. The `geoprobe` query code stays on the server too.
 
+Then the step arithmetic of a move, in `geo/walk` (#5656): a client predicts where each move it sends
+will stop. The server's mover takes every ground step from it, and `geoprobe` replays whole walks with
+it. Swimming and flying share its leg arithmetic, but their heights, which depend on water zones, stay
+in the mover.
+
 Then the game client packets, in `network/clientpackets` (#5657): each packet's struct with its
 decoder, which the server runs, and its encoder, which a client runs. The old import path is gone.
 
