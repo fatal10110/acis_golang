@@ -1,6 +1,9 @@
 package player
 
-import "github.com/fatal10110/acis_golang/shared/skill/stat"
+import (
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
+)
 
 // StorageSlots is the configured base size of every per-player storage the
 // character does not carry on itself, before each one's limit stat.
@@ -65,7 +68,7 @@ func (c *Character) byRace(noDwarf, dwarf int) int {
 
 // limitStat returns the truncated sum of c's st bonuses.
 func (c *Character) limitStat(st stat.Stat) int {
-	return int(c.CalcStat(st, 0))
+	return creaturestat.PlayerStorageBonus(c.statChain(), c.statFacts(), st)
 }
 
 // WarehouseLimit returns how many item slots c's private warehouse may
