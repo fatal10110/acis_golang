@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -14,15 +15,7 @@ const (
 )
 
 // SiegeClan is one clan row of a siege list.
-type SiegeClan struct {
-	ClanID      int32
-	Name        string
-	LeaderName  string
-	CrestID     int32
-	AllyID      int32
-	AllyName    string
-	AllyCrestID int32
-}
+type SiegeClan = layout.SiegeClan
 
 // The defender list's side codes.
 const (
@@ -32,10 +25,7 @@ const (
 )
 
 // SiegeDefender is one row of the defender list: its clan and side code.
-type SiegeDefender struct {
-	SiegeClan
-	Side int32
-}
+type SiegeDefender = layout.SiegeDefender
 
 // SiegeInfoView is the siege window of a castle: its owner (Owner false
 // for a castle no clan holds), whether the viewer leads the owning clan,
@@ -57,34 +47,30 @@ type SiegeInfoView struct {
 // FrameSiegeInfo builds the siege window; a castle no clan holds shows the
 // NPCs as its owner.
 func FrameSiegeInfo(v SiegeInfoView) wire.Frame {
-	w := newFrameWriter(OpcodeSiegeInfo)
-	w.WriteInt32(v.CastleID)
-	w.WriteInt32(boolInt32(v.IsLord))
-	w.WriteInt32(v.OwnerID)
-	if v.Owner {
-		w.WriteString(v.OwnerName)
-		w.WriteString(v.LeaderName)
-		w.WriteInt32(v.AllyID)
-		w.WriteString(v.AllyName)
-	} else {
-		w.WriteString("NPC")
-		w.WriteString("")
-		w.WriteInt32(0)
-		w.WriteString("")
+	info := layout.SiegeInfo{
+		CastleID:  v.CastleID,
+		IsLord:    v.IsLord,
+		OwnerID:   v.OwnerID,
+		Now:       v.Now,
+		SiegeDate: v.SiegeDate,
 	}
-	w.WriteInt32(v.Now)
-	w.WriteInt32(v.SiegeDate)
-	w.WriteInt32(0)
+	if v.Owner {
+		info.OwnerName = v.OwnerName
+		info.LeaderName = v.LeaderName
+		info.AllyID = v.AllyID
+		info.AllyName = v.AllyName
+	} else {
+		info.OwnerName = "NPC"
+	}
+	w := newWriter()
+	layout.EncodeSiegeInfo(w, info)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSiegeAttackerList builds the attacking clans of residence id.
 func FrameSiegeAttackerList(id int32, attackers []SiegeClan) wire.Frame {
-	w := newFrameWriter(OpcodeSiegeAttackerList)
-	writeSiegeListHeader(w, id, len(attackers))
-	for _, c := range attackers {
-		writeSiegeClan(w, c, nil)
-	}
+	w := newWriter()
+	layout.EncodeSiegeAttackerList(w, layout.SiegeAttackerList{ID: id, Attackers: attackers})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -92,37 +78,9 @@ func FrameSiegeAttackerList(id int32, attackers []SiegeClan) wire.Frame {
 // with its side code: the owner and the approved defenders, then the clans
 // waiting for approval.
 func FrameSiegeDefenderList(id int32, defenders []SiegeDefender) wire.Frame {
-	w := newFrameWriter(OpcodeSiegeDefenderList)
-	writeSiegeListHeader(w, id, len(defenders))
-	for _, d := range defenders {
-		side := d.Side
-		writeSiegeClan(w, d.SiegeClan, &side)
-	}
+	w := newWriter()
+	layout.EncodeSiegeDefenderList(w, layout.SiegeDefenderList{ID: id, Defenders: defenders})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func writeSiegeListHeader(w *wire.Writer, id int32, n int) {
-	w.WriteInt32(id)
-	w.WriteInt32(0)
-	w.WriteInt32(1)
-	w.WriteInt32(0)
-	w.WriteInt32(int32(n))
-	w.WriteInt32(int32(n))
-}
-
-func writeSiegeClan(w *wire.Writer, c SiegeClan, side *int32) {
-	w.WriteInt32(c.ClanID)
-	w.WriteString(c.Name)
-	w.WriteString(c.LeaderName)
-	w.WriteInt32(c.CrestID)
-	w.WriteInt32(0)
-	if side != nil {
-		w.WriteInt32(*side)
-	}
-	w.WriteInt32(c.AllyID)
-	w.WriteString(c.AllyName)
-	w.WriteString("")
-	w.WriteInt32(c.AllyCrestID)
 }
 
 // Siege system message parameter: the castle's name, from its id.
