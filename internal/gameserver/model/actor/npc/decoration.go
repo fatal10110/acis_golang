@@ -17,6 +17,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
@@ -439,14 +441,13 @@ func (fs fixedStats) stanceSpeed(base int) (speed, multiplier float64) {
 // calc finalizes base for s through the builtin stat funcs, flooring a
 // non-positive stat that can't go negative at one.
 func (fs fixedStats) calc(s stat.Stat, base float64) float64 {
-	c := effect.NewCalculator(defaultBuiltin(s))
-	v := c.Calc(templateStatActor{t: fs.template}, base, nil, nil)
-	// A non-positive result floors at one even when no modifier or builtin
-	// applies to s, where the base would otherwise pass through unchanged.
-	// Nothing reads such a stat at zero: shield defence is read only after a
-	// successful block, and every shield carries its own defence.
-	if s.CantBeNegative() && v <= 0 {
-		return 1
-	}
-	return v
+	return creaturestat.Calc(builtinChain{}, s, templateStatActor{t: fs.template}, base, nil, nil)
+}
+
+// builtinChain resolves the stat chain of an NPC that holds no modifier: the
+// builtin step alone.
+type builtinChain struct{}
+
+func (builtinChain) Calc(s stat.Stat, actor stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
+	return effect.CalcBuiltin(creaturestat.Builtin(creaturestat.NPC, s), actor, base, target, skill)
 }
