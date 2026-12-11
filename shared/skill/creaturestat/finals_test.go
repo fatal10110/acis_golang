@@ -16,14 +16,14 @@ type chainRun struct {
 	skill  conditions.Skill
 }
 
-// recordingChain adds add to the base it is given and keeps what it was run
+// lastRunChain adds add to the base it is given and keeps what it was run
 // with.
-type recordingChain struct {
+type lastRunChain struct {
 	add float64
 	run *chainRun
 }
 
-func (c recordingChain) Calc(s stat.Stat, _ stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
+func (c lastRunChain) Calc(s stat.Stat, _ stat.Actor, base float64, target conditions.Actor, skill conditions.Skill) float64 {
 	*c.run = chainRun{stat: s, base: base, target: target, skill: skill}
 	return base + c.add
 }
@@ -58,7 +58,7 @@ func TestFinalsChooseTheBaseAndShapeTheResult(t *testing.T) {
 	var cast skill
 
 	var run chainRun
-	chain := recordingChain{add: 0.25, run: &run}
+	chain := lastRunChain{add: 0.25, run: &run}
 	for _, tc := range []struct {
 		name  string
 		final func() float64
