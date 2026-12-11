@@ -316,17 +316,19 @@ func TestPlayerOutputSteps(t *testing.T) {
 	}
 	f.weapon = weaponTemplate(item.WeaponBow, nil)
 	for name, got := range map[string][2]int{
-		"bow range":      {creaturestat.PlayerAttackRange(r, f), 500},
-		"pole angle":     {creaturestat.PlayerPoleAttackAngle(r, f), 120},
-		"targets":        {creaturestat.PlayerAttackCountMax(&recordingChain{add: 3.9}, f), 3},
-		"shield angle":   {creaturestat.PlayerShieldDefenceAngle(r, f), 120},
-		"storage":        {creaturestat.PlayerStorageBonus(&recordingChain{add: 12.9}, f, stat.WhLim), 12},
-		"fall":           {creaturestat.PlayerFallDamage(r, f, 55), 55},
-		"weight penalty": {creaturestat.PlayerWeightAllowance(r, f, nil), 0},
+		"bow range":    {creaturestat.PlayerAttackRange(r, f), 500},
+		"pole angle":   {creaturestat.PlayerPoleAttackAngle(r, f), 120},
+		"targets":      {creaturestat.PlayerAttackCountMax(&recordingChain{add: 3.9}, f), 3},
+		"shield angle": {creaturestat.PlayerShieldDefenceAngle(r, f), 120},
+		"storage":      {creaturestat.PlayerStorageBonus(&recordingChain{add: 12.9}, f, stat.WhLim), 12},
+		"fall":         {creaturestat.PlayerFallDamage(r, f, 55), 55},
 	} {
 		if got[0] != got[1] {
 			t.Errorf("%s = %d, want %d", name, got[0], got[1])
 		}
+	}
+	if got := creaturestat.PlayerWeightAllowance(r, f, nil); got != 0.9 {
+		t.Errorf("weight allowance = %v, want 0.9 untruncated", got)
 	}
 	f.weapon = weaponTemplate(item.WeaponPole, nil)
 	if got := creaturestat.PlayerAttackRange(plainChain{}, f); got != 66 {
