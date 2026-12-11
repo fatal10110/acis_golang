@@ -5,10 +5,17 @@ import (
 
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/modbuild"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
-// ---- from condition_test.go ----
+// The builders under these tests live in shared/skill/modbuild; they are
+// asserted here against the server's actors and owners.
+var (
+	funcCondition   = modbuild.FuncCondition
+	attachCondition = conditions.CompiledClause
+)
+
 // fakeConditionActor is a minimal stat.Actor+conditions.Actor/PlayerActor
 // double for exercising the condition bridge without a real
 // *player.Character: conditionGate.Test takes a stat.Actor and type-asserts

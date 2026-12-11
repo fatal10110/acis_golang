@@ -98,15 +98,7 @@ func (o ModOwner) Is(owner ModOwner) bool {
 
 // EnchantedItem reads the item of an item owner for an enchant op, its
 // enchant level live. Any other owner has no item and reads as level zero.
-func (o ModOwner) EnchantedItem() modifier.EnchantedItem {
-	weapon, isWeapon := o.item.Weapon()
-	return modifier.EnchantedItem{
-		Level:    o.item.EnchantLevel(),
-		Crystal:  o.item.Crystal(),
-		Weapon:   weapon,
-		IsWeapon: isWeapon,
-	}
-}
+func (o ModOwner) EnchantedItem() modifier.EnchantedItem { return o.item.EnchantedItem() }
 
 // OwnedStats yields, in stat order and each once, the stats a holder scans
 // to drop o's Mods: an effect's Mods are its own Funcs, so only their stats.
