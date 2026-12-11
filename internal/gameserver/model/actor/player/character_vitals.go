@@ -1,10 +1,8 @@
 package player
 
 import (
-	"math"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // Vitals snapshots the character's current visible resources.
@@ -34,7 +32,7 @@ func (c *Character) Vitals() Vitals {
 }
 
 // ResourceValues returns a synchronized HP/MP/CP resource snapshot. The
-// maxima are whole points (see finalMax); the current values keep their
+// maxima are whole points (see creaturestat.PlayerMaxHP); the current values keep their
 // fractions. Once the client has been shown c's maxima (AdoptMaxima), a
 // living character's current value never reads above its maximum: a
 // maximum that dropped bounds the value the read returns at once, while
@@ -50,9 +48,9 @@ func (c *Character) ResourceValues() Resources {
 	}
 	bound := c.maximaShown && !c.dead.Load()
 	c.vitalsMu.RUnlock()
-	res.MaxHP = c.finalMax(stat.MaxHP, res.MaxHP)
-	res.MaxMP = c.finalMax(stat.MaxMP, res.MaxMP)
-	res.MaxCP = c.finalMax(stat.MaxCP, res.MaxCP)
+	res.MaxHP = creaturestat.PlayerMaxHP(c.statChain(), c.statFacts(), res.MaxHP)
+	res.MaxMP = creaturestat.PlayerMaxMP(c.statChain(), c.statFacts(), res.MaxMP)
+	res.MaxCP = creaturestat.PlayerMaxCP(c.statChain(), c.statFacts(), res.MaxCP)
 	c.noteMaxima(res)
 	if bound {
 		res.CurrentHP = min(res.CurrentHP, res.MaxHP)
@@ -93,19 +91,6 @@ func (c *Character) noteMaxima(res Resources) {
 	if q := c.liveLocked().Queue(); q != nil {
 		q.Post(c.SettleMaxima)
 	}
-}
-
-// finalMax finalizes a raw HP/MP/CP maximum through c's calculator and drops
-// the fraction. A maximum is a whole-point value: every restore, refill,
-// full check and percent-of-max formula measures against the truncated
-// number, so a pool the client shows as full cannot absorb a sub-point
-// "restore" (and the status packet it would trigger). Current values stay
-// fractional.
-func (c *Character) finalMax(s stat.Stat, base float64) float64 {
-	if c.template() != nil {
-		base = c.calcStat(s, base)
-	}
-	return math.Trunc(base)
 }
 
 // SetResourceValues replaces c's persisted HP/MP/CP resource values.
@@ -232,9 +217,9 @@ func (c *Character) ReduceCurrentMP(amount int) {
 // HP fill still owes the low-HP event. A fill to full stops the regeneration
 // task, so the next drop starts a fresh phase.
 func (c *Character) refillForLevel(maxHP, maxMP, maxCP float64) {
-	hpMax := c.finalMax(stat.MaxHP, maxHP)
-	mpMax := c.finalMax(stat.MaxMP, maxMP)
-	cpMax := c.finalMax(stat.MaxCP, maxCP)
+	hpMax := creaturestat.PlayerMaxHP(c.statChain(), c.statFacts(), maxHP)
+	mpMax := creaturestat.PlayerMaxMP(c.statChain(), c.statFacts(), maxMP)
+	cpMax := creaturestat.PlayerMaxCP(c.statChain(), c.statFacts(), maxCP)
 	c.vitalsMu.Lock()
 	c.maxHP, c.maxMP, c.maxCP = maxHP, maxMP, maxCP
 	shown := c.maximaShown

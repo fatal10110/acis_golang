@@ -1,7 +1,6 @@
 package player
 
 import (
-	"math"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
@@ -16,32 +15,12 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
-
-const defaultPlayerAttackSpeed = 300
-
-var weaponRange = map[item.WeaponType]int{
-	item.WeaponBow:  500,
-	item.WeaponPole: 66,
-}
 
 type activeWeapon struct {
 	tmpl *item.Template
 	inst *item.Instance
-}
-
-func (w activeWeapon) stat(stat string, fallback float64) float64 {
-	if w.tmpl == nil {
-		return fallback
-	}
-	for _, mod := range w.tmpl.Modifiers {
-		if mod.Stat == stat && mod.Op == item.FuncSet {
-			return mod.Value
-		}
-	}
-	return fallback
 }
 
 func (w activeWeapon) attackType() item.WeaponType {
@@ -351,44 +330,18 @@ func (c *Character) HeldWeaponType() (item.WeaponType, bool) {
 // wyvern rider attacks at a flat 300, 150 while the wyvern is hungry; a
 // strider rider from the strider's P.Atk. speed, halved while it is hungry.
 func (c *Character) AttackSpeed() int {
-	if m, ok := c.ridden(); ok {
-		switch m.mountType {
-		case MountTypeWyvern:
-			if m.hungry {
-				return 150
-			}
-			return 300
-		case MountTypeStrider:
-			base := m.atkSpd
-			if m.hungry {
-				base /= 2
-			}
-			return int(c.calcStat(stat.PowerAttackSpeed, base))
-		}
-	}
-	return int(c.calcStat(stat.PowerAttackSpeed, c.activeWeapon().stat("pAtkSpd", defaultPlayerAttackSpeed)))
+	return creaturestat.PlayerAttackSpeed(c.statChain(), c.statFacts())
 }
 
 // MagicAttackSpeed returns the casting speed used by magic-skill timing.
 // A rider's hungry mount halves its base.
 func (c *Character) MagicAttackSpeed() int {
-	base := float64(formulas.AttackSpeedBase)
-	if m, ok := c.ridden(); ok && m.hungry {
-		base /= 2
-	}
-	if agp := c.ArmorGradePenalty(); agp > 0 {
-		base *= math.Pow(0.84, float64(agp))
-	}
-	return int(c.calcStat(stat.MagicAttackSpeed, base))
+	return creaturestat.PlayerCastSpeed(c.statChain(), c.statFacts())
 }
 
 // Accuracy returns this player's physical accuracy rating.
 func (c *Character) Accuracy() int {
-	val := c.calcStat(stat.AccuracyCombat, 0)
-	if c.WeaponGradePenalty() {
-		val -= 20
-	}
-	return int(val)
+	return creaturestat.PlayerAccuracy(c.statChain(), c.statFacts())
 }
 
 // CriticalRate returns this player's physical critical rate, truncated to
@@ -397,129 +350,50 @@ func (c *Character) CriticalRate() float64 { return c.criticalRate(nil) }
 
 // criticalRate is CriticalRate for a calculation against target.
 func (c *Character) criticalRate(target conditions.Actor) float64 {
-	return float64(min(int(c.calcFor(stat.CriticalRate, c.activeWeapon().stat("rCrit", 4), target, nil)), 500))
+	return creaturestat.PlayerCriticalRate(c.statChain(), c.statFacts(), target)
 }
 
 // MagicCriticalRate returns this player's magic critical rate.
 func (c *Character) MagicCriticalRate() float64 {
-	return c.calcStat(stat.MCriticalRate, 8)
+	return creaturestat.PlayerMagicCriticalRate(c.statChain(), c.statFacts(), nil, nil)
 }
 
 // basePlayerAttackSpeed is the base P.Atk. speed of every player template:
 // the class data sets none, so the creature default applies.
 const basePlayerAttackSpeed = 300
 
-// mountedStats is what the ridden mount lends its rider: its base run
-// speed (its fly speed on a wyvern) and swim speed, each halved when the
-// mount outlevels its rider by more than 9 and halved again while it is
-// hungry; its unhalved strider P.Atk. speed; and its base P.Atk. and
-// M.Atk., reduced once the mount outlevels its rider by more than 4.
-type mountedStats struct {
-	mountType  int32
-	run, swim  int
-	atkSpd     float64
-	pAtk, mAtk float64
-	hungry     bool
-}
-
-// ridden returns the stats the ridden mount lends its rider, or false when
-// the character rides no strider or wyvern, or its mount has no pet data
-// for the level it was mounted at.
-func (c *Character) ridden() (mountedStats, bool) {
-	c.stateMu.RLock()
-	mountType, mountLevel := c.mountType, c.mountLevel
-	c.stateMu.RUnlock()
-	if mountType == 0 {
-		return mountedStats{}, false
-	}
-	f := &c.mountFeed
-	f.mu.Lock()
-	data, found, hungry := f.data, f.found, f.hungryLocked()
-	f.mu.Unlock()
-	if !found {
-		return mountedStats{}, false
-	}
-	m := mountedStats{
-		mountType: mountType, run: data.RunSpeed, swim: data.SwimSpeed, atkSpd: data.AtkSpd,
-		pAtk: data.PAtk, mAtk: data.MAtk, hungry: hungry,
-	}
-	if mountType == MountTypeWyvern {
-		m.run = data.FlySpeed
-	}
-	gap := mountLevel - c.Level()
-	if gap > 9 {
-		m.run /= 2
-		m.swim /= 2
-	}
-	if gap > 4 {
-		// 0.5 at 5 levels, down 0.05 a level to 0.25 from 10 levels on.
-		mul := 0.5 - float64(float64(min(gap, 10)-5)*0.05)
-		m.pAtk *= mul
-		m.mAtk *= mul
-	}
-	if hungry {
-		m.run /= 2
-		m.swim /= 2
-	}
-	return m, true
-}
-
 // BaseRunSpeed is the run speed the client scales by the movement
 // multiplier: the class template's, or a rider's mount's.
 func (c *Character) BaseRunSpeed() int {
-	if m, ok := c.ridden(); ok {
-		return m.run
-	}
-	if tmpl := c.template(); tmpl != nil {
-		return int(tmpl.RunSpeed)
-	}
-	return 0
+	return creaturestat.PlayerBaseRunSpeed(c.statFacts())
 }
 
 // BaseWalkSpeed is the class template's walk speed; a mount does not
 // change it.
 func (c *Character) BaseWalkSpeed() int {
-	if tmpl := c.template(); tmpl != nil {
-		return int(tmpl.WalkSpeed)
-	}
-	return 0
+	return creaturestat.PlayerBaseWalkSpeed(c.statFacts())
 }
 
 // BaseSwimSpeed is the class template's swim speed, or a rider's mount's.
 func (c *Character) BaseSwimSpeed() int {
-	if m, ok := c.ridden(); ok {
-		return m.swim
-	}
-	if tmpl := c.template(); tmpl != nil {
-		return tmpl.SwimSpeed
-	}
-	return 0
+	return creaturestat.PlayerBaseSwimSpeed(c.statFacts())
 }
 
 // RunSpeed returns the current run speed.
 func (c *Character) RunSpeed() float64 {
-	if c.template() == nil {
-		return 0
-	}
-	return c.moveSpeedFrom(c.BaseRunSpeed())
+	return creaturestat.PlayerRunSpeed(c.statChain(), c.statFacts())
 }
 
 // WalkSpeed returns the current walk speed.
 func (c *Character) WalkSpeed() float64 {
-	if c.template() == nil {
-		return 0
-	}
-	return c.moveSpeedFrom(c.BaseWalkSpeed())
+	return creaturestat.PlayerWalkSpeed(c.statChain(), c.statFacts())
 }
 
 // SwimSpeed returns the current move speed while in water. One swim speed
 // applies regardless of the run/walk toggle, through the same swamp,
 // weight, armor-grade and RUN_SPEED pipeline as the land speeds.
 func (c *Character) SwimSpeed() float64 {
-	if c.template() == nil {
-		return 0
-	}
-	return c.moveSpeedFrom(c.BaseSwimSpeed())
+	return creaturestat.PlayerSwimSpeed(c.statChain(), c.statFacts())
 }
 
 // MoveSpeed returns the speed this character currently moves at: the swim
@@ -533,21 +407,6 @@ func (c *Character) MoveSpeed() float64 {
 	default:
 		return c.WalkSpeed()
 	}
-}
-
-// moveSpeedFrom runs a template base speed through the swamp bonus, the
-// weight and armor-grade maluses and the RUN_SPEED stat. Each step narrows
-// to float32 the way the client-facing float speed does.
-func (c *Character) moveSpeedFrom(base int) float64 {
-	speed := float32(base)
-	if bonus := c.swampMoveBonus.Load(); bonus != 0 {
-		speed = float32(float64(speed) * (float64(100+bonus) / 100))
-	}
-	speed = float32(float64(speed) * c.weightPenaltySpeedMultiplier())
-	if agp := c.ArmorGradePenalty(); agp > 0 {
-		speed = float32(float64(speed) * math.Pow(0.84, float64(agp)))
-	}
-	return float64(float32(c.calcStat(stat.RunSpeed, float64(speed))))
 }
 
 // refreshMoveSpeed hands the current move speed to the live movement
@@ -603,16 +462,12 @@ func (c *Character) AttackSpeedMultiplier() float32 {
 // PhysicalAttackRange returns the attack range for the active weapon
 // family.
 func (c *Character) PhysicalAttackRange() int {
-	base := 40
-	if rng, ok := weaponRange[c.AttackType()]; ok {
-		base = rng
-	}
-	return int(c.calcStat(stat.PowerAttackRange, float64(base)))
+	return creaturestat.PlayerAttackRange(c.statChain(), c.statFacts())
 }
 
 // PoleAttackAngle returns the finalized forward cone used by pole attacks.
 func (c *Character) PoleAttackAngle() int {
-	return int(c.calcStat(stat.PowerAttackAngle, 120))
+	return creaturestat.PlayerPoleAttackAngle(c.statChain(), c.statFacts())
 }
 
 // PoleAttackCountMax returns the primary-inclusive pole target cap.
@@ -622,7 +477,7 @@ func (c *Character) PoleAttackCountMax() int {
 			return 1
 		}
 	}
-	return int(c.calcStat(stat.AttackCountMax, 0))
+	return creaturestat.PlayerAttackCountMax(c.statChain(), c.statFacts())
 }
 
 // ActiveWeaponItem returns the weapon the player attacks with: the one in
@@ -806,15 +661,7 @@ func (c *Character) PAtk() float64 { return c.pAtk(nil) }
 // pAtk is PAtk for a calculation against target. A rider's P.Atk. is
 // calculated against no target.
 func (c *Character) pAtk(target conditions.Actor) float64 {
-	if m, ok := c.ridden(); ok {
-		return math.Trunc(c.calcStat(stat.PowerAttack, m.pAtk))
-	}
-	tmpl := c.template()
-	base := 1.0
-	if tmpl != nil && tmpl.PAtk > 0 {
-		base = tmpl.PAtk
-	}
-	return math.Trunc(c.calcFor(stat.PowerAttack, c.activeWeapon().stat("pAtk", base), target, nil))
+	return creaturestat.PlayerPAtk(c.statChain(), c.statFacts(), target)
 }
 
 // PDef returns the current physical defence value, truncated to a whole
@@ -823,12 +670,7 @@ func (c *Character) PDef() float64 { return c.pDef(nil) }
 
 // pDef is PDef for a calculation against target.
 func (c *Character) pDef(target conditions.Actor) float64 {
-	tmpl := c.template()
-	base := 1.0
-	if tmpl != nil && tmpl.PDef > 0 {
-		base = tmpl.PDef
-	}
-	return math.Trunc(c.calcFor(stat.PowerDefence, base, target, nil))
+	return creaturestat.PlayerPDef(c.statChain(), c.statFacts(), target)
 }
 
 // Evasion returns this player's physical evasion rating.
@@ -836,15 +678,7 @@ func (c *Character) Evasion() int { return c.evasion(nil) }
 
 // evasion is Evasion for a calculation against target.
 func (c *Character) evasion(target conditions.Actor) int {
-	tmpl := c.template()
-	if tmpl == nil {
-		return c.Level()
-	}
-	val := c.calcFor(stat.EvasionRate, 0, target, nil)
-	if agp := c.ArmorGradePenalty(); agp > 0 {
-		val -= 2 * float64(agp)
-	}
-	return int(val)
+	return creaturestat.PlayerEvasion(c.statChain(), c.statFacts(), target)
 }
 
 // CollisionRadius returns this player's body radius: the mount's while

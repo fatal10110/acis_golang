@@ -1,6 +1,6 @@
 package player
 
-import "github.com/fatal10110/acis_golang/shared/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 
 // CastController is the live cast-controller surface a network-owned cast
 // controller exposes back onto the character it casts for. The domain layer
@@ -89,7 +89,7 @@ func (c *Character) breakCastOnDamage(damage float64) {
 		return
 	}
 	cast.InterruptCastOnDamage(damage, c.MEN(), func(base float64) float64 {
-		return c.CalcStat(stat.AttackCancel, base)
+		return creaturestat.PlayerAttackCancel(c.statChain(), c.statFacts(), base)
 	}, c.rollValue(100), c.Invul())
 }
 

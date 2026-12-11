@@ -7,8 +7,8 @@ import (
 
 // characterStatActor is the value every stat-calculation call site passes as
 // both the effector and (via the *Character also passed as effected) the
-// owner of a stat func's gating condition — see calcStat/hostile_stats.go/
-// summon/formula.go's identical Calc(actor{...}, owner, nil, base) shape.
+// owner of a stat func's gating condition, and the facts a player's stat
+// finals start from (see character_stat_facts.go).
 // Implementing conditions.Actor/PlayerActor here, rather than on *Character
 // directly, avoids a method/field name collision: Character already has
 // exported Race and Sex fields, so it cannot also declare Race()/Sex()
