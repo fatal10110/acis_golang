@@ -56,7 +56,6 @@ func (a *attrValues) str(key string) string             { return a.Str(key) }
 func (a *attrValues) strDefault(key, def string) string { return a.StrDefault(key, def) }
 func (a *attrValues) strArray(key string) []string      { return a.StrArray(key) }
 
-func (a *attrValues) boolean(key string) bool               { return a.Bool(key) }
 func (a *attrValues) boolDefault(key string, def bool) bool { return a.BoolDefault(key, def) }
 
 func (a *attrValues) int(key string) int                       { return a.Int(key) }
@@ -64,7 +63,6 @@ func (a *attrValues) intDefault(key string, def int) int       { return a.IntDef
 func (a *attrValues) int32(key string) int32                   { return a.Int32(key) }
 func (a *attrValues) int32Default(key string, def int32) int32 { return a.Int32Default(key, def) }
 func (a *attrValues) int64(key string) int64                   { return a.Int64(key) }
-func (a *attrValues) int64Default(key string, def int64) int64 { return a.Int64Default(key, def) }
 func (a *attrValues) int32Literal(key string) int32            { return a.Int32Literal(key) }
 func (a *attrValues) int32LiteralDefault(key string, def int32) int32 {
 	return a.Int32LiteralDefault(key, def)

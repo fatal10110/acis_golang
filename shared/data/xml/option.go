@@ -59,7 +59,7 @@ type Problem struct {
 	Kind ProblemKind
 	// File is the path of the data file.
 	File string
-	// Line is the line the element starts on, counting from 1.
+	// Line is the line the element's start tag ends on, counting from 1.
 	Line int
 	// Element is the element's path from the root, as "list/buyList/product".
 	Element string
