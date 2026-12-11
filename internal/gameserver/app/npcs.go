@@ -20,13 +20,14 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
-// spawns provides the spawn list and what the NPC population is built over.
-// The population itself plugs into the client link and the scripts, which
-// each composition root still builds, so it calls NewNpcs with them.
+// spawns provides the spawn list, what the NPC population is built over, and
+// the population itself, plugged into the client link and the scripts.
 var spawns = fx.Provide(
 	NewSpawnData,
 	NewSpawns,
 	NewNpcResources,
+	NewNpcHost,
+	NewNpcs,
 )
 
 // SpawnData is the spawn_data table the database-tracked spawns' rows are
@@ -79,28 +80,51 @@ type NpcParts struct {
 	Resources    NpcResources
 	State        *world.State
 	IDs          ObjectIDs
-	Decay        *task.Decay
 	DecayHooks   *WorldDecayEffects
 	Respawn      *task.Respawn
 	RespawnHooks *NpcRespawnEffects
-	AI           *task.AI
 	Positions    *task.PositionUpdates
 	Ground       *task.GroundItems
 	Walker       *task.Walker
-	Rewards      manager.KillRewardConfig
 	Effects      effect.Env
 	Queues       Executor
 	Gameplay     GameplayConfig
 	Log          zerolog.Logger
 }
 
-// NpcHost is the client link and the scripts the NPC population plugs into.
+// NpcHost is the client link, the scripts and the tasks the NPC population
+// plugs into. The test harness replaces it with the population it runs.
 type NpcHost struct {
 	Link         *network.GameClientLink
 	AttackStance network.AttackStanceTracker
 	Makers       manager.MakerBehaviors
 	Scripts      npc.ScriptHooks
 	Spawner      *script.Spawner
+	AI           *task.AI
+	Decay        *task.Decay
+	// Rewards are the kill rewards, reaching parties, raid points, command
+	// channels and cursed weapons through the link.
+	Rewards manager.KillRewardConfig
+	// Start brings the population up once it is wired: it spawns every "on
+	// start" spawn entry, each NPC's created script hooks running as it
+	// spawns.
+	Start func(*manager.Npcs)
+}
+
+// NewNpcHost returns the host of the NPC population over link, with the
+// kill rewards reaching parties, raid points, command channels and cursed
+// weapons through link, and every "on start" spawn entry spawned once the
+// population is wired.
+func NewNpcHost(link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards manager.KillRewardConfig) NpcHost {
+	rewards.Parties = link
+	rewards.RaidKills = link
+	rewards.Channels = link
+	rewards.CursedWeapons = link
+	return NpcHost{
+		Link: link, AttackStance: attackStance, Makers: makers, Scripts: scripts, Spawner: spawner,
+		AI: ai, Decay: decay, Rewards: rewards,
+		Start: (*manager.Npcs).SpawnOnStart,
+	}
 }
 
 // NpcLimits are the NPC limits gameplay gives: the players.properties
@@ -123,13 +147,13 @@ func NewNpcs(parts NpcParts, host NpcHost) (*manager.Npcs, error) {
 		Geo:                 parts.Resources.Geo,
 		World:               parts.State,
 		IDs:                 parts.IDs,
-		Decay:               parts.Decay,
+		Decay:               host.Decay,
 		Respawn:             parts.Respawn,
-		AI:                  parts.AI,
+		AI:                  host.AI,
 		Positions:           parts.Positions,
 		Items:               parts.Data.Items,
 		Ground:              parts.Ground,
-		Rewards:             parts.Rewards,
+		Rewards:             host.Rewards,
 		Now:                 time.Now,
 		Log:                 parts.Log,
 		CastDefs:            parts.Resources.Skills,
@@ -163,6 +187,6 @@ func NewNpcs(parts NpcParts, host NpcHost) (*manager.Npcs, error) {
 	host.Spawner.Bind(npcs)
 	link.SetNpcSpawns(npcs)
 	npcs.SetNoSpawns(gameplay.NoSpawns)
-	npcs.SpawnOnStart()
+	host.Start(npcs)
 	return npcs, nil
 }

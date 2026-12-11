@@ -1,7 +1,6 @@
 package serverpackets
 
 import (
-	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -330,7 +329,15 @@ const (
 
 // SystemMessageParam is one typed SystemMessage parameter: Text for a text
 // parameter, Value for the others.
-type SystemMessageParam = layout.SystemMessageParam
+type SystemMessageParam struct {
+	Type  int32
+	Text  string
+	Value int32
+	// Level is a skill-name parameter's skill level; Value is its skill id.
+	Level int32
+	// X, Y and Z are a zone-name parameter's point.
+	X, Y, Z int32
+}
 
 // ZoneNameParam is a zone-name parameter: the client names the region the
 // point lies in.
@@ -364,19 +371,29 @@ func SkillNameParam(skillID, level int32) SystemMessageParam {
 	return SystemMessageParam{Type: SystemMessageParamSkillName, Value: skillID, Level: level}
 }
 
-// frameSystemMessage builds the SystemMessage id with params in order. The
-// encoder keeps no reference to params, so a caller's array stays on its
-// stack.
-func frameSystemMessage(id int, params []SystemMessageParam) wire.Frame {
-	w := newWriter()
-	layout.EncodeSystemMessage(w, layout.SystemMessage{ID: int32(id), Params: params})
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
 // FrameSystemMessageParams builds a SystemMessage packet with params in
 // order.
 func FrameSystemMessageParams(id int, params ...SystemMessageParam) wire.Frame {
-	return frameSystemMessage(id, params)
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(int32(len(params)))
+	for _, p := range params {
+		w.WriteInt32(p.Type)
+		switch p.Type {
+		case SystemMessageParamText:
+			w.WriteString(p.Text)
+		case SystemMessageParamZoneName:
+			w.WriteInt32(p.X)
+			w.WriteInt32(p.Y)
+			w.WriteInt32(p.Z)
+		case SystemMessageParamSkillName:
+			w.WriteInt32(p.Value)
+			w.WriteInt32(p.Level)
+		default:
+			w.WriteInt32(p.Value)
+		}
+	}
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // Multisell exchange system message ids.
@@ -403,90 +420,161 @@ const OpcodeSystemMessage = opcode.GameServerSystemMessage
 
 // FrameSystemMessage builds a static no-parameter SystemMessage packet.
 func FrameSystemMessage(id int) wire.Frame {
-	return frameSystemMessage(id, nil)
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(0)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageString builds a SystemMessage packet with one text
 // parameter.
 func FrameSystemMessageString(id int, text string) wire.Frame {
-	params := [1]SystemMessageParam{TextParam(text)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(1)
+	w.WriteInt32(SystemMessageParamText)
+	w.WriteString(text)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageStringItemName builds a SystemMessage packet with text
 // followed by an item-name parameter.
 func FrameSystemMessageStringItemName(id int, text string, itemID int32) wire.Frame {
-	params := [2]SystemMessageParam{TextParam(text), ItemNameParam(itemID)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamText)
+	w.WriteString(text)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageItemName builds a SystemMessage packet with one item-name
 // parameter.
 func FrameSystemMessageItemName(id int, itemID int32) wire.Frame {
-	params := [1]SystemMessageParam{ItemNameParam(itemID)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(1)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageNumber builds a SystemMessage packet with one number
 // parameter.
 func FrameSystemMessageNumber(id int, number int32) wire.Frame {
-	params := [1]SystemMessageParam{NumberParam(number)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(1)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(number)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageStringNumber builds a SystemMessage packet with text and number parameters.
 func FrameSystemMessageStringNumber(id int, text string, number int32) wire.Frame {
-	params := [2]SystemMessageParam{TextParam(text), NumberParam(number)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamText)
+	w.WriteString(text)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(number)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageTwoNumbers builds a SystemMessage packet with two number
 // parameters.
 func FrameSystemMessageTwoNumbers(id int, first, second int32) wire.Frame {
-	params := [2]SystemMessageParam{NumberParam(first), NumberParam(second)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(first)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(second)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageNumberItemName builds a SystemMessage packet with a
 // number parameter followed by an item-name parameter.
 func FrameSystemMessageNumberItemName(id int, number int32, itemID int32) wire.Frame {
-	params := [2]SystemMessageParam{NumberParam(number), ItemNameParam(itemID)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(number)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageStringNumberItemName builds a SystemMessage packet with
 // text, number, and item-name parameters.
 func FrameSystemMessageStringNumberItemName(id int, text string, number int32, itemID int32) wire.Frame {
-	params := [3]SystemMessageParam{TextParam(text), NumberParam(number), ItemNameParam(itemID)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(3)
+	w.WriteInt32(SystemMessageParamText)
+	w.WriteString(text)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(number)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageItemNameNumber builds a SystemMessage packet with an
 // item-name parameter followed by a plain number parameter.
 func FrameSystemMessageItemNameNumber(id int, itemID int32, number int32) wire.Frame {
-	params := [2]SystemMessageParam{ItemNameParam(itemID), NumberParam(number)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	w.WriteInt32(SystemMessageParamNumber)
+	w.WriteInt32(number)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageItemNameItemNumber builds a SystemMessage packet with
 // an item-name parameter followed by an item-number parameter.
 func FrameSystemMessageItemNameItemNumber(id int, itemID int32, count int32) wire.Frame {
-	params := [2]SystemMessageParam{ItemNameParam(itemID), ItemNumberParam(count)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamItemName)
+	w.WriteInt32(itemID)
+	w.WriteInt32(SystemMessageParamItemNumber)
+	w.WriteInt32(count)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageSkillName builds a SystemMessage packet with one skill-name
 // parameter.
 func FrameSystemMessageSkillName(id int, skillID, level int32) wire.Frame {
-	params := [1]SystemMessageParam{SkillNameParam(skillID, level)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(1)
+	w.WriteInt32(SystemMessageParamSkillName)
+	w.WriteInt32(skillID)
+	w.WriteInt32(level)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSystemMessageStringSkillName builds a SystemMessage with text followed
 // by a skill-name parameter.
 func FrameSystemMessageStringSkillName(id int, text string, skillID, level int32) wire.Frame {
-	params := [2]SystemMessageParam{TextParam(text), SkillNameParam(skillID, level)}
-	return frameSystemMessage(id, params[:])
+	w := newFrameWriter(OpcodeSystemMessage)
+	w.WriteInt32(int32(id))
+	w.WriteInt32(2)
+	w.WriteInt32(SystemMessageParamText)
+	w.WriteString(text)
+	w.WriteInt32(SystemMessageParamSkillName)
+	w.WriteInt32(skillID)
+	w.WriteInt32(level)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // Merchant buy and try-on refusals and the try-on's end; no parameter.

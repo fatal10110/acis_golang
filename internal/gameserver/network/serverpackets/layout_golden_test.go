@@ -3,7 +3,6 @@ package serverpackets
 import (
 	"bufio"
 	"bytes"
-	"encoding/binary"
 	"encoding/hex"
 	"os"
 	"strings"
@@ -72,39 +71,6 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeMagicSkillLaunched: rereads(layout.EncodeMagicSkillLaunched, layout.DecodeMagicSkillLaunched),
 		OpcodeMagicSkillCanceled: rereads(layout.EncodeMagicSkillCanceled, layout.DecodeMagicSkillCanceled),
 		OpcodeSetupGauge:         rereads(layout.EncodeSetupGauge, layout.DecodeSetupGauge),
-
-		OpcodeCreatureSay:           rereads(layout.EncodeCreatureSay, layout.DecodeCreatureSay),
-		OpcodeSystemMessage:         rereads(layout.EncodeSystemMessage, layout.DecodeSystemMessage),
-		OpcodeSkillList:             rereads(layout.EncodeSkillList, layout.DecodeSkillList),
-		OpcodeSkillCoolTime:         rereads(layout.EncodeSkillCoolTime, layout.DecodeSkillCoolTime),
-		OpcodeAcquireSkillList:      rereads(layout.EncodeAcquireSkillList, layout.DecodeAcquireSkillList),
-		OpcodeAcquireSkillInfo:      rereads(layout.EncodeAcquireSkillInfo, layout.DecodeAcquireSkillInfo),
-		OpcodeAcquireSkillDone:      rereadsBare(layout.EncodeAcquireSkillDone, layout.DecodeAcquireSkillDone),
-		OpcodeRelationChanged:       rereads(layout.EncodeRelationChanged, layout.DecodeRelationChanged),
-		OpcodeEtcStatusUpdate:       rereads(layout.EncodeEtcStatusUpdate, layout.DecodeEtcStatusUpdate),
-		OpcodeAbnormalStatusUpdate:  rereads(layout.EncodeAbnormalStatusUpdate, layout.DecodeAbnormalStatusUpdate),
-		OpcodeShortBuffStatusUpdate: rereads(layout.EncodeShortBuffStatusUpdate, layout.DecodeShortBuffStatusUpdate),
-		OpcodePartySpelled:          rereads(layout.EncodePartySpelled, layout.DecodePartySpelled),
-		OpcodeChooseInventoryItem:   rereads(layout.EncodeChooseInventoryItem, layout.DecodeChooseInventoryItem),
-		OpcodeEnchantResult:         rereads(layout.EncodeEnchantResult, layout.DecodeEnchantResult),
-		OpcodeSpawnItem:             rereads(layout.EncodeSpawnItem, layout.DecodeSpawnItem),
-		OpcodeDropItem:              rereads(layout.EncodeDropItem, layout.DecodeDropItem),
-		OpcodeGetItem:               rereads(layout.EncodeGetItem, layout.DecodeGetItem),
-		OpcodeSiegeInfo:             rereads(layout.EncodeSiegeInfo, layout.DecodeSiegeInfo),
-		OpcodeSiegeAttackerList:     rereads(layout.EncodeSiegeAttackerList, layout.DecodeSiegeAttackerList),
-		OpcodeSiegeDefenderList:     rereads(layout.EncodeSiegeDefenderList, layout.DecodeSiegeDefenderList),
-	}
-	// The extended packets share the first byte and differ in the sub-opcode
-	// after it.
-	extended := map[uint16]reread{
-		OpcodeExAutoSoulShot:                 rereads(layout.EncodeExAutoSoulShot, layout.DecodeExAutoSoulShot),
-		OpcodeExUseSharedGroupItem:           rereads(layout.EncodeExUseSharedGroupItem, layout.DecodeExUseSharedGroupItem),
-		OpcodeExDuelAskStart:                 rereads(layout.EncodeExDuelAskStart, layout.DecodeExDuelAskStart),
-		OpcodeExDuelReady:                    rereads(layout.EncodeExDuelReady, layout.DecodeExDuelReady),
-		OpcodeExDuelStart:                    rereads(layout.EncodeExDuelStart, layout.DecodeExDuelStart),
-		OpcodeExDuelEnd:                      rereads(layout.EncodeExDuelEnd, layout.DecodeExDuelEnd),
-		OpcodeExDuelUpdateUserInfo:           rereads(layout.EncodeExDuelUpdateUserInfo, layout.DecodeExDuelUpdateUserInfo),
-		OpcodeExMultiPartyCommandChannelInfo: rereads(layout.EncodeExMultiPartyCommandChannelInfo, layout.DecodeExMultiPartyCommandChannelInfo),
 	}
 
 	f, err := os.Open("testdata/packets.golden")
@@ -114,7 +80,6 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 	defer f.Close()
 
 	read := map[byte]int{}
-	readExtended := map[uint16]int{}
 	sc := bufio.NewScanner(f)
 	sc.Buffer(nil, 1<<20)
 	for sc.Scan() {
@@ -127,17 +92,10 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		decodeAndEncode, ok := layouts[want[0]]
-		if ok {
-			read[want[0]]++
-		} else if want[0] == OpcodeExtended && len(want) >= 3 {
-			sub := binary.LittleEndian.Uint16(want[1:])
-			if decodeAndEncode, ok = extended[sub]; ok {
-				readExtended[sub]++
-			}
-		}
 		if !ok {
 			continue
 		}
+		read[want[0]]++
 		if got, err := decodeAndEncode(want); err != nil || !bytes.Equal(got, want) {
 			t.Errorf("%s: read back as %x, %v; want %x", name, got, err, want)
 		}
@@ -148,11 +106,6 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 	for op := range layouts {
 		if read[op] == 0 {
 			t.Errorf("no golden packet has opcode %#02x", op)
-		}
-	}
-	for sub := range extended {
-		if readExtended[sub] == 0 {
-			t.Errorf("no golden packet has extended sub-opcode %#04x", sub)
 		}
 	}
 }

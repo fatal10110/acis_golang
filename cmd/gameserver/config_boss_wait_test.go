@@ -65,7 +65,7 @@ func TestLoadBossWaitTimesUsesNpcsProperties(t *testing.T) {
 // times the gameplay config loaded.
 func TestScriptEnvCarriesBossWaitTimes(t *testing.T) {
 	waits := script.BossWaitTimes{Antharas: time.Minute, Valakas: 2 * time.Minute, Frintezza: 3 * time.Minute}
-	env := provideScriptEnv(manager.KillRewardConfig{}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{BossWaits: waits}, nil, nil, nil, nil, nil, nil, nil)
+	env := app.NewScriptEnv(manager.KillRewardConfig{}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{BossWaits: waits}, nil, nil, nil, nil, nil, nil, nil)
 	if env.BossWaits != waits {
 		t.Fatalf("env.BossWaits = %+v, want %+v", env.BossWaits, waits)
 	}

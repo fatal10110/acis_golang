@@ -21,8 +21,16 @@ import (
 // persistence, the item flusher, the walkers' paths and the executor
 // (taskSeams); the restorer, the Olympiad calendar, the hero store, the
 // lottery, championship and manor options, the race runners and the scheme
-// buffer (socialSeams); and the Seven Signs and festival timers, the NPCs'
-// geodata and skills and the spawn_data table (populationSeams).
+// buffer (socialSeams); the Seven Signs and festival timers, the NPCs'
+// geodata and skills and the spawn_data table (populationSeams); and, in
+// gameservertest's bootLink, the quest journal store (the faults and the
+// record of writes), the script environment (the skills, random source,
+// item ids, zones and engine clock the suites set), the game client link's
+// whole configuration (built from Boot's options in place of production's
+// mapping, filling its stand-ins), the NPC population's host (its own
+// rewards, AI, decay, makers and no start), the login side's host, and the
+// siege, castle manor, lottery, fishing championship and derby services,
+// which are not built unless their option asks for them.
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
 	"zerolog.Logger":     "the test's log: WithLog, the captured log, or none",
@@ -46,29 +54,23 @@ var bootOverrides = map[string]string{
 	"skill.BookPolicy":         "WithSpellbooks' policy, or none",
 	"festival.Config":          "WithFestival's settings, or the shipped ones",
 	"signspriest.Config":       "the shipped settings",
+
+	"*cache.HTML":       "WithHTMLPages' pages and the tutorial page",
+	"app.ScriptSources": "WithScripts' list and catalog, or none",
+	"script.EventRules": "WithEventRules' settings, or the shipped ones",
+	"script.Rates":      "WithScriptRates' rates, or the shipped ones",
+	"app.LinkHost":      "the login link Boot dials and the shutdown wired over it; the audit, item and chat logs stay off (bootLink's host seam)",
 }
 
 // notShared are the types the production graph still provides from
 // cmd/gameserver. Each slice of #4709 moves some into internal/gameserver/app
-// and deletes them here. *manager.Npcs plugs into the client link and the
-// scripts; both composition roots build it with app.NewNpcs, and its
-// provider moves once they do.
+// and deletes them here.
 var notShared = []string{
-	"*cache.HTML",
 	"*config.Properties",
 	"*main.clientBans",
 	"*main.loginLinkState",
 	"*main.serverSession",
-	"*manager.Npcs",
-	"*network.GameClientLink",
 	"*network.LoginStatus",
-	"*script.Env",
-	"*script.EventBook",
-	"*script.Makers",
-	"*script.Quests",
-	"*script.RateBook",
-	"*script.Registry",
-	"*script.Spawner",
 	"*shutdown.Countdown",
 	"main.chatLogger",
 	"main.gmAuditLogger",

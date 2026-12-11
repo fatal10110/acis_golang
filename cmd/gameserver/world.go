@@ -15,9 +15,6 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
 // provideBoatRoutes reads the itineraries the boats sail from boot, unless
@@ -53,17 +50,6 @@ func startWorldObjects(objs *manager.WorldObjects, log zerolog.Logger) {
 // provideSpawnList loads the spawnlist XML.
 func provideSpawnList(paths app.Paths, gameplay app.GameplayConfig, log zerolog.Logger) (*spawn.Table, error) {
 	return gamexml.LoadSpawnlist(filepath.Join(paths.DataRoot, "data", "xml", "spawnlist"), log, gameplay.SpawnMultiplier)
-}
-
-// provideNpcs builds the NPC population over the shared graph's parts, with
-// the kill rewards reaching parties, raid points, command channels and
-// cursed weapons through link.
-func provideNpcs(parts app.NpcParts, link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner) (*manager.Npcs, error) {
-	parts.Rewards.Parties = link
-	parts.Rewards.RaidKills = link
-	parts.Rewards.Channels = link
-	parts.Rewards.CursedWeapons = link
-	return app.NewNpcs(parts, app.NpcHost{Link: link, AttackStance: attackStance, Makers: makers, Scripts: scripts, Spawner: spawner})
 }
 
 func startNpcs(npcs *manager.Npcs, log zerolog.Logger) {

@@ -5,25 +5,18 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/fatal10110/acis_golang/shared/commons/rnd"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -212,43 +205,11 @@ type questBoot struct {
 	env      *script.Env
 }
 
-// bootQuests builds the journal store, the journal writer draining on
-// worker, the script helpers' environment allocating item ids from ids,
-// with a script spawner bootNpcSpawns binds to the NPC population, the
-// item templates items and the link's page cache html, and the script
-// registry, whose own work (the dying hooks, and the timers bound to no NPC
-// or player queue) runs on engine. The scripts read the Seven Signs from
-// sevenSigns, the party range and multiple item drop rule from drops, the
-// event settings from events and the quest rates from rates.
-func bootQuests(questRows *gamesql.QuestStore, worker *persist.Worker, ids *sequentialIDs, engine *sim.Queue, state *world.State, clock *task.GameClock, items *item.Table, html *cache.HTML, sevenSigns *sevensigns.State, drops script.DropRules, events *script.EventBook, rates *script.RateBook, o *options) *questBoot {
+// scriptRoots are the script sources, event rules and quest rates Boot
+// supplies to the shared graph in place of scripts.xml with the catalogs
+// and the properties files production reads them from.
+func (o *options) scriptRoots() (app.ScriptSources, script.EventRules, script.Rates) {
 	so := o.scriptHelpers()
-	store := &journalStore{QuestStore: questRows, loadErr: o.questLoadErr}
-	journals := script.NewQuests(store, worker, o.log)
-	env := &script.Env{
-		Quests:     journals,
-		Rates:      rates,
-		Drops:      drops,
-		Events:     events,
-		NewItemID:  ids.NextID,
-		Spawner:    script.NewSpawner(nil, o.log),
-		Rand:       rnd.Get,
-		World:      state,
-		Skills:     modelskill.NewTable(so.skills),
-		GameHour:   clock.Hour,
-		Uptime:     clock.Uptime,
-		Now:        engine.Now,
-		Items:      items,
-		Page:       html.Get,
-		SevenSigns: sevenSigns,
-		BossWaits:  script.DefaultBossWaitTimes(),
-		Zones:      o.zones,
-	}
-	if so.rand != nil {
-		env.Rand = so.rand
-	}
-	if so.itemIDs != nil {
-		env.NewItemID = so.itemIDs(ids.NextID)
-	}
 	kindOf := func(id int32) (script.NPCKind, bool) {
 		k, ok := so.kinds[id]
 		return k, ok
@@ -256,14 +217,17 @@ func bootQuests(questRows *gamesql.QuestStore, worker *persist.Worker, ids *sequ
 	if so.fromTemplates && o.npcs != nil {
 		kindOf = script.NPCKindOf(o.npcs)
 	}
-	cfg := script.Config{KindOf: kindOf, Log: o.log, Env: env, Queue: engine}
+	src := app.ScriptSources{List: so.list, Catalog: so.catalog, KindOf: kindOf}
 	if so.heard != nil {
-		cfg.Heard = func(n *script.NPC, eventID, arg1, arg2 int32) {
+		src.Heard = func(n *script.NPC, eventID, arg1, arg2 int32) {
 			so.heard(n.NpcID(), n.ObjectID(), eventID, arg1, arg2)
 		}
 	}
-	registry := script.Build(so.list, so.catalog, cfg)
-	return &questBoot{store: store, registry: registry, journals: journals, env: env}
+	rates := script.DefaultRates()
+	if so.rates != nil {
+		rates = *so.rates
+	}
+	return src, fixtureEventRules(o), rates
 }
 
 // bindResidences gives the scripts the doors they open and close, the

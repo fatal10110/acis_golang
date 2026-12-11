@@ -14,13 +14,18 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
+	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
+	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
+	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -28,7 +33,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/signspriest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
@@ -51,6 +58,9 @@ func BootGraph(db *sql.DB, log zerolog.Logger, roots Roots) fx.Option {
 	return fx.Options(
 		fx.Supply(db, log, app.Paths{}, roots.Config, roots.Gameplay, roots.Social, roots.Data, roots.PvPFlags, roots.GroundItems, roots.Crests, roots.BufferSkills, roots.Announcements),
 		fx.Supply(roots.SpawnList, roots.BoatRoutes, roots.KillRewards, roots.Pet, roots.Spellbooks, roots.Festival, roots.SignsPriest),
+		fx.Supply(roots.HTML, roots.Scripts, roots.EventRules, roots.QuestRates),
+		// The login side Boot dials and wires itself (bootLink's host seam).
+		fx.Supply(app.LinkHost{}),
 		app.Graph,
 	)
 }
@@ -117,6 +127,20 @@ type graphValues struct {
 	Gameplay app.GameplayConfig
 	Data     *app.Data
 
+	Registry   *script.Registry
+	Journals   *script.Quests
+	Env        *script.Env
+	Events     *script.EventBook
+	QuestRates *script.RateBook
+	HTML       *datacache.HTML
+
+	// The services only their option asks for: nil without it.
+	Sieges      *siege.Engine
+	CastleManor *castlemanor.Manager
+	Lottery     *lottery.Lottery
+	FishChamp   *fishchamp.Championship
+	Derby       *derby.Track
+
 	Clans         *clan.Service
 	Castles       *castle.Manager
 	WorldObjects  *gamemanager.WorldObjects
@@ -149,6 +173,10 @@ type graphValues struct {
 // bootGraph is the started BootGraph app and the values Boot takes from it.
 type bootGraph struct {
 	graphValues
+
+	// link is the game client link, built from the configuration
+	// bootLink's seam gives.
+	link *network.GameClientLink
 
 	// stop stops the app, running its providers' stop hooks; it runs once.
 	// Boot registers it for cleanup where those hooks sit in the production
@@ -326,7 +354,8 @@ func populationSeams(o *options, calendar *bootCalendar) fx.Option {
 func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots, optional fx.Option, seams ...fx.Option) bootGraph {
 	t.Helper()
 	var values graphValues
-	graph := fx.New(BootGraph(db, log, roots), fx.Options(seams...), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }), optional)
+	var link *network.GameClientLink
+	graph := fx.New(BootGraph(db, log, roots), fx.Options(seams...), fx.NopLogger, fx.Invoke(func(v graphValues) { values = v }), fx.Populate(&link), optional)
 	if err := graph.Err(); err != nil {
 		t.Fatalf("build the shared provider graph: %v", err)
 	}
@@ -341,5 +370,5 @@ func buildGraph(t *testing.T, db *sql.DB, log zerolog.Logger, roots Roots, optio
 		}
 	})
 	cleanup(t, stop)
-	return bootGraph{graphValues: values, stop: stop}
+	return bootGraph{graphValues: values, link: link, stop: stop}
 }

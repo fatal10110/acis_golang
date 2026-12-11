@@ -180,7 +180,7 @@ func reloadPlayerConfig(paths app.Paths, data *app.Data, log zerolog.Logger) (ne
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	settings := newPlayerConfig(cfg, gameplay, pvpOptions)
+	settings := app.LinkPlayerConfig(cfg, gameplay, pvpOptions)
 	settings.KillRewards = &rewards
 	settings.Events = &events
 	settings.QuestRates = &rates

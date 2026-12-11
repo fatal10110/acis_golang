@@ -1,7 +1,6 @@
 package serverpackets
 
 import (
-	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -44,13 +43,26 @@ func SystemMessageLooting(rule int32) int {
 const OpcodeExMultiPartyCommandChannelInfo = opcode.GameServerExMultiPartyCommandChannelInfo
 
 // ChannelParty is one party row of the command channel overview.
-type ChannelParty = layout.ChannelParty
+type ChannelParty struct {
+	LeaderName string
+	LeaderID   int32
+	Members    int32
+}
 
 // FrameExMultiPartyCommandChannelInfo is the command channel overview: its
 // leader, its member count over every party, and each party. The channel
 // loot field is always 0.
 func FrameExMultiPartyCommandChannelInfo(leaderName string, members int32, parties []ChannelParty) wire.Frame {
-	w := newWriter()
-	layout.EncodeExMultiPartyCommandChannelInfo(w, layout.ExMultiPartyCommandChannelInfo{LeaderName: leaderName, Members: members, Parties: parties})
+	w := newFrameWriter(OpcodeExtended)
+	w.WriteUint16(OpcodeExMultiPartyCommandChannelInfo)
+	w.WriteString(leaderName)
+	w.WriteInt32(0)
+	w.WriteInt32(members)
+	w.WriteInt32(int32(len(parties)))
+	for _, p := range parties {
+		w.WriteString(p.LeaderName)
+		w.WriteInt32(p.LeaderID)
+		w.WriteInt32(p.Members)
+	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

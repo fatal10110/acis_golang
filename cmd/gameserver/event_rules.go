@@ -37,12 +37,8 @@ func loadEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, err
 	return r, f.Err()
 }
 
-// provideEventBook returns the event settings read from the events
-// properties, in a book //reload config sets whole.
-func provideEventBook(paths app.Paths, log zerolog.Logger) (*script.EventBook, error) {
-	r, err := loadEventRules(paths, log)
-	if err != nil {
-		return nil, err
-	}
-	return script.NewEventBook(r), nil
+// provideEventRules returns the event settings read from the events
+// properties.
+func provideEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, error) {
+	return loadEventRules(paths, log)
 }

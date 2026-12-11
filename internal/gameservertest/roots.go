@@ -18,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/signspriest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -41,6 +42,14 @@ type Roots struct {
 
 	PvPFlags    task.PvPFlagOptions
 	GroundItems task.GroundItemOptions
+
+	// HTML stands for the datapack pages the link and the scripts read;
+	// Scripts, EventRules and QuestRates for scripts.xml with the catalogs,
+	// the events properties and the quest rates of server.properties.
+	HTML       *datacache.HTML
+	Scripts    app.ScriptSources
+	EventRules script.EventRules
+	QuestRates script.Rates
 
 	// Crests, BufferSkills and Announcements stand for the crest cache and
 	// the two datapack files production reads.

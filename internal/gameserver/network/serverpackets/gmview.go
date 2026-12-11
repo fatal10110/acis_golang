@@ -206,14 +206,3 @@ func FrameGMViewWarehouseWithdrawList(owner string, adena int32, items []*item.I
 	w.PatchUint16(countOffset, uint16(listed))
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
-
-// writeSkillList writes the skill rows of a GM view of a character's skills.
-func writeSkillList(w *wire.Writer, skills []SkillListEntry) {
-	w.WriteInt32(int32(len(skills)))
-	for _, s := range skills {
-		w.WriteInt32(boolInt32(s.Passive))
-		w.WriteInt32(s.Level)
-		w.WriteInt32(s.ID)
-		w.WriteUint8(byte(boolInt32(s.Disabled)))
-	}
-}

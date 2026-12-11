@@ -1,7 +1,6 @@
 package serverpackets
 
 import (
-	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,29 +17,26 @@ const (
 // FrameExDuelAskStart asks the receiver whether it takes requester's
 // challenge to a duel, a party duel when party is set.
 func FrameExDuelAskStart(requester string, party bool) wire.Frame {
-	w := newWriter()
-	layout.EncodeExDuelAskStart(w, layout.ExDuelAskStart{Requester: requester, Party: party})
+	w := newFrameWriter(OpcodeExtended)
+	w.WriteUint16(OpcodeExDuelAskStart)
+	w.WriteString(requester)
+	w.WriteInt32(boolInt32(party))
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExDuelReady readies the receiver's duel window.
-func FrameExDuelReady(party bool) wire.Frame {
-	w := newWriter()
-	layout.EncodeExDuelReady(w, layout.ExDuelReady{Party: party})
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
+func FrameExDuelReady(party bool) wire.Frame { return frameDuelFlag(OpcodeExDuelReady, party) }
 
 // FrameExDuelStart starts the receiver's duel.
-func FrameExDuelStart(party bool) wire.Frame {
-	w := newWriter()
-	layout.EncodeExDuelStart(w, layout.ExDuelStart{Party: party})
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
+func FrameExDuelStart(party bool) wire.Frame { return frameDuelFlag(OpcodeExDuelStart, party) }
 
 // FrameExDuelEnd ends the receiver's duel.
-func FrameExDuelEnd(party bool) wire.Frame {
-	w := newWriter()
-	layout.EncodeExDuelEnd(w, layout.ExDuelEnd{Party: party})
+func FrameExDuelEnd(party bool) wire.Frame { return frameDuelFlag(OpcodeExDuelEnd, party) }
+
+func frameDuelFlag(opcode uint16, party bool) wire.Frame {
+	w := newFrameWriter(OpcodeExtended)
+	w.WriteUint16(opcode)
+	w.WriteInt32(boolInt32(party))
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -57,18 +53,17 @@ type DuelUserInfo struct {
 // FrameExDuelUpdateUserInfo refreshes one opponent in the receiver's duel
 // window.
 func FrameExDuelUpdateUserInfo(u DuelUserInfo) wire.Frame {
-	w := newWriter()
-	layout.EncodeExDuelUpdateUserInfo(w, layout.ExDuelUpdateUserInfo{
-		Name:     u.Name,
-		ObjectID: u.ObjectID,
-		ClassID:  u.ClassID,
-		Level:    u.Level,
-		HP:       statInt32(u.HP),
-		MaxHP:    statInt32(u.MaxHP),
-		MP:       statInt32(u.MP),
-		MaxMP:    statInt32(u.MaxMP),
-		CP:       statInt32(u.CP),
-		MaxCP:    statInt32(u.MaxCP),
-	})
+	w := newFrameWriter(OpcodeExtended)
+	w.WriteUint16(OpcodeExDuelUpdateUserInfo)
+	w.WriteString(u.Name)
+	w.WriteInt32(u.ObjectID)
+	w.WriteInt32(u.ClassID)
+	w.WriteInt32(u.Level)
+	w.WriteInt32(statInt32(u.HP))
+	w.WriteInt32(statInt32(u.MaxHP))
+	w.WriteInt32(statInt32(u.MP))
+	w.WriteInt32(statInt32(u.MaxMP))
+	w.WriteInt32(statInt32(u.CP))
+	w.WriteInt32(statInt32(u.MaxCP))
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
