@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -28,14 +29,14 @@ const (
 // FrameChooseInventoryItem builds the ChooseInventoryItem packet for an
 // enchant scroll item id.
 func FrameChooseInventoryItem(itemID int32) wire.Frame {
-	w := newFrameWriter(OpcodeChooseInventoryItem)
-	w.WriteInt32(itemID)
+	w := newWriter()
+	layout.EncodeChooseInventoryItem(w, layout.ChooseInventoryItem{ItemID: itemID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameEnchantResult builds the EnchantResult packet for result.
 func FrameEnchantResult(result EnchantResult) wire.Frame {
-	w := newFrameWriter(OpcodeEnchantResult)
-	w.WriteInt32(int32(result))
+	w := newWriter()
+	layout.EncodeEnchantResult(w, layout.EnchantResult{Result: result})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

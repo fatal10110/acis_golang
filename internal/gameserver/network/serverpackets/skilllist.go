@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,30 +11,16 @@ import (
 const OpcodeSkillList = opcode.GameServerSkillList
 
 // SkillListEntry is one known skill as the client's skill window shows it.
-type SkillListEntry struct {
-	ID      int32
-	Level   int32
-	Passive bool
-	// Disabled marks a skill greyed out in the client (worn formal wear, or
-	// a clan skill while the clan's reputation is negative).
-	Disabled bool
-}
+//
+// Disabled marks a skill greyed out in the client (worn formal wear, or a
+// clan skill while the clan's reputation is negative).
+type SkillListEntry = layout.SkillListEntry
 
 // FrameSkillList builds the SkillList packet for skills as an owned frame. A
 // character with no skill data loaded yet (the skill system isn't modeled)
 // encodes as an empty list, which is a valid, client-accepted skill window.
 func FrameSkillList(skills []SkillListEntry) wire.Frame {
-	w := newFrameWriter(OpcodeSkillList)
-	writeSkillList(w, skills)
+	w := newWriter()
+	layout.EncodeSkillList(w, layout.SkillList{Skills: skills})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func writeSkillList(w *wire.Writer, skills []SkillListEntry) {
-	w.WriteInt32(int32(len(skills)))
-	for _, s := range skills {
-		w.WriteInt32(boolInt32(s.Passive))
-		w.WriteInt32(s.Level)
-		w.WriteInt32(s.ID)
-		w.WriteUint8(byte(boolInt32(s.Disabled)))
-	}
 }

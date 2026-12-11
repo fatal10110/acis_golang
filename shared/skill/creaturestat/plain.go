@@ -9,8 +9,8 @@ import (
 )
 
 // A caller with no running creature, such as a client planning a fight,
-// builds one from plain values with NewPlainPlayer or NewPlainNPC and passes
-// its Chain and Facts to the finals of its kind:
+// builds one from plain values with NewPlainPlayer, NewPlainNPC or
+// NewPlainSummon and passes its Chain and Facts to the finals of its kind:
 //
 //	p, unevaluated, err := creaturestat.NewPlainPlayer(in)
 //	pAtk := creaturestat.PlayerPAtk(p.Chain, p.Facts, nil)

@@ -1,6 +1,8 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -25,42 +27,36 @@ type groundItemPacketObject interface {
 // FrameSpawnItem builds the static ground-item spawn packet.
 func FrameSpawnItem(ground groundItemPacketObject) wire.Frame {
 	x, y, z := ground.Position()
-	w := newFrameWriter(OpcodeSpawnItem)
-	w.WriteInt32(ground.ObjectID())
-	w.WriteInt32(ground.ItemID())
-	w.WriteInt32(int32(x))
-	w.WriteInt32(int32(y))
-	w.WriteInt32(int32(z))
-	w.WriteInt32(boolInt32(ground.Stackable()))
-	w.WriteInt32(int32(ground.Count()))
-	w.WriteInt32(0)
+	w := newWriter()
+	layout.EncodeSpawnItem(w, layout.SpawnItem{
+		ObjectID:  ground.ObjectID(),
+		ItemID:    ground.ItemID(),
+		At:        location.Location{X: x, Y: y, Z: z},
+		Stackable: ground.Stackable(),
+		Count:     int32(ground.Count()),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameDropItem builds the animated item drop packet.
 func FrameDropItem(ground groundItemPacketObject, dropperID int32) wire.Frame {
 	x, y, z := ground.Position()
-	w := newFrameWriter(OpcodeDropItem)
-	w.WriteInt32(dropperID)
-	w.WriteInt32(ground.ObjectID())
-	w.WriteInt32(ground.ItemID())
-	w.WriteInt32(int32(x))
-	w.WriteInt32(int32(y))
-	w.WriteInt32(int32(z))
-	w.WriteInt32(boolInt32(ground.Stackable()))
-	w.WriteInt32(int32(ground.Count()))
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeDropItem(w, layout.DropItem{
+		DropperID: dropperID,
+		ObjectID:  ground.ObjectID(),
+		ItemID:    ground.ItemID(),
+		At:        location.Location{X: x, Y: y, Z: z},
+		Stackable: ground.Stackable(),
+		Count:     int32(ground.Count()),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameGetItem builds the animated item pickup packet.
 func FrameGetItem(ground groundItemPacketObject, pickerID int32) wire.Frame {
 	x, y, z := ground.Position()
-	w := newFrameWriter(OpcodeGetItem)
-	w.WriteInt32(pickerID)
-	w.WriteInt32(ground.ObjectID())
-	w.WriteInt32(int32(x))
-	w.WriteInt32(int32(y))
-	w.WriteInt32(int32(z))
+	w := newWriter()
+	layout.EncodeGetItem(w, layout.GetItem{PickerID: pickerID, ObjectID: ground.ObjectID(), At: location.Location{X: x, Y: y, Z: z}})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

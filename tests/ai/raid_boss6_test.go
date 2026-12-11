@@ -326,11 +326,23 @@ func TestAnaisGoesHomeWhenHitOutOfItsTerritory(t *testing.T) {
 		t.Fatalf("Anais stands at %v after a hit out of territory, want its home", positionOf(anais))
 	}
 	w.onQueue(t, anais, func() { script.NPCOf(anais).AddAttackDesire(script.NPCOf(beside), 1000) })
-	w.srv.Advance(t, 900*time.Millisecond)
 	if _, ok := attackOn(anais, beside); !ok {
-		t.Fatal("attack desire on the listener dropped before the timer, want it kept")
+		t.Fatal("attack desire on the listener dropped as it was added, want it kept")
 	}
-	w.srv.Advance(t, 100*time.Millisecond)
+	if w.srv.DrivesClock() {
+		// Only the driven clock holds a read 100 ms from the timer: the wall
+		// clock also counts the test's own work since the hit.
+		w.srv.Advance(t, 900*time.Millisecond)
+		if _, ok := attackOn(anais, beside); !ok {
+			t.Fatal("attack desire on the listener dropped before the timer, want it kept")
+		}
+		w.srv.Advance(t, 100*time.Millisecond)
+	} else {
+		w.srv.AdvanceUntil(t, "the 1 s timer to drop the attack desire", func() bool {
+			_, ok := attackOn(anais, beside)
+			return !ok
+		})
+	}
 	if d, ok := desire(anais, actorai.IntentionAttack); ok {
 		t.Fatalf("attack desire 1 s after the hit = %+v, want none", d)
 	}

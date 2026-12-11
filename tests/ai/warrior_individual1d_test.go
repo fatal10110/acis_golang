@@ -394,7 +394,11 @@ func TestSummonPrivateAtDyingCallsAndNamesItsTarget(t *testing.T) {
 			}
 			w.heard.take()
 
-			w.die(t, n)
+			// The dying hook runs 3 s after the death and repeats every 1.5 s: read
+			// just after the first run, 1.5 s from the repeat, not the 0.5 s that a
+			// loaded wall clock overruns.
+			w.kill(t, n)
+			w.srv.Advance(t, 3*time.Second)
 			named := fmt.Sprintf("event=10020 arg1=%d arg2=0", me)
 			var want []string
 			privates := 0

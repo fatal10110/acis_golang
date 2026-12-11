@@ -227,7 +227,7 @@ func decoders() map[string]roundTrip {
 }
 
 // TestEveryServerDecoderHasARoundTrip fails when an exported Decode function of
-// this package is not used in this file, so a new packet cannot ship without a
+// this package is not used in a roundtrip*_test.go file, so a new packet cannot ship without a
 // round trip and outside FuzzGameServerPackets.
 func TestEveryServerDecoderHasARoundTrip(t *testing.T) {
 	fset := token.NewFileSet()
@@ -246,7 +246,7 @@ func TestEveryServerDecoderHasARoundTrip(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if file == "roundtrip_test.go" {
+		if strings.HasPrefix(file, "roundtrip") && strings.HasSuffix(file, "_test.go") {
 			ast.Inspect(f, func(n ast.Node) bool {
 				if id, ok := n.(*ast.Ident); ok {
 					used[id.Name] = true

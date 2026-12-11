@@ -109,6 +109,8 @@ func bootTombSpirits(t *testing.T, bandmaster npc.AIParams) *fsWorld {
 		gameservertest.WithNPCScripts(kinds, list, catalog),
 		gameservertest.WithScriptSkills(fsSkills()...),
 		gameservertest.WithItemTemplates(fsItems()),
+		// The game tick the spirits' timers count follows Advance.
+		gameservertest.WithDrivenClockStart(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)),
 	}}, templates...)
 	return &fsWorld{warriorWorld: w, draws: draws, heard: heard}
 }
@@ -263,8 +265,16 @@ func TestPortraitSpiritFightsWhatHitsIt(t *testing.T) {
 			w := bootTombSpirits(t, nil)
 			h := w.spirit(t, id, 150)
 			w.srv.Advance(t, 2*time.Second)
-			var tick int32
-			w.srv.RunScript(t, w.player.ObjectID(), fsDirector, func(s *script.Script, _ *script.Player) { tick = s.CurrentTick() })
+			currentTick := func() (tick int32) {
+				w.srv.RunScript(t, w.player.ObjectID(), fsDirector, func(s *script.Script, _ *script.Player) { tick = s.CurrentTick() })
+				return tick
+			}
+			// The timer counts whole seconds of uptime, so a wall clock that
+			// fires it late reads 6 ticks when the hit came late in a second.
+			// Hit just after one begins: the timer then has nearly a second of slack.
+			begun := currentTick()
+			w.srv.AdvanceUntil(t, "the next whole second of uptime", func() bool { return currentTick() != begun })
+			tick := currentTick()
 			w.hit(t, h, 1)
 			w.wantSpiritPress(t, "after the hit", h, id)
 			if other := fsAttackSkill(fhSpiritID + fhWingedID - id); other != fsAttackSkill(id) {
