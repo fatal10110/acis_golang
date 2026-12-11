@@ -7,13 +7,14 @@ import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
+	"github.com/fatal10110/acis_golang/shared/skill/funcs"
 	"github.com/fatal10110/acis_golang/shared/skill/modbuild"
 	"github.com/fatal10110/acis_golang/shared/skill/modifier"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
-func plainPassive(id modelskill.ID, funcs ...modelskill.FuncTemplate) *modelskill.Definition {
-	return &modelskill.Definition{ID: id, Level: 1, Activation: modelskill.ActivationPassive, Funcs: funcs}
+func plainPassive(id modelskill.ID, fns ...modelskill.FuncTemplate) *modelskill.Definition {
+	return &modelskill.Definition{ID: id, Level: 1, Activation: modelskill.ActivationPassive, Funcs: fns}
 }
 
 func plainArmor(slot item.Slot, kind item.ArmorType, crystal item.CrystalType) creaturestat.PlayerWornItem {
@@ -92,6 +93,47 @@ func TestPlainPlayerEffectConditionsAreTakenAsAttached(t *testing.T) {
 	}
 }
 
+// TestPlainPlayerAttachConditions proves a worn item's or a passive's
+// modifier counts only where its attached <cond> holds: an item's is tested
+// with the player as its target, a passive's with none.
+func TestPlainPlayerAttachConditions(t *testing.T) {
+	level := func(n string) map[string]string { return map[string]string{"level": n} }
+	knows := map[string]string{"active_skill_id": "1"}
+	ofItem := func(kind string, attrs map[string]string, v float64) item.StatModifier {
+		return item.StatModifier{
+			Op: item.FuncAdd, Stat: "gainMp", Value: v,
+			AttachCondition: &item.UseCondition{Root: item.Condition{Kind: kind, Attrs: attrs}},
+		}
+	}
+	ofSkill := func(kind string, attrs map[string]string, v float64) modelskill.FuncTemplate {
+		return modelskill.FuncTemplate{
+			Op: modelskill.FuncAdd, Stat: "gainMp", Value: v,
+			AttachCondition: &modelskill.ConditionClause{Root: modelskill.Condition{Kind: kind, Attrs: attrs}},
+		}
+	}
+	helmet := plainArmor(item.SlotHead, item.ArmorLight, item.CrystalNone)
+	helmet.Item.Tmpl.Modifiers = []item.StatModifier{
+		ofItem("player", level("40"), 1),
+		ofItem("player", level("41"), 2),
+		ofItem("target", knows, 4),
+	}
+	in := plainInput() // level 40
+	in.Worn = []creaturestat.PlayerWornItem{helmet}
+	in.Skills = []*modelskill.Definition{plainPassive(1,
+		ofSkill("player", level("40"), 8),
+		ofSkill("player", level("41"), 16),
+		ofSkill("target", knows, 32),
+	)}
+	in.Situation = &creaturestat.PlayerSituation{}
+	p, unevaluated, err := creaturestat.NewPlainPlayer(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := creaturestat.PlayerRechargeMP(p.Chain, p.Facts, 0), float64(1+4+8); got != want || len(unevaluated) != 0 {
+		t.Fatalf("recharge = %v with %d unevaluated, want %v and none", got, len(unevaluated), want)
+	}
+}
+
 // TestPlainPlayerModifierOrder pins the canonical order: additions that round
 // differently by order give the same bits however the skills are listed.
 func TestPlainPlayerModifierOrder(t *testing.T) {
@@ -149,8 +191,8 @@ func TestPlainPlayerHennaAndSecondRing(t *testing.T) {
 	if got, want := [6]int{f.STR(), f.CON(), f.DEX(), f.INT(), f.WIT(), f.MEN()}, [6]int{44, 40, 32, 20, 12, 30}; got != want {
 		t.Fatalf("attributes = %v, want %v", got, want)
 	}
-	if !f.Wears(1<<0) && !f.Wears(1<<1) {
-		t.Fatal("no finger is worn")
+	if !f.Wears(funcs.SlotLFinger) || !f.Wears(funcs.SlotRFinger) {
+		t.Fatal("the two rings do not wear both fingers")
 	}
 }
 
