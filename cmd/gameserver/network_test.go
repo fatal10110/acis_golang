@@ -3,6 +3,8 @@ package main
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -39,7 +41,7 @@ func TestOnlineAccountsEmptyWorldSendsNothing(t *testing.T) {
 
 func TestPlayerAuthResponseHandlerToleratesMissingLinkAndRejections(t *testing.T) {
 	validator := network.NewSessionValidator()
-	handler := network.PlayerAuthAnswers(validator, provideLoginLinkState().get, zerolog.Nop())
+	handler := network.PlayerAuthAnswers(validator, app.NewLoginLinks().Get, zerolog.Nop())
 
 	handler("acc1", true)  // no login link up yet: must not panic
 	handler("acc2", false) // rejection: nothing to report

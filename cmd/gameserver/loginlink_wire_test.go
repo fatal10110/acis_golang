@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -41,7 +43,7 @@ func TestOnLoginLinkRosterFollowsServerStatusOnTheWire(t *testing.T) {
 			if online {
 				state.AddPlayer(&rosterPlayerStub{id: 1, account: "carol"})
 			}
-			onLoginLink(provideLoginLinkState(), status, state, filepath.Join(t.TempDir(), "hexid.txt"), []byte{1}, zerolog.Nop())(l)
+			onLoginLink(app.NewLoginLinks(), status, state, filepath.Join(t.TempDir(), "hexid.txt"), []byte{1}, zerolog.Nop())(l)
 			if err := l.SendPlayerInGame([]string{"dave"}); err != nil {
 				t.Fatal(err)
 			}

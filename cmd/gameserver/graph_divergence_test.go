@@ -28,8 +28,10 @@ import (
 // item ids, zones and engine clock the suites set), the game client link's
 // whole configuration (built from Boot's options in place of production's
 // mapping, filling its stand-ins), the NPC population's host (its own
-// rewards, AI, decay, makers and no start), the login side's host, and the
-// siege, castle manor, lottery, fishing championship and derby services,
+// rewards, AI, decay, makers and no start), the login status and shutdown
+// (dialed over the login server Boot started and recorded in place of
+// stopping the process), the *cache.HTML and *cache.Crests the graph loads
+// from Paths (the fixtures' instead), and the siege, castle manor, lottery, fishing championship and derby services,
 // which are not built unless their option asks for them.
 var bootOverrides = map[string]string{
 	"*sql.DB":            "the pooled test database, behind any WithDBFault wrap",
@@ -43,7 +45,6 @@ var bootOverrides = map[string]string{
 	"task.GroundItemOptions": "built from Boot's options",
 
 	"app.SocialConfig":     "built from Boot's options",
-	"*cache.Crests":        "WithCrests' cache, or an empty one",
 	"*skill.BufferTable":   "none: the scheme buffer's buffs come with WithSchemeBuffer",
 	"xml.AnnouncementFile": "WithAnnouncements' content in a temporary file",
 
@@ -55,35 +56,22 @@ var bootOverrides = map[string]string{
 	"festival.Config":          "WithFestival's settings, or the shipped ones",
 	"signspriest.Config":       "the shipped settings",
 
-	"*cache.HTML":       "WithHTMLPages' pages and the tutorial page",
 	"app.ScriptSources": "WithScripts' list and catalog, or none",
 	"script.EventRules": "WithEventRules' settings, or the shipped ones",
 	"script.Rates":      "WithScriptRates' rates, or the shipped ones",
-	"app.LinkHost":      "the login link Boot dials and the shutdown wired over it; the audit, item and chat logs stay off (bootLink's host seam)",
-}
 
-// notShared are the types the production graph still provides from
-// cmd/gameserver. Each slice of #4709 moves some into internal/gameserver/app
-// and deletes them here.
-var notShared = []string{
-	"*config.Properties",
-	"*main.clientBans",
-	"*main.loginLinkState",
-	"*main.serverSession",
-	"*network.LoginStatus",
-	"*shutdown.Countdown",
-	"main.chatLogger",
-	"main.gmAuditLogger",
-	"main.hexIDProperties",
-	"main.itemLogger",
-	"network.DataReloads",
+	"*config.Properties":  "empty: Boot reads no config file",
+	"app.HexIDProperties": "empty: Boot reads no hexid file",
+	"network.DataReloads": "WithDataReloads' hooks, or none: Boot reads no datapack file",
+	"app.GMAuditLog":      "off: Boot's link configuration takes WithGMAudit's log",
+	"app.ChatLog":         "off: Boot's link configuration takes WithChat's log",
+	"app.ItemLog":         "off: Boot's link configuration takes WithItemLog's log",
 }
 
 // TestBootBuildsFromTheProductionGraph fails when the graph the test harness
 // boots from and the production graph diverge (#4709): every type Boot's
 // graph provides comes from the production constructor, unless it is a
-// listed seam, and every type production provides is in Boot's graph,
-// unless it is listed as not shared yet.
+// listed seam, and every type production provides is in Boot's graph.
 func TestBootBuildsFromTheProductionGraph(t *testing.T) {
 	prod := providedTypes(t, gameServerProviders(app.Paths{})...)
 	boot := providedTypes(t, gameservertest.BootGraph(nil, zerolog.Nop(), gameservertest.Roots{}))
@@ -100,16 +88,8 @@ func TestBootBuildsFromTheProductionGraph(t *testing.T) {
 		}
 	}
 	for _, typ := range sortedKeys(prod) {
-		if _, ok := boot[typ]; !ok && !slices.Contains(notShared, typ) {
+		if _, ok := boot[typ]; !ok {
 			t.Errorf("production provides %s, which Boot's graph lacks; provide it from internal/gameserver/app", typ)
-		}
-	}
-	for _, typ := range notShared {
-		if _, ok := prod[typ]; !ok {
-			t.Errorf("notShared lists %s, which production no longer provides", typ)
-		}
-		if _, ok := boot[typ]; ok {
-			t.Errorf("notShared lists %s, which Boot's graph provides now", typ)
 		}
 	}
 	for typ := range bootOverrides {

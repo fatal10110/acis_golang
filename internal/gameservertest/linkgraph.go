@@ -27,6 +27,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/gameserver/shutdown"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -61,6 +62,7 @@ type bootLink struct {
 
 	// Set as the graph builds.
 	loginLink    *network.LoginLink
+	countdown    *shutdown.Countdown
 	cfg          network.GameClientLinkConfig
 	quests       *questBoot
 	stance       network.AttackStanceTracker
@@ -70,14 +72,19 @@ type bootLink struct {
 // configSeam is Boot's game client link configuration: the whole of it is
 // built from Boot's options and fixtures in place of the production mapping
 // (network.GameClientLinkConfig, decorated), which reads the production
-// settings.
+// settings. Production's mapping stays out of Boot's graph because it
+// computes what Boot must not get (a cipher-less flow's NoCipher, the nil
+// NPC table without WithNPCs, the ID allocator that scans the database), so
+// cmd/gameserver's TestLinkConfigFieldsAreDecidedForBoot fails when a field
+// is added to the configuration, until both mappings have decided it.
 func (b *bootLink) configSeam() fx.Option {
 	return fx.Decorate(b.config)
 }
 
 // config builds the link's configuration from the graph's values v and the
-// host the login side provides.
-func (b *bootLink) config(v graphValues, host app.LinkHost) network.GameClientLinkConfig {
+// login status and shutdown the login side provides (taking them makes the
+// login link dial first).
+func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown *shutdown.Countdown) network.GameClientLinkConfig {
 	t, o, db, ids, itemTemplates := b.t, b.o, b.db, b.ids, b.itemTemplates
 	validator, state, levels := v.Sessions, v.State, v.Data.Levels
 	chars, items, shortcuts, hennas := v.Characters, v.Items, v.Shortcuts, v.Hennas
@@ -143,7 +150,7 @@ func (b *bootLink) config(v graphValues, host app.LinkHost) network.GameClientLi
 		QuestRates:       v.QuestRates,
 		Merchant:         shops,
 		Effects:          effectEnv,
-		LoginLink:        host.LoginLink,
+		LoginLink:        b.loginLinkFunc,
 		Roster:           roster,
 		Subclasses:       subclasses,
 		Recipes:          cmp.Or(o.recipes, RecipeTemplates()),
@@ -307,7 +314,7 @@ func (b *bootLink) config(v graphValues, host app.LinkHost) network.GameClientLi
 	gclConfig.Sieges = v.Sieges
 	quests.bindResidences(worldObjects, gclConfig.Castles, o.clanHallData, gclConfig.Sieges, halls, gclConfig.Clans.Table())
 	gclConfig.CastleManor = v.CastleManor
-	gclConfig.LoginStatus, gclConfig.Shutdown = host.LoginStatus, host.Shutdown
+	gclConfig.LoginStatus, gclConfig.Shutdown = status, countdown
 	fillLinkStandIns(&gclConfig, queues, o.log)
 	b.cfg, b.quests, b.stance = gclConfig, quests, gclConfig.Combat.AttackStance
 	return gclConfig
@@ -319,7 +326,7 @@ func (b *bootLink) config(v graphValues, host app.LinkHost) network.GameClientLi
 func (b *bootLink) seams() fx.Option {
 	o := b.o
 	opts := []fx.Option{
-		b.hostSeam(), b.journalSeam(), b.envSeam(), b.configSeam(), b.npcSeam(),
+		b.loginLinkSeam(), b.journalSeam(), b.envSeam(), b.configSeam(), b.npcSeam(),
 	}
 	// A service no option asks for is not built: the graph hands the
 	// link's consumers none, as a server without the option runs none.
@@ -341,43 +348,47 @@ func (b *bootLink) seams() fx.Option {
 	return fx.Options(opts...)
 }
 
-// hostSeam dials the login server this Boot started, as the game server's
-// login link does, and wires the shutdown and the login status over it.
-func (b *bootLink) hostSeam() fx.Option {
-	return fx.Decorate(func(validator *network.SessionValidator, exec app.Executor, state *world.State) (app.LinkHost, error) {
-		o := b.o
-		loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr,
-			network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300},
-			network.LoginLinkHandlers{
-				PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.Load, zerolog.Nop())),
-				KickPlayer: func(account string) {
-					if gcl := b.kicks.Load(); gcl != nil {
-						gcl.KickPlayer(account)
-					}
-					select {
-					case b.shutdown.kicked <- account:
-					default:
-					}
-				},
-			}, zerolog.Nop())
-		if err != nil {
-			return app.LinkHost{}, fmt.Errorf("DialLoginLink: %w", err)
-		}
-		b.linked.Store(loginLink)
-		b.loginLink = loginLink
-		status, countdown := b.shutdown.wire(loginLink, 300, exec.(*queues), network.NewShutdownNotices(state), o.log)
-		return app.LinkHost{
-			LoginLink: func() *network.LoginLink {
-				if b.loginLinkDown.Load() {
-					return nil
-				}
-				return loginLink
-			},
-			// The audit, item and chat logs stay off: Boot's configuration
-			// takes its own (WithGMAudit, WithItemLog and WithChat).
-			Reloads: o.dataReloads, LoginStatus: status, Shutdown: countdown,
-		}, nil
-	})
+// loginLinkSeam dials the login server this Boot started, as the game
+// server's login link does, and wires the shutdown and the login status over
+// it. The status is decorated first and builds the countdown with it; the
+// countdown's decoration takes the status, so it runs second.
+func (b *bootLink) loginLinkSeam() fx.Option {
+	return fx.Decorate(
+		func(validator *network.SessionValidator, exec app.Executor, state *world.State) (*network.LoginStatus, error) {
+			loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr,
+				network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300},
+				network.LoginLinkHandlers{
+					PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.Load, zerolog.Nop())),
+					KickPlayer: func(account string) {
+						if gcl := b.kicks.Load(); gcl != nil {
+							gcl.KickPlayer(account)
+						}
+						select {
+						case b.shutdown.kicked <- account:
+						default:
+						}
+					},
+				}, zerolog.Nop())
+			if err != nil {
+				return nil, fmt.Errorf("DialLoginLink: %w", err)
+			}
+			b.linked.Store(loginLink)
+			b.loginLink = loginLink
+			var status *network.LoginStatus
+			status, b.countdown = b.shutdown.wire(loginLink, 300, exec.(*queues), network.NewShutdownNotices(state), b.o.log)
+			return status, nil
+		},
+		func(*network.LoginStatus) *shutdown.Countdown { return b.countdown },
+	)
+}
+
+// loginLinkFunc is the login link the game client link's handlers reach: the
+// dialed one, none while loginLinkDown is set.
+func (b *bootLink) loginLinkFunc() *network.LoginLink {
+	if b.loginLinkDown.Load() {
+		return nil
+	}
+	return b.loginLink
 }
 
 // journalSeam is the quest journal store with the faults a suite sets and a

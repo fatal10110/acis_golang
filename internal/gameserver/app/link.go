@@ -46,26 +46,11 @@ import (
 )
 
 // links provides the game client link: its configuration, built from the
-// graph, and the link over it. Beside it, each composition root provides
-// LinkHost.
+// graph, and the link over it.
 var links = fx.Provide(
 	NewGameClientLinkConfig,
 	NewGameClientLink,
 )
-
-// LinkHost is what the game client link takes from its composition root's
-// network side: the login link its handlers reach, the loggers it writes
-// the audit, item and chat logs to (the no-op logger for a log that is
-// off), the //reload hooks, the login status and the timed shutdown.
-type LinkHost struct {
-	LoginLink   func() *network.LoginLink
-	GMAudit     zerolog.Logger
-	ItemLog     zerolog.Logger
-	ChatLog     zerolog.Logger
-	Reloads     network.DataReloads
-	LoginStatus *network.LoginStatus
-	Shutdown    *shutdown.Countdown
-}
 
 // LinkDeps is what the game client link configuration is built from, in the
 // order the graph resolves it.
@@ -148,7 +133,13 @@ type LinkDeps struct {
 	Halls            *clanhall.Halls
 	Log              zerolog.Logger
 	BossZones        *gamesql.BossZoneStore
-	Host             LinkHost
+	Links            *LoginLinks
+	GMAudit          GMAuditLog
+	ItemLog          ItemLog
+	ChatLog          ChatLog
+	Reloads          network.DataReloads
+	LoginStatus      *network.LoginStatus
+	Shutdown         *shutdown.Countdown
 }
 
 // NewGameClientLinkConfig returns the game client link's configuration.
@@ -161,7 +152,7 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Summoning:     d.summoningConfig(),
 		Enchanting:    network.EnchantingConfig{ArmorSets: d.Data.ArmorSets},
 		Effects:       d.EffectEnv,
-		LoginLink:     d.Host.LoginLink,
+		LoginLink:     d.Links.Get,
 		Roster:        d.Roster,
 		Subclasses:    d.Subclasses,
 		Recipes:       d.Data.Recipes,
@@ -205,8 +196,8 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Observers:        d.Data.Observers,
 		Levels:           d.Data.Levels,
 		Admin:            d.Data.Admin,
-		GMAudit:          d.Host.GMAudit,
-		ItemLog:          d.Host.ItemLog,
+		GMAudit:          d.GMAudit.Enabled(d.Gameplay.Admin.GMAudit),
+		ItemLog:          d.ItemLog.Enabled(d.Gameplay.LogItems),
 		Chat:             d.chatConfig(),
 		PlayerConfig:     playerConfig,
 		DisableRaidCurse: d.Gameplay.DisableRaidCurse,
@@ -258,14 +249,14 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		ClanHallFunctions: d.HallFunctions,
 		ClanHalls:         d.Halls,
 
-		Reloads:     d.Host.Reloads,
+		Reloads:     d.Reloads,
 		KillRewards: d.Rewards.Settings,
 		Events:      d.Events,
 		QuestRates:  d.QuestRates,
 		BossZones:   d.BossZones,
 
-		Shutdown:    d.Host.Shutdown,
-		LoginStatus: d.Host.LoginStatus,
+		Shutdown:    d.Shutdown,
+		LoginStatus: d.LoginStatus,
 	}
 }
 
@@ -317,7 +308,7 @@ func (d *LinkDeps) summoningConfig() network.SummoningConfig {
 // chatConfig is the chat part of the link config.
 func (d *LinkDeps) chatConfig() network.ChatConfig {
 	return network.ChatConfig{
-		Log:              d.Host.ChatLog,
+		Log:              d.ChatLog.Enabled(d.Gameplay.Chat.LogChat),
 		WalkerProtection: d.Gameplay.Chat.WalkerProtection,
 		GlobalDelay:      d.Gameplay.Chat.GlobalDelay,
 		TradeDelay:       d.Gameplay.Chat.TradeDelay,

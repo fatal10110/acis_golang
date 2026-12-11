@@ -5,7 +5,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
@@ -176,43 +175,6 @@ func applyTownCombatRule(index *zone.Index, rule int) {
 	for _, town := range zone.OfKind[*zone.Town](index) {
 		town.CombatRule = rule
 	}
-}
-
-// loadHTMLCache loads the datapack HTML pages. A page that is not valid
-// UTF-8 is logged at error level and left out, so every send of it shows
-// the missing-page notice.
-func loadHTMLCache(paths app.Paths, log zerolog.Logger) (*datacache.HTML, error) {
-	html, undecodable, err := datacache.LoadHTML(filepath.Join(paths.DataRoot, "data", "html"))
-	for _, name := range undecodable {
-		log.Error().Str("page", name).Msg("error caching html page: not valid UTF-8; it is treated as missing")
-	}
-	return html, err
-}
-
-// loadCrestCache loads the datapack crest images; see loadCrestDir.
-func loadCrestCache(paths app.Paths, log zerolog.Logger) (*datacache.Crests, error) {
-	return loadCrestDir(filepath.Join(paths.DataRoot, "data", "crests"), log)
-}
-
-// loadCrestDir loads the crest images in dir. A crest file that cannot be
-// loaded is skipped and the server boots on: the skipped files are logged at
-// error level, each deleted invalid crest file is warned about, and the
-// loaded count is reported. A missing crest directory leaves an empty cache
-// that still saves new crests there. Only a directory that exists but cannot
-// be read fails.
-func loadCrestDir(dir string, log zerolog.Logger) (*datacache.Crests, error) {
-	crests, deleted, err := datacache.LoadCrests(dir)
-	if crests == nil {
-		return nil, err
-	}
-	for _, name := range deleted {
-		log.Warn().Str("crest", name).Msg("crest data is invalid; the crest file has been deleted")
-	}
-	if err != nil {
-		log.Error().Err(err).Bool("partial", crests.Partial()).Msg("error loading crest files")
-	}
-	log.Info().Int("crests", crests.Len()).Msg("crests loaded")
-	return crests, nil
 }
 
 // loadGeodata loads exactly the region files geoengine.properties lists by

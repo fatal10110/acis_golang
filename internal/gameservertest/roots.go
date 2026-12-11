@@ -40,6 +40,10 @@ type Roots struct {
 	Social   app.SocialConfig
 	Data     *app.Data
 
+	// Reloads stand for the //reload and //respawnall hooks, which read the
+	// files production reads; WithDataReloads' hooks, or none.
+	Reloads network.DataReloads
+
 	PvPFlags    task.PvPFlagOptions
 	GroundItems task.GroundItemOptions
 
