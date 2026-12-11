@@ -1,6 +1,6 @@
 package npc
 
-import "github.com/fatal10110/acis_golang/shared/skill/stat"
+import "github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 
 // CastControl is the live cast controller surface an NPC's damage and
 // crowd-control paths drive. Its cancel broadcast and AI notification come
@@ -95,6 +95,6 @@ func (h *Hostile) breakCastOnDamage(damage float64) {
 		return
 	}
 	c.InterruptCastOnDamage(damage, h.MEN(), func(base float64) float64 {
-		return h.CalcStat(stat.AttackCancel, base)
+		return creaturestat.NPCAttackCancel(hostileChain{h}, hostileStatActor{h}, base)
 	}, h.Roll(100), h.RaidRelated() || h.Invul())
 }

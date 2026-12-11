@@ -40,15 +40,15 @@ func TestSummonCancelVulnerabilityAppliesCancelVulnStat(t *testing.T) {
 // truncate it, so the pipeline golden stays sensitive to sub-integer float
 // drift (func insertion order, association) that truncation would hide.
 func rawPAtk(a *Actor) float64 {
-	return a.calcStat(stat.PowerAttack, positiveBase(a.combatStats().PAtk))
+	return a.CalcStat(stat.PowerAttack, max(a.combatStats().PAtk, 1))
 }
 
 func rawPDef(a *Actor) float64 {
-	return a.calcStat(stat.PowerDefence, positiveBase(a.combatStats().PDef))
+	return a.CalcStat(stat.PowerDefence, max(a.combatStats().PDef, 1))
 }
 
 func rawMDef(a *Actor) float64 {
-	return a.calcStat(stat.MagicDefence, positiveBase(a.combatStats().MDef))
+	return a.CalcStat(stat.MagicDefence, max(a.combatStats().MDef, 1))
 }
 
 // goldenSummonScenarios is summon.Actor's half of the stat pipeline parity

@@ -1,7 +1,6 @@
 package npc
 
 import (
-	"math"
 	"slices"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
@@ -11,7 +10,6 @@ import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/funcs"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
@@ -34,15 +32,11 @@ func (f *Folk) builtin(s stat.Stat) funcs.Func {
 
 // CalcStat finalizes base for s through the NPC's builtin funcs and the
 // funcs of the effects it holds, against no target and no skill.
+// A non-positive stat that can't go negative is floored at one. It serves the
+// stats other code names; the NPC's own stats go through the finals of the
+// creaturestat package.
 func (f *Folk) CalcStat(s stat.Stat, base float64) float64 {
-	return f.calcFor(s, base, nil, nil)
-}
-
-// calcFor is CalcStat for a calculation against target run for skill: a
-// conditional func tests f against them. A non-positive stat that can't go
-// negative is floored at one.
-func (f *Folk) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	return creaturestat.Calc(folkChain{f: f}, s, f.statActor(), base, target, skill)
+	return creaturestat.Calc(folkChain{f}, s, f.statActor(), base, nil, nil)
 }
 
 // folkChain resolves a Folk's stat chain: the live calculator, else, without
@@ -201,17 +195,17 @@ func (f *Folk) RandomDamageSpread() int {
 
 // AttackSpeed returns the physical attack speed.
 func (f *Folk) AttackSpeed() int {
-	return int(f.CalcStat(stat.PowerAttackSpeed, f.Instance.Template.AtkSpd))
+	return creaturestat.NPCAttackSpeed(folkChain{f}, f.statActor())
 }
 
 // MagicAttackSpeed returns the casting speed.
 func (f *Folk) MagicAttackSpeed() int {
-	return int(f.CalcStat(stat.MagicAttackSpeed, formulas.AttackSpeedBase))
+	return creaturestat.NPCMagicAttackSpeed(folkChain{f}, f.statActor())
 }
 
 // MaxHPValue returns the maximum HP in whole points.
 func (f *Folk) MaxHPValue() float64 {
-	return math.Trunc(f.CalcStat(stat.MaxHP, f.Instance.Template.HPMax))
+	return creaturestat.NPCMaxHP(folkChain{f}, f.statActor())
 }
 
 // MaxHP returns the maximum HP.
@@ -219,19 +213,19 @@ func (f *Folk) MaxHP() int { return int(f.MaxHPValue()) }
 
 // MaxMPValue returns the maximum MP in whole points.
 func (f *Folk) MaxMPValue() float64 {
-	return math.Trunc(f.CalcStat(stat.MaxMP, f.Instance.Template.MPMax))
+	return creaturestat.NPCMaxMP(folkChain{f}, f.statActor())
 }
 
 // HPRegenRate returns the HP regenerated per tick: the configured multiple
 // of the template base, through the stat calculator.
 func (f *Folk) HPRegenRate() float64 {
-	return f.CalcStat(stat.RegenerateHPRate, f.Instance.Template.HPRegen*regenInForce(f.regenSettings).HP)
+	return creaturestat.NPCHPRegen(folkChain{f}, f.statActor(), regenInForce(f.regenSettings).HP)
 }
 
 // MPRegenRate returns the MP regenerated per tick: the configured multiple
 // of the template base, through the stat calculator.
 func (f *Folk) MPRegenRate() float64 {
-	return f.CalcStat(stat.RegenerateMPRate, f.Instance.Template.MPRegen*regenInForce(f.regenSettings).MP)
+	return creaturestat.NPCMPRegen(folkChain{f}, f.statActor(), regenInForce(f.regenSettings).MP)
 }
 
 // MoveSpeed is the current move speed: the template run or walk speed the
@@ -252,11 +246,7 @@ func (f *Folk) MovementSpeedMultiplier() float32 {
 }
 
 func (f *Folk) moveSpeedAndBase() (float64, int) {
-	base := int(f.Instance.Template.WalkSpeed)
-	if f.Running() {
-		base = int(f.Instance.Template.RunSpeed)
-	}
-	return float64(float32(f.CalcStat(stat.RunSpeed, float64(base)))), base
+	return creaturestat.NPCMoveSpeed(folkChain{f}, f.statActor(), f.Running())
 }
 
 // refreshMoveSpeed hands a walking NPC's movement its current speed.
@@ -284,34 +274,34 @@ type folkSkillStats struct {
 }
 
 func (s folkSkillStats) CalcStat(st stat.Stat, base float64) float64 {
-	return s.f.calcFor(st, base, s.target, s.skill)
+	return creaturestat.Calc(folkChain{s.f}, st, s.f.statActor(), base, s.target, s.skill)
 }
 
 func (s folkSkillStats) PAtk() float64 {
-	return math.Trunc(s.f.calcFor(stat.PowerAttack, s.f.Instance.Template.PAtk, s.target, nil))
+	return creaturestat.NPCPAtk(folkChain{s.f}, s.f.statActor(), s.target)
 }
 
 func (s folkSkillStats) PDef() float64 {
-	return math.Trunc(s.f.calcFor(stat.PowerDefence, s.f.Instance.Template.PDef, s.target, nil))
+	return creaturestat.NPCPDef(folkChain{s.f}, s.f.statActor(), 1, s.target)
 }
 
 func (s folkSkillStats) MAtk() float64 {
-	return math.Trunc(s.f.calcFor(stat.MagicAttack, positiveStat(s.f.Instance.Template.MAtk), s.target, s.skill))
+	return creaturestat.NPCMAtk(folkChain{s.f}, s.f.statActor(), s.target, s.skill)
 }
 
 func (s folkSkillStats) MDef() float64 {
-	return math.Trunc(s.f.calcFor(stat.MagicDefence, positiveStat(s.f.Instance.Template.MDef), s.target, s.skill))
+	return creaturestat.NPCMDef(folkChain{s.f}, s.f.statActor(), 1, s.target, s.skill)
 }
 
 func (s folkSkillStats) Evasion() int {
-	return int(s.f.calcFor(stat.EvasionRate, 0, s.target, nil))
+	return creaturestat.NPCEvasion(folkChain{s.f}, s.f.statActor(), s.target)
 }
 
 // CriticalRate is the physical critical rate, capped at 500.
 func (s folkSkillStats) CriticalRate() float64 {
-	return float64(min(int(s.f.calcFor(stat.CriticalRate, s.f.Instance.Template.CritRate, s.target, nil)), 500))
+	return creaturestat.NPCCriticalRate(folkChain{s.f}, s.f.statActor(), s.target)
 }
 
 func (s folkSkillStats) MagicCriticalRate() float64 {
-	return s.f.calcFor(stat.MCriticalRate, 8, s.target, s.skill)
+	return creaturestat.NPCMagicCriticalRate(folkChain{s.f}, s.f.statActor(), s.target, s.skill)
 }

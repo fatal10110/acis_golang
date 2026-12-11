@@ -14,7 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // FolkCastAI is the cast seam a civilian NPC's AI drives for one cast
@@ -603,7 +603,7 @@ func (f *Folk) BreakCastOnDamage(damage float64) {
 		return
 	}
 	c.InterruptCastOnDamage(damage, f.MEN(), func(base float64) float64 {
-		return f.CalcStat(stat.AttackCancel, base)
+		return creaturestat.NPCAttackCancel(folkChain{f}, f.statActor(), base)
 	}, f.Roll(100), f.Invul())
 }
 

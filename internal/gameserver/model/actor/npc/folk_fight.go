@@ -11,7 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 var _ attack.Target = (*Folk)(nil)
@@ -440,11 +440,15 @@ func (f *Folk) CanSee(target attackable.Combatant) bool { return f.canSee(target
 func (f *Folk) PhysicalAttackRange() int { return f.Instance.Template.BaseAttackRange }
 
 // PoleAttackAngle returns the forward cone a pole swing sweeps.
-func (f *Folk) PoleAttackAngle() int { return int(f.CalcStat(stat.PowerAttackAngle, 120)) }
+func (f *Folk) PoleAttackAngle() int {
+	return creaturestat.NPCPoleAttackAngle(folkChain{f}, f.statActor())
+}
 
 // PoleAttackCountMax returns how many targets a pole swing reaches, its
 // main target included.
-func (f *Folk) PoleAttackCountMax() int { return int(f.CalcStat(stat.AttackCountMax, 0)) }
+func (f *Folk) PoleAttackCountMax() int {
+	return creaturestat.NPCAttackCountMax(folkChain{f}, f.statActor())
+}
 
 // WeaponReuseDelay returns the weapon's reuse delay; zero when unarmed.
 func (f *Folk) WeaponReuseDelay() time.Duration {
@@ -472,7 +476,7 @@ func (f *Folk) BroadcastAttack(e event.Attack) { f.emit(e) }
 // stats is always missed.
 func (f *Folk) MakeAttackHit(target attackable.Combatant, split bool) attack.Hit {
 	return attack.ResolveHit(f, target, attack.HitRoll{
-		Accuracy: int(f.CalcStat(stat.AccuracyCombat, 0)),
+		Accuracy: creaturestat.NPCAccuracy(folkChain{f}, f.statActor()),
 		Night:    f.effects.IsNight(),
 	}, split)
 }

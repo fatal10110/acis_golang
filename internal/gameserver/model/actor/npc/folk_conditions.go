@@ -3,7 +3,7 @@ package npc
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // folkStatActor is a civilian NPC as the effector of its own stat funcs and
@@ -17,8 +17,8 @@ import (
 type folkStatActor struct{ f *Folk }
 
 var (
-	_ stat.Actor       = folkStatActor{}
-	_ conditions.Actor = folkStatActor{}
+	_ creaturestat.NPCFacts = folkStatActor{}
+	_ conditions.Actor      = folkStatActor{}
 )
 
 // ConditionActor is f's view for skill and item condition tests.
@@ -37,6 +37,8 @@ func (f *Folk) statActor() folkStatActor {
 func (a folkStatActor) template() templateStatActor {
 	return templateStatActor{t: a.f.Instance.Template}
 }
+
+func (a folkStatActor) NPCNumbers() creaturestat.NPCNumbers { return a.template().NPCNumbers() }
 
 func (a folkStatActor) STR() int          { return a.template().STR() }
 func (a folkStatActor) CON() int          { return a.template().CON() }

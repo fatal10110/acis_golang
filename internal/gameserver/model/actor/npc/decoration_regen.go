@@ -2,13 +2,13 @@ package npc
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // HPRegenRate returns the HP the decoration regenerates per tick: its
 // template's base rate times the configured multiple, through its stats.
 func (d *Decoration) HPRegenRate() float64 {
-	return d.stats.calc(stat.RegenerateHPRate, d.Instance.Template.HPRegen*regenInForce(d.regenSettings).HP)
+	return creaturestat.NPCHPRegen(builtinChain{}, d.stats.facts(), regenInForce(d.regenSettings).HP)
 }
 
 // TickRegen applies one regeneration step: a living decoration short of its

@@ -13,7 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 var _ attack.Target = (*Actor)(nil)
@@ -72,7 +72,7 @@ func (a *Actor) ForEachKnownHitTargetInRadius(radius int, fn func(attackable.Com
 }
 
 func (a *Actor) PoleAttackAngle() int {
-	return int(a.calcStat(stat.PowerAttackAngle, 120))
+	return creaturestat.SummonPoleAttackAngle(summonChain{a}, summonStatActor{a})
 }
 
 func (a *Actor) PoleAttackCountMax() int {
@@ -81,7 +81,7 @@ func (a *Actor) PoleAttackCountMax() int {
 			return 1
 		}
 	}
-	return int(a.calcStat(stat.AttackCountMax, 0))
+	return creaturestat.SummonAttackCountMax(summonChain{a}, summonStatActor{a})
 }
 
 // LineOfSight reports whether two actors have a geodata-obstructed view.

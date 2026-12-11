@@ -13,7 +13,7 @@ import (
 )
 
 // zeroDefenceHostiles spawns an attacker and a target whose finalized
-// defence named by zero (P.Def or M.Def) is 0.5: above calcStat's <= 0
+// defence named by zero (P.Def or M.Def) is 0.5: above the stat's <= 0
 // floor, so the getter's truncation hands the damage formulas a defence of
 // exactly 0. The other defence stays at its template value, so a path that
 // read the wrong getter would see a positive defence and a finite hit.

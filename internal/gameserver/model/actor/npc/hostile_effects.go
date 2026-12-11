@@ -29,10 +29,3 @@ func (h *Hostile) MAtk() float64 { return hostileSkillStats{h: h}.MAtk() }
 // base scaled by the raid defence multiplier while raid related, and
 // truncated to a whole number.
 func (h *Hostile) MDef() float64 { return hostileSkillStats{h: h}.MDef() }
-
-func positiveStat(v float64) float64 {
-	if v <= 0 {
-		return 1
-	}
-	return v
-}

@@ -143,19 +143,6 @@ func (h *Hostile) newStatCalc(s stat.Stat) effect.Calculator {
 	return h.templatePassives().NewCalculator(s, creaturestat.Builtin(creaturestat.NPC, s))
 }
 
-// calcStat runs s's finalization chain (the base funcs every NPC attaches
-// plus any buff/debuff funcs an active effect has added) starting from
-// base, flooring a non-positive stat that can't go negative at one.
-func (h *Hostile) calcStat(s stat.Stat, base float64) float64 {
-	return h.calcFor(s, base, nil, nil)
-}
-
-// calcFor is calcStat for a calculation against target run for skill (nil
-// for none).
-func (h *Hostile) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	return creaturestat.Calc(hostileChain{h: h}, s, hostileStatActor{h: h}, base, target, skill)
-}
-
 // hostileChain resolves a Hostile's stat chain: the live calculator, else,
 // without creating one, its template passives around the builtin step.
 type hostileChain struct{ h *Hostile }
@@ -167,16 +154,24 @@ func (r hostileChain) Calc(s stat.Stat, actor stat.Actor, base float64, target c
 	return r.h.templatePassives().Calc(s, creaturestat.Builtin(creaturestat.NPC, s), actor, base, target, skill)
 }
 
-// CalcStat finalizes base for s through h's live stat calculator.
+// CalcStat finalizes base for s through h's stat chain (the base funcs every
+// NPC attaches plus any an active effect has added), flooring a non-positive
+// stat that can't go negative at one. It serves the stats other code names;
+// h's own stats go through the finals of the creaturestat package.
 func (h *Hostile) CalcStat(s stat.Stat, base float64) float64 {
-	return h.calcStat(s, base)
+	return creaturestat.Calc(hostileChain{h}, s, hostileStatActor{h}, base, nil, nil)
 }
 
 // hostileStatActor adapts a Hostile's template attributes to the surface
-// the shared attack/defense/regen/speed funcs read from their effector.
+// the shared attack/defense/regen/speed funcs read from their effector, and
+// its template numbers to the finals.
 type hostileStatActor struct{ h *Hostile }
 
-var _ stat.Actor = hostileStatActor{}
+var _ creaturestat.NPCFacts = hostileStatActor{}
+
+func (a hostileStatActor) NPCNumbers() creaturestat.NPCNumbers {
+	return templateStatActor{t: a.h.Instance.Template}.NPCNumbers()
+}
 
 func (a hostileStatActor) STR() int { return a.h.Instance.Template.STR }
 func (a hostileStatActor) CON() int { return a.h.Instance.Template.CON }
@@ -185,18 +180,10 @@ func (a hostileStatActor) INT() int { return a.h.Instance.Template.INT }
 func (a hostileStatActor) WIT() int { return a.h.Instance.Template.WIT }
 func (a hostileStatActor) MEN() int { return a.h.Instance.Template.MEN }
 
-func (a hostileStatActor) Level() int {
-	if a.h.Instance.Template.Level <= 0 {
-		return 1
-	}
-	return a.h.Instance.Template.Level
-}
+func (a hostileStatActor) Level() int { return creaturestat.NPCLevel(a.h.Instance.Template.Level) }
 
-// LevelMod is the level-scaling factor every finalize func multiplies in;
-// (89+level)/100 matches the shared creature stat pipeline.
-func (a hostileStatActor) LevelMod() float64 {
-	return (89 + float64(a.Level())) / 100
-}
+// LevelMod is the level-scaling factor every finalize func multiplies in.
+func (a hostileStatActor) LevelMod() float64 { return creaturestat.NPCLevelMod(a.Level()) }
 
 func (a hostileStatActor) IsSummon() bool { return false }
 

@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // HPRegenRate returns this NPC's HP regeneration per tick: the template
@@ -12,7 +12,7 @@ import (
 // the configured one otherwise, finalized through the stat calculator.
 func (h *Hostile) HPRegenRate() float64 {
 	hp, _ := h.regenBase()
-	return h.calcStat(stat.RegenerateHPRate, h.Instance.Template.HPRegen*hp)
+	return creaturestat.NPCHPRegen(hostileChain{h}, hostileStatActor{h}, hp)
 }
 
 // MPRegenRate returns this NPC's MP regeneration per tick: the template
@@ -20,7 +20,7 @@ func (h *Hostile) HPRegenRate() float64 {
 // the configured one otherwise, finalized through the stat calculator.
 func (h *Hostile) MPRegenRate() float64 {
 	_, mp := h.regenBase()
-	return h.calcStat(stat.RegenerateMPRate, h.Instance.Template.MPRegen*mp)
+	return creaturestat.NPCMPRegen(hostileChain{h}, hostileStatActor{h}, mp)
 }
 
 // regenBase returns the multipliers h's base HP and MP regeneration take:

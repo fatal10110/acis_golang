@@ -9,8 +9,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // folkMinHP is the HP a hit leaves an undying civilian NPC at, at least.
@@ -398,13 +398,19 @@ func (f *Folk) SetInvulSource(src any, on bool) bool { return f.invul.Set(src, o
 func (f *Folk) CanBeHealed() bool { return !f.Invul() && !f.SiegeFlag() }
 
 // HealEffectiveness returns the percentage incoming heals are scaled by.
-func (f *Folk) HealEffectiveness() float64 { return f.CalcStat(stat.HealEffectiveness, 100) }
+func (f *Folk) HealEffectiveness() float64 {
+	return creaturestat.NPCHealEffectiveness(folkChain{f}, f.statActor())
+}
 
 // HealProficiency returns the flat heal-power bonus.
-func (f *Folk) HealProficiency() float64 { return f.CalcStat(stat.HealProficiency, 0) }
+func (f *Folk) HealProficiency() float64 {
+	return creaturestat.NPCHealProficiency(folkChain{f}, f.statActor())
+}
 
 // RechargeMP applies the MP recharge multiplier to amount.
-func (f *Folk) RechargeMP(amount float64) float64 { return f.CalcStat(stat.RechargeMPRate, amount) }
+func (f *Folk) RechargeMP(amount float64) float64 {
+	return creaturestat.NPCRechargeMP(folkChain{f}, f.statActor(), amount)
+}
 
 // HealInput resolves the NPC's side of an outgoing heal.
 func (f *Folk) HealInput(def modelskill.Definition) (formulas.HealInput, bool) {

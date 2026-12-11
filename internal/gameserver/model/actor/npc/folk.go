@@ -12,7 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npcinfo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // FolkKind reports whether inst's instance type is a civilian service NPC
@@ -197,10 +197,24 @@ func (f *Folk) infoSnapshot() npcinfo.Snapshot {
 // Owner reports no owner: an NPC is not a summon.
 func (f *Folk) Owner() (attackable.Combatant, bool) { return nil, false }
 
-// templateStatActor adapts a template's attributes to the stat funcs.
+// templateStatActor adapts a template's attributes to the stat funcs, and
+// its numbers to the finals.
 type templateStatActor struct{ t *Template }
 
-var _ stat.Actor = templateStatActor{}
+var _ creaturestat.NPCFacts = templateStatActor{}
+
+func (a templateStatActor) NPCNumbers() creaturestat.NPCNumbers {
+	t := a.t
+	return creaturestat.NPCNumbers{
+		MaxHP: t.HPMax, MaxMP: t.MPMax,
+		HPRegen: t.HPRegen, MPRegen: t.MPRegen,
+		PAtk: t.PAtk, PDef: t.PDef,
+		MAtk: t.MAtk, MDef: t.MDef,
+		CritRate:    t.CritRate,
+		AttackSpeed: t.AtkSpd,
+		RunSpeed:    t.RunSpeed, WalkSpeed: t.WalkSpeed,
+	}
+}
 
 func (a templateStatActor) STR() int { return a.t.STR }
 func (a templateStatActor) CON() int { return a.t.CON }
@@ -209,13 +223,8 @@ func (a templateStatActor) INT() int { return a.t.INT }
 func (a templateStatActor) WIT() int { return a.t.WIT }
 func (a templateStatActor) MEN() int { return a.t.MEN }
 
-func (a templateStatActor) Level() int {
-	if a.t.Level <= 0 {
-		return 1
-	}
-	return a.t.Level
-}
+func (a templateStatActor) Level() int { return creaturestat.NPCLevel(a.t.Level) }
 
-func (a templateStatActor) LevelMod() float64 { return (89 + float64(a.Level())) / 100 }
+func (a templateStatActor) LevelMod() float64 { return creaturestat.NPCLevelMod(a.Level()) }
 
 func (a templateStatActor) IsSummon() bool { return false }

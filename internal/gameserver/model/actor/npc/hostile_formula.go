@@ -1,7 +1,6 @@
 package npc
 
 import (
-	"math"
 	"math/rand"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -11,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
@@ -101,12 +101,12 @@ func (h *Hostile) HP() float64 {
 // MaxHPValue returns maximum HP as a floating-point skill-resource value.
 // A maximum is a whole-point value; current HP keeps its fraction.
 func (h *Hostile) MaxHPValue() float64 {
-	return math.Trunc(h.calcStat(stat.MaxHP, h.Instance.Template.HPMax))
+	return creaturestat.NPCMaxHP(hostileChain{h}, hostileStatActor{h})
 }
 
 // RunSpeed returns this NPC's final run speed.
 func (h *Hostile) RunSpeed() int {
-	return int(h.calcStat(stat.RunSpeed, h.Instance.Template.RunSpeed))
+	return creaturestat.NPCRunSpeed(hostileChain{h}, hostileStatActor{h})
 }
 
 // MPValue returns current MP as a floating-point skill-resource value.
@@ -119,7 +119,7 @@ func (h *Hostile) MPValue() float64 {
 // MaxMPValue returns maximum MP as a floating-point skill-resource value,
 // in whole points like MaxHPValue.
 func (h *Hostile) MaxMPValue() float64 {
-	return math.Trunc(h.calcStat(stat.MaxMP, h.Instance.Template.MPMax))
+	return creaturestat.NPCMaxMP(hostileChain{h}, hostileStatActor{h})
 }
 
 // SetHP sets current HP, clamped to [0, MaxHP], and offers the targeters'
@@ -388,17 +388,17 @@ func (h *Hostile) CanBeHealed() bool {
 
 // HealEffectiveness returns the percentage multiplier applied to incoming heals.
 func (h *Hostile) HealEffectiveness() float64 {
-	return h.calcStat(stat.HealEffectiveness, 100)
+	return creaturestat.NPCHealEffectiveness(hostileChain{h}, hostileStatActor{h})
 }
 
 // HealProficiency returns the flat heal-power bonus h contributes.
 func (h *Hostile) HealProficiency() float64 {
-	return h.calcStat(stat.HealProficiency, 0)
+	return creaturestat.NPCHealProficiency(hostileChain{h}, hostileStatActor{h})
 }
 
 // RechargeMP applies h's MP recharge multiplier to amount.
 func (h *Hostile) RechargeMP(amount float64) float64 {
-	return h.calcStat(stat.RechargeMPRate, amount)
+	return creaturestat.NPCRechargeMP(hostileChain{h}, hostileStatActor{h}, amount)
 }
 
 // HealInput resolves h's side of an outgoing HEAL. Any charged spiritshot
@@ -427,7 +427,7 @@ func (h *Hostile) BlowInput(caster creature.FormulaActor, def modelskill.Definit
 }
 
 func (h *Hostile) CounterSkillPhysical() float64 {
-	return h.calcFor(stat.CounterSkillPhysical, 0, h.ConditionActor(), nil)
+	return creaturestat.NPCCounterSkillPhysical(hostileChain{h}, hostileStatActor{h}, h.ConditionActor())
 }
 
 // CancelVulnerability returns h's CANCEL_VULN multiplier for the cancel and
@@ -435,21 +435,17 @@ func (h *Hostile) CounterSkillPhysical() float64 {
 // CANCEL_VULN applies uniformly, without the per-classification switch the
 // other _VULN stats use.
 func (h *Hostile) CancelVulnerability(_ string) float64 {
-	return h.CalcStat(stat.CancelVuln, 1)
+	return creaturestat.NPCCancelVulnerability(hostileChain{h}, hostileStatActor{h})
 }
 
 // SkillReflectInput resolves h's reflected-skill chance for def.
 func (h *Hostile) SkillReflectInput(def modelskill.Definition) formulas.SkillReflectInput {
-	reflectStat := stat.ReflectSkillPhysic
-	if def.Magic {
-		reflectStat = stat.ReflectSkillMagic
-	}
 	return formulas.SkillReflectInput{
 		IgnoreResists:  def.IgnoreResists,
 		CanBeReflected: def.CanBeReflected,
 		Magic:          def.Magic,
 		CastRange:      def.CastRange,
-		ReflectChance:  h.calcFor(reflectStat, 0, nil, conditions.SkillOf(def.Extra().Stat)),
+		ReflectChance:  creaturestat.NPCReflectChance(hostileChain{h}, hostileStatActor{h}, def.Magic, conditions.SkillOf(def.Extra().Stat)),
 	}
 }
 
@@ -500,7 +496,7 @@ func (h *Hostile) RaceMultiplier(attacker creature.FormulaActor) float64 {
 		return 1
 	}
 	self := h.ConditionActor()
-	return 1 + ((attacker.Against(self, nil).CalcStat(atk, 1) - h.calcFor(res, 1, self, nil)) / 100)
+	return 1 + ((attacker.Against(self, nil).CalcStat(atk, 1) - creaturestat.NPCRaceResistance(hostileChain{h}, hostileStatActor{h}, res, self)) / 100)
 }
 
 func raceStats(r Race) (atk, res stat.Stat, ok bool) {

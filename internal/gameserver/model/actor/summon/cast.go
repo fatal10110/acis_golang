@@ -4,7 +4,7 @@ import (
 	"time"
 
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
 
 // CastControl is the live cast controller surface a summon's damage and
@@ -80,6 +80,6 @@ func (a *Actor) breakCastOnDamage(damage float64) {
 		return
 	}
 	a.cast.InterruptCastOnDamage(damage, a.MEN(), func(base float64) float64 {
-		return a.CalcStat(stat.AttackCancel, base)
+		return creaturestat.SummonAttackCancel(summonChain{a}, summonStatActor{a}, base)
 	}, a.Roll(100), a.Invul())
 }

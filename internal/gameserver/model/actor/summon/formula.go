@@ -1,7 +1,6 @@
 package summon
 
 import (
-	"math"
 	"math/rand/v2"
 	"sync"
 
@@ -123,16 +122,6 @@ func newStatCalc(s stat.Stat) effect.Calculator {
 	return effect.NewCalculator(creaturestat.Builtin(creaturestat.Summon, s))
 }
 
-func (a *Actor) calcStat(s stat.Stat, base float64) float64 {
-	return a.calcFor(s, base, nil, nil)
-}
-
-// calcFor is calcStat for a calculation against target run for skill (nil
-// for none).
-func (a *Actor) calcFor(s stat.Stat, base float64, target conditions.Actor, skill conditions.Skill) float64 {
-	return creaturestat.Calc(summonChain{a: a}, s, summonStatActor{a: a}, base, target, skill)
-}
-
 // summonChain resolves a summon's stat chain: the live calculator, created on
 // first touch.
 type summonChain struct{ a *Actor }
@@ -141,32 +130,57 @@ func (r summonChain) Calc(s stat.Stat, actor stat.Actor, base float64, target co
 	return r.a.statCalculator(s).Calc(actor, base, target, skill)
 }
 
-// CalcStat finalizes base for s through a's live stat calculator.
+// CalcStat finalizes base for s through a's live stat calculator. It serves
+// the stats other code names; a's own stats go through the finals of the
+// creaturestat package.
 func (a *Actor) CalcStat(s stat.Stat, base float64) float64 {
-	return a.calcStat(s, base)
+	return creaturestat.Calc(summonChain{a}, s, summonStatActor{a}, base, nil, nil)
 }
 
+// summonStatActor adapts a summon to the surface the stat funcs read from
+// their effector, and its numbers to the finals.
 type summonStatActor struct{ a *Actor }
 
-var _ stat.Actor = summonStatActor{}
+var _ creaturestat.SummonFacts = summonStatActor{}
 
-func (s summonStatActor) STR() int { return defaultInt(s.a.combatStats().STR, 40) }
-func (s summonStatActor) CON() int { return defaultInt(s.a.combatStats().CON, 21) }
-func (s summonStatActor) DEX() int { return defaultInt(s.a.combatStats().DEX, 30) }
-func (s summonStatActor) INT() int { return defaultInt(s.a.combatStats().INT, 20) }
-func (s summonStatActor) WIT() int { return defaultInt(s.a.combatStats().WIT, 43) }
-func (s summonStatActor) MEN() int { return defaultInt(s.a.combatStats().MEN, 20) }
-
-func (s summonStatActor) Level() int {
-	if lvl := s.a.Level(); lvl > 0 {
-		return lvl
+func (s summonStatActor) SummonNumbers() creaturestat.SummonNumbers {
+	c := s.a.combatStats()
+	return creaturestat.SummonNumbers{
+		MaxHP: c.MaxHP, MaxMP: c.MaxMP,
+		HPRegen: c.HPRegen, MPRegen: c.MPRegen,
+		PAtk: c.PAtk, PDef: c.PDef,
+		MAtk: c.MAtk, MDef: c.MDef,
+		CritRate: c.CritRate,
 	}
-	return 1
 }
 
-func (s summonStatActor) LevelMod() float64 {
-	return (89 + float64(s.Level())) / 100
+func (s summonStatActor) STR() int {
+	return creaturestat.SummonAttribute(stat.StatSTR, s.a.combatStats().STR)
 }
+
+func (s summonStatActor) CON() int {
+	return creaturestat.SummonAttribute(stat.StatCON, s.a.combatStats().CON)
+}
+
+func (s summonStatActor) DEX() int {
+	return creaturestat.SummonAttribute(stat.StatDEX, s.a.combatStats().DEX)
+}
+
+func (s summonStatActor) INT() int {
+	return creaturestat.SummonAttribute(stat.StatINT, s.a.combatStats().INT)
+}
+
+func (s summonStatActor) WIT() int {
+	return creaturestat.SummonAttribute(stat.StatWIT, s.a.combatStats().WIT)
+}
+
+func (s summonStatActor) MEN() int {
+	return creaturestat.SummonAttribute(stat.StatMEN, s.a.combatStats().MEN)
+}
+
+func (s summonStatActor) Level() int { return creaturestat.SummonLevel(s.a.Level()) }
+
+func (s summonStatActor) LevelMod() float64 { return creaturestat.SummonLevelMod(s.Level()) }
 
 func (s summonStatActor) IsSummon() bool { return true }
 
@@ -279,50 +293,52 @@ type skillStats struct {
 }
 
 func (s skillStats) CalcStat(st stat.Stat, base float64) float64 {
-	return s.a.calcFor(st, base, s.target, s.skill)
+	return creaturestat.Calc(summonChain{s.a}, st, summonStatActor{s.a}, base, s.target, s.skill)
 }
 
 func (s skillStats) PAtk() float64 {
-	return math.Trunc(s.a.calcFor(stat.PowerAttack, positiveBase(s.a.combatStats().PAtk), s.target, nil))
+	return creaturestat.SummonPAtk(summonChain{s.a}, summonStatActor{s.a}, s.target)
 }
 
 func (s skillStats) PDef() float64 {
-	return math.Trunc(s.a.calcFor(stat.PowerDefence, positiveBase(s.a.combatStats().PDef), s.target, nil))
+	return creaturestat.SummonPDef(summonChain{s.a}, summonStatActor{s.a}, s.target)
 }
 
 func (s skillStats) MAtk() float64 {
-	return math.Trunc(s.a.calcFor(stat.MagicAttack, positiveBase(s.a.combatStats().MAtk), s.target, s.skill))
+	return creaturestat.SummonMAtk(summonChain{s.a}, summonStatActor{s.a}, s.target, s.skill)
 }
 
 func (s skillStats) MDef() float64 {
-	return math.Trunc(s.a.calcFor(stat.MagicDefence, positiveBase(s.a.combatStats().MDef), s.target, s.skill))
+	return creaturestat.SummonMDef(summonChain{s.a}, summonStatActor{s.a}, s.target, s.skill)
 }
 
-func (s skillStats) Evasion() int { return int(s.a.calcFor(stat.EvasionRate, 0, s.target, nil)) }
+func (s skillStats) Evasion() int {
+	return creaturestat.SummonEvasion(summonChain{s.a}, summonStatActor{s.a}, s.target)
+}
 
 func (s skillStats) CriticalRate() float64 {
-	return float64(min(int(s.a.calcFor(stat.CriticalRate, s.a.combatStats().CritRate, s.target, nil)), 500))
+	return creaturestat.SummonCriticalRate(summonChain{s.a}, summonStatActor{s.a}, s.a.combatStats().CritRate, s.target)
 }
 
 func (s skillStats) MagicCriticalRate() float64 {
-	return s.a.calcFor(stat.MCriticalRate, 8, s.target, s.skill)
+	return creaturestat.SummonMagicCriticalRate(summonChain{s.a}, summonStatActor{s.a}, s.target, s.skill)
 }
 
 // Accuracy returns this summon's physical accuracy stat.
 func (a *Actor) Accuracy() float64 {
-	return a.calcStat(stat.AccuracyCombat, 0)
+	return creaturestat.SummonAccuracy(summonChain{a}, summonStatActor{a})
 }
 
 // EvasionRate returns this summon's physical evasion stat.
 func (a *Actor) EvasionRate() float64 {
-	return a.calcStat(stat.EvasionRate, 0)
+	return creaturestat.SummonEvasionRate(summonChain{a}, summonStatActor{a}, nil)
 }
 
 // CriticalRate returns this summon's physical critical rate, given
 // baseCritRate from its npc template, truncated to an int and capped at 500:
 // min(int(stat), 500).
 func (a *Actor) CriticalRate(baseCritRate float64) float64 {
-	return float64(min(int(a.calcStat(stat.CriticalRate, baseCritRate)), 500))
+	return creaturestat.SummonCriticalRate(summonChain{a}, summonStatActor{a}, baseCritRate, nil)
 }
 
 // MoveSpeed returns this summon's current move speed from its template
@@ -330,14 +346,10 @@ func (a *Actor) CriticalRate(baseCritRate float64) float64 {
 // pet's weight-penalty band scale the base, and the RUN_SPEED stat
 // finalizes the speed, narrowed to float32 like the client-facing speed.
 func (a *Actor) MoveSpeed() float64 {
-	base := float64(a.baseMoveSpeed())
-	if bonus := a.swampMoveBonus.Load(); bonus != 0 {
-		base = float64(float32(base * (float64(100+bonus) / 100)))
-	}
-	if band := a.weightPenalty.Load(); band != weightPenaltyNone {
-		base = float64(float32(base * weightPenaltySpeed[band]))
-	}
-	return float64(float32(a.calcStat(stat.RunSpeed, base)))
+	stance := a.baseMoveSpeed()
+	swamp := a.swampMoveBonus.Load()
+	band := int(a.weightPenalty.Load())
+	return creaturestat.SummonMoveSpeed(summonChain{a}, summonStatActor{a}, stance, swamp, band)
 }
 
 // MovementSpeedMultiplier is the current move speed over the template speed
@@ -376,21 +388,14 @@ func (a *Actor) hungryHalved() bool {
 // its npc template (the basis pets and servitors share), halved while
 // hungry.
 func (a *Actor) PAtkSpd(baseAtkSpd float64) float64 {
-	if a.hungryHalved() {
-		baseAtkSpd /= 2
-	}
-	return a.calcStat(stat.PowerAttackSpeed, baseAtkSpd)
+	return creaturestat.SummonAttackSpeed(summonChain{a}, summonStatActor{a}, baseAtkSpd, a.hungryHalved())
 }
 
 // MAtkSpd returns this summon's magic attack speed, halved while hungry.
 // Every pet and servitor starts from the shared casting-speed base,
 // whatever its npc template.
 func (a *Actor) MAtkSpd() float64 {
-	base := float64(formulas.AttackSpeedBase)
-	if a.hungryHalved() {
-		base /= 2
-	}
-	return a.calcStat(stat.MagicAttackSpeed, base)
+	return creaturestat.SummonMagicAttackSpeed(summonChain{a}, summonStatActor{a}, a.hungryHalved())
 }
 
 // AttackType returns this summon's current physical attack style.
@@ -476,7 +481,7 @@ func (a *Actor) HP() float64 {
 // MaxHPValue returns maximum HP as a floating-point skill-resource value.
 // A maximum is a whole-point value; current HP keeps its fraction.
 func (a *Actor) MaxHPValue() float64 {
-	return math.Trunc(a.calcStat(stat.MaxHP, a.combatStats().MaxHP))
+	return creaturestat.SummonMaxHP(summonChain{a}, summonStatActor{a})
 }
 
 // MPValue returns current MP as a floating-point skill-resource value.
@@ -489,7 +494,7 @@ func (a *Actor) MPValue() float64 {
 // MaxMPValue returns maximum MP as a floating-point skill-resource value,
 // in whole points like MaxHPValue.
 func (a *Actor) MaxMPValue() float64 {
-	return math.Trunc(a.calcStat(stat.MaxMP, a.combatStats().MaxMP))
+	return creaturestat.SummonMaxMP(summonChain{a}, summonStatActor{a})
 }
 
 // SetHP sets current HP, clamped to [0, MaxHP], and republishes a's vitals
@@ -769,17 +774,17 @@ func (a *Actor) CanBeHealed() bool {
 
 // HealEffectiveness returns the percentage multiplier applied to incoming heals.
 func (a *Actor) HealEffectiveness() float64 {
-	return a.calcStat(stat.HealEffectiveness, 100)
+	return creaturestat.SummonHealEffectiveness(summonChain{a}, summonStatActor{a})
 }
 
 // HealProficiency returns the flat heal-power bonus a contributes.
 func (a *Actor) HealProficiency() float64 {
-	return a.calcStat(stat.HealProficiency, 0)
+	return creaturestat.SummonHealProficiency(summonChain{a}, summonStatActor{a})
 }
 
 // RechargeMP applies a's MP recharge multiplier to amount.
 func (a *Actor) RechargeMP(amount float64) float64 {
-	return a.calcStat(stat.RechargeMPRate, amount)
+	return creaturestat.SummonRechargeMP(summonChain{a}, summonStatActor{a}, amount)
 }
 
 // HealInput resolves a's side of an outgoing HEAL. A summon's charged
@@ -807,7 +812,7 @@ func (a *Actor) BlowInput(caster creature.FormulaActor, def modelskill.Definitio
 }
 
 func (a *Actor) CounterSkillPhysical() float64 {
-	return a.calcFor(stat.CounterSkillPhysical, 0, a.ConditionActor(), nil)
+	return creaturestat.SummonCounterSkillPhysical(summonChain{a}, summonStatActor{a}, a.ConditionActor())
 }
 
 // CancelVulnerability returns a's CANCEL_VULN multiplier for the cancel and
@@ -815,21 +820,17 @@ func (a *Actor) CounterSkillPhysical() float64 {
 // CANCEL_VULN applies uniformly, without the per-classification switch the
 // other _VULN stats use.
 func (a *Actor) CancelVulnerability(_ string) float64 {
-	return a.CalcStat(stat.CancelVuln, 1)
+	return creaturestat.SummonCancelVulnerability(summonChain{a}, summonStatActor{a})
 }
 
 // SkillReflectInput resolves a's reflected-skill chance for def.
 func (a *Actor) SkillReflectInput(def modelskill.Definition) formulas.SkillReflectInput {
-	reflectStat := stat.ReflectSkillPhysic
-	if def.Magic {
-		reflectStat = stat.ReflectSkillMagic
-	}
 	return formulas.SkillReflectInput{
 		IgnoreResists:  def.IgnoreResists,
 		CanBeReflected: def.CanBeReflected,
 		Magic:          def.Magic,
 		CastRange:      def.CastRange,
-		ReflectChance:  a.calcFor(reflectStat, 0, nil, conditions.SkillOf(def.Extra().Stat)),
+		ReflectChance:  creaturestat.SummonReflectChance(summonChain{a}, summonStatActor{a}, def.Magic, conditions.SkillOf(def.Extra().Stat)),
 	}
 }
 
@@ -880,20 +881,6 @@ func (a *Actor) SkillSuccessInput(caster creature.FormulaActor, def modelskill.D
 
 func (a *Actor) EffectSuccessInput(caster creature.FormulaActor, def modelskill.Definition, tmpl modelskill.EffectTemplate, bss bool, shield formulas.ShieldDefense) (formulas.SkillSuccessInput, bool) {
 	return creature.ResolveEffectSuccessInput(caster, a, def, tmpl, bss, shield)
-}
-
-func defaultInt(value, fallback int) int {
-	if value > 0 {
-		return value
-	}
-	return fallback
-}
-
-func positiveBase(value float64) float64 {
-	if value > 0 {
-		return value
-	}
-	return 1
 }
 
 // WeaponGradePenalty reports false: summons carry no weapon grade to be
