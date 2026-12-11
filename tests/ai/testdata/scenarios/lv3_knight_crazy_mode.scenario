@@ -9,16 +9,16 @@ script script.ai.individual.Monster.MonsterAI
 script script.ai.individual.Monster.LV3Monster.LV3Monster
 script script.ai.individual.Monster.LV3Monster.LV3Knight
 npc owner 20003 Monster 600 0 0
-npc knight 27258 Monster 300 0 0 level 76 skill PHYSICAL_SPECIAL1 4032 8 skill PHYSICAL_SPECIAL2 4073 8 skill DEFENCE_MODE 4517 1 skill CRAZY_MODE 4518 1 skill PHYSICAL_SPECIAL3 4572 8 params 0 character owner master owner
+npc knight 27258 Monster 300 0 0 level 76 skill PHYSICAL_SPECIAL1 4032 8 skill PHYSICAL_SPECIAL2 4073 8 skill DEFENCE_MODE 4687 1 skill CRAZY_MODE 4518 1 skill PHYSICAL_SPECIAL3 4572 8 params 0 character owner master owner
 
 hit knight 10 skill 28 1
-  S MagicSkillUse caster=knight target=knight skill=4517-1 hit=0 reuse=0 success=0
+  S MagicSkillUse caster=knight target=knight skill=4687-1 hit=3964 reuse=0 success=0
   mem knight i_ai0=1 i_ai1=0
 hp knight 100
 hit knight 10
   mem knight i_ai0=2 i_ai1=1
-  desires knight attack(player)=48.19277108433735 cast(knight,4517,move)=2000000 cast(knight,4518,move)=1000000
+  desires knight attack(player)=48.19277108433735 cast(knight,4687,move)=2000000 cast(knight,4518,move)=1000000
 advance 5s
   S MagicSkillUse caster=knight target=knight skill=4518-1 hit=0 reuse=0 success=0
   mem knight i_ai0=0 i_ai1=1
-  desires knight attack(player)=48.19277108433735 cast(knight,4517,move)=1000000 cast(knight,4518,move)=1000000
+  desires knight attack(player)=48.19277108433735 cast(knight,4687,move)=1000000 cast(knight,4518,move)=1000000
