@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
 )
 
 // The expectations in this file come from #3392 and from loading the same
@@ -60,7 +59,7 @@ func TestSkillFileStopsAtUnreadableNode(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), abortFile(c.open, c.body))
-			table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+			table, err := LoadSkillDefinitions(dir)
 			if err != nil {
 				t.Fatalf("LoadSkillDefinitions: %v", err)
 			}
@@ -100,7 +99,7 @@ func TestSkillFileReadsTolerableNodes(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), abortFile(c.open, c.body))
-			table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+			table, err := LoadSkillDefinitions(dir)
 			if err != nil {
 				t.Fatalf("LoadSkillDefinitions: %v", err)
 			}
@@ -120,7 +119,7 @@ func TestSkillInsidePolyKeepsItsZone(t *testing.T) {
 	dir := t.TempDir()
 	writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), skillFixture(
 		`<cond><player insidePoly="true"><a minZ="1" maxZ="2"/><b minZ="-5" maxZ="5"><node x="0" y="0"/><node x="9" y="0"/><node x="9" y="9"/></b></player></cond>`))
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
@@ -181,7 +180,7 @@ func TestSkillTagsMatchIgnoringCase(t *testing.T) {
 			<enchant2COND><player level="3"/></enchant2COND><Enchant2For><add stat="pAtk" val="3"/></Enchant2For>
 		</Skill>
 	</LIST>`)
-	table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+	table, err := LoadSkillDefinitions(dir)
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
@@ -224,7 +223,7 @@ func TestSkillFileRoots(t *testing.T) {
 	for _, c := range cases {
 		dir := t.TempDir()
 		writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), c.content)
-		table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+		table, err := LoadSkillDefinitions(dir)
 		if err != nil {
 			t.Fatalf("%s: LoadSkillDefinitions: %v", c.name, err)
 		}
@@ -246,7 +245,7 @@ func TestSkillSetTrimsOnlyControlSpace(t *testing.T) {
 	for _, c := range cases {
 		dir := t.TempDir()
 		writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), skillFixture(`<set name="&#9;mpConsume " val="`+c.val+`"/>`))
-		table, err := LoadSkillDefinitions(dir, zerolog.Nop())
+		table, err := LoadSkillDefinitions(dir)
 		if err != nil {
 			t.Fatalf("LoadSkillDefinitions: %v", err)
 		}
@@ -281,7 +280,7 @@ func TestItemSkippedAtUnreadableNode(t *testing.T) {
 				<item id="1" type="EtcItem" name="a"/>
 				<item id="2" type="Weapon" name="b"><set name="bodypart" val="rhand"/>`+body+`</item>
 				<item id="3" type="EtcItem" name="c"/>`)
-			table, err := LoadItemTemplates(dir, zerolog.Nop())
+			table, err := LoadItemTemplates(dir)
 			if err != nil {
 				t.Fatalf("LoadItemTemplates: %v", err)
 			}
@@ -311,7 +310,7 @@ func TestItemTagsMatchIgnoringCase(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "fixture.xml"), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	table, err := LoadItemTemplates(dir, zerolog.Nop())
+	table, err := LoadItemTemplates(dir)
 	if err != nil {
 		t.Fatalf("LoadItemTemplates: %v", err)
 	}
@@ -348,7 +347,7 @@ func TestItemFileNeedsListRoot(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "fixture.xml"), []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		table, err := LoadItemTemplates(dir, zerolog.Nop())
+		table, err := LoadItemTemplates(dir)
 		if err != nil {
 			t.Fatalf("%s: LoadItemTemplates: %v", content, err)
 		}

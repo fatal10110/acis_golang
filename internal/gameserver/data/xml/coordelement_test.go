@@ -37,9 +37,9 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 				var out [][3]string
 				for _, z := range doc.Zones {
 					for _, n := range z.Nodes {
-						p, err := n.point()
+						p, err := n.Point()
 						if err != nil {
-							t.Fatalf("node.point(): %v", err)
+							t.Fatalf("node.Point(): %v", err)
 						}
 						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
 					}
@@ -83,9 +83,9 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 				for _, c := range doc.Castles {
 					for _, z := range c.Zones {
 						for _, n := range z.Nodes {
-							p, err := n.point()
+							p, err := n.Point()
 							if err != nil {
-								t.Fatalf("node.point(): %v", err)
+								t.Fatalf("node.Point(): %v", err)
 							}
 							out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
 						}
@@ -128,14 +128,18 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 			name: "door coordinates",
 			rel:  "data/xml/doors.xml",
 			decode: func(t *testing.T, data []byte) [][3]string {
-				var doc doorFile
+				var doc struct {
+					Doors []struct {
+						Coordinates []pointElement `xml:"coordinates>loc"`
+					} `xml:"door"`
+				}
 				mustUnmarshal(t, data, &doc)
 				var out [][3]string
 				for _, d := range doc.Doors {
 					for _, c := range d.Coordinates {
-						p, err := c.point()
+						p, err := c.Point()
 						if err != nil {
-							t.Fatalf("coord.point(): %v", err)
+							t.Fatalf("coord.Point(): %v", err)
 						}
 						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
 					}
@@ -167,9 +171,9 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 				var out [][3]string
 				for _, a := range doc.Areas {
 					for _, n := range a.Nodes {
-						p, err := n.point()
+						p, err := n.Point()
 						if err != nil {
-							t.Fatalf("node.point(): %v", err)
+							t.Fatalf("node.Point(): %v", err)
 						}
 						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
 					}
@@ -201,9 +205,9 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 				var out [][3]string
 				for _, a := range doc.Areas {
 					for _, n := range a.Nodes {
-						p, err := n.point()
+						p, err := n.Point()
 						if err != nil {
-							t.Fatalf("node.point(): %v", err)
+							t.Fatalf("node.Point(): %v", err)
 						}
 						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
 					}
@@ -325,7 +329,7 @@ func TestCoordinateAttrRejectsMalformedValues(t *testing.T) {
 				if got.X != nil {
 					t.Fatalf("X = %d, want nil for an absent attribute", int(*got.X))
 				}
-				if _, err := got.point(); err == nil {
+				if _, err := got.Point(); err == nil {
 					t.Fatal("point() error = nil, want a required-attribute failure")
 				}
 				return
