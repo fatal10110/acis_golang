@@ -118,16 +118,16 @@ func petSummonItems() *item.SummonItemTable {
 // petSkillTable defines the two skills the pet flows drive: the collar
 // cast's SUMMON_CREATURE (zero hit time so the Hit-phase spawn lands on the
 // first timer sweep) and wolf food's feed skill.
-func petSkillTable(t testing.TB) *skillstate.Persistence {
+func petSkillTable(t testing.TB, extra ...modelskill.Definition) *skillstate.Persistence {
 	t.Helper()
 	db := sqltest.SharedDB(t)
-	return skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), modelskill.NewTable([]modelskill.Definition{
+	return skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), modelskill.NewTable(append([]modelskill.Definition{
 		{
 			ID: summonCreatureID, Level: 1, Activation: modelskill.ActivationActive, Target: modelskill.TargetSelf,
 			SkillType: "SUMMON_CREATURE", StaticHitTime: true, HitTime: 0, StaticReuse: true, ReuseDelay: 0,
 		},
 		modelskill.Definition{ID: wolfFeedSkill, Level: 1}.WithExtra(modelskill.Extra{Feed: wolfFeedAmount}),
-	}), gamesql.NewCharacterSkillStore(db))
+	}, extra...)), gamesql.NewCharacterSkillStore(db))
 }
 
 // bootPets boots the stack with the pet fixture data wired and one
