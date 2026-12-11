@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -36,7 +36,7 @@ func (w *newbieWorld) setClass(t *testing.T, classID int) {
 // for a token.
 func TestNewbieTokenTeleportList(t *testing.T) {
 	t.Parallel()
-	teleports, err := gamexml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
+	teleports, err := sharedxml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
 	if err != nil {
 		t.Fatalf("load teleports.xml: %v", err)
 	}

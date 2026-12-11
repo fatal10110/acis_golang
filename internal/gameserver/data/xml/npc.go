@@ -131,7 +131,7 @@ func buildNPCTemplate(el npcElement, items *item.Table, skillsTable *skill.Table
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("npc template %d", id)
+	a.Prefix = fmt.Sprintf("npc template %d", id)
 	t := npc.Template{
 		ID:         id,
 		TemplateID: a.intDefault("idTemplate", id),
@@ -403,12 +403,12 @@ func buildNPCTeachTo(npcID int, el *attrsElement) ([]int, error) {
 // buildNPCPrivate builds one template <private> escort entry. id, weight
 // and respawn are all required.
 func buildNPCPrivate(a *attrValues) (npc.PrivateEntry, error) {
-	a.prefix = "npc: private entry"
+	a.Prefix = "npc: private entry"
 	id := a.int("id")
 	if err := a.Err(); err != nil {
 		return npc.PrivateEntry{}, err
 	}
-	a.prefix = fmt.Sprintf("npc: private entry %d", id)
+	a.Prefix = fmt.Sprintf("npc: private entry %d", id)
 	weight := a.int("weight")
 	respawnStr := a.str("respawn")
 	if err := a.Err(); err != nil {
@@ -443,7 +443,7 @@ func buildPetData(a *attrValues, levels map[int]npc.PetLevelStats) (*npc.PetData
 // default to 0 when the row defines no "*OnRide"/"speedOnRide" attributes at
 // all, matching a pet that cannot be ridden at this level.
 func buildPetLevelStats(a *attrValues) (npc.PetLevelStats, error) {
-	a.prefix = "npc: pet level stats"
+	a.Prefix = "npc: pet level stats"
 	s := npc.PetLevelStats{
 		MaxExp:       a.int64("exp"),
 		MaxMeal:      a.int("maxMeal"),

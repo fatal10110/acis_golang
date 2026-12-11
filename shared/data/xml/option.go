@@ -1,0 +1,82 @@
+package xml
+
+import "fmt"
+
+// Option adjusts how one Load call reads its files.
+type Option func(*options)
+
+type options struct {
+	report func(Problem)
+}
+
+func newOptions(opts []Option) options {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o
+}
+
+// OnProblem has a Load call report every Problem it finds to report, on the
+// calling goroutine, before it returns. A load that fails may have reported
+// some already. Without this option the loader does not look for names it
+// does not know.
+func OnProblem(report func(Problem)) Option {
+	return func(o *options) { o.report = report }
+}
+
+// ProblemKind says what a Problem is.
+type ProblemKind int
+
+const (
+	// UnknownElement is an element the loader reads nothing from. Nothing
+	// inside it is reported.
+	UnknownElement ProblemKind = iota + 1
+	// UnknownAttribute is an attribute the loader does not read.
+	UnknownAttribute
+	// RejectedRow is a row the loader left out of its table and loaded the
+	// rest without. A loader whose bad rows fail the whole load returns an
+	// error instead.
+	RejectedRow
+)
+
+// String names the kind.
+func (k ProblemKind) String() string {
+	switch k {
+	case UnknownElement:
+		return "unknown element"
+	case UnknownAttribute:
+		return "unknown attribute"
+	case RejectedRow:
+		return "rejected row"
+	}
+	return fmt.Sprintf("ProblemKind(%d)", int(k))
+}
+
+// Problem is something in a data file that a loader did not take into its
+// table and that did not fail the load.
+type Problem struct {
+	Kind ProblemKind
+	// File is the path of the data file.
+	File string
+	// Line is the line the element starts on, counting from 1.
+	Line int
+	// Element is the element's path from the root, as "list/buyList/product".
+	Element string
+	// Attr is the attribute's name, for UnknownAttribute.
+	Attr string
+	// Err says why a RejectedRow was left out.
+	Err error
+}
+
+// String describes the problem with its file and line.
+func (p Problem) String() string {
+	s := fmt.Sprintf("%s:%d: %s: %s", p.File, p.Line, p.Kind, p.Element)
+	if p.Attr != "" {
+		s += " " + p.Attr
+	}
+	if p.Err != nil {
+		s += ": " + p.Err.Error()
+	}
+	return s
+}

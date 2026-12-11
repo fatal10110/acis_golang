@@ -15,12 +15,13 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -557,7 +558,7 @@ func TestClanHallManagerFunctionPages(t *testing.T) {
 func TestClanHallManagerServices(t *testing.T) {
 	t.Parallel()
 	end := time.Now().Add(48 * time.Hour).UnixMilli()
-	teleports, err := gamexml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
+	teleports, err := sharedxml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
 	if err != nil {
 		t.Fatal(err)
 	}

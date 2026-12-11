@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"testing"
 
-	xmldata "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -33,7 +33,7 @@ func bootGMShop(t *testing.T, opts ...gameservertest.Option) (*gameservertest.Se
 	if err != nil {
 		t.Fatalf("load item templates: %v", err)
 	}
-	table, err := xmldata.LoadBuyLists(filepath.Join(dir, "data", "xml", "buyLists.xml"), items)
+	table, err := sharedxml.LoadBuyLists(filepath.Join(dir, "data", "xml", "buyLists.xml"), items)
 	if err != nil {
 		t.Fatalf("load buylists: %v", err)
 	}

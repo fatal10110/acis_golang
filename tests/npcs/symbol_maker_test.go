@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
-	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -41,7 +41,7 @@ const symbolMakerPage = `<html><body>Symbols<br>` +
 // symbol windows list from.
 func shippedHennas(t *testing.T) *henna.Table {
 	t.Helper()
-	table, err := gamexml.LoadHennas(datapack.Path(t, "data", "xml", "hennas.xml"))
+	table, err := sharedxml.LoadHennas(datapack.Path(t, "data", "xml", "hennas.xml"))
 	if err != nil {
 		t.Fatalf("load hennas.xml: %v", err)
 	}

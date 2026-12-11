@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 )
 
 // attrModeCorpus covers each parse mode's edges: empty, padding, sign,
@@ -137,7 +138,7 @@ var attrModeTable = []struct {
 		n, _, err := residenceAttrs{"v": raw}.optionalInt64("v")
 		return n, err
 	}},
-	{"residence id list", "intsOrNil", "", func(raw string) (any, error) { return parseIntsOrNil(raw) }},
+	{"residence id list", "intsOrNil", "", func(raw string) (any, error) { return xmlread.ParseIntsOrNil(raw) }},
 	{"canonicalizeLiteralAttrs", "literal32", "v: ", func(raw string) (any, error) {
 		vals := map[string]string{"v": raw}
 		if err := canonicalizeLiteralAttrs(vals, "v"); err != nil {

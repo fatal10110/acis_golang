@@ -1,7 +1,6 @@
 package xml
 
 import (
-	stdxml "encoding/xml"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -10,85 +9,8 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/augmentation"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/fish"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 )
-
-type recipeFile struct {
-	Recipes []attrsElement `xml:"recipe"`
-}
-
-type buyListFile struct {
-	BuyLists []buyListElement `xml:"buyList"`
-}
-
-type buyListElement struct {
-	Attrs    []stdxml.Attr  `xml:",any,attr"`
-	Products []attrsElement `xml:"product"`
-}
-
-type hennaFile struct {
-	Hennas []hennaElement `xml:"henna"`
-}
-
-// hennaElement is one <henna> element. symbolId, dyeId and classes are
-// required; the price and the six stat modifiers are optional and default to
-// 0, but a present-but-malformed value is rejected by coord exactly as the
-// attribute bag being replaced did.
-type hennaElement struct {
-	SymbolID *coord32     `xml:"symbolId,attr"`
-	DyeID    *coord32     `xml:"dyeId,attr"`
-	Price    *coord       `xml:"price,attr"`
-	INT      *coord       `xml:"INT,attr"`
-	STR      *coord       `xml:"STR,attr"`
-	CON      *coord       `xml:"CON,attr"`
-	MEN      *coord       `xml:"MEN,attr"`
-	DEX      *coord       `xml:"DEX,attr"`
-	WIT      *coord       `xml:"WIT,attr"`
-	Classes  *intListAttr `xml:"classes,attr"`
-}
-
-func (e hennaElement) build() (henna.Henna, error) {
-	if e.SymbolID == nil {
-		return henna.Henna{}, fmt.Errorf("henna: symbolId is required")
-	}
-	if e.DyeID == nil {
-		return henna.Henna{}, fmt.Errorf("henna %d: dyeId is required", *e.SymbolID)
-	}
-	if e.Classes == nil {
-		return henna.Henna{}, fmt.Errorf("henna %d: classes is required", *e.SymbolID)
-	}
-	h := henna.Henna{
-		SymbolID: int(*e.SymbolID),
-		DyeID:    int32(*e.DyeID),
-		Classes:  []int(*e.Classes),
-	}
-	if e.Price != nil {
-		h.DrawPrice = int(*e.Price)
-	}
-	if e.INT != nil {
-		h.INT = int(*e.INT)
-	}
-	if e.STR != nil {
-		h.STR = int(*e.STR)
-	}
-	if e.CON != nil {
-		h.CON = int(*e.CON)
-	}
-	if e.MEN != nil {
-		h.MEN = int(*e.MEN)
-	}
-	if e.DEX != nil {
-		h.DEX = int(*e.DEX)
-	}
-	if e.WIT != nil {
-		h.WIT = int(*e.WIT)
-	}
-	return h, nil
-}
 
 type armorSetFile struct {
 	Sets []attrsElement `xml:"armorset"`
@@ -207,128 +129,6 @@ type augmentationTableElement struct {
 	Text string `xml:",chardata"`
 }
 
-// LoadRecipes parses recipes.xml and returns recipes keyed by recipe id.
-func LoadRecipes(path string) (*recipe.Table, error) {
-	var file recipeFile
-	if err := readXML(path, &file); err != nil {
-		return nil, fmt.Errorf("recipes: %w", err)
-	}
-	recipes, err := buildAll(path, file.Recipes, buildRecipe)
-	if err != nil {
-		return nil, err
-	}
-	return recipe.NewTable(recipes), nil
-}
-
-// buildRecipe builds one <recipe>. Every attribute is required.
-func buildRecipe(a *attrValues) (recipe.Recipe, error) {
-	a.prefix = "recipe"
-	id := a.int("id")
-	if err := a.Err(); err != nil {
-		return recipe.Recipe{}, err
-	}
-	a.prefix = fmt.Sprintf("recipe %d", id)
-	rawMaterials := a.str("material")
-	materials, err := recipe.ParseIngredients(rawMaterials)
-	if err != nil {
-		a.fail(fmt.Errorf("material %q: %w", rawMaterials, err))
-	}
-	rawProduct := a.str("product")
-	product, err := recipe.ParseIngredient(rawProduct)
-	if err != nil {
-		a.fail(fmt.Errorf("product %q: %w", rawProduct, err))
-	}
-	r := recipe.Recipe{
-		Materials:   materials,
-		Product:     product,
-		ID:          id,
-		ItemID:      a.int32("itemId"),
-		Level:       a.int("level"),
-		MPCost:      a.int("mpConsume"),
-		SuccessRate: a.int("successRate"),
-		Dwarven:     a.boolean("isDwarven"),
-		Alias:       a.str("alias"),
-	}
-	if err := a.Err(); err != nil {
-		return recipe.Recipe{}, err
-	}
-	return r, nil
-}
-
-// LoadBuyLists parses buyLists.xml and returns buylists keyed by list id.
-// If items is non-nil, a product naming an item with no loaded template
-// fails the load.
-func LoadBuyLists(path string, items *item.Table) (*buylist.Table, error) {
-	var file buyListFile
-	if err := readXML(path, &file); err != nil {
-		return nil, fmt.Errorf("buy lists: %w", err)
-	}
-	lists := make([]buylist.List, 0, len(file.BuyLists))
-	for _, el := range file.BuyLists {
-		a := newAttrValues(foldAttrs(el.Attrs), "buylist")
-		id := int(a.int32Literal("id"))
-		if err := a.Err(); err != nil {
-			return nil, fmt.Errorf("xml: %s: %w", path, err)
-		}
-		a.prefix = fmt.Sprintf("buylist %d", id)
-		npcID := int(a.int32Literal("npcId"))
-		if err := a.Err(); err != nil {
-			return nil, fmt.Errorf("xml: %s: %w", path, err)
-		}
-		products, err := buildAll(path, el.Products, func(a *attrValues) (buylist.Product, error) {
-			return buildBuyListProduct(a, id)
-		})
-		if err != nil {
-			return nil, err
-		}
-		list := buylist.NewList(id, npcID, products)
-		if items != nil {
-			for _, p := range list.Products {
-				if _, ok := items.Get(p.ItemID); !ok {
-					return nil, fmt.Errorf("xml: %s: buylist %d: product item %d has no item template", path, list.ID, p.ItemID)
-				}
-			}
-		}
-		lists = append(lists, list)
-	}
-	return buylist.NewTable(lists), nil
-}
-
-// buildBuyListProduct builds one <product> of buylist buyListID. id is
-// required; price defaults to 0, restockDelay (minutes) and count to -1.
-func buildBuyListProduct(a *attrValues, buyListID int) (buylist.Product, error) {
-	a.prefix = fmt.Sprintf("buylist %d product", buyListID)
-	itemID := a.int32("id")
-	if err := a.Err(); err != nil {
-		return buylist.Product{}, err
-	}
-	a.prefix = fmt.Sprintf("buylist %d product %d", buyListID, itemID)
-	price := a.intDefault("price", 0)
-	restockDelay := a.int64Default("restockDelay", -1)
-	maxCount := a.intDefault("count", -1)
-	if err := a.Err(); err != nil {
-		return buylist.Product{}, err
-	}
-	return buylist.NewProduct(buyListID, itemID, price, restockDelay, maxCount), nil
-}
-
-// LoadHennas parses hennas.xml and returns hennas keyed by symbol id.
-func LoadHennas(path string) (*henna.Table, error) {
-	var file hennaFile
-	if err := readXML(path, &file); err != nil {
-		return nil, fmt.Errorf("hennas: %w", err)
-	}
-	hennas := make([]henna.Henna, 0, len(file.Hennas))
-	for _, el := range file.Hennas {
-		h, err := el.build()
-		if err != nil {
-			return nil, fmt.Errorf("xml: %s: %w", path, err)
-		}
-		hennas = append(hennas, h)
-	}
-	return henna.NewTable(hennas), nil
-}
-
 // LoadArmorSets parses armorSets.xml and returns armor sets keyed by chest item id.
 func LoadArmorSets(path string) (*armorset.Table, error) {
 	var file armorSetFile
@@ -345,12 +145,12 @@ func LoadArmorSets(path string) (*armorset.Table, error) {
 // buildArmorSet builds one <armorset>. Every attribute is required; every
 // one but name is an int32 item or skill id.
 func buildArmorSet(a *attrValues) (armorset.Set, error) {
-	a.prefix = "armorset"
+	a.Prefix = "armorset"
 	name := a.str("name")
 	if err := a.Err(); err != nil {
 		return armorset.Set{}, err
 	}
-	a.prefix = fmt.Sprintf("armorset %q", name)
+	a.Prefix = fmt.Sprintf("armorset %q", name)
 	s := armorset.Set{
 		Name:          name,
 		Chest:         a.int32("chest"),

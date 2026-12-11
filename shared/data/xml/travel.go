@@ -3,8 +3,9 @@ package xml
 import (
 	"fmt"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 type teleportFile struct {
@@ -12,8 +13,8 @@ type teleportFile struct {
 }
 
 type teleportListElement struct {
-	NPCID *coord32       `xml:"npcId,attr"`
-	Locs  []attrsElement `xml:"loc"`
+	NPCID *xmlread.Coord32  `xml:"npcId,attr"`
+	Locs  []xmlread.Element `xml:"loc"`
 }
 
 // Instant teleports decode into their own types: a <loc> there is nothing
@@ -24,14 +25,30 @@ type instantTeleportFile struct {
 }
 
 type instantTeleportListElement struct {
-	NPCID *coord32          `xml:"npcId,attr"`
-	Locs  []locationElement `xml:"loc"`
+	NPCID *xmlread.Coord32   `xml:"npcId,attr"`
+	Locs  []xmlread.Location `xml:"loc"`
 }
 
+var teleportShape = shape{children: map[string]shape{
+	"telPosList": {
+		attrs: []string{"npcId"},
+		children: map[string]shape{
+			"loc": {attrs: []string{"desc", "type", "priceId", "priceCount", "castleId", "x", "y", "z"}},
+		},
+	},
+}}
+
+var instantTeleportShape = shape{children: map[string]shape{
+	"telPosList": {
+		attrs:    []string{"npcId"},
+		children: map[string]shape{"loc": {attrs: []string{"x", "y", "z"}}},
+	},
+}}
+
 // LoadTeleports parses regular gatekeeper teleport destinations.
-func LoadTeleports(path string) (travel.TeleportTable, error) {
+func LoadTeleports(path string, opts ...Option) (travel.TeleportTable, error) {
 	var doc teleportFile
-	if err := readXML(path, &doc); err != nil {
+	if err := newOptions(opts).read(path, &doc, teleportShape); err != nil {
 		return nil, fmt.Errorf("teleports: %w", err)
 	}
 
@@ -43,7 +60,7 @@ func LoadTeleports(path string) (travel.TeleportTable, error) {
 		npcID := int(*list.NPCID)
 		teleports := make([]travel.Teleport, 0, len(list.Locs))
 		for _, loc := range list.Locs {
-			t, err := buildTeleport(newAttrValues(foldAttrs(loc.Attrs), ""))
+			t, err := buildTeleport(xmlread.NewValues(xmlread.Fold(loc.Attrs), ""))
 			if err != nil {
 				return nil, fmt.Errorf("xml: %s: npc %d: %w", path, npcID, err)
 			}
@@ -56,20 +73,20 @@ func LoadTeleports(path string) (travel.TeleportTable, error) {
 
 // buildTeleport builds one gatekeeper <loc>. desc, priceId, priceCount, x,
 // y and z are required; type defaults to STANDARD and castleId to 0.
-func buildTeleport(a *attrValues) (travel.Teleport, error) {
-	a.prefix = "travel: teleport"
-	desc := a.str("desc")
+func buildTeleport(a *xmlread.Values) (travel.Teleport, error) {
+	a.Prefix = "travel: teleport"
+	desc := a.Str("desc")
 	if err := a.Err(); err != nil {
 		return travel.Teleport{}, err
 	}
-	a.prefix = fmt.Sprintf("travel: teleport %q", desc)
+	a.Prefix = fmt.Sprintf("travel: teleport %q", desc)
 	t := travel.Teleport{
-		Location:    location.Location{X: a.int("x"), Y: a.int("y"), Z: a.int("z")},
+		Location:    location.Location{X: a.Int("x"), Y: a.Int("y"), Z: a.Int("z")},
 		Description: desc,
-		Kind:        attrEnumDefault(a, "type", travel.ParseKind, travel.KindStandard),
-		PriceID:     a.int("priceId"),
-		PriceCount:  a.int("priceCount"),
-		CastleID:    a.intDefault("castleId", 0),
+		Kind:        xmlread.EnumDefault(a, "type", travel.ParseKind, travel.KindStandard),
+		PriceID:     a.Int("priceId"),
+		PriceCount:  a.Int("priceCount"),
+		CastleID:    a.IntDefault("castleId", 0),
 	}
 	if err := a.Err(); err != nil {
 		return travel.Teleport{}, err
@@ -78,9 +95,9 @@ func buildTeleport(a *attrValues) (travel.Teleport, error) {
 }
 
 // LoadInstantTeleports parses instant teleport destinations keyed by npc id.
-func LoadInstantTeleports(path string) (travel.InstantTable, error) {
+func LoadInstantTeleports(path string, opts ...Option) (travel.InstantTable, error) {
 	var doc instantTeleportFile
-	if err := readXML(path, &doc); err != nil {
+	if err := newOptions(opts).read(path, &doc, instantTeleportShape); err != nil {
 		return nil, fmt.Errorf("instant teleports: %w", err)
 	}
 
@@ -92,7 +109,7 @@ func LoadInstantTeleports(path string) (travel.InstantTable, error) {
 		npcID := int(*list.NPCID)
 		teleports := make([]location.Location, 0, len(list.Locs))
 		for _, loc := range list.Locs {
-			t, err := loc.loc()
+			t, err := loc.Loc()
 			if err != nil {
 				return nil, fmt.Errorf("xml: %s: npc %d: %w", path, npcID, err)
 			}

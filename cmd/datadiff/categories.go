@@ -14,13 +14,14 @@ import (
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/multisell"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 	"github.com/rs/zerolog"
 )
 
@@ -345,7 +346,7 @@ func loadMultisellRecords(root string) ([]datadiff.Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("multisell: load item table for item resolution: %w", err)
 	}
-	table, err := xml.LoadMultiSellLists(xmlPath(root, "multisell"), items)
+	table, err := sharedxml.LoadMultiSellLists(xmlPath(root, "multisell"), items)
 	if err != nil {
 		return nil, err
 	}
@@ -395,7 +396,7 @@ func loadStaticObjectRecords(root string) ([]datadiff.Record, error) {
 }
 
 func loadTeleportRecords(root string) ([]datadiff.Record, error) {
-	table, err := xml.LoadTeleports(xmlPath(root, "teleports.xml"))
+	table, err := sharedxml.LoadTeleports(xmlPath(root, "teleports.xml"))
 	if err != nil {
 		return nil, err
 	}
@@ -403,7 +404,7 @@ func loadTeleportRecords(root string) ([]datadiff.Record, error) {
 }
 
 func loadInstantTeleportRecords(root string) ([]datadiff.Record, error) {
-	table, err := xml.LoadInstantTeleports(xmlPath(root, "instantTeleports.xml"))
+	table, err := sharedxml.LoadInstantTeleports(xmlPath(root, "instantTeleports.xml"))
 	if err != nil {
 		return nil, err
 	}

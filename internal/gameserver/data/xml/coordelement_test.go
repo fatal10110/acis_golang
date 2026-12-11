@@ -159,40 +159,6 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 			},
 		},
 		{
-			name: "instant teleport locations",
-			rel:  "data/xml/instantTeleports.xml",
-			decode: func(t *testing.T, data []byte) [][3]string {
-				var doc instantTeleportFile
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, l := range doc.Lists {
-					for _, loc := range l.Locs {
-						v, err := loc.loc()
-						if err != nil {
-							t.Fatalf("loc.loc(): %v", err)
-						}
-						out = append(out, [3]string{itoa(v.X), itoa(v.Y), itoa(v.Z)})
-					}
-				}
-				return out
-			},
-			rawPath: func(t *testing.T, data []byte) [][3]string {
-				var doc struct {
-					Lists []struct {
-						Locs []rawNode `xml:"loc"`
-					} `xml:"telPosList"`
-				}
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, l := range doc.Lists {
-					for _, loc := range l.Locs {
-						out = append(out, [3]string{attr(loc.Attrs, "x"), attr(loc.Attrs, "y"), attr(loc.Attrs, "z")})
-					}
-				}
-				return out
-			},
-		},
-		{
 			name: "manor area nodes",
 			rel:  "data/xml/manorAreas.xml",
 			decode: func(t *testing.T, data []byte) [][3]string {

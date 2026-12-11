@@ -48,12 +48,12 @@ func LoadManors(path string) (*manor.Table, error) {
 // isAlternative defaults to false instead of being required (issue #4781;
 // every shipped crop sets it).
 func buildSeed(a *attrValues, castleID int) (manor.Seed, error) {
-	a.prefix = "manor: seed"
+	a.Prefix = "manor: seed"
 	cropID := a.int("id")
 	if err := a.Err(); err != nil {
 		return manor.Seed{}, err
 	}
-	a.prefix = fmt.Sprintf("manor: seed crop %d", cropID)
+	a.Prefix = fmt.Sprintf("manor: seed crop %d", cropID)
 	seed := manor.Seed{
 		CropID:      cropID,
 		SeedID:      a.int("seedId"),

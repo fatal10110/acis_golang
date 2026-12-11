@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -157,7 +158,7 @@ func (sl *skillLoader) applyAttrs(vals map[string]string, attrs []setValue, tabl
 // positions, and a level whose position has no built definition fails the
 // element. Any error fails the element, and with it the rest of its file.
 func buildSkillDefinitions(el skillElement, path string, log zerolog.Logger) ([]skill.Definition, error) {
-	rawID, err := parseDecimal32(el.ID)
+	rawID, err := xmlread.ParseDecimal32(el.ID)
 	if err != nil {
 		return nil, fmt.Errorf("skill id %q: %w", el.ID, err)
 	}
@@ -316,7 +317,7 @@ func (sl *skillLoader) applyTemplatesAt(built []skill.Definition, pos int, conds
 // parseLevelCount parses a level-count attribute: an int32 that may not be
 // negative.
 func parseLevelCount(s string) (int, error) {
-	n, err := parseDecimal32(s)
+	n, err := xmlread.ParseDecimal32(s)
 	if err != nil {
 		return 0, err
 	}
@@ -467,7 +468,7 @@ func (sl *skillLoader) funcTemplate(tag string, attrs []xml.Attr, children []con
 	if err := a.Err(); err != nil {
 		return skill.FuncTemplate{}, err
 	}
-	a.prefix = tag + " " + stat
+	a.Prefix = tag + " " + stat
 	value := a.float64("val")
 	if err := a.Err(); err != nil {
 		return skill.FuncTemplate{}, err
@@ -771,7 +772,7 @@ func readOptionalSkillAttrs(a *attrValues, attrs *skill.DefinitionAttrs) {
 func attrSkillType(a *attrValues) skill.SkillType {
 	name := a.str("skillType")
 	t, ok := skill.ParseSkillType(name)
-	if a.err == nil && !ok {
+	if a.Err() == nil && !ok {
 		a.fail(fmt.Errorf("attribute %q: unknown skill type %q", "skillType", name))
 	}
 	return t
@@ -782,7 +783,7 @@ func parseCommaInts(raw string) ([]int, error) {
 	parts := strings.Split(raw, ",")
 	out := make([]int, len(parts))
 	for i, p := range parts {
-		n, err := parseDecimal(p)
+		n, err := xmlread.ParseDecimal(p)
 		if err != nil {
 			return nil, err
 		}

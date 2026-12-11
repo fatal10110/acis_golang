@@ -351,12 +351,12 @@ func LoadAdminData(dir string) (*admin.Data, error) {
 // buildAccessLevel builds one <access> element. level and name are
 // required; every other attribute has its default.
 func buildAccessLevel(a *attrValues) (admin.AccessLevel, error) {
-	a.prefix = "admin: access level"
+	a.Prefix = "admin: access level"
 	level := a.int("level")
 	if err := a.Err(); err != nil {
 		return admin.AccessLevel{}, err
 	}
-	a.prefix = fmt.Sprintf("admin: access level %d", level)
+	a.Prefix = fmt.Sprintf("admin: access level %d", level)
 	l := admin.AccessLevel{
 		Level:            level,
 		Name:             a.str("name"),
@@ -385,12 +385,12 @@ func buildAccessLevel(a *attrValues) (admin.AccessLevel, error) {
 // required and desc defaults to "" (issue #4781: a stricter accessLevel and
 // a blank default description; every shipped row sets both).
 func buildAdminCommand(a *attrValues) (admin.Command, error) {
-	a.prefix = "admin: command"
+	a.Prefix = "admin: command"
 	name := a.str("name")
 	if err := a.Err(); err != nil {
 		return admin.Command{}, err
 	}
-	a.prefix = fmt.Sprintf("admin: command %q", name)
+	a.Prefix = fmt.Sprintf("admin: command %q", name)
 	c := admin.Command{
 		Name:        name,
 		AccessLevel: a.int("accessLevel"),
@@ -428,7 +428,7 @@ func LoadAnnouncements(path string) ([]announcement.Announcement, error) {
 		// Only an automatic announcement reads its schedule, so only its
 		// values are parsed, and all three are then required.
 		if announcement.Auto {
-			a.prefix = fmt.Sprintf("admin: announcement %q", message)
+			a.Prefix = fmt.Sprintf("admin: announcement %q", message)
 			announcement.InitialDelay = int(a.int32Literal("initial_delay"))
 			announcement.Delay = int(a.int32Literal("delay"))
 			announcement.Limit = max(int(a.int32Literal("limit")), 0)
@@ -488,12 +488,12 @@ func LoadObserverGroups(path string) (*observer.Table, error) {
 // buildObserverLocation builds one group <entry>. Every attribute is a
 // required decimal int.
 func buildObserverLocation(a *attrValues) (observer.Location, error) {
-	a.prefix = "observer location"
+	a.Prefix = "observer location"
 	id := a.int("locId")
 	if err := a.Err(); err != nil {
 		return observer.Location{}, err
 	}
-	a.prefix = fmt.Sprintf("observer location %d", id)
+	a.Prefix = fmt.Sprintf("observer location %d", id)
 	entry := observer.Location{
 		ID:       id,
 		Location: location.Location{X: a.int("x"), Y: a.int("y"), Z: a.int("z")},
@@ -511,12 +511,12 @@ func buildObserverLocation(a *attrValues) (observer.Location, error) {
 // buildObserverSpawn builds one <spawn>. id, x, y and z are required int32
 // literals; groups is a required ";"-separated list of group ids.
 func buildObserverSpawn(a *attrValues) (observer.Spawn, error) {
-	a.prefix = "observer spawn"
+	a.Prefix = "observer spawn"
 	npcID := int(a.int32Literal("id"))
 	if err := a.Err(); err != nil {
 		return observer.Spawn{}, err
 	}
-	a.prefix = fmt.Sprintf("observer spawn %d", npcID)
+	a.Prefix = fmt.Sprintf("observer spawn %d", npcID)
 	loc := location.Location{X: int(a.int32Literal("x")), Y: int(a.int32Literal("y")), Z: int(a.int32Literal("z"))}
 	groupText := a.str("groups")
 	if err := a.Err(); err != nil {
@@ -548,12 +548,12 @@ func LoadStaticObjects(path string) (*staticobject.Table, error) {
 
 // buildStaticObject builds one <object>. Every attribute is required.
 func buildStaticObject(a *attrValues) (*staticobject.Template, error) {
-	a.prefix = "static object"
+	a.Prefix = "static object"
 	id := a.int("id")
 	if err := a.Err(); err != nil {
 		return nil, err
 	}
-	a.prefix = fmt.Sprintf("static object %d", id)
+	a.Prefix = fmt.Sprintf("static object %d", id)
 	t := &staticobject.Template{
 		ID:       id,
 		Location: location.Location{X: a.int("x"), Y: a.int("y"), Z: a.int("z")},

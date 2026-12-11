@@ -170,8 +170,10 @@ the details.
 ## Game data, terrain and scripts
 
 **Game data** (the datapack) stays as files on disk: XML for items, skills, NPCs, spawns, zones and
-shops, and HTML for NPC dialogs. Loaders in `internal/gameserver/data/xml` read them at boot. Some
-can be reloaded while the server runs with the `//reload` admin command.
+shops, and HTML for NPC dialogs. Loaders in `internal/gameserver/data/xml` read them at boot. The
+loaders a client needs too (so far recipes, shop lists, hennas, multisells and teleports) are in
+`shared/data/xml`. Some tables can be reloaded while the server runs with the `//reload` admin
+command.
 
 **Terrain** (geodata) says how high the ground is and where the walls are. The server uses it for
 movement, line of sight and pathfinding (`shared/geo`). It is large, so the server
