@@ -8,6 +8,14 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// The expectations in this file come from loading the same fixtures with
+// the reference loaders (DocumentSkill / DocumentItem from the aCis build
+// classes, OpenJDK 21.0.11) and dumping the parsed conditions. A table
+// reference read without a skill as the template (a null template, an item,
+// or an <effect>) threw IllegalStateException there and the skill or item
+// did not load; one read with the skill as the template resolved against
+// the level's table row; one read as written stayed "#t".
+
 // condTableSkill is a two-level skill whose #t table holds 1 and 2.
 func condTableSkill(body string) string {
 	return `<list><skill id="1" name="x" levels="2" enchantLevels1="1">` +

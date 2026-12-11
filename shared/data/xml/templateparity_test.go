@@ -7,6 +7,13 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// The expectations in this file come from loading the same fixtures with the
+// reference loaders (DocumentSkill / DocumentItem built from
+// aCis_gameserver/java, OpenJDK 21) and dumping the loaded skills' and
+// items' func and effect templates. A skill fixture the reference failed to
+// load shows here as a skill with no levels: the reference drops the whole
+// file, Go drops each failing level (#3088 tracks that granularity).
+
 // loadTemplateParitySkill loads a two-level skill with one enchant level whose #t
 // table holds 1 and 2 and whose #st table holds a and b.
 func loadTemplateParitySkill(t *testing.T, body string) *skill.Table {

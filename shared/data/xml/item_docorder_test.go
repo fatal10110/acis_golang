@@ -9,6 +9,12 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// The expectations in this file are the reference loaders' output on the
+// same fixtures (#3683): DocumentItem / DocumentSkill built from the aCis
+// sources and run under OpenJDK 21, each file loaded on its own and printed
+// as the loaded items "id(w=weight,p=price)" or skills "id-level(mp=mpConsume)"
+// in file order.
+
 const etc = `type="EtcItem"`
 
 // validZone is a valid insidePoly zone element.

@@ -71,7 +71,9 @@ type Problem struct {
 	Kind ProblemKind
 	// File is the path of the data file.
 	File string
-	// Line is the line the element's start tag ends on, counting from 1.
+	// Line is the line the element's start tag ends on, counting from 1; 0
+	// means the loader did not track it (RejectedRow and UnresolvedValue
+	// problems of the item, skill and door loaders).
 	Line int
 	// Element is the element's path from the root, as "list/buyList/product".
 	Element string

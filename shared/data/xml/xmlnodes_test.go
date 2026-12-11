@@ -10,6 +10,18 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// The expectations in this file come from #3392 and from loading the same
+// fixtures with the reference loaders (DocumentSkill / DocumentItem built
+// from the aCis sources, OpenJDK 21), whose parser ignores comments and does
+// not coalesce: a <set> attribute that is missing reads as null;
+// a <table> reads only its first child node's value, which is null for an
+// element and absent for an empty table; an ignored comment joins the
+// character data around it into one node; and a <player insidePoly> takes
+// its second child node as the zone, which is null when nothing precedes the
+// zone and has no attributes when it is character data or a processing
+// instruction. Each null or missing attribute fails the skill (and its file)
+// or the item.
+
 // polyZoneXML is a valid zone element named tag.
 func polyZoneXML(tag string) string {
 	return `<` + tag + ` minZ="0" maxZ="10"><node x="0" y="0"/><node x="10" y="0"/><node x="10" y="10"/></` + tag + `>`
