@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -22,6 +23,19 @@ func newReader(packet string, op byte, payload []byte) reader {
 	r := reader{Reader: wire.NewReader(payload), packet: packet}
 	if got := r.ReadUint8(); r.Err() == nil && got != op {
 		r.fail("opcode %#02x, want %#02x", got, op)
+	}
+	return r
+}
+
+// newExtendedReader starts reading the payload of an extended packet: the
+// extended opcode byte, then the little-endian sub-opcode sub.
+func newExtendedReader(packet string, sub uint16, payload []byte) reader {
+	r := reader{Reader: wire.NewReader(payload), packet: packet}
+	if got := r.ReadUint8(); r.Err() == nil && got != opcode.GameServerExtended {
+		r.fail("opcode %#02x, want %#02x", got, opcode.GameServerExtended)
+	}
+	if got := r.ReadUint16(); r.Err() == nil && got != sub {
+		r.fail("sub-opcode %#04x, want %#04x", got, sub)
 	}
 	return r
 }
@@ -48,6 +62,22 @@ func (r *reader) flag() bool {
 	return v == 1
 }
 
+// byteFlag reads a boolean carried as one byte.
+func (r *reader) byteFlag() bool {
+	v := r.ReadUint8()
+	if v > 1 {
+		r.fail("byte flag holds %d, want 0 or 1", v)
+	}
+	return v == 1
+}
+
+// fixedString reads a string the layout always leaves empty.
+func (r *reader) fixedString() {
+	if got := r.ReadString(); r.Err() == nil && got != "" {
+		r.fail("fixed text holds %q, want none", got)
+	}
+}
+
 // count reads an int32 count of rows taking at least rowSize bytes each. A
 // count the rest of the payload cannot hold is refused, so a decoder never
 // sizes a list from the count alone.
@@ -61,6 +91,20 @@ func (r *reader) count(rowSize int) int {
 		return 0
 	}
 	return int(n)
+}
+
+// count16 reads a uint16 count of rows taking at least rowSize bytes each,
+// refused like count.
+func (r *reader) count16(rowSize int) int {
+	n := int(r.ReadUint16())
+	if r.Err() != nil {
+		return 0
+	}
+	if n > r.Remaining()/rowSize {
+		r.fail("count %d does not fit the %d bytes left", n, r.Remaining())
+		return 0
+	}
+	return n
 }
 
 func (r *reader) location() location.Location {
@@ -110,4 +154,9 @@ func writeLocation(w *wire.Writer, at location.Location) {
 	w.WriteInt32(int32(at.X))
 	w.WriteInt32(int32(at.Y))
 	w.WriteInt32(int32(at.Z))
+}
+
+func writeExtended(w *wire.Writer, sub uint16) {
+	w.WriteUint8(opcode.GameServerExtended)
+	w.WriteUint16(sub)
 }

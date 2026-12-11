@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -12,10 +13,7 @@ const OpcodeCreatureSay = opcode.GameServerCreatureSay
 // FrameCreatureSay builds a chat line said by objectID (0 for none) on chat
 // channel sayType, shown after name.
 func FrameCreatureSay(objectID, sayType int32, name, text string) wire.Frame {
-	w := newFrameWriter(OpcodeCreatureSay)
-	w.WriteInt32(objectID)
-	w.WriteInt32(sayType)
-	w.WriteString(name)
-	w.WriteString(text)
+	w := newWriter()
+	layout.EncodeCreatureSay(w, layout.CreatureSay{ObjectID: objectID, SayType: sayType, Name: name, Text: text})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
