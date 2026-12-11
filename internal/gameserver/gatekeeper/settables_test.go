@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/travel"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/travel"
 )
 
 // SetTables is TeleportData.reload and InstantTeleportData.reload: the

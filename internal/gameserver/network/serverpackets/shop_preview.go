@@ -1,7 +1,7 @@
 package serverpackets
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"

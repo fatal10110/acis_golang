@@ -2,14 +2,14 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/henna"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/macro"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/recipe"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
+	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/multisell"
+	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 

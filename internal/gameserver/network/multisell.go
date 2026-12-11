@@ -2,9 +2,9 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	modelmultisell "github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	modelmultisell "github.com/fatal10110/acis_golang/shared/model/multisell"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 

@@ -11,9 +11,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	modelmultisell "github.com/fatal10110/acis_golang/internal/gameserver/model/multisell"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	modelmultisell "github.com/fatal10110/acis_golang/shared/model/multisell"
 )
 
 const (

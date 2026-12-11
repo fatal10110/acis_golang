@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 )
 
 // TestMemoOrderMatchesReferenceTable replays the key orders the reference

@@ -7,7 +7,7 @@ import (
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/buylist"
+	"github.com/fatal10110/acis_golang/shared/model/buylist"
 )
 
 // merchantOptions are the merchant settings Boot wires.
