@@ -621,7 +621,7 @@ func TestLoadItemTemplatesNoDuplicateIDsInDatapack(t *testing.T) {
 			continue
 		}
 		var parsed itemFile
-		if err := readTemplateXML(filepath.Join(dir, e.Name()), &parsed); err != nil {
+		if _, err := readTemplateXML(filepath.Join(dir, e.Name()), &parsed); err != nil {
 			t.Fatalf("parse %s: %v", e.Name(), err)
 		}
 		total += len(parsed.Items)

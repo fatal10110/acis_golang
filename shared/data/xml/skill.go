@@ -59,12 +59,9 @@ type skillElement struct {
 // <set> it reads, a condition, a <for> block, or a template that has no level
 // left to attach to) stops the file there: that skill and every later skill
 // in the file are reported and not loaded, while the earlier ones are kept.
-//
-// The files match their tags without regard to case, so the unknown names
-// OnProblem reports elsewhere are not looked for here.
 func LoadSkillDefinitions(dir string, opts ...Option) (*skill.Table, error) {
 	o := newOptions(opts)
-	docs, err := readTemplates[skillFile](dir, "skill definition")
+	docs, err := readTemplates[skillFile](o, dir, "skill definition", skillFileShape)
 	if err != nil {
 		return nil, err
 	}
