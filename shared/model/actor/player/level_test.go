@@ -23,8 +23,8 @@ func TestLevelForExpNeverPassesTheSentinelLevel(t *testing.T) {
 		{exp: 600, want: 4},
 		{exp: 1 << 40, want: 4},
 	} {
-		if got := table.levelForExp(tc.exp); got != tc.want {
-			t.Errorf("levelForExp(%d) = %d, want %d", tc.exp, got, tc.want)
+		if got := table.LevelForExp(tc.exp); got != tc.want {
+			t.Errorf("LevelForExp(%d) = %d, want %d", tc.exp, got, tc.want)
 		}
 	}
 }

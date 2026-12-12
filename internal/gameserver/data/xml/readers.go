@@ -13,7 +13,6 @@ type (
 	coord              = xmlread.Coord
 	coord32            = xmlread.Coord32
 	intListAttr        = xmlread.IntList
-	locationElement    = xmlread.Location
 	attrsElement       = xmlread.Element
 	literal32          = xmlread.Literal32
 	pointElement       = xmlread.PointElement
@@ -44,8 +43,7 @@ func newAttrValues(vals map[string]string, prefix string) *attrValues {
 	return &attrValues{xmlread.NewValues(vals, prefix)}
 }
 
-func (a *attrValues) fail(err error)      { a.Fail(err) }
-func (a *attrValues) has(key string) bool { return a.Has(key) }
+func (a *attrValues) fail(err error) { a.Fail(err) }
 
 func (a *attrValues) str(key string) string             { return a.Str(key) }
 func (a *attrValues) strDefault(key, def string) string { return a.StrDefault(key, def) }
@@ -54,12 +52,4 @@ func (a *attrValues) boolDefault(key string, def bool) bool { return a.BoolDefau
 
 func (a *attrValues) int(key string) int                 { return a.Int(key) }
 func (a *attrValues) intDefault(key string, def int) int { return a.IntDefault(key, def) }
-func (a *attrValues) int64(key string) int64             { return a.Int64(key) }
 func (a *attrValues) int32Literal(key string) int32      { return a.Int32Literal(key) }
-func (a *attrValues) float64(key string) float64         { return a.Float64(key) }
-func (a *attrValues) float64Default(key string, def float64) float64 {
-	return a.Float64Default(key, def)
-}
-
-func (a *attrValues) intArray(key string) []int         { return a.IntArray(key) }
-func (a *attrValues) float64Array(key string) []float64 { return a.Float64Array(key) }

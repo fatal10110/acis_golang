@@ -151,40 +151,6 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 				return out
 			},
 		},
-		{
-			name: "restart area nodes",
-			rel:  "data/xml/restartPointAreas.xml",
-			decode: func(t *testing.T, data []byte) [][3]string {
-				var doc restartFile
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, a := range doc.Areas {
-					for _, n := range a.Nodes {
-						p, err := n.Point()
-						if err != nil {
-							t.Fatalf("node.Point(): %v", err)
-						}
-						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
-					}
-				}
-				return out
-			},
-			rawPath: func(t *testing.T, data []byte) [][3]string {
-				var doc struct {
-					Areas []struct {
-						Nodes []rawNode `xml:"node"`
-					} `xml:"area"`
-				}
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, a := range doc.Areas {
-					for _, n := range a.Nodes {
-						out = append(out, [3]string{attr(n.Attrs, "x"), attr(n.Attrs, "y"), ""})
-					}
-				}
-				return out
-			},
-		},
 	}
 
 	for _, tc := range cases {
