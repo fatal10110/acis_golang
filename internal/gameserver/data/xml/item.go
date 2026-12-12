@@ -6,12 +6,6 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// setElem is one <set name="..." val="..."/> attribute-style element.
-type setElem struct {
-	Name string `xml:"name,attr"`
-	Val  string `xml:"val,attr"`
-}
-
 // LoadItemTemplates is sharedxml.LoadItemTemplates reporting to log: an
 // item left out of the table is logged and skipped, and an item use
 // condition that does not compile is logged and kept.

@@ -26,8 +26,8 @@ func (*withoutForceCaster) Position() (int, int, int) { return 0, 0, 0 }
 func TestHostileAttackableWithoutForceOnlyMonsterFamily(t *testing.T) {
 	t.Parallel()
 	caster := &withoutForceCaster{}
-	for kind := KindUnknown + 1; kind < kindCount; kind++ {
-		family := kindDefs[kind].families
+	for kind := KindUnknown + 1; int(kind) < len(kindFamilies); kind++ {
+		family := kindFamilies[kind]
 		if family&familyHostile == 0 {
 			continue
 		}

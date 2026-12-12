@@ -49,7 +49,6 @@ func (a *attrValues) has(key string) bool { return a.Has(key) }
 
 func (a *attrValues) str(key string) string             { return a.Str(key) }
 func (a *attrValues) strDefault(key, def string) string { return a.StrDefault(key, def) }
-func (a *attrValues) strArray(key string) []string      { return a.StrArray(key) }
 
 func (a *attrValues) boolDefault(key string, def bool) bool { return a.BoolDefault(key, def) }
 

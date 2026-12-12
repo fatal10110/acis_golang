@@ -9,7 +9,7 @@ import (
 // Merchant reports whether f is a merchant type, one a buylist purchase or
 // try-on may target.
 func (f *Folk) Merchant() bool {
-	return hostileKind(f.Instance).in(familyMerchant)
+	return kindIn(hostileKind(f.Instance), familyMerchant)
 }
 
 // BuyRefused reports whether f's dialog, the one opening its buy lists,

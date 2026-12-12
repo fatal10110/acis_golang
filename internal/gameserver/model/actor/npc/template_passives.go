@@ -1,19 +1,10 @@
 package npc
 
 import (
-	"sync/atomic"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
-
-// passiveCache keeps a template's passives compiled, for every NPC of the
-// template to share. Compiling is idempotent, so concurrent spawns that
-// both miss simply both compile and the last one stored stays.
-type passiveCache struct {
-	compiled atomic.Pointer[compiledPassives]
-}
 
 // compiledPassives is a template's passives compiled against the skill
 // definitions they resolved to. It is never changed once built.
@@ -29,15 +20,15 @@ type compiledPassives struct {
 // passiveMods returns t's passives compiled against lookup, nil for none.
 // NPCs of one template share the result for as long as lookup resolves
 // every passive to the definition it was compiled from, so a reloaded skill
-// table compiles it anew for the NPCs spawned afterwards.
-func (t *Template) passiveMods(lookup skillDefinitions) (*compiledPassives, error) {
+// table compiles it anew for the NPCs spawned afterwards. Compiling is
+// idempotent, so concurrent spawns that both miss simply both compile and the
+// last one stored stays.
+func passiveMods(t *Template, lookup skillDefinitions) (*compiledPassives, error) {
 	if lookup == nil || len(t.Passives) == 0 {
 		return nil, nil
 	}
-	if t.passives != nil {
-		if c := t.passives.compiled.Load(); c != nil && c.resolvedBy(lookup, t.Passives) {
-			return c, nil
-		}
+	if c, ok := t.Compiled().(*compiledPassives); ok && c.resolvedBy(lookup, t.Passives) {
+		return c, nil
 	}
 	defs := make([]*skill.Definition, len(t.Passives))
 	for i, ref := range t.Passives {
@@ -50,9 +41,7 @@ func (t *Template) passiveMods(lookup skillDefinitions) (*compiledPassives, erro
 		return nil, err
 	}
 	c := &compiledPassives{defs: defs, mods: mods, byStat: effect.GroupStatMods(mods)}
-	if t.passives != nil {
-		t.passives.compiled.Store(c)
-	}
+	t.SetCompiled(c)
 	return c, nil
 }
 

@@ -27,7 +27,7 @@ func (f *Folk) seesClanMember(other attackable.Combatant) bool    { return f.can
 
 // makesClanCalls reports whether an NPC of template t calls its clan: it
 // belongs to a clan and has a clan range.
-func (t *Template) makesClanCalls() bool {
+func makesClanCalls(t *Template) bool {
 	return len(t.Clans) > 0 && t.ClanRange > 0
 }
 
@@ -55,7 +55,7 @@ var (
 // damage, with sk when a skill did it, as src makes them. It does nothing
 // for an NPC that makes no clan calls.
 func raiseClanAttacked(hooks ScriptHooks, w *world.State, caller clanMember, attacker attackable.Combatant, damage int32, sk skill.Ref, src clanAttackSource) {
-	if hooks == nil || attacker == nil || !caller.clanTemplate().makesClanCalls() {
+	if hooks == nil || attacker == nil || !makesClanCalls(caller.clanTemplate()) {
 		return
 	}
 	if src.self {
@@ -71,7 +71,7 @@ func raiseClanAttacked(hooks ScriptHooks, w *world.State, caller clanMember, att
 // raiseClanDied tells caller's clan members in range that killer has just
 // killed caller. caller itself is not told.
 func raiseClanDied(hooks ScriptHooks, w *world.State, caller clanMember, killer attackable.Combatant) {
-	if hooks == nil || !caller.clanTemplate().makesClanCalls() {
+	if hooks == nil || !makesClanCalls(caller.clanTemplate()) {
 		return
 	}
 	forEachClanMember(w, caller, false, func(called clanMember) {
