@@ -1,5 +1,7 @@
 package partymatch
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Notice is one client-visible consequence of a party-matching change.
 // Operations return them in the order their packets reach clients.
 type Notice interface{ isNotice() }
@@ -28,24 +30,24 @@ const (
 )
 
 // ListMode is how a room's member list is shown, as the client numbers it.
-type ListMode int32
+type ListMode = wireconst.PartyRoomListMode
 
 // Member list modes.
 const (
-	ListEntered ListMode = iota
-	ListOpened
-	ListRevised
+	ListEntered = wireconst.PartyRoomListEntered
+	ListOpened  = wireconst.PartyRoomListOpened
+	ListRevised = wireconst.PartyRoomListRevised
 )
 
 // ChangeMode is what happened to one row of a room's member list, as the
 // client numbers it.
-type ChangeMode int32
+type ChangeMode = wireconst.PartyRoomChangeMode
 
 // Member row changes.
 const (
-	ChangeAdded ChangeMode = iota
-	ChangeUpdated
-	ChangeRemoved
+	ChangeAdded   = wireconst.PartyRoomChangeAdded
+	ChangeUpdated = wireconst.PartyRoomChangeUpdated
+	ChangeRemoved = wireconst.PartyRoomChangeRemoved
 )
 
 // Detail shows To the terms of Room.

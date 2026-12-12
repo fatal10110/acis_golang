@@ -7,9 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rs/zerolog"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/shared/model/npc"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -18,7 +16,7 @@ func loadNPCSkillsFixture(t *testing.T, body string, table *skill.Table) (*npc.T
 	t.Helper()
 	dir := t.TempDir()
 	writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), `<list><npc id="1" name="x">`+npcRequiredSets+`<skills>`+body+`</skills></npc></list>`)
-	tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(nil), table, zerolog.Nop())
+	tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(), table)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +160,7 @@ func TestLoadNPCTemplateSkillTypes(t *testing.T) {
 	t.Run("no skills block leaves the skill fields nil", func(t *testing.T) {
 		dir := t.TempDir()
 		writeXMLFixture(t, filepath.Join(dir, "fixture.xml"), `<list><npc id="1" name="x">`+npcRequiredSets+`</npc></list>`)
-		tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(nil), table, zerolog.Nop())
+		tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(), table)
 		if err != nil {
 			t.Fatalf("LoadNPCTemplates: %v", err)
 		}
@@ -178,7 +176,7 @@ func TestLoadNPCTemplateSkillTypes(t *testing.T) {
 // types each, and a race skill after a secondary race marker.
 func TestLoadNPCTemplateSkillTypesDatapack(t *testing.T) {
 	t.Parallel()
-	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")), zerolog.Nop())
+	skills, err := LoadSkillDefinitions(datapackPath(t, filepath.Join("data", "xml", "skills")))
 	if err != nil {
 		t.Fatalf("LoadSkillDefinitions: %v", err)
 	}
@@ -187,7 +185,7 @@ func TestLoadNPCTemplateSkillTypesDatapack(t *testing.T) {
 	if err := os.Symlink(src, filepath.Join(dir, "22000-22999.xml")); err != nil {
 		t.Fatalf("symlink: %v", err)
 	}
-	tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(nil), skills, zerolog.Nop())
+	tpls, err := LoadNPCTemplates(dir, itemTableWithIDs(), skills)
 	if err != nil {
 		t.Fatalf("LoadNPCTemplates: %v", err)
 	}

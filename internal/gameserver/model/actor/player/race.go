@@ -1,52 +1,20 @@
 package player
 
-import "fmt"
+import sharedplayer "github.com/fatal10110/acis_golang/shared/model/actor/player"
 
 // Race identifies a player character's playable race. Every profession id
 // belongs to exactly one race, shared by the whole profession line (a class
 // and all of its upgrades).
-type Race int
+type Race = sharedplayer.Race
 
+// The playable races.
 const (
-	RaceHuman Race = iota
-	RaceElf
-	RaceDarkElf
-	RaceOrc
-	RaceDwarf
+	RaceHuman   = sharedplayer.RaceHuman
+	RaceElf     = sharedplayer.RaceElf
+	RaceDarkElf = sharedplayer.RaceDarkElf
+	RaceOrc     = sharedplayer.RaceOrc
+	RaceDwarf   = sharedplayer.RaceDwarf
 )
-
-// String returns the client-facing race name.
-func (r Race) String() string {
-	switch r {
-	case RaceHuman:
-		return "Human"
-	case RaceElf:
-		return "Elf"
-	case RaceDarkElf:
-		return "DarkElf"
-	case RaceOrc:
-		return "Orc"
-	case RaceDwarf:
-		return "Dwarf"
-	default:
-		return fmt.Sprintf("Race(%d)", int(r))
-	}
-}
-
-// BreathMultiplier returns the race-specific underwater-breath duration and
-// drowning-damage multiplier.
-func (r Race) BreathMultiplier() float64 {
-	switch r {
-	case RaceElf, RaceDarkElf:
-		return 1.5
-	case RaceOrc:
-		return 0.9
-	case RaceDwarf:
-		return 0.8
-	default:
-		return 1
-	}
-}
 
 // baseClassRace gives the race of each of the 9 root professions (the ids
 // for which ClassParent reports no parent). Every other profession in a

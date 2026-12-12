@@ -18,7 +18,7 @@ import (
 // FolkKind reports whether inst's instance type is a civilian service NPC
 // NewFolk accepts.
 func FolkKind(inst *Instance) bool {
-	return hostileKind(inst).in(familyFolk)
+	return kindIn(hostileKind(inst), familyFolk)
 }
 
 // socialInterval is the least time between two talk animations of one NPC.

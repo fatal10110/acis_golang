@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // MaxMembers is the largest party.
@@ -34,16 +36,17 @@ type Member interface {
 }
 
 // LootRule is a party's item distribution rule, as the client numbers it.
-type LootRule int32
+type LootRule = wireconst.LootRule
 
 // Loot rules.
 const (
-	LootFindersKeepers LootRule = iota
-	LootRandom
-	LootRandomIncludingSpoil
-	LootByTurn
-	LootByTurnIncludingSpoil
-	lootRuleCount
+	LootFindersKeepers       = wireconst.LootFindersKeepers
+	LootRandom               = wireconst.LootRandom
+	LootRandomIncludingSpoil = wireconst.LootRandomIncludingSpoil
+	LootByTurn               = wireconst.LootByTurn
+	LootByTurnIncludingSpoil = wireconst.LootByTurnIncludingSpoil
+
+	lootRuleCount = LootByTurnIncludingSpoil + 1
 )
 
 // Reason is why a member leaves a party.

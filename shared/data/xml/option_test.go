@@ -4,6 +4,9 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // problemLoaders is every loader of this package. each load reads the file or
@@ -57,6 +60,27 @@ var problemLoaders = []struct {
 		_, err := LoadZones(path, opts...)
 		return err
 	}},
+	{name: "npc templates", shipped: "npcs", dir: true, load: func(path string, opts ...Option) error {
+		// Empty item and skill tables reject every drop and skill, which says
+		// nothing about names: TestShippedNPCTemplatesLoseNoRow loads the
+		// shipped tables.
+		_, err := LoadNPCTemplates(path, item.NewTable(nil), skill.NewTable(nil), append(opts, ignoreRejectedRows)...)
+		return err
+	}},
+}
+
+// ignoreRejectedRows keeps RejectedRow problems from the report OnProblem was
+// given before it.
+func ignoreRejectedRows(o *options) {
+	report := o.report
+	if report == nil {
+		return
+	}
+	o.report = func(p Problem) {
+		if p.Kind != RejectedRow {
+			report(p)
+		}
+	}
 }
 
 // Every name the shipped files use is one the loaders know, so a consumer may
@@ -196,6 +220,25 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 				attr(3, "list/zone/node", "z"),
 				attr(3, "list/zone/stat", "unit"),
 				element(4, "list/zone/bounds"),
+			},
+		},
+		"npc templates": {
+			doc: `<list>
+<npc id="1" name="x" flags="1">
+<set name="type" val="Monster" note="a"/><set name="radius" val="1"/><set name="height" val="1"/><set name="pAtk" val="1"/><set name="mAtk" val="1"/><set name="pDef" val="1"/><set name="mDef" val="1"/><set name="baseDamageRange" val="0;0;1;1"/>
+<drops><category type="DROP" rate="2"><drop itemid="57" min="1" max="1" chance="1" enchant="3"/></category></drops>
+<skills><skill id="1" level="1" type="BUFF" chance="5"/><passive/></skills>
+<spoils/>
+</npc>
+</list>`,
+			want: []Problem{
+				attr(2, "list/npc", "flags"),
+				attr(3, "list/npc/set", "note"),
+				attr(4, "list/npc/drops/category", "rate"),
+				attr(4, "list/npc/drops/category/drop", "enchant"),
+				attr(5, "list/npc/skills/skill", "chance"),
+				element(5, "list/npc/skills/passive"),
+				element(6, "list/npc/spoils"),
 			},
 		},
 		"doors": {

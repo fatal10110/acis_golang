@@ -8,21 +8,22 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/config"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // PvPFlagTick is the fixed PvP flag expiry interval.
 const PvPFlagTick = time.Second
 
 // PvPFlagState is the client-visible PvP flag state.
-type PvPFlagState uint8
+type PvPFlagState = wireconst.PvPFlagState
 
 const (
 	// PvPFlagNone clears the PvP flag.
-	PvPFlagNone PvPFlagState = iota
+	PvPFlagNone = wireconst.PvPFlagNone
 	// PvPFlagOn marks a player as attackable by other players.
-	PvPFlagOn
+	PvPFlagOn = wireconst.PvPFlagOn
 	// PvPFlagBlinking marks a PvP flag close to expiry.
-	PvPFlagBlinking
+	PvPFlagBlinking = wireconst.PvPFlagBlinking
 )
 
 // PvPFlagActor is the narrow player surface the PvP flag task updates.

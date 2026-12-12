@@ -62,7 +62,7 @@ var (
 
 // Race sounds.
 var (
-	soundRace      = event.DerbySound{Type: 1, File: "S_Race"}
+	soundRace      = event.DerbySound{Type: wireconst.PlaySoundTypeMusic, File: "S_Race"}
 	soundRaceStart = event.DerbySound{File: "ItemSound2.race_start"}
 )
 

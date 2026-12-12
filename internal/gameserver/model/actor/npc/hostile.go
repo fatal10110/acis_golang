@@ -238,7 +238,7 @@ func (h *Hostile) CharacterName() string { return h.Instance.Name() }
 // build a live Hostile at all (rather than handling NewHostile's error)
 // should check this first.
 func Attackable(inst *Instance) bool {
-	return hostileKind(inst).in(familyHostile)
+	return kindIn(hostileKind(inst), familyHostile)
 }
 
 // skillDefinitions resolves loaded skill definitions for template passives.
@@ -276,7 +276,7 @@ func newHostile(inst *Instance, live *creature.Live, movement ai.AttackableMoveC
 		return nil, errors.New("npc: hostile instance has nil template")
 	}
 	kind := hostileKind(inst)
-	if !kind.in(familyHostile) {
+	if !kindIn(kind, familyHostile) {
 		// An unknown kind has no name of its own; report the template's.
 		return nil, fmt.Errorf("npc %d: instance type %q is not attackable", inst.Template.ID, cmp.Or(kind.String(), inst.Template.Type))
 	}
@@ -315,7 +315,7 @@ func newHostile(inst *Instance, live *creature.Live, movement ai.AttackableMoveC
 	if len(skills) > 0 {
 		lookup = skills[0]
 	}
-	passives, err := inst.Template.passiveMods(lookup)
+	passives, err := passiveMods(inst.Template, lookup)
 	if err != nil {
 		return nil, fmt.Errorf("npc %d template passives: %w", inst.Template.ID, err)
 	}
@@ -675,7 +675,7 @@ func (h *Hostile) clearAttackers() {
 // (see familyMonster) — as opposed to a Guard, SiegeGuard, or
 // FriendlyMonster, which are hostile but not Monster-family.
 func (h *Hostile) MonsterKind() bool {
-	return hostileKind(h.Instance).in(familyMonster)
+	return kindIn(hostileKind(h.Instance), familyMonster)
 }
 
 // FolkOrGuard reports whether this NPC is a town Guard. Folk-family NPCs

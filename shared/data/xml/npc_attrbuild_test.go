@@ -5,9 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rs/zerolog"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/shared/data/xmlread"
+	"github.com/fatal10110/acis_golang/shared/model/npc"
 )
 
 // npcSpawnBuilders covers the npc template and pet element builders that
@@ -19,21 +18,21 @@ var npcSpawnBuilders = []struct {
 	valid    attrSet
 	required []string
 	ints     []string
-	build    func(*attrValues) error
+	build    func(*xmlread.Values) error
 }{
 	{
 		name:     "npc private",
 		valid:    attrSet{"id": "20001", "weight": "1", "respawn": "30sec"},
 		required: []string{"id", "weight", "respawn"},
 		ints:     []string{"id", "weight"},
-		build:    func(a *attrValues) error { _, err := buildNPCPrivate(a); return err },
+		build:    func(a *xmlread.Values) error { _, err := buildNPCPrivate(a); return err },
 	},
 	{
 		name:     "pet data",
 		valid:    attrSet{"food1": "2515", "food2": "0", "autoFeedLimit": "0.55", "hungryLimit": "0.5", "unsummonLimit": "0.4"},
 		required: []string{"food1", "food2", "autoFeedLimit", "hungryLimit", "unsummonLimit"},
 		ints:     []string{"food1", "food2"},
-		build:    func(a *attrValues) error { _, err := buildPetData(a, nil); return err },
+		build:    func(a *xmlread.Values) error { _, err := buildPetData(a, nil); return err },
 	},
 	{
 		name: "pet level stats",
@@ -44,7 +43,7 @@ var npcSpawnBuilders = []struct {
 		},
 		required: []string{"exp", "maxMeal", "expType", "mealInBattle", "mealInNormal", "pAtk", "pDef", "mAtk", "mDef", "hp", "mp", "hpRegen", "mpRegen", "ssCount", "spsCount"},
 		ints:     []string{"exp", "maxMeal", "expType", "mealInBattle", "mealInNormal", "ssCount", "spsCount", "mealInBattleOnRide", "mealInNormalOnRide", "speedOnRide"},
-		build:    func(a *attrValues) error { _, err := buildPetLevelStats(a); return err },
+		build:    func(a *xmlread.Values) error { _, err := buildPetLevelStats(a); return err },
 	},
 }
 
@@ -116,7 +115,7 @@ func TestBuildNPCTemplateSetOverridesDecodedLiteral(t *testing.T) {
 			{Name: xml.Name{Local: "idTemplate"}, Value: "010"},
 			{Name: xml.Name{Local: "name"}, Value: "n"},
 		},
-		Sets: []setElem{
+		Sets: []spawnSetElement{
 			{Name: "type", Val: "Monster"},
 			{Name: "baseDamageRange", Val: "0;0;80;120"},
 			{Name: "pAtk", Val: "1"},
@@ -127,7 +126,7 @@ func TestBuildNPCTemplateSetOverridesDecodedLiteral(t *testing.T) {
 			{Name: "height", Val: "1"},
 		},
 	}
-	tpl, err := buildNPCTemplate(el, nil, nil, zerolog.Nop())
+	tpl, err := buildNPCTemplate(el, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("buildNPCTemplate() error: %v", err)
 	}
@@ -135,8 +134,8 @@ func TestBuildNPCTemplateSetOverridesDecodedLiteral(t *testing.T) {
 		t.Fatalf("id/idTemplate = %d/%d, want 16/8", tpl.ID, tpl.TemplateID)
 	}
 
-	el.Sets = append(el.Sets, setElem{Name: "idTemplate", Val: "010"})
-	tpl, err = buildNPCTemplate(el, nil, nil, zerolog.Nop())
+	el.Sets = append(el.Sets, spawnSetElement{Name: "idTemplate", Val: "010"})
+	tpl, err = buildNPCTemplate(el, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("buildNPCTemplate() with <set idTemplate> error: %v", err)
 	}

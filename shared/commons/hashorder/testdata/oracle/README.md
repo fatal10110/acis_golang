@@ -64,7 +64,7 @@ model of `hashorder.MapIndex`, `TextHash` and `SortMap`:
 
 ```sh
 ACIS_JAVA=/path/to/aCis_gameserver/java ACIS_DATAPACK=/path/to/aCis_datapack \
-  internal/commons/hashorder/testdata/oracle/run.sh
+  shared/commons/hashorder/testdata/oracle/run.sh
 ```
 
 Needs docker with `eclipse-temurin:21-jdk-alpine`.

@@ -1,6 +1,9 @@
 package player
 
-import modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+import (
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // WyvernNPCID is the wyvern a rider flies.
 const WyvernNPCID int32 = 12621
@@ -9,8 +12,8 @@ const wyvernNPCID = WyvernNPCID
 
 // Mount types: a strider is ridden, a wyvern flown.
 const (
-	MountTypeStrider int32 = 1
-	MountTypeWyvern  int32 = 2
+	MountTypeStrider = wireconst.MountTypeStrider
+	MountTypeWyvern  = wireconst.MountTypeWyvern
 )
 
 // MountTypeOf is the mount type of the mount NPC npcID, or 0 for an NPC

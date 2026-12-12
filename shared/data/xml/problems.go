@@ -76,3 +76,29 @@ type UnknownTerritoryError struct {
 func (e *UnknownTerritoryError) Error() string {
 	return fmt.Sprintf("maker %q: territory %q does not exist", e.Maker, e.Territory)
 }
+
+// UndefinedDropItemError is the Err of the RejectedRow LoadNPCTemplates
+// reports for a drop of an item the item table lacks.
+type UndefinedDropItemError struct {
+	// NPC is the npc's id, 0 when it is not a decimal number.
+	NPC int
+	// Item is the undefined item's id.
+	Item int32
+}
+
+func (e *UndefinedDropItemError) Error() string {
+	return fmt.Sprintf("npc %d: drop of undefined item %d", e.NPC, e.Item)
+}
+
+// UndefinedNPCSkillError is the Err of the RejectedRow LoadNPCTemplates
+// reports for a skill the skill table lacks.
+type UndefinedNPCSkillError struct {
+	// NPC is the npc's id, 0 when it is not a decimal number.
+	NPC int
+	// Skill and Level name the undefined skill.
+	Skill, Level int
+}
+
+func (e *UndefinedNPCSkillError) Error() string {
+	return fmt.Sprintf("npc %d: undefined skill %d level %d", e.NPC, e.Skill, e.Level)
+}
