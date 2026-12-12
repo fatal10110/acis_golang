@@ -63,7 +63,3 @@ func (a *attrValues) float64Default(key string, def float64) float64 {
 
 func (a *attrValues) intArray(key string) []int         { return a.IntArray(key) }
 func (a *attrValues) float64Array(key string) []float64 { return a.Float64Array(key) }
-
-func attrEnum[E any](a *attrValues, key string, parse func(string) (E, error)) E {
-	return xmlread.Enum(a.Values, key, parse)
-}
