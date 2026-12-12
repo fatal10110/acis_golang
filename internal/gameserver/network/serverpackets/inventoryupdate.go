@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -16,7 +17,7 @@ const OpcodeInventoryUpdate = opcode.GameServerInventoryUpdate
 // entry whose template templates no longer holds (one a reload removed) is
 // left out.
 func FrameInventoryUpdate(updates []itemcontainer.Update, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeInventoryUpdate)
+	w := newWriter()
 	if err := writeInventoryUpdate(w, updates, templates); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -25,22 +26,26 @@ func FrameInventoryUpdate(updates []itemcontainer.Update, templates *item.Table)
 }
 
 func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templates *item.Table) error {
-	countOffset, err := reserveUint16Count(w, len(updates))
-	if err != nil {
+	if _, err := wire.Uint16Count(len(updates)); err != nil {
 		return err
 	}
+	countOffset := layout.EncodeInventoryUpdateHead(w)
 	var written int
 	for _, update := range updates {
 		tmpl, ok := templates.Get(update.TemplateID)
 		if !ok {
 			continue
 		}
-		w.WriteUint16(uint16(update.State))
-		writeUpdatedItem(w, update, tmpl)
-		w.WriteInt32(update.Augmentation)
-		// The displayed mana is the queued mana in minutes, also for a
-		// regular item, whose -1 shows as 0.
-		w.WriteInt32(int32(update.ManaLeft / 60))
+		layout.EncodeItemChange(w, layout.ItemChange{
+			State: uint16(update.State),
+			ItemRow: layout.ItemRow{
+				ItemInfo:     updatedItem(update, tmpl),
+				Augmentation: update.Augmentation,
+				// The displayed mana is the queued mana in minutes, also for
+				// a regular item, whose -1 shows as 0.
+				ManaLeft: int32(update.ManaLeft / 60),
+			},
+		})
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
@@ -50,17 +55,24 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 // writeUpdatedItem writes the item fields an inventory update entry shares
 // between the player and the pet packet, from update and its template.
 func writeUpdatedItem(w *wire.Writer, update itemcontainer.Update, tmpl *item.Template) {
+	layout.EncodeItemInfo(w, updatedItem(update, tmpl))
+}
+
+// updatedItem is the item fields of update's entry.
+func updatedItem(update itemcontainer.Update, tmpl *item.Template) layout.ItemInfo {
 	category, subCategory := tmpl.Category()
-	w.WriteUint16(uint16(category))
-	w.WriteInt32(update.ObjectID)
-	w.WriteInt32(update.TemplateID)
-	w.WriteInt32(int32(update.Count))
-	w.WriteUint16(uint16(subCategory))
-	w.WriteUint16(uint16(update.CustomType1))
-	w.WriteUint16(uint16(boolInt32(update.Equipped)))
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteUint16(uint16(update.EnchantLevel))
-	w.WriteUint16(uint16(update.CustomType2))
+	return layout.ItemInfo{
+		Category:    uint16(category),
+		ObjectID:    update.ObjectID,
+		ItemID:      update.TemplateID,
+		Count:       int32(update.Count),
+		SubCategory: uint16(subCategory),
+		CustomType1: uint16(update.CustomType1),
+		Equipped:    update.Equipped,
+		BodyPart:    int32(tmpl.Slot),
+		Enchant:     uint16(update.EnchantLevel),
+		CustomType2: uint16(update.CustomType2),
+	}
 }
 
 // reserveUint16Count checks that n rows fit a 16-bit count and writes a

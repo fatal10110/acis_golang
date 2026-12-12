@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -44,13 +45,10 @@ type ManorSetting struct {
 // each with its seed's level and reward items; hideButtons hides the
 // window's purchase buttons.
 func FrameExShowSeedInfo(manorID int32, hideButtons bool, seeds []ManorListing) wire.Frame {
-	w := manorInfoHeader(OpcodeExShowSeedInfo, manorID, hideButtons, len(seeds))
+	w := newWriter()
+	layout.EncodeExShowSeedInfoHead(w, manorID, hideButtons, len(seeds))
 	for _, s := range seeds {
-		w.WriteInt32(s.ID)
-		w.WriteInt32(s.Amount)
-		w.WriteInt32(s.StartAmount)
-		w.WriteInt32(s.Price)
-		writeManorSeedRewards(w, s.Seed)
+		layout.EncodeSeedInfo(w, layout.SeedInfo{ID: s.ID, Amount: s.Amount, StartAmount: s.StartAmount, Price: s.Price, Rewards: seedRewards(s.Seed)})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -59,55 +57,31 @@ func FrameExShowSeedInfo(manorID int32, hideButtons bool, seeds []ManorListing) 
 // with its reward type and its seed's level and reward items; hideButtons
 // hides the window's sale buttons.
 func FrameExShowCropInfo(manorID int32, hideButtons bool, crops []ManorListing) wire.Frame {
-	w := manorInfoHeader(OpcodeExShowCropInfo, manorID, hideButtons, len(crops))
+	w := newWriter()
+	layout.EncodeExShowCropInfoHead(w, manorID, hideButtons, len(crops))
 	for _, c := range crops {
-		w.WriteInt32(c.ID)
-		w.WriteInt32(c.Amount)
-		w.WriteInt32(c.StartAmount)
-		w.WriteInt32(c.Price)
-		w.WriteUint8(byte(c.Reward))
-		writeManorSeedRewards(w, c.Seed)
+		layout.EncodeCropInfo(w, layout.CropInfo{ID: c.ID, Amount: c.Amount, StartAmount: c.StartAmount, Price: c.Price, RewardType: byte(c.Reward), Rewards: seedRewards(c.Seed)})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-// manorInfoHeader starts a seed or crop information window of n rows.
-func manorInfoHeader(opcode uint16, manorID int32, hideButtons bool, n int) *wire.Writer {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(opcode)
-	w.WriteUint8(boolUint8(hideButtons))
-	w.WriteInt32(manorID)
-	w.WriteInt32(0)
-	w.WriteInt32(int32(n))
-	return w
-}
-
-// writeManorSeedRewards writes s's level and its two reward items.
-func writeManorSeedRewards(w *wire.Writer, s manor.Seed) {
-	w.WriteInt32(int32(s.Level))
-	w.WriteUint8(1)
-	w.WriteInt32(int32(s.Reward1))
-	w.WriteUint8(1)
-	w.WriteInt32(int32(s.Reward2))
+// seedRewards is s's level and its two reward items.
+func seedRewards(s manor.Seed) layout.ManorSeedRewards {
+	return layout.ManorSeedRewards{Level: int32(s.Level), Reward1: int32(s.Reward1), Reward2: int32(s.Reward2)}
 }
 
 // FrameExShowManorDefaultInfo is the manor's crops, one seed each: the
 // crop, its level, the seed's and the crop's reference prices and the
 // reward items. hideButtons hides the window's buttons.
 func FrameExShowManorDefaultInfo(hideButtons bool, crops []manor.Seed) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExShowManorDefaultInfo)
-	w.WriteUint8(boolUint8(hideButtons))
-	w.WriteInt32(int32(len(crops)))
+	w := newWriter()
+	layout.EncodeExShowManorDefaultInfoHead(w, hideButtons, len(crops))
 	for _, s := range crops {
-		w.WriteInt32(int32(s.CropID))
-		w.WriteInt32(int32(s.Level))
-		w.WriteInt32(s.SeedReferencePrice)
-		w.WriteInt32(s.CropReferencePrice)
-		w.WriteUint8(1)
-		w.WriteInt32(int32(s.Reward1))
-		w.WriteUint8(1)
-		w.WriteInt32(int32(s.Reward2))
+		layout.EncodeManorCrop(w, layout.ManorCrop{
+			CropID: int32(s.CropID), Level: int32(s.Level),
+			SeedReferencePrice: s.SeedReferencePrice, CropReferencePrice: s.CropReferencePrice,
+			Reward1: int32(s.Reward1), Reward2: int32(s.Reward2),
+		})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -117,21 +91,15 @@ func FrameExShowManorDefaultInfo(hideButtons bool, crops []manor.Seed) wire.Fram
 // castle may sell, the seed's reference price and price bounds, and the
 // amount and price set for the running and the next period.
 func FrameExShowSeedSetting(manorID int32, rows []ManorSetting) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExShowSeedSetting)
-	w.WriteInt32(manorID)
-	w.WriteInt32(int32(len(rows)))
+	w := newWriter()
+	layout.EncodeExShowSeedSettingHead(w, manorID, len(rows))
 	for _, r := range rows {
-		w.WriteInt32(int32(r.Seed.SeedID))
-		writeManorSeedRewards(w, r.Seed)
-		w.WriteInt32(r.Limit)
-		w.WriteInt32(r.Seed.SeedReferencePrice)
-		w.WriteInt32(r.Seed.SeedMinPrice())
-		w.WriteInt32(r.Seed.SeedMaxPrice())
-		for _, p := range []ManorPeriodSetting{r.Current, r.Next} {
-			w.WriteInt32(p.StartAmount)
-			w.WriteInt32(p.Price)
-		}
+		layout.EncodeSeedSetting(w, layout.SeedSetting{
+			SeedID: int32(r.Seed.SeedID), Rewards: seedRewards(r.Seed), Limit: r.Limit,
+			ReferencePrice: r.Seed.SeedReferencePrice, MinPrice: r.Seed.SeedMinPrice(), MaxPrice: r.Seed.SeedMaxPrice(),
+			Current: layout.SeedPeriod{StartAmount: r.Current.StartAmount, Price: r.Current.Price},
+			Next:    layout.SeedPeriod{StartAmount: r.Next.StartAmount, Price: r.Next.Price},
+		})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -142,22 +110,18 @@ func FrameExShowSeedSetting(manorID int32, rows []ManorSetting) wire.Frame {
 // set for the running and the next period. The window shows no reference
 // price: that field is 0.
 func FrameExShowCropSetting(manorID int32, rows []ManorSetting) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExShowCropSetting)
-	w.WriteInt32(manorID)
-	w.WriteInt32(int32(len(rows)))
+	w := newWriter()
+	layout.EncodeExShowCropSettingHead(w, manorID, len(rows))
 	for _, r := range rows {
-		w.WriteInt32(int32(r.Seed.CropID))
-		writeManorSeedRewards(w, r.Seed)
-		w.WriteInt32(r.Limit)
-		w.WriteInt32(0)
-		w.WriteInt32(r.Seed.CropMinPrice())
-		w.WriteInt32(r.Seed.CropMaxPrice())
-		for _, p := range []ManorPeriodSetting{r.Current, r.Next} {
-			w.WriteInt32(p.StartAmount)
-			w.WriteInt32(p.Price)
-			w.WriteUint8(byte(p.Reward))
-		}
+		layout.EncodeCropSetting(w, layout.CropSetting{
+			CropID: int32(r.Seed.CropID), Rewards: seedRewards(r.Seed), Limit: r.Limit,
+			MinPrice: r.Seed.CropMinPrice(), MaxPrice: r.Seed.CropMaxPrice(),
+			Current: cropPeriod(r.Current), Next: cropPeriod(r.Next),
+		})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
+
+func cropPeriod(p ManorPeriodSetting) layout.CropPeriod {
+	return layout.CropPeriod{StartAmount: p.StartAmount, Price: p.Price, RewardType: byte(p.Reward)}
 }

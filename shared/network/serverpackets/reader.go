@@ -76,6 +76,15 @@ func (r *reader) flag() bool {
 	return v == 1
 }
 
+// flag16 reads a boolean carried as a uint16.
+func (r *reader) flag16() bool {
+	v := r.ReadUint16()
+	if v > 1 {
+		r.fail("flag holds %d, want 0 or 1", v)
+	}
+	return v == 1
+}
+
 // byteFlag reads a boolean carried as one byte.
 func (r *reader) byteFlag() bool {
 	v := r.ReadUint8()
@@ -143,6 +152,19 @@ func (r *reader) location() location.Location {
 // each; no rows read as nil.
 func rows[T any](r *reader, rowSize int, row func() T) []T {
 	n := r.count(rowSize)
+	if n == 0 {
+		return nil
+	}
+	list := make([]T, n)
+	for i := range list {
+		list[i] = row()
+	}
+	return list
+}
+
+// rows16 is rows after a uint16 count.
+func rows16[T any](r *reader, rowSize int, row func() T) []T {
+	n := r.count16(rowSize)
 	if n == 0 {
 		return nil
 	}

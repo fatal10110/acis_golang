@@ -4,6 +4,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -27,18 +28,16 @@ const (
 // price) and the rows already listed. A row whose template templates no
 // longer holds (one a reload removed) is left out.
 func FramePrivateStoreManageListSell(ownerID int32, packaged bool, adena int, candidates []privatestore.SellCandidate, listed []privatestore.SellItem, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePrivateStoreManageListSell)
-	w.WriteInt32(ownerID)
-	w.WriteInt32(boolInt32(packaged))
-	w.WriteInt32(int32(adena))
-	writeInt32Rows(w, candidates, func(c privatestore.SellCandidate) bool {
+	w := newWriter()
+	countOffset := layout.EncodePrivateStoreManageListSellHead(w, ownerID, packaged, int32(adena))
+	writeInt32Rows(w, countOffset, candidates, func(c privatestore.SellCandidate) bool {
 		tmpl, ok := templates.Get(c.Item.TemplateID)
 		if ok {
-			writeStoreSellRow(w, tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice)
+			layout.EncodeStoreSellItem(w, storeSellItem(tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice))
 		}
 		return ok
 	})
-	writeListedSellRows(w, listed, templates)
+	writeListedSellRows(w, layout.EncodeRowCount(w), listed, templates)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
@@ -47,32 +46,31 @@ func FramePrivateStoreManageListSell(ownerID int32, packaged bool, adena int, ca
 // every listed row with its price and reference price. A row whose template
 // templates no longer holds (one a reload removed) is left out.
 func FramePrivateStoreListSell(ownerID int32, packaged bool, buyerAdena int, listed []privatestore.SellItem, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePrivateStoreListSell)
-	w.WriteInt32(ownerID)
-	w.WriteInt32(boolInt32(packaged))
-	w.WriteInt32(int32(buyerAdena))
-	writeListedSellRows(w, listed, templates)
+	w := newWriter()
+	countOffset := layout.EncodePrivateStoreListSellHead(w, ownerID, packaged, int32(buyerAdena))
+	writeListedSellRows(w, countOffset, listed, templates)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// writeListedSellRows writes the count and rows of a sell store's listed
-// items, each with its price and reference price.
-func writeListedSellRows(w *wire.Writer, listed []privatestore.SellItem, templates *item.Table) {
-	writeInt32Rows(w, listed, func(row privatestore.SellItem) bool {
+// writeListedSellRows writes the rows of a sell store's listed items, each
+// with its price and reference price, and patches their count at
+// countOffset.
+func writeListedSellRows(w *wire.Writer, countOffset int, listed []privatestore.SellItem, templates *item.Table) {
+	writeInt32Rows(w, countOffset, listed, func(row privatestore.SellItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			writeStoreSellRow(w, tmpl, row.ObjectID, row.Count, row.Enchant, int32(row.Price))
-			w.WriteInt32(tmpl.ReferencePrice)
+			layout.EncodeStoreSellListing(w, layout.StoreSellListing{
+				StoreSellItem:  storeSellItem(tmpl, row.ObjectID, row.Count, row.Enchant, int32(row.Price)),
+				ReferencePrice: tmpl.ReferencePrice,
+			})
 		}
 		return ok
 	})
 }
 
-// writeInt32Rows writes a 32-bit row count and then each row write accepts,
-// the count backfilled with the rows it reported written.
-func writeInt32Rows[T any](w *wire.Writer, rows []T, write func(T) bool) {
-	countOffset := w.Len()
-	w.WriteInt32(0)
+// writeInt32Rows writes each row write accepts and patches the 32-bit row
+// count at countOffset with the rows it reported written.
+func writeInt32Rows[T any](w *wire.Writer, countOffset int, rows []T, write func(T) bool) {
 	var written int32
 	for _, row := range rows {
 		if write(row) {
@@ -82,19 +80,19 @@ func writeInt32Rows[T any](w *wire.Writer, rows []T, write func(T) bool) {
 	w.PatchInt32(countOffset, written)
 }
 
-// writeStoreSellRow writes the item fields every sell-store row shares:
-// its type, object, item, count, enchant, body part and price.
-func writeStoreSellRow(w *wire.Writer, tmpl *item.Template, objectID int32, count, enchant int, price int32) {
+// storeSellItem is the item fields every sell-store row shares: its type,
+// object, item, count, enchant, body part and price.
+func storeSellItem(tmpl *item.Template, objectID int32, count, enchant int, price int32) layout.StoreSellItem {
 	_, type2 := tmpl.Category()
-	w.WriteInt32(int32(type2))
-	w.WriteInt32(objectID)
-	w.WriteInt32(tmpl.ID)
-	w.WriteInt32(int32(count))
-	w.WriteUint16(0)
-	w.WriteUint16(uint16(enchant))
-	w.WriteUint16(0)
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteInt32(price)
+	return layout.StoreSellItem{
+		SubCategory: int32(type2),
+		ObjectID:    objectID,
+		ItemID:      tmpl.ID,
+		Count:       int32(count),
+		Enchant:     uint16(enchant),
+		BodyPart:    int32(tmpl.Slot),
+		Price:       price,
+	}
 }
 
 // FramePrivateStoreManageListBuy builds the buy store's manage window: the
@@ -102,22 +100,19 @@ func writeStoreSellRow(w *wire.Writer, tmpl *item.Template, objectID int32, coun
 // and the rows already wanted. A row whose template templates no longer
 // holds (one a reload removed) is left out.
 func FramePrivateStoreManageListBuy(ownerID int32, adena int, candidates []item.InstanceState, listed []privatestore.BuyItem, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePrivateStoreManageListBuy)
-	w.WriteInt32(ownerID)
-	w.WriteInt32(int32(adena))
-	writeInt32Rows(w, candidates, func(st item.InstanceState) bool {
+	w := newWriter()
+	countOffset := layout.EncodePrivateStoreManageListBuyHead(w, ownerID, int32(adena))
+	writeInt32Rows(w, countOffset, candidates, func(st item.InstanceState) bool {
 		tmpl, ok := templates.Get(st.TemplateID)
 		if ok {
-			writeStoreBuyRow(w, tmpl, st.EnchantLevel, st.Count)
+			layout.EncodeStoreBuyItem(w, storeBuyItem(tmpl, st.EnchantLevel, st.Count))
 		}
 		return ok
 	})
-	writeInt32Rows(w, listed, func(row privatestore.BuyItem) bool {
+	writeInt32Rows(w, layout.EncodeRowCount(w), listed, func(row privatestore.BuyItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			writeStoreBuyRow(w, tmpl, row.Enchant, row.Quantity)
-			w.WriteInt32(int32(row.Price))
-			w.WriteInt32(tmpl.ReferencePrice)
+			layout.EncodeStoreBuyListing(w, layout.StoreBuyListing{StoreBuyItem: storeBuyItem(tmpl, row.Enchant, row.Quantity), Price: int32(row.Price)})
 		}
 		return ok
 	})
@@ -130,55 +125,56 @@ func FramePrivateStoreManageListBuy(ownerID int32, adena int, candidates []item.
 // takes, the price and the units still wanted. A row whose template
 // templates no longer holds (one a reload removed) is left out.
 func FramePrivateStoreListBuy(ownerID int32, sellerAdena int, offers []privatestore.BuyOffer, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePrivateStoreListBuy)
-	w.WriteInt32(ownerID)
-	w.WriteInt32(int32(sellerAdena))
-	writeInt32Rows(w, offers, func(offer privatestore.BuyOffer) bool {
+	w := newWriter()
+	countOffset := layout.EncodePrivateStoreListBuyHead(w, ownerID, int32(sellerAdena))
+	writeInt32Rows(w, countOffset, offers, func(offer privatestore.BuyOffer) bool {
 		tmpl, ok := templates.Get(offer.TemplateID)
 		if ok {
-			w.WriteInt32(offer.ObjectID)
-			writeStoreBuyRow(w, tmpl, offer.Enchant, offer.Count)
-			w.WriteInt32(int32(offer.Price))
-			w.WriteInt32(int32(offer.Quantity))
+			layout.EncodeStoreBuyOffer(w, layout.StoreBuyOffer{
+				ObjectID:     offer.ObjectID,
+				StoreBuyItem: storeBuyItem(tmpl, offer.Enchant, offer.Count),
+				Price:        int32(offer.Price),
+				Wanted:       int32(offer.Quantity),
+			})
 		}
 		return ok
 	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// writeStoreBuyRow writes the item fields every buy-store row shares: its
-// item, enchant, count, reference price, body part and type.
-func writeStoreBuyRow(w *wire.Writer, tmpl *item.Template, enchant, count int) {
+// storeBuyItem is the item fields every buy-store row shares: its item,
+// enchant, count, reference price, body part and type.
+func storeBuyItem(tmpl *item.Template, enchant, count int) layout.StoreBuyItem {
 	_, type2 := tmpl.Category()
-	w.WriteInt32(tmpl.ID)
-	w.WriteUint16(uint16(enchant))
-	w.WriteInt32(int32(count))
-	w.WriteInt32(tmpl.ReferencePrice)
-	w.WriteUint16(0)
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteUint16(uint16(type2))
+	return layout.StoreBuyItem{
+		ItemID:         tmpl.ID,
+		Enchant:        uint16(enchant),
+		Count:          int32(count),
+		ReferencePrice: tmpl.ReferencePrice,
+		BodyPart:       int32(tmpl.Slot),
+		SubCategory:    uint16(type2),
+	}
 }
 
 // FramePrivateStoreMsgSell builds the sell store title shown over its
 // owner.
 func FramePrivateStoreMsgSell(ownerID int32, title string) wire.Frame {
-	return frameStoreMessage(OpcodePrivateStoreMsgSell, ownerID, title)
+	w := newWriter()
+	layout.EncodePrivateStoreMsgSell(w, layout.PrivateStoreMsgSell{OwnerID: ownerID, Title: title})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePrivateStoreMsgBuy builds the buy store title shown over its owner.
 func FramePrivateStoreMsgBuy(ownerID int32, title string) wire.Frame {
-	return frameStoreMessage(OpcodePrivateStoreMsgBuy, ownerID, title)
+	w := newWriter()
+	layout.EncodePrivateStoreMsgBuy(w, layout.PrivateStoreMsgBuy{OwnerID: ownerID, Title: title})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameRecipeShopMsg builds the workshop name shown over its owner.
 func FrameRecipeShopMsg(ownerID int32, name string) wire.Frame {
-	return frameStoreMessage(OpcodeRecipeShopMsg, ownerID, name)
-}
-
-func frameStoreMessage(opcode byte, ownerID int32, text string) wire.Frame {
-	w := newFrameWriter(opcode)
-	w.WriteInt32(ownerID)
-	w.WriteString(text)
+	w := newWriter()
+	layout.EncodeRecipeShopMsg(w, layout.RecipeShopMsg{OwnerID: ownerID, Name: name})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -187,20 +183,14 @@ func frameStoreMessage(opcode byte, ownerID int32, text string) wire.Frame {
 // recipe of the shown book page with its 1-based position, and the
 // workshop's recipes on that page with their costs.
 func FrameRecipeShopManageList(ownerID int32, adena int, dwarven bool, book []recipe.Recipe, offered []privatestore.ManufactureItem) wire.Frame {
-	w := newFrameWriter(OpcodeRecipeShopManageList)
-	w.WriteInt32(ownerID)
-	w.WriteInt32(int32(adena))
-	if dwarven {
-		w.WriteInt32(0)
-	} else {
-		w.WriteInt32(1)
-	}
-	w.WriteInt32(int32(len(book)))
+	w := newWriter()
+	layout.EncodeRecipeShopManageListHead(w, ownerID, int32(adena), !dwarven, len(book))
 	for i, r := range book {
-		w.WriteInt32(int32(r.ID))
-		w.WriteInt32(int32(i + 1))
+		layout.EncodeRecipeEntry(w, int32(r.ID), int32(i+1))
 	}
+	countOffset := layout.EncodeRowCount(w)
 	writeManufactureItems(w, offered)
+	w.PatchInt32(countOffset, int32(len(offered)))
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -208,32 +198,24 @@ func FrameRecipeShopManageList(ownerID int32, adena int, dwarven bool, book []re
 // the crafter, its current and max MP, the customer's adena and every
 // recipe the workshop offers with its cost.
 func FrameRecipeShopSellList(crafterID int32, mp, maxMP float64, customerAdena int, offered []privatestore.ManufactureItem) wire.Frame {
-	w := newFrameWriter(OpcodeRecipeShopSellList)
-	w.WriteInt32(crafterID)
-	w.WriteInt32(statInt32(mp))
-	w.WriteInt32(statInt32(maxMP))
-	w.WriteInt32(int32(customerAdena))
+	w := newWriter()
+	layout.EncodeRecipeShopSellListHead(w, layout.RecipeShopSellList{
+		CrafterID: crafterID, MP: statInt32(mp), MaxMP: statInt32(maxMP), Adena: int32(customerAdena),
+	}, len(offered))
 	writeManufactureItems(w, offered)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 func writeManufactureItems(w *wire.Writer, offered []privatestore.ManufactureItem) {
-	w.WriteInt32(int32(len(offered)))
 	for _, m := range offered {
-		w.WriteInt32(int32(m.RecipeID))
-		w.WriteInt32(0)
-		w.WriteInt32(int32(m.Cost))
+		layout.EncodeManufactureRecipe(w, layout.ManufactureRecipe{RecipeID: int32(m.RecipeID), Cost: int32(m.Cost)})
 	}
 }
 
 // FrameRecipeShopItemInfo builds a workshop's craft window for recipeID:
 // the crafter and its current and max MP.
 func FrameRecipeShopItemInfo(crafterID, recipeID int32, mp, maxMP float64) wire.Frame {
-	w := newFrameWriter(OpcodeRecipeShopItemInfo)
-	w.WriteInt32(crafterID)
-	w.WriteInt32(recipeID)
-	w.WriteInt32(statInt32(mp))
-	w.WriteInt32(statInt32(maxMP))
-	w.WriteInt32(-1)
+	w := newWriter()
+	layout.EncodeRecipeShopItemInfo(w, layout.RecipeShopItemInfo{CrafterID: crafterID, RecipeID: recipeID, MP: statInt32(mp), MaxMP: statInt32(maxMP)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -56,7 +57,7 @@ type TradeItemUpdateEntry struct {
 // carries taxRate, and a siege guard ticket's also siegeGuardsPriceRate
 // (RateSiegeGuardsPrice).
 func FrameBuyList(list buylist.List, count func(buylist.Product) int, currentMoney int, taxRate, siegeGuardsPriceRate float64, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeBuyList)
+	w := newWriter()
 	if err := writeBuyList(w, list, count, currentMoney, taxRate, siegeGuardsPriceRate, templates); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -65,12 +66,10 @@ func FrameBuyList(list buylist.List, count func(buylist.Product) int, currentMon
 }
 
 func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product) int, currentMoney int, taxRate, siegeGuardsPriceRate float64, templates *item.Table) error {
-	w.WriteInt32(int32(currentMoney))
-	w.WriteInt32(int32(list.ID))
-	countOffset, err := reserveUint16Count(w, len(list.Products))
-	if err != nil {
+	if _, err := wire.Uint16Count(len(list.Products)); err != nil {
 		return err
 	}
+	countOffset := layout.EncodeBuyListHead(w, int32(currentMoney), int32(list.ID))
 	counted := 0
 	for _, product := range list.Products {
 		stock := count(product)
@@ -87,7 +86,7 @@ func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product)
 		if product.SiegeGuardTicket() {
 			price = float64(product.Price) * siegeGuardsPriceRate * (1 + taxRate)
 		}
-		writeShopItem(w, tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0, commons.TruncInt32Sat(price))
+		layout.EncodeShopItem(w, layout.ShopItem{TradeItem: tradeItem(tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0), Price: commons.TruncInt32Sat(price)})
 	}
 	w.PatchUint16(countOffset, uint16(counted))
 	return nil
@@ -97,7 +96,7 @@ func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product)
 // to a merchant. An item whose template templates no longer holds (one a
 // reload removed) is left out.
 func FrameSellList(currentMoney int, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeSellList)
+	w := newWriter()
 	if err := writeSellList(w, currentMoney, items, templates); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -106,12 +105,10 @@ func FrameSellList(currentMoney int, items []*item.Instance, templates *item.Tab
 }
 
 func writeSellList(w *wire.Writer, currentMoney int, items []*item.Instance, templates *item.Table) error {
-	w.WriteInt32(int32(currentMoney))
-	w.WriteInt32(0)
-	countOffset, err := reserveUint16Count(w, len(items))
-	if err != nil {
+	if _, err := wire.Uint16Count(len(items)); err != nil {
 		return err
 	}
+	countOffset := layout.EncodeSellListHead(w, int32(currentMoney))
 	var written int
 	for _, inst := range items {
 		st := inst.Snapshot()
@@ -119,7 +116,7 @@ func writeSellList(w *wire.Writer, currentMoney int, items []*item.Instance, tem
 		if !ok {
 			continue
 		}
-		writeShopItem(w, tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2, tmpl.ReferencePrice/2)
+		layout.EncodeShopItem(w, layout.ShopItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2), Price: tmpl.ReferencePrice / 2})
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
@@ -129,36 +126,38 @@ func writeSellList(w *wire.Writer, currentMoney int, items []*item.Instance, tem
 // FrameSendTradeRequest builds the packet asking the receiver to accept a
 // direct-trade request from senderID.
 func FrameSendTradeRequest(senderID int32) wire.Frame {
-	w := newFrameWriter(OpcodeSendTradeRequest)
-	w.WriteInt32(senderID)
+	w := newWriter()
+	layout.EncodeSendTradeRequest(w, layout.SendTradeRequest{SenderID: senderID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSendTradeDone builds the final direct-trade result packet.
 func FrameSendTradeDone(success bool) wire.Frame {
-	w := newFrameWriter(OpcodeSendTradeDone)
-	w.WriteInt32(boolInt32(success))
+	w := newWriter()
+	layout.EncodeSendTradeDone(w, layout.SendTradeDone{Success: success})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameTradePressOwnOk builds the packet marking the local player's trade
 // confirmation.
 func FrameTradePressOwnOk() wire.Frame {
-	w := newFrameWriter(OpcodeTradePressOwnOk)
+	w := newWriter()
+	layout.EncodeTradePressOwnOk(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameTradePressOtherOk builds the packet marking the trade partner's
 // confirmation.
 func FrameTradePressOtherOk() wire.Frame {
-	w := newFrameWriter(OpcodeTradePressOtherOk)
+	w := newWriter()
+	layout.EncodeTradePressOtherOk(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameTradeStart builds the initial direct-trade item list. An item whose
 // template templates no longer holds (one a reload removed) is left out.
 func FrameTradeStart(partnerID int32, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeTradeStart)
+	w := newWriter()
 	if err := writeTradeStart(w, partnerID, items, templates); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -168,17 +167,16 @@ func FrameTradeStart(partnerID int32, items []*item.Instance, templates *item.Ta
 
 func writeTradeStart(w *wire.Writer, partnerID int32, items []*item.Instance, templates *item.Table) error {
 	available := availableTradeStartItems(items, templates)
-	w.WriteInt32(partnerID)
 	count, err := wire.Uint16Count(len(available))
 	if err != nil {
 		return err
 	}
-	w.WriteUint16(count)
+	layout.EncodeTradeStartHead(w, partnerID, int(count))
 	for _, row := range available {
 		inst := row.inst
 		tmpl := row.tmpl
 		st := inst.Snapshot()
-		writeTradeItem(w, tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+		layout.EncodeTradeItem(w, tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2))
 	}
 	return nil
 }
@@ -186,26 +184,38 @@ func writeTradeStart(w *wire.Writer, partnerID int32, items []*item.Instance, te
 // FrameTradeOwnAdd builds the direct-trade row for an item the local player
 // added.
 func FrameTradeOwnAdd(it TradeItemSnapshot, quantity int, templates *item.Table) (wire.Frame, error) {
-	return frameTradeAdd(OpcodeTradeOwnAdd, it, quantity, templates)
+	row, err := addedTradeItem(it, quantity, templates)
+	if err != nil {
+		return wire.Frame{}, err
+	}
+	w := newWriter()
+	layout.EncodeTradeOwnAdd(w, layout.TradeOwnAdd{Item: row})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
 // FrameTradeOtherAdd builds the direct-trade row for an item the trade
 // partner added.
 func FrameTradeOtherAdd(it TradeItemSnapshot, quantity int, templates *item.Table) (wire.Frame, error) {
-	return frameTradeAdd(OpcodeTradeOtherAdd, it, quantity, templates)
+	row, err := addedTradeItem(it, quantity, templates)
+	if err != nil {
+		return wire.Frame{}, err
+	}
+	w := newWriter()
+	layout.EncodeTradeOtherAdd(w, layout.TradeOtherAdd{Item: row})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
 // FrameTradeUpdate builds a one-row direct-trade availability update.
 func FrameTradeUpdate(it TradeItemSnapshot, quantity int, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeTradeUpdate)
 	tmpl, ok := templates.Get(it.TemplateID)
 	if !ok {
-		releaseFrameWriter(w)
 		return wire.Frame{}, fmt.Errorf("serverpackets: TradeUpdate: no template loaded for item template %d", it.TemplateID)
 	}
-	w.WriteUint16(1)
-	w.WriteUint16(tradeUpdateMode(tmpl, quantity))
-	writeTradeItem(w, tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0)
+	w := newWriter()
+	layout.EncodeTradeUpdate(w, layout.TradeUpdate{
+		Mode: tradeUpdateMode(tmpl, quantity),
+		Item: tradeItem(tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
@@ -213,7 +223,7 @@ func FrameTradeUpdate(it TradeItemSnapshot, quantity int, templates *item.Table)
 // An entry whose template templates no longer holds (one a reload removed)
 // is left out.
 func FrameTradeItemUpdate(entries []TradeItemUpdateEntry, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeTradeItemUpdate)
+	w := newWriter()
 	if err := writeTradeItemUpdate(w, entries, templates); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -222,10 +232,10 @@ func FrameTradeItemUpdate(entries []TradeItemUpdateEntry, templates *item.Table)
 }
 
 func writeTradeItemUpdate(w *wire.Writer, entries []TradeItemUpdateEntry, templates *item.Table) error {
-	countOffset, err := reserveUint16Count(w, len(entries))
-	if err != nil {
+	if _, err := wire.Uint16Count(len(entries)); err != nil {
 		return err
 	}
+	countOffset := layout.EncodeTradeItemUpdateHead(w)
 	var written int
 	for _, entry := range entries {
 		tmpl, ok := templates.Get(entry.Item.TemplateID)
@@ -243,23 +253,19 @@ func writeTradeItemUpdate(w *wire.Writer, entries []TradeItemUpdateEntry, templa
 		if stackable {
 			mode = 3
 		}
-		w.WriteUint16(mode)
-		writeTradeItem(w, tmpl, entry.Item.ObjectID, entry.Item.TemplateID, available, entry.Item.EnchantLevel, 0, 0)
+		layout.EncodeTradeChange(w, layout.TradeChange{Mode: mode, Item: tradeItem(tmpl, entry.Item.ObjectID, entry.Item.TemplateID, available, entry.Item.EnchantLevel, 0, 0)})
 	}
 	w.PatchUint16(countOffset, uint16(written))
 	return nil
 }
 
-func frameTradeAdd(opcode byte, it TradeItemSnapshot, quantity int, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(opcode)
+// addedTradeItem is the row of an item added to a trade window.
+func addedTradeItem(it TradeItemSnapshot, quantity int, templates *item.Table) (layout.TradeItem, error) {
 	tmpl, ok := templates.Get(it.TemplateID)
 	if !ok {
-		releaseFrameWriter(w)
-		return wire.Frame{}, fmt.Errorf("serverpackets: TradeAdd: no template loaded for item template %d", it.TemplateID)
+		return layout.TradeItem{}, fmt.Errorf("serverpackets: TradeAdd: no template loaded for item template %d", it.TemplateID)
 	}
-	w.WriteUint16(1)
-	writeTradeItem(w, tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0)
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
+	return tradeItem(tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0), nil
 }
 
 func tradeUpdateMode(tmpl *item.Template, quantity int) uint16 {
@@ -269,33 +275,20 @@ func tradeUpdateMode(tmpl *item.Template, quantity int) uint16 {
 	return 2
 }
 
-func writeShopItem(w *wire.Writer, tmpl *item.Template, objectID, templateID int32, count, enchant, custom1, custom2 int, price int32) {
+// tradeItem is the row of an item in the trade, shop and warehouse windows.
+func tradeItem(tmpl *item.Template, objectID, templateID int32, count, enchant, custom1, custom2 int) layout.TradeItem {
 	category, subCategory := tmpl.Category()
-	w.WriteUint16(uint16(category))
-	w.WriteInt32(objectID)
-	w.WriteInt32(templateID)
-	w.WriteInt32(int32(count))
-	w.WriteUint16(uint16(subCategory))
-	w.WriteUint16(uint16(custom1))
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteUint16(uint16(enchant))
-	w.WriteUint16(uint16(custom2))
-	w.WriteUint16(0)
-	w.WriteInt32(price)
-}
-
-func writeTradeItem(w *wire.Writer, tmpl *item.Template, objectID, templateID int32, count, enchant, custom1, custom2 int) {
-	category, subCategory := tmpl.Category()
-	w.WriteUint16(uint16(category))
-	w.WriteInt32(objectID)
-	w.WriteInt32(templateID)
-	w.WriteInt32(int32(count))
-	w.WriteUint16(uint16(subCategory))
-	w.WriteUint16(uint16(custom1))
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteUint16(uint16(enchant))
-	w.WriteUint16(uint16(custom2))
-	w.WriteUint16(0)
+	return layout.TradeItem{
+		Category:    uint16(category),
+		ObjectID:    objectID,
+		ItemID:      templateID,
+		Count:       int32(count),
+		SubCategory: uint16(subCategory),
+		CustomType1: uint16(custom1),
+		BodyPart:    int32(tmpl.Slot),
+		Enchant:     uint16(enchant),
+		CustomType2: uint16(custom2),
+	}
 }
 
 type tradeStartItem struct {
