@@ -7,11 +7,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // msgTrapFailed is the system message telling a player the capture
 // failed.
-const msgTrapFailed = 2002
+const msgTrapFailed = wireconst.SystemMessageTrapFailed
 
 // The capture skills a player casts on a tyrannosaurus; the one of id
 // captureSkillA+i matches the social animation i the beast last played.

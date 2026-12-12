@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 const questName = "Q350_EnhanceYourWeapon"
@@ -24,11 +25,11 @@ const (
 
 // The system messages of a crystal charge.
 const (
-	msgAbsorbSucceeded        = 974
-	msgAbsorbFailed           = 975
-	msgCrystalBroke           = 976
-	msgAbsorbFailedResonation = 977
-	msgAbsorbRefused          = 978
+	msgAbsorbSucceeded        = wireconst.SystemMessageSoulCrystalAbsorbSucceeded
+	msgAbsorbFailed           = wireconst.SystemMessageSoulCrystalAbsorbFailed
+	msgCrystalBroke           = wireconst.SystemMessageSoulCrystalBroke
+	msgAbsorbFailedResonation = wireconst.SystemMessageSoulCrystalAbsorbFailedResonation
+	msgAbsorbRefused          = wireconst.SystemMessageSoulCrystalAbsorbRefused
 )
 
 // The ways a monster's death picks the players whose crystals it tries.

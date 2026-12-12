@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/siegablehall/flagwar"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // questName is the quest whose license registers a clan.
@@ -27,7 +28,7 @@ const beastFarm int32 = 63
 
 // msgInventoryLessThan80Percent refuses a registration to an overweight
 // player.
-const msgInventoryLessThan80Percent = 1118
+const msgInventoryLessThan80Percent = wireconst.SystemMessageInventoryLessThan80Percent
 
 // war returns the Wild Beast Reserve's flag war.
 func war() *flagwar.War {

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -20,11 +21,11 @@ type macroStore interface {
 
 // Macro edit refusal messages.
 const (
-	systemMessageMacroLimit           = 797 // You may create up to 24 macros.
-	systemMessageInvalidMacro         = 810 // Invalid macro. Refer to the Help file for instructions.
-	systemMessageMacroDescriptionMax  = 837 // Macro descriptions may contain up to 32 characters.
-	systemMessageEnterMacroName       = 838 // Enter the name of the macro.
-	systemMessageMacroNameAlreadyUsed = 839 // That name is already assigned to another macro.
+	systemMessageMacroLimit           = wireconst.SystemMessageMacroLimit           // You may create up to 24 macros.
+	systemMessageInvalidMacro         = wireconst.SystemMessageInvalidMacro         // Invalid macro. Refer to the Help file for instructions.
+	systemMessageMacroDescriptionMax  = wireconst.SystemMessageMacroDescriptionMax  // Macro descriptions may contain up to 32 characters.
+	systemMessageEnterMacroName       = wireconst.SystemMessageEnterMacroName       // Enter the name of the macro.
+	systemMessageMacroNameAlreadyUsed = wireconst.SystemMessageMacroNameAlreadyUsed // That name is already assigned to another macro.
 )
 
 // restoreMacros loads the player's macros for world entry. A failed read

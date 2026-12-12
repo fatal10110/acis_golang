@@ -7,8 +7,7 @@ import (
 )
 
 // TestMatchesReferenceFingerprints compares the package with the reference
-// RainbowSpringsChateau class. The reference names its system messages by
-// their SystemMessageId constants, which the port writes as ids, and adds
+// RainbowSpringsChateau class. The reference adds
 // a countdown's number through SystemMessage.addNumber, which the port sets
 // on the message. Its notices to the chosen clans go to each one's online
 // members (Clan.getOnlineMembers), which the port asks of the hall
@@ -22,7 +21,6 @@ import (
 // it lacks.
 func TestMatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check(".", []string{"script.siegablehall.RainbowSpringsChateau"},
-		"number 844", "number 856", "number 1823", "number 1824", "number 1825", "number 1826", "number 1828", "number 1841",
 		"call SystemMessage.addNumber",
 		"call Clan.getOnlineMembers", "call ClanHallSiege.getAttackerClans",
 		`string "Couldn't add attacker."`, `string "Couldn't clear attackers."`, `string "Couldn't load attackers."`, `string "Couldn't remove attacker."`,

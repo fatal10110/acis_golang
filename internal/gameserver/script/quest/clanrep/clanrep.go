@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // valdis gives two of the quests.
@@ -18,7 +19,7 @@ const valdis = 31331
 
 // clanQuestCompleted is the system message of the reputation a clan quest
 // earned.
-const clanQuestCompleted = 1777
+const clanQuestCompleted = wireconst.SystemMessageClanQuestCompleted
 
 // payClan raises the reputation of p's clan by points and tells p so.
 func payClan(p *script.Player, points int32) {

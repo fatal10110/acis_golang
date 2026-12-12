@@ -7,8 +7,7 @@ import (
 )
 
 // TestMatchesReferenceFingerprints compares the package with the reference
-// FlagWar class. The reference names its system messages by their
-// SystemMessageId constants, which the port writes as ids, and adds the
+// FlagWar class. The reference adds the
 // number of a countdown through SystemMessage.addNumber, which the port
 // sets on the message. It keeps its registrations in SQL of its own and
 // logs; the port's hall runtime stores them, and nothing is logged. Its
@@ -25,7 +24,6 @@ import (
 // never registered or a maker it lacks.
 func TestMatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check(".", []string{"script.siegablehall.FlagWar"},
-		"number 789", "number 790", "number 791", "number 815", "number 844", "number 857", "number 858", "number 1826", "number 1828",
 		"call SystemMessage.addNumber",
 		`string "Couldn't clear data tables for {}."`, `string "Couldn't generate spawns for {}."`, `string "Couldn't load attackers for {}."`,
 		`string "Couldn't save NPCs for {}."`, `string "Couldn't save clans for {}."`, `string "Couldn't save members for {}."`,

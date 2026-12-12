@@ -14,12 +14,11 @@ var npcStrings = []int{1000007, 1000286, 1000287, 1000288, 1000290, 1000291, 100
 // TestMatchesReferenceFingerprints compares the package with the reference
 // classes: literals, engine calls and hook shapes. The panic of a berserker
 // whose template lists no fury skill stands for the reference's null
-// dereference; the tyrannosaurus's failed capture message is a named
-// constant in the reference, a number in Go. The heretic priest counts a
+// dereference. The heretic priest counts a
 // party through Player.PartyMembers, the Go name it shares with the quest
 // helper Quest.getPartyMembers, which no class here calls.
 func TestMatchesReferenceFingerprints(t *testing.T) {
-	exempt := []string{`string "warrior: a berserker's template lists no fury skill"`, "number 2002", "call Quest.getPartyMembers"}
+	exempt := []string{`string "warrior: a berserker's template lists no fury skill"`, "call Quest.getPartyMembers"}
 	for _, id := range npcStrings {
 		exempt = append(exempt, fmt.Sprintf("number %d", id))
 	}

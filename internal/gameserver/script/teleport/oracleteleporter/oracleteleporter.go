@@ -11,13 +11,14 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // memo is the player memo holding the NPC the player came from.
 const memo = "OracleTeleport_Npc"
 
 // msgTooManyQuests is the system message of a player at its quest limit.
-const msgTooManyQuests = 401
+const msgTooManyQuests = wireconst.SystemMessageTooManyQuests
 
 // The ziggurat gatekeepers' items.
 const (

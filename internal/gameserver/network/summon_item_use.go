@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	skillref "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -27,7 +28,7 @@ const (
 
 const (
 	decorativeSummonRadius         = 1200
-	systemMessageCannotSummonAgain = 1142
+	systemMessageCannotSummonAgain = wireconst.SystemMessageCannotSummonAgain
 )
 
 // summonCreatureSkillRef is the fixed SUMMON_CREATURE skill id/level every

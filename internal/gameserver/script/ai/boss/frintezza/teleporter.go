@@ -8,10 +8,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/bossmemo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // msgInventoryLessThan80Percent refuses an overweight entrant.
-const msgInventoryLessThan80Percent = 1118
+const msgInventoryLessThan80Percent = wireconst.SystemMessageInventoryLessThan80Percent
 
 // Entry items: the leader's Frintezza's Magic Force Field Removal Scroll,
 // and the Breaking Arrows and Dewdrops of Destruction every entrant leaves

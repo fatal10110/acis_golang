@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/bossmemo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // dir is the script directory of the Sirra and Freya behaviors.
@@ -36,7 +37,7 @@ const (
 )
 
 // msgInventoryLessThan80Percent refuses an overweight leader.
-const msgInventoryLessThan80Percent = 1118
+const msgInventoryLessThan80Percent = wireconst.SystemMessageInventoryLessThan80Percent
 
 // FreyaDeacon is the steward who lets a party into Ice Queen Freya's
 // garden. The leader of a party whose members each hold 10 Silver

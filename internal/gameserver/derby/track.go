@@ -12,6 +12,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // Lanes is how many monsters run one race.
@@ -37,19 +38,19 @@ const storeTimeout = 10 * time.Second
 
 // Race track system messages.
 const (
-	MsgTicketsAvailable      = 816 // S1 is the race number
-	MsgTicketsNowAvailable   = 817 // S1 is the race number
-	MsgTicketsStopIn         = 818 // S1 is minutes
-	MsgTicketSalesClosed     = 819 // sent without parameter
-	MsgRaceBeginsInMinutes   = 820 // S1 is minutes
-	MsgRaceBeginsIn30Seconds = 821 // sent without parameter
-	MsgCountdownInFive       = 822 // sent without parameter
-	MsgRaceBeginsInSeconds   = 823 // S1 is seconds
-	MsgRaceStart             = 824
-	MsgRaceEnd               = 825 // S1 is the race number
-	MsgFirstPlaceSecond      = 826 // S1 and S2 are lanes
-	MsgNoPayoutInfo          = 1044
-	MsgTicketsNotAvailable   = 1046
+	MsgTicketsAvailable      = wireconst.SystemMessageRaceTicketsAvailable    // S1 is the race number
+	MsgTicketsNowAvailable   = wireconst.SystemMessageRaceTicketsNowAvailable // S1 is the race number
+	MsgTicketsStopIn         = wireconst.SystemMessageRaceTicketsStopIn       // S1 is minutes
+	MsgTicketSalesClosed     = wireconst.SystemMessageRaceTicketSalesClosed   // sent without parameter
+	MsgRaceBeginsInMinutes   = wireconst.SystemMessageRaceBeginsInMinutes     // S1 is minutes
+	MsgRaceBeginsIn30Seconds = wireconst.SystemMessageRaceBeginsIn30Seconds   // sent without parameter
+	MsgCountdownInFive       = wireconst.SystemMessageRaceCountdownInFive     // sent without parameter
+	MsgRaceBeginsInSeconds   = wireconst.SystemMessageRaceBeginsInSeconds     // S1 is seconds
+	MsgRaceStart             = wireconst.SystemMessageRaceStart
+	MsgRaceEnd               = wireconst.SystemMessageRaceEnd              // S1 is the race number
+	MsgFirstPlaceSecond      = wireconst.SystemMessageRaceFirstPlaceSecond // S1 and S2 are lanes
+	MsgNoPayoutInfo          = wireconst.SystemMessageRaceNoPayoutInfo
+	MsgTicketsNotAvailable   = wireconst.SystemMessageRaceTicketsNotAvailable
 )
 
 // Race phase codes of the race packet.
