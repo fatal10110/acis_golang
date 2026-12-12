@@ -26,6 +26,11 @@ func TestNewInstance_AllSupportedKinds(t *testing.T) {
 	if len(kindFamilies) != 66 {
 		t.Fatalf("family table has %d kinds, want 65", len(kindFamilies)-1)
 	}
+	// The kinds are declared in another package: one appended there needs its
+	// row here, or its NPCs belong to no family.
+	if past := InstanceKind(len(kindFamilies)); past.Supported() {
+		t.Fatalf("kind %d has no family row", past)
+	}
 
 	for _, name := range supportedKindsOracle {
 		t.Run(name, func(t *testing.T) {
