@@ -10,6 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/rs/zerolog"
 )
 
@@ -602,19 +603,19 @@ func (m *Manager) Reset() bool {
 
 // AddResult is how adding a player to a petition chat ended. The nonzero
 // values are the error numbers the game master is told.
-type AddResult int32
+type AddResult = wireconst.PetitionAddResult
 
 // Add outcomes.
 const (
-	Added AddResult = iota
+	Added = wireconst.PetitionAdded
 	// AddSelf: the game master named itself.
-	AddSelf
+	AddSelf = wireconst.PetitionAddSelf
 	// AddNoPetition: the game master answers no petition.
-	AddNoPetition
+	AddNoPetition = wireconst.PetitionAddNoPetition
 	// AddPetitioner: the target sent the petition.
-	AddPetitioner
+	AddPetitioner = wireconst.PetitionAddPetitioner
 	// AddAlreadyResponder: the target answers the petition already.
-	AddAlreadyResponder
+	AddAlreadyResponder = wireconst.PetitionAddAlreadyResponder
 )
 
 // AddToChat adds target to the chat of the petition gm answers.

@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 	"github.com/rs/zerolog"
 )
@@ -28,7 +29,7 @@ const (
 	cursedDropQuakeIntensity = 14
 	cursedDropQuakeDuration  = 3
 	cursedDropOffset         = 70
-	cursedRankUpSocial       = 17
+	cursedRankUpSocial       = wireconst.SocialActionCursedWeaponRankUp
 	// formalWearID is the formal wear a holder may not put on.
 	formalWearID = 6408
 	// cursedTickPeriod is how often the weapons' timers are checked.

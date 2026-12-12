@@ -31,3 +31,16 @@ const (
 	SystemMessageYouAreNotInPetitionChat                   = 745 // no parameter
 	SystemMessagePetitionMaxChars255                       = 971 // no parameter
 )
+
+// PetitionAddResult is how adding a player to a petition chat ended. The
+// nonzero values are the error numbers a system message parameter carries.
+type PetitionAddResult int32
+
+// Add outcomes.
+const (
+	PetitionAdded PetitionAddResult = iota
+	PetitionAddSelf
+	PetitionAddNoPetition
+	PetitionAddPetitioner
+	PetitionAddAlreadyResponder
+)

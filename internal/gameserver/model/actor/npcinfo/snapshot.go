@@ -1,6 +1,8 @@
 // Package npcinfo defines the model-owned state serialized in NPCInfo.
 package npcinfo
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Snapshot is everything an NPCInfo packet needs for one visible NPC.
 // MoveMultiplier is the current move speed over the base speed the stance
 // picks; the client scales RunSpd/WalkSpd by it. AtkSpdMultiplier is
@@ -44,13 +46,13 @@ func AttackSpeedMultiplier(pAtkSpd int, base float64) float64 {
 }
 
 // StatusType is a client-visible StatusUpdate attribute identifier.
-type StatusType int32
+type StatusType = wireconst.StatusType
 
 const (
-	StatusCurrentHP     StatusType = 9
-	StatusMaxHP         StatusType = 10
-	StatusPhysicalSpeed StatusType = 18
-	StatusMagicSpeed    StatusType = 24
+	StatusCurrentHP     = wireconst.StatusCurrentHP
+	StatusMaxHP         = wireconst.StatusMaxHP
+	StatusPhysicalSpeed = wireconst.StatusAttackSpeed
+	StatusMagicSpeed    = wireconst.StatusCastSpeed
 )
 
 // StatusAttribute is one changed value in an NPC StatusUpdate.

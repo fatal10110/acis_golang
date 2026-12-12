@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // tutorialRequest answers the four tutorial requests: the event they carry
@@ -51,7 +52,7 @@ func tutorialPickedUp(picker *livePlayer, itemID int32) {
 const blueGemstoneID = 6353
 
 // soundVoice is the PlaySound type of a voice.
-const soundVoice = 2
+const soundVoice = wireconst.PlaySoundTypeVoice
 
 // memoWriteTimeout bounds one memo write.
 const memoWriteTimeout = 5 * time.Second

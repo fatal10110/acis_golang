@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -29,7 +30,7 @@ const (
 	soundCastLine = "SF_P_01"
 	soundBite     = "SF_S_01"
 	// soundTypeMusic is PlaySound's music sound type.
-	soundTypeMusic = 1
+	soundTypeMusic = wireconst.PlaySoundTypeMusic
 )
 
 // fishingLock is the movement-lock source a fisher holds from casting the
