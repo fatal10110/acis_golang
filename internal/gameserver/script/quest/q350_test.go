@@ -11,13 +11,11 @@ import (
 // class: literals, engine calls and hook shapes.
 //
 // Exempt: the absorb lookups key on the player handle and read the
-// crystal's object id as a field, so no object id call is made; the five
-// soul crystal system messages and the three absorb types are named
-// constants in the reference.
+// crystal's object id as a field, so no object id call is made; the three
+// absorb types are named constants in the reference.
 func TestQ350MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q350", []string{"quest.Q350_EnhanceYourWeapon"},
 		"call WorldObject.getObjectId",
-		"number 974", "number 975", "number 976", "number 977", "number 978",
 		`string "FULL_PARTY"`, `string "LAST_HIT"`, `string "PARTY_ONE_RANDOM"`)
 	if err != nil {
 		t.Fatal(err)
