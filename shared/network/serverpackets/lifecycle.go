@@ -85,3 +85,20 @@ func DecodeDeleteObject(payload []byte) (DeleteObject, error) {
 	p.Seated = !r.flag()
 	return decoded(&r, p)
 }
+
+// RestartResponse answers a request to return to character selection.
+type RestartResponse struct {
+	OK bool
+}
+
+// EncodeRestartResponse writes a RestartResponse payload.
+func EncodeRestartResponse(w *wire.Writer, p RestartResponse) {
+	w.WriteUint8(opcode.GameServerRestartResponse)
+	w.WriteInt32(wire.BoolInt32(p.OK))
+}
+
+// DecodeRestartResponse parses a RestartResponse payload.
+func DecodeRestartResponse(payload []byte) (RestartResponse, error) {
+	r := newReader("RestartResponse", opcode.GameServerRestartResponse, payload)
+	return decoded(&r, RestartResponse{OK: r.flag()})
+}

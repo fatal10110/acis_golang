@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,6 +12,7 @@ const OpcodeCharDeleteOk = opcode.GameServerCharDeleteOk
 
 // FrameCharDeleteOk builds the CharDeleteOk packet as an owned frame.
 func FrameCharDeleteOk() wire.Frame {
-	w := newFrameWriter(OpcodeCharDeleteOk)
+	w := newWriter()
+	layout.EncodeCharDeleteOk(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

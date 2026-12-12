@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -15,29 +16,11 @@ const OpcodeExHeroList = opcode.GameServerExHeroList
 const SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints = wireconst.SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints
 
 // HeroListEntry is one hero in ExHeroList.
-type HeroListEntry struct {
-	Name      string
-	ClassID   int32
-	ClanName  string
-	ClanCrest int32
-	AllyName  string
-	AllyCrest int32
-	Count     int32
-}
+type HeroListEntry = layout.HeroListEntry
 
 // FrameExHeroList lists the heroes of the running era.
 func FrameExHeroList(heroes []HeroListEntry) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExHeroList)
-	w.WriteInt32(int32(len(heroes)))
-	for _, h := range heroes {
-		w.WriteString(h.Name)
-		w.WriteInt32(h.ClassID)
-		w.WriteString(h.ClanName)
-		w.WriteInt32(h.ClanCrest)
-		w.WriteString(h.AllyName)
-		w.WriteInt32(h.AllyCrest)
-		w.WriteInt32(h.Count)
-	}
+	w := newWriter()
+	layout.EncodeExHeroList(w, layout.ExHeroList{Heroes: heroes})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

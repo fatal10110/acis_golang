@@ -69,12 +69,6 @@ func FrameExVariationCancelResult(result int32) wire.Frame {
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-func frameExtendedOnly(opcode uint16) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(opcode)
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
 func splitAugmentationID(id int32) (low int32, high int32) {
 	return int32(int16(id)), id >> 16
 }

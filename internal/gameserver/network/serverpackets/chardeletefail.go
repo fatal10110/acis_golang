@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -23,7 +24,7 @@ const (
 
 // FrameCharDeleteFail builds the CharDeleteFail packet as an owned frame.
 func FrameCharDeleteFail(reason CharDeleteFailReason) wire.Frame {
-	w := newFrameWriter(OpcodeCharDeleteFail)
-	w.WriteInt32(int32(reason))
+	w := newWriter()
+	layout.EncodeCharDeleteFail(w, layout.CharDeleteFail{Reason: reason})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

@@ -148,6 +148,31 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeShowCalculator:            rereads(layout.EncodeShowCalculator, layout.DecodeShowCalculator),
 		OpcodeShowXMasSeal:              rereads(layout.EncodeShowXMasSeal, layout.DecodeShowXMasSeal),
 		OpcodeQuestList:                 rereads(layout.EncodeQuestList, layout.DecodeQuestList),
+		OpcodeAskJoinAlly:               rereads(layout.EncodeAskJoinAlly, layout.DecodeAskJoinAlly),
+		OpcodeAllianceInfo:              rereads(layout.EncodeAllianceInfo, layout.DecodeAllianceInfo),
+		OpcodeCameraMode:                rereads(layout.EncodeCameraMode, layout.DecodeCameraMode),
+		OpcodeCharDeleteFail:            rereads(layout.EncodeCharDeleteFail, layout.DecodeCharDeleteFail),
+		OpcodeCharDeleteOk:              rereadsBare(layout.EncodeCharDeleteOk, layout.DecodeCharDeleteOk),
+		OpcodeClanHallDecoration:        rereads(layout.EncodeClanHallDecoration, layout.DecodeClanHallDecoration),
+		OpcodeEarthquake:                rereads(layout.EncodeEarthquake, layout.DecodeEarthquake),
+		OpcodeEventTrigger:              rereads(layout.EncodeEventTrigger, layout.DecodeEventTrigger),
+		OpcodeRestartResponse:           rereads(layout.EncodeRestartResponse, layout.DecodeRestartResponse),
+		OpcodeStartRotation:             rereads(layout.EncodeStartRotation, layout.DecodeStartRotation),
+		OpcodeStopRotation:              rereads(layout.EncodeStopRotation, layout.DecodeStopRotation),
+		OpcodeNewCharacterSuccess:       rereads(layout.EncodeNewCharacterSuccess, layout.DecodeNewCharacterSuccess),
+		OpcodeNpcSay:                    rereads(layout.EncodeNpcSay, layout.DecodeNpcSay),
+		OpcodePetStatusUpdate:           rereads(layout.EncodePetStatusUpdate, layout.DecodePetStatusUpdate),
+		OpcodePetInfo:                   rereads(layout.EncodePetInfo, layout.DecodePetInfo),
+		OpcodePetitionVote:              rereadsBare(layout.EncodePetitionVote, layout.DecodePetitionVote),
+		OpcodePlaySound:                 rereads(layout.EncodePlaySound, layout.DecodePlaySound),
+		OpcodeRide:                      rereads(layout.EncodeRide, layout.DecodeRide),
+		OpcodeShortCutInit:              rereads(layout.EncodeShortCutInit, layout.DecodeShortCutInit),
+		OpcodeShortCutRegister:          rereads(layout.EncodeShortCutRegister, layout.DecodeShortCutRegister),
+		OpcodeShortCutDelete:            rereads(layout.EncodeShortCutDelete, layout.DecodeShortCutDelete),
+		OpcodeSunRise:                   rereadsBare(layout.EncodeSunRise, layout.DecodeSunRise),
+		OpcodeSunSet:                    rereadsBare(layout.EncodeSunSet, layout.DecodeSunSet),
+		OpcodeSocialAction:              rereads(layout.EncodeSocialAction, layout.DecodeSocialAction),
+		OpcodeTitleUpdate:               rereads(layout.EncodeTitleUpdate, layout.DecodeTitleUpdate),
 	}
 	// The extended packets share the first byte and differ in the sub-opcode
 	// after it.
@@ -195,11 +220,27 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeExOlympiadMode:                 rereads(layout.EncodeExOlympiadMode, layout.DecodeExOlympiadMode),
 		OpcodeExOlympiadMatchEnd:             rereadsBare(layout.EncodeExOlympiadMatchEnd, layout.DecodeExOlympiadMatchEnd),
 		OpcodeExShowQuestMark:                rereads(layout.EncodeExShowQuestMark, layout.DecodeExShowQuestMark),
+		OpcodeExGetBossRecord:                rereads(layout.EncodeExGetBossRecord, layout.DecodeExGetBossRecord),
+		OpcodeExHeroList:                     rereads(layout.EncodeExHeroList, layout.DecodeExHeroList),
+		OpcodeExMailArrived:                  rereadsBare(layout.EncodeExMailArrived, layout.DecodeExMailArrived),
+		OpcodeExShowQuestInfo:                rereadsBare(layout.EncodeExShowQuestInfo, layout.DecodeExShowQuestInfo),
+		OpcodeExRegenMax:                     rereads(layout.EncodeExRegenMax, layout.DecodeExRegenMax),
+		OpcodeExSendManorList:                rereads(layout.EncodeExSendManorList, layout.DecodeExSendManorList),
+		OpcodeExSetCompassZoneCode:           rereads(layout.EncodeExSetCompassZoneCode, layout.DecodeExSetCompassZoneCode),
+		OpcodeExColosseumFenceInfo:           rereads(layout.EncodeExColosseumFenceInfo, layout.DecodeExColosseumFenceInfo),
+		OpcodeExShowScreenMessage:            rereads(layout.EncodeExShowScreenMessage, layout.DecodeExShowScreenMessage),
+		OpcodeExEnchantSkillList:             rereads(layout.EncodeExEnchantSkillList, layout.DecodeExEnchantSkillList),
+		OpcodeExEnchantSkillInfo:             rereads(layout.EncodeExEnchantSkillInfo, layout.DecodeExEnchantSkillInfo),
+		OpcodeExRedSky:                       rereads(layout.EncodeExRedSky, layout.DecodeExRedSky),
 	}
 	// A packet laid out differently from the others under its opcode is told
 	// apart by the name of its golden row.
 	named := map[string]reread{
-		"BoatSay": rereads(layout.EncodeBoatSay, layout.DecodeBoatSay),
+		"BoatSay":           rereads(layout.EncodeBoatSay, layout.DecodeBoatSay),
+		"SSQStatus/page2/0": rereads(layout.EncodeSSQStatusFestival, layout.DecodeSSQStatusFestival),
+		"SSQStatus/page2/1": rereads(layout.EncodeSSQStatusFestival, layout.DecodeSSQStatusFestival),
+		"SSQStatus/page2/2": rereads(layout.EncodeSSQStatusFestival, layout.DecodeSSQStatusFestival),
+		"SSQStatus/page2/3": rereads(layout.EncodeSSQStatusFestival, layout.DecodeSSQStatusFestival),
 	}
 
 	f, err := os.Open("testdata/packets.golden")
