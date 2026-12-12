@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/shared/model/location"
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // Boss guards a raid boss lair. Entry is restricted to an allow list with
@@ -12,12 +12,7 @@ import (
 // invade window, anyone else is thrown out.
 type Boss struct {
 	Zone
-	// InvadeWindow is how long a permitted player may (re-)enter; zero
-	// disables all entry policing.
-	InvadeWindow time.Duration
-	// OustLoc is where rejected players land; a zero coordinate selects
-	// the player's town respawn instead.
-	OustLoc location.Location
+	zonedata.BossSettings
 
 	// now is the clock used for deadlines; test seam, defaults to
 	// time.Now.

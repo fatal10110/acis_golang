@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // memberStub is a non-player occupant whose zones follow a Member.
@@ -186,7 +187,7 @@ func TestMemberKeepsTheZonesOfItsRegionAfterAJump(t *testing.T) {
 // a derby track, which pacifies playables only. The z bound holds no peace.
 func TestNPCPeaceFromZoneMembership(t *testing.T) {
 	town := func(id, x int, peaceful bool, rule int) *Town {
-		return &Town{Zone: newZone(id, testCuboid(t, x, x+1000, 0, 1000)), Peaceful: peaceful, CombatRule: rule}
+		return &Town{Zone: newZone(id, testCuboid(t, x, x+1000, 0, 1000)), TownSettings: zonedata.TownSettings{Peaceful: peaceful}, CombatRule: rule}
 	}
 	ix := NewIndex()
 	ix.Add(NewPeace(1, testCuboid(t, 0, 1000, 0, 1000)))
@@ -239,9 +240,9 @@ func TestSummonCombatFlagsFromZoneMembership(t *testing.T) {
 	ix.Add(activeSiege)
 	ix.Add(&Siege{Zone: newZone(4, cuboid(6000))})
 	ix.Add(peacefulSiege)
-	ix.Add(&Town{Zone: newZone(21, cuboid(8000)), Peaceful: true})
+	ix.Add(&Town{Zone: newZone(21, cuboid(8000)), TownSettings: zonedata.TownSettings{Peaceful: true}})
 	ix.Add(NewArena(6, cuboid(10000)))
-	ix.Add(&Town{Zone: newZone(22, cuboid(10000)), Peaceful: true, CombatRule: 2})
+	ix.Add(&Town{Zone: newZone(22, cuboid(10000)), TownSettings: zonedata.TownSettings{Peaceful: true}, CombatRule: 2})
 	ix.Add(stadium)
 	ix.Add(NewArena(8, cuboid(14000)))
 	ix.Add(NewDerbyTrack(23, cuboid(14000)))

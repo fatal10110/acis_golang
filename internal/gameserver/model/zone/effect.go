@@ -1,86 +1,18 @@
 package zone
 
 import (
-	"fmt"
-	"strconv"
-	"strings"
 	"sync/atomic"
-	"time"
+
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
-
-// TargetScope narrows which occupant families an effect zone works on.
-type TargetScope uint8
-
-// Effect target scopes, from narrowest to widest.
-const (
-	// ScopePlayer targets player characters only.
-	ScopePlayer TargetScope = iota
-	// ScopeSummon targets player-owned summons and pets only.
-	ScopeSummon
-	// ScopePlayable targets players and their summons.
-	ScopePlayable
-	// ScopeNPC targets world NPCs and monsters only.
-	ScopeNPC
-	// ScopeCreature targets every occupant.
-	ScopeCreature
-)
-
-// ParseTargetScope maps the data files' target type names onto TargetScope.
-func ParseTargetScope(s string) (TargetScope, error) {
-	switch s {
-	case "Player":
-		return ScopePlayer, nil
-	case "Summon":
-		return ScopeSummon, nil
-	case "Playable":
-		return ScopePlayable, nil
-	case "Npc":
-		return ScopeNPC, nil
-	case "Creature":
-		return ScopeCreature, nil
-	default:
-		return 0, fmt.Errorf("zone: unknown target scope %q", s)
-	}
-}
-
-// Matches reports whether an occupant of class c falls under the scope.
-func (s TargetScope) Matches(c Class) bool {
-	switch s {
-	case ScopePlayer:
-		return c == ClassPlayer
-	case ScopeSummon:
-		return c == ClassSummon
-	case ScopePlayable:
-		return c.Playable()
-	case ScopeNPC:
-		return c == ClassNPC
-	case ScopeCreature:
-		return true
-	default:
-		return false
-	}
-}
-
-// SkillRef names one skill at one level.
-type SkillRef struct {
-	ID    int
-	Level int
-}
 
 // Effect is a zone that periodically applies skill effects to the
 // occupants of its target scope, and marks players as being in danger.
 type Effect struct {
 	Zone
-	// Skills lists the effects applied by each pulse.
-	Skills []SkillRef
-	// Chance is the percent chance, rolled per occupant per pulse, that
-	// the skills land.
-	Chance int
-	// InitialDelay and ReuseDelay time the effect pulse.
-	InitialDelay time.Duration
-	ReuseDelay   time.Duration
-	// Target picks which occupant families the pulse touches.
-	Target TargetScope
+	// DefaultStatus is what Enabled started as; SetEnabled changes only
+	// the latter.
+	zonedata.EffectSettings
 
 	enabled atomic.Bool
 	pulsing atomic.Bool
@@ -90,40 +22,9 @@ type Effect struct {
 // chance and a 30 second pulse starting at once, aimed at players; the
 // loader overrides these from the zone's data settings before publishing it.
 func NewEffect(id int, form Form) *Effect {
-	z := &Effect{
-		Zone:       newZone(id, form),
-		Chance:     100,
-		ReuseDelay: 30 * time.Second,
-		Target:     ScopePlayer,
-	}
-	z.enabled.Store(true)
+	z := &Effect{Zone: newZone(id, form), EffectSettings: zonedata.DefaultEffect()}
+	z.enabled.Store(z.DefaultStatus)
 	return z
-}
-
-// ParseSkillRefs parses the data files' skill list syntax: semicolon
-// separated "id-level" pairs. An empty list is no skills.
-func ParseSkillRefs(raw string) ([]SkillRef, error) {
-	if raw == "" {
-		return nil, nil
-	}
-	parts := strings.Split(raw, ";")
-	refs := make([]SkillRef, 0, len(parts))
-	for _, part := range parts {
-		idLevel := strings.Split(part, "-")
-		if len(idLevel) != 2 {
-			return nil, fmt.Errorf("zone: malformed skill reference %q", part)
-		}
-		id, err := strconv.Atoi(idLevel[0])
-		if err != nil {
-			return nil, fmt.Errorf("zone: malformed skill reference %q: %w", part, err)
-		}
-		level, err := strconv.Atoi(idLevel[1])
-		if err != nil {
-			return nil, fmt.Errorf("zone: malformed skill reference %q: %w", part, err)
-		}
-		refs = append(refs, SkillRef{ID: id, Level: level})
-	}
-	return refs, nil
 }
 
 // Core exposes the shared zone state.

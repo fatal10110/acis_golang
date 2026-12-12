@@ -2,6 +2,8 @@ package zone
 
 import (
 	"sync/atomic"
+
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // Siege covers a besiegeable residence's battlefield. While a siege runs,
@@ -9,9 +11,8 @@ import (
 // players are grounded; leaving the battlefield flags the player for pvp.
 type Siege struct {
 	Zone
-	// ResidenceID is the besiegeable residence (castle or clan hall) the
-	// battlefield belongs to; -1 when unset.
-	ResidenceID int
+	// ResidenceID is -1 for a battlefield not tied to a residence.
+	zonedata.ResidenceSettings
 
 	active atomic.Bool
 }
@@ -20,7 +21,7 @@ type Siege struct {
 // residence; the loader sets ResidenceID from the zone's data settings
 // before publishing it.
 func NewSiege(id int, form Form) *Siege {
-	return &Siege{Zone: newZone(id, form), ResidenceID: -1}
+	return &Siege{Zone: newZone(id, form), ResidenceSettings: zonedata.DefaultSiege()}
 }
 
 // Core exposes the shared zone state.

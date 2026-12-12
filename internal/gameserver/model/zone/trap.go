@@ -2,20 +2,15 @@ package zone
 
 import (
 	"sync/atomic"
-	"time"
+
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // Trap ties a zone to a castle defense device. A castle-linked trap is
 // dormant unless it has been armed and its castle's siege is running; a
 // trap without a castle link is always live.
 type Trap struct {
-	// CastleID links the trap to a castle; 0 means unlinked (always live).
-	CastleID int
-	// EventID is the client map effect the trap shows while armed; 0
-	// means none. A player whose surroundings stop including a region the
-	// trap touches has the effect turned off, armed or not; one whose
-	// surroundings come to include it has it turned on only while armed.
-	EventID int
+	zonedata.TrapSettings
 	// Armed reports whether the castle owner armed the trap. Nothing arms
 	// a castle trap: a flame tower never arms its zones, whatever the
 	// castle's trap upgrades, so a castle-linked trap stays dormant.
@@ -49,11 +44,7 @@ func (t *Trap) dormant(fx Effects) bool {
 type Damage struct {
 	Zone
 	Trap
-	// HPDamage is the raw damage per pulse.
-	HPDamage int
-	// InitialDelay and ReuseDelay time the damage pulse.
-	InitialDelay time.Duration
-	ReuseDelay   time.Duration
+	zonedata.DamagePulse
 
 	pulsing atomic.Bool
 }
@@ -62,12 +53,7 @@ type Damage struct {
 // after a 1 second delay; the loader overrides these from the zone's data
 // settings before publishing it.
 func NewDamage(id int, form Form) *Damage {
-	return &Damage{
-		Zone:         newZone(id, form),
-		HPDamage:     200,
-		InitialDelay: time.Second,
-		ReuseDelay:   5 * time.Second,
-	}
+	return &Damage{Zone: newZone(id, form), DamagePulse: zonedata.DefaultDamage().DamagePulse}
 }
 
 // Core exposes the shared zone state.
@@ -167,7 +153,7 @@ type Wader interface {
 // the loader overrides these from the zone's data settings before
 // publishing it.
 func NewSwamp(id int, form Form) *Swamp {
-	return &Swamp{Zone: newZone(id, form), MoveBonus: -50}
+	return &Swamp{Zone: newZone(id, form), MoveBonus: zonedata.DefaultSwamp().MoveBonus}
 }
 
 // Core exposes the shared zone state.

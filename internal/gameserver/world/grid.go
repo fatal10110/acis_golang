@@ -16,12 +16,12 @@ const (
 )
 
 // regionSize is the edge length, in game coordinates, of one grid region.
-const regionSize = 2048
+const regionSize = geo.RegionSize
 
 // RegionsX and RegionsY are the grid's dimensions, in regions.
 const (
-	RegionsX = (MaxX - MinX + 1) / regionSize
-	RegionsY = (MaxY - MinY + 1) / regionSize
+	RegionsX = geo.RegionsX
+	RegionsY = geo.RegionsY
 )
 
 // Grid indexes the world into a fixed RegionsX by RegionsY array of Regions,

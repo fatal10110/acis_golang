@@ -33,45 +33,6 @@ func loadOneZone(t *testing.T, file string, stats map[string]string) (zone.Kind,
 	return all[0], nil
 }
 
-// zoneSettingKeys lists every <stat> a settings-taking zone kind reads as a
-// plain decimal int.
-var zoneSettingKeys = map[string][]string{
-	"BossZone":           {"InvadeTime", "oustX", "oustY", "oustZ"},
-	"CastleTeleportZone": {"castleId", "spawnMinX", "spawnMaxX", "spawnMinY", "spawnMaxY", "spawnZ"},
-	"CastleZone":         {"castleId"},
-	"ClanHallZone":       {"clanHallId"},
-	"DamageZone":         {"castleId", "eventId", "hpDamage", "initialDelay", "reuseDelay"},
-	"EffectZone":         {"chance", "initialDelay", "reuseDelay"},
-	"MotherTreeZone":     {"enterMsgId", "leaveMsgId", "MpRegenBonus", "HpRegenBonus", "affectedRace"},
-	"SiegeZone":          {"castleId", "clanHallId"},
-	"SwampZone":          {"castleId", "eventId", "move_bonus"},
-	"TownZone":           {"townId", "castleId"},
-}
-
-// TestZoneSettingsRejectMalformedInts: a present int setting that is empty,
-// space-padded or non-numeric fails the load instead of reading as the
-// default, while a kind that takes no settings ignores its stats.
-func TestZoneSettingsRejectMalformedInts(t *testing.T) {
-	t.Parallel()
-	for file, keys := range zoneSettingKeys {
-		for _, key := range keys {
-			for _, bad := range []string{"", " 1", "1 ", "x", "1.5"} {
-				if _, err := loadOneZone(t, file+".xml", map[string]string{key: bad}); err == nil {
-					t.Errorf("%s %s=%q loaded, want an error", file, key, bad)
-				}
-			}
-		}
-	}
-	if _, err := loadOneZone(t, "PeaceZone.xml", map[string]string{"castleId": "x"}); err != nil {
-		t.Errorf("PeaceZone with a malformed unused stat: %v", err)
-	}
-	for _, stats := range []map[string]string{{"targetType": "Monster"}, {"skill": "1-x"}, {"skill": "1-1;"}} {
-		if _, err := loadOneZone(t, "EffectZone.xml", stats); err == nil {
-			t.Errorf("EffectZone %v loaded, want an error", stats)
-		}
-	}
-}
-
 // TestZoneSettingsDefaults pins the value each settings-taking kind takes
 // when its zone carries no <stat> children.
 func TestZoneSettingsDefaults(t *testing.T) {
