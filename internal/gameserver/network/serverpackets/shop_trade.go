@@ -212,10 +212,10 @@ func FrameTradeUpdate(it TradeItemSnapshot, quantity int, templates *item.Table)
 		return wire.Frame{}, fmt.Errorf("serverpackets: TradeUpdate: no template loaded for item template %d", it.TemplateID)
 	}
 	w := newWriter()
-	layout.EncodeTradeUpdate(w, layout.TradeUpdate{
+	layout.EncodeTradeItemUpdate(w, layout.TradeItemUpdate{Changes: []layout.TradeChange{{
 		Mode: tradeUpdateMode(tmpl, quantity),
 		Item: tradeItem(tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0),
-	})
+	}}})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 

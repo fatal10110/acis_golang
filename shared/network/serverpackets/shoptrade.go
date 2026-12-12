@@ -231,29 +231,8 @@ func encodeTradeAdd(w *wire.Writer, op byte, it TradeItem) {
 	EncodeTradeItem(w, it)
 }
 
-// TradeUpdate changes how many of one item the player can still offer. Mode
-// tells the client how to apply the row.
-type TradeUpdate struct {
-	Mode uint16
-	Item TradeItem
-}
-
-// EncodeTradeUpdate writes a TradeUpdate payload.
-func EncodeTradeUpdate(w *wire.Writer, p TradeUpdate) {
-	w.WriteUint8(opcode.GameServerTradeUpdate)
-	w.WriteUint16(1) // one row
-	w.WriteUint16(p.Mode)
-	EncodeTradeItem(w, p.Item)
-}
-
-// DecodeTradeUpdate parses a TradeUpdate payload.
-func DecodeTradeUpdate(payload []byte) (TradeUpdate, error) {
-	r := newReader("TradeUpdate", opcode.GameServerTradeUpdate, payload)
-	r.fixed16(1)
-	return decoded(&r, TradeUpdate{Mode: r.ReadUint16(), Item: r.tradeItem()})
-}
-
-// TradeChange is one row of a TradeItemUpdate.
+// TradeChange is one row of a TradeItemUpdate. Mode tells the client how to
+// apply it.
 type TradeChange struct {
 	Mode uint16
 	Item TradeItem
@@ -266,7 +245,7 @@ func EncodeTradeChange(w *wire.Writer, c TradeChange) {
 }
 
 // TradeItemUpdate refreshes how many of each offered item the player can
-// still offer.
+// still offer. The change of a single item is the same packet with one row.
 type TradeItemUpdate struct {
 	Changes []TradeChange
 }
