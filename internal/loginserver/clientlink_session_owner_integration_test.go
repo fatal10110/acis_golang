@@ -9,7 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 

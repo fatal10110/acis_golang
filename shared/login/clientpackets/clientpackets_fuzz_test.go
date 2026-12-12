@@ -3,11 +3,11 @@ package clientpackets
 import (
 	"crypto/rand"
 	"crypto/rsa"
-	"encoding/binary"
 	"testing"
 
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	"github.com/fatal10110/acis_golang/shared/decodefuzz"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // loginDecoder is one login client packet decoder under fuzz, with a
@@ -35,30 +35,24 @@ func decryptedPayload(plaintext []byte) []byte {
 	return buf
 }
 
-func le32(values ...uint32) []byte {
-	out := make([]byte, 0, 4*len(values))
-	for _, v := range values {
-		out = binary.LittleEndian.AppendUint32(out, v)
-	}
-	return out
-}
-
 // loginDecoders lists every login client packet decoder the login listener
-// dispatches to. key is the session RSA key RequestAuthLogin decrypts with.
-func loginDecoders(tb testing.TB, key *rsa.PrivateKey) []loginDecoder {
-	var credentials [credentialBlockSize]byte
-	copy(credentials[usernameOffset:], "testaccount")
-	copy(credentials[passwordOffset:], "s3cr3t")
-	authLogin := append([]byte{OpcodeRequestAuthLogin}, encryptBlock(tb, &key.PublicKey, credentials[:])...)
+// dispatches to, each seeded with what its encoder writes. key is the session
+// RSA key RequestAuthLogin decrypts with.
+func loginDecoders(key *rsa.PrivateKey) []loginDecoder {
+	var guard, authLogin, serverList, serverLogin wire.Writer
+	EncodeAuthGameGuard(&guard, AuthGameGuard{SessionID: 0x3a4b5c6d})
+	EncodeRequestAuthLogin(&authLogin, RequestAuthLogin{Username: "testaccount", Password: "s3cr3t"}, &key.PublicKey)
+	EncodeRequestServerList(&serverList, RequestServerList{SessionKey1: 0x11223344, SessionKey2: 0x55667788})
+	EncodeRequestServerLogin(&serverLogin, RequestServerLogin{SessionKey1: 0x11223344, SessionKey2: 0x55667788, ServerID: 1})
 
 	return []loginDecoder{
-		{"AuthGameGuard", decodes(DecodeAuthGameGuard), decryptedPayload(append([]byte{OpcodeAuthGameGuard}, le32(0x3a4b5c6d, 0, 0, 0, 0)...))},
+		{"AuthGameGuard", decodes(DecodeAuthGameGuard), decryptedPayload(guard.Bytes())},
 		{"RequestAuthLogin", func(payload []byte) error {
 			_, err := DecodeRequestAuthLogin(payload, key)
 			return err
-		}, decryptedPayload(authLogin)},
-		{"RequestServerList", decodes(DecodeRequestServerList), decryptedPayload(append([]byte{OpcodeRequestServerList}, le32(0x11223344, 0x55667788)...))},
-		{"RequestServerLogin", decodes(DecodeRequestServerLogin), decryptedPayload(append([]byte{OpcodeRequestServerLogin}, append(le32(0x11223344, 0x55667788), 1)...))},
+		}, decryptedPayload(authLogin.Bytes())},
+		{"RequestServerList", decodes(DecodeRequestServerList), decryptedPayload(serverList.Bytes())},
+		{"RequestServerLogin", decodes(DecodeRequestServerLogin), decryptedPayload(serverLogin.Bytes())},
 	}
 }
 
@@ -74,7 +68,7 @@ func newFuzzKey(tb testing.TB) *rsa.PrivateKey {
 // TestLoginDecoderFuzzSeedsDecode keeps the fuzz seeds honest: each one must
 // be a packet its own decoder accepts.
 func TestLoginDecoderFuzzSeedsDecode(t *testing.T) {
-	for _, d := range loginDecoders(t, newFuzzKey(t)) {
+	for _, d := range loginDecoders(newFuzzKey(t)) {
 		if err := d.decode(d.seed); err != nil {
 			t.Errorf("%s seed % x: %v", d.name, d.seed, err)
 		}
@@ -85,7 +79,7 @@ func TestLoginDecoderFuzzSeedsDecode(t *testing.T) {
 // arbitrary decrypted payload. Each must return rather than panic, and none
 // may allocate more than the payload's length justifies.
 func FuzzLoginClientPackets(f *testing.F) {
-	decoders := loginDecoders(f, newFuzzKey(f))
+	decoders := loginDecoders(newFuzzKey(f))
 	for _, d := range decoders {
 		f.Add(d.seed)
 		f.Add(d.seed[:len(d.seed)/2])

@@ -16,7 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 )
 
 // holdPurgeSnapshot takes the purge lock and copies the registered
@@ -258,7 +258,7 @@ func TestClientLinkCloseRequestedDuringBlockedWriteIsNotLost(t *testing.T) {
 	if holder == nil {
 		t.Fatal("no holder registered for player1")
 	}
-	if !holder.requestClose(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccountInUse)) {
+	if !holder.requestClose(loginFail(serverpackets.LoginFailAccountInUse)) {
 		t.Fatal("requestClose = false on an open connection")
 	}
 

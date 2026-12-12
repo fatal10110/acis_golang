@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/fatal10110/acis_golang/internal/loginserver/model"
+	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestAuthLogin is the wire opcode for RequestAuthLogin, valid once
@@ -39,7 +40,8 @@ var (
 )
 
 // RequestAuthLogin carries the login/password the client encrypted with the
-// session's RSA public key.
+// session's RSA public key, as typed: folding the name to its stored form is
+// the server's rule, applied to what it decodes.
 type RequestAuthLogin struct {
 	Username string
 	Password string
@@ -61,9 +63,21 @@ func DecodeRequestAuthLogin(payload []byte, key *rsa.PrivateKey) (RequestAuthLog
 		return RequestAuthLogin{}, ErrCredentialBlockRange
 	}
 	return RequestAuthLogin{
-		Username: model.NormalizeLogin(trimControlBytes(block[usernameOffset : usernameOffset+usernameSize])),
+		Username: trimControlBytes(block[usernameOffset : usernameOffset+usernameSize]),
 		Password: trimControlBytes(block[passwordOffset : passwordOffset+passwordSize]),
 	}, nil
+}
+
+// EncodeRequestAuthLogin appends a RequestAuthLogin payload to w, encrypting
+// the credential block (no padding scheme) with the session's public key. A
+// name longer than MaxUsernameBytes or a password longer than MaxPasswordBytes
+// is cut to that length.
+func EncodeRequestAuthLogin(w *wire.Writer, v RequestAuthLogin, pub *rsa.PublicKey) {
+	var block [credentialBlockSize]byte
+	copy(block[usernameOffset:usernameOffset+usernameSize], v.Username)
+	copy(block[passwordOffset:passwordOffset+passwordSize], v.Password)
+	w.WriteUint8(OpcodeRequestAuthLogin)
+	w.WriteBytes(commoncrypt.EncryptDynamicKey(pub, block[:]))
 }
 
 // decryptCredentialBlock decrypts an RSA block with no padding scheme (the
