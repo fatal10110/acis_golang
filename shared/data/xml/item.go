@@ -91,12 +91,9 @@ type condNode struct {
 // The tables an item declares stay declared for the next items of its file
 // until one of them loads: a skipped item's tables, up to the node that
 // failed it, are visible to the items after it.
-//
-// The files match their tags without regard to case, so the unknown names
-// OnProblem reports elsewhere are not looked for here.
 func LoadItemTemplates(dir string, opts ...Option) (*item.Table, error) {
 	o := newOptions(opts)
-	docs, err := readTemplates[itemFile](dir, "item template")
+	docs, err := readTemplates[itemFile](o, dir, "item template", itemFileShape)
 	if err != nil {
 		return nil, err
 	}

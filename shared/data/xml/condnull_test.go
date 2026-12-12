@@ -200,7 +200,7 @@ func TestShippedConditionsHoldNoNullNode(t *testing.T) {
 	// The item loader drops a top-level or <for>-leading <cond> that holds no
 	// condition, so the walk above cannot see one: read the raw elements and
 	// require each of them to build a condition.
-	docs, err := readTemplates[itemFile](datapackPath(t, filepath.Join("data", "xml", "items")), "item template")
+	docs, err := readTemplates[itemFile](options{}, datapackPath(t, filepath.Join("data", "xml", "items")), "item template", itemFileShape)
 	if err != nil {
 		t.Fatalf("loadXMLDocuments: %v", err)
 	}
