@@ -31,21 +31,19 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 	}
 	countOffset := layout.EncodeInventoryUpdateHead(w)
 	var written int
+	var row layout.ItemChange
 	for _, update := range updates {
 		tmpl, ok := templates.Get(update.TemplateID)
 		if !ok {
 			continue
 		}
-		layout.EncodeItemChange(w, &layout.ItemChange{
-			State: uint16(update.State),
-			ItemRow: layout.ItemRow{
-				ItemInfo:     updatedItem(update, tmpl),
-				Augmentation: update.Augmentation,
-				// The displayed mana is the queued mana in minutes, also for
-				// a regular item, whose -1 shows as 0.
-				ManaLeft: int32(update.ManaLeft / 60),
-			},
-		})
+		row.State = uint16(update.State)
+		fillUpdatedItem(&row.ItemInfo, &update, tmpl)
+		row.Augmentation = update.Augmentation
+		// The displayed mana is the queued mana in minutes, also for a
+		// regular item, whose -1 shows as 0.
+		row.ManaLeft = int32(update.ManaLeft / 60)
+		layout.EncodeItemChange(w, &row)
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
@@ -55,25 +53,25 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 // writeUpdatedItem writes the item fields an inventory update entry shares
 // between the player and the pet packet, from update and its template.
 func writeUpdatedItem(w *wire.Writer, update itemcontainer.Update, tmpl *item.Template) {
-	info := updatedItem(update, tmpl)
+	var info layout.ItemInfo
+	fillUpdatedItem(&info, &update, tmpl)
 	layout.EncodeItemInfo(w, &info)
 }
 
-// updatedItem is the item fields of update's entry.
-func updatedItem(update itemcontainer.Update, tmpl *item.Template) layout.ItemInfo {
+// fillUpdatedItem sets every field of info to the item fields of update's
+// entry.
+func fillUpdatedItem(info *layout.ItemInfo, update *itemcontainer.Update, tmpl *item.Template) {
 	category, subCategory := tmpl.Category()
-	return layout.ItemInfo{
-		Category:    uint16(category),
-		ObjectID:    update.ObjectID,
-		ItemID:      update.TemplateID,
-		Count:       int32(update.Count),
-		SubCategory: uint16(subCategory),
-		CustomType1: uint16(update.CustomType1),
-		Equipped:    update.Equipped,
-		BodyPart:    int32(tmpl.Slot),
-		Enchant:     uint16(update.EnchantLevel),
-		CustomType2: uint16(update.CustomType2),
-	}
+	info.Category = uint16(category)
+	info.ObjectID = update.ObjectID
+	info.ItemID = update.TemplateID
+	info.Count = int32(update.Count)
+	info.SubCategory = uint16(subCategory)
+	info.CustomType1 = uint16(update.CustomType1)
+	info.Equipped = update.Equipped
+	info.BodyPart = int32(tmpl.Slot)
+	info.Enchant = uint16(update.EnchantLevel)
+	info.CustomType2 = uint16(update.CustomType2)
 }
 
 // reserveUint16Count checks that n rows fit a 16-bit count and writes a

@@ -19,7 +19,16 @@ type ShopItem struct {
 
 // EncodeShopItem writes one merchant window row.
 func EncodeShopItem(w *wire.Writer, it *ShopItem) {
-	EncodeTradeItem(w, &it.TradeItem)
+	w.WriteUint16(it.Category)
+	w.WriteInt32(it.ObjectID)
+	w.WriteInt32(it.ItemID)
+	w.WriteInt32(it.Count)
+	w.WriteUint16(it.SubCategory)
+	w.WriteUint16(it.CustomType1)
+	w.WriteInt32(it.BodyPart)
+	w.WriteUint16(it.Enchant)
+	w.WriteUint16(it.CustomType2)
+	w.WriteUint16(0)
 	w.WriteInt32(it.Price)
 }
 
@@ -239,9 +248,18 @@ type TradeChange struct {
 }
 
 // EncodeTradeChange writes one TradeItemUpdate row.
-func EncodeTradeChange(w *wire.Writer, c TradeChange) {
+func EncodeTradeChange(w *wire.Writer, c *TradeChange) {
 	w.WriteUint16(c.Mode)
-	EncodeTradeItem(w, &c.Item)
+	w.WriteUint16(c.Item.Category)
+	w.WriteInt32(c.Item.ObjectID)
+	w.WriteInt32(c.Item.ItemID)
+	w.WriteInt32(c.Item.Count)
+	w.WriteUint16(c.Item.SubCategory)
+	w.WriteUint16(c.Item.CustomType1)
+	w.WriteInt32(c.Item.BodyPart)
+	w.WriteUint16(c.Item.Enchant)
+	w.WriteUint16(c.Item.CustomType2)
+	w.WriteUint16(0)
 }
 
 // TradeItemUpdate refreshes how many of each offered item the player can
@@ -254,8 +272,8 @@ type TradeItemUpdate struct {
 func EncodeTradeItemUpdate(w *wire.Writer, p TradeItemUpdate) {
 	offset := EncodeTradeItemUpdateHead(w)
 	w.PatchUint16(offset, uint16(len(p.Changes)))
-	for _, c := range p.Changes {
-		EncodeTradeChange(w, c)
+	for i := range p.Changes {
+		EncodeTradeChange(w, &p.Changes[i])
 	}
 }
 

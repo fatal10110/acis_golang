@@ -59,22 +59,22 @@ func writeItemList(w *wire.Writer, items []*item.Instance, templates *item.Table
 // fillItemRow sets row to inst's row of an item list, from the state st read
 // off it.
 func fillItemRow(row *layout.ItemRow, inst *item.Instance, st *item.InstanceState, tmpl *item.Template, worn bool) {
+	// Field by field: a composite literal is built aside and copied into
+	// row, which costs a list measurably. Every field is set, since callers
+	// reuse row.
 	category, subCategory := tmpl.Category()
-	*row = layout.ItemRow{
-		ItemInfo: layout.ItemInfo{
-			Category:    uint16(category),
-			ObjectID:    st.ObjectID,
-			ItemID:      st.TemplateID,
-			Count:       int32(st.Count),
-			SubCategory: uint16(subCategory),
-			CustomType1: uint16(st.CustomType1),
-			Equipped:    worn,
-			BodyPart:    int32(tmpl.Slot),
-			Enchant:     uint16(st.EnchantLevel),
-			CustomType2: uint16(st.CustomType2),
-		},
-		ManaLeft: int32(inst.DisplayedManaLeft(tmpl)),
-	}
+	row.Category = uint16(category)
+	row.ObjectID = st.ObjectID
+	row.ItemID = st.TemplateID
+	row.Count = int32(st.Count)
+	row.SubCategory = uint16(subCategory)
+	row.CustomType1 = uint16(st.CustomType1)
+	row.Equipped = worn
+	row.BodyPart = int32(tmpl.Slot)
+	row.Enchant = uint16(st.EnchantLevel)
+	row.CustomType2 = uint16(st.CustomType2)
+	row.ManaLeft = int32(inst.DisplayedManaLeft(tmpl))
+	row.Augmentation = 0
 	if st.Augmentation != nil {
 		row.Augmentation = st.Augmentation.Attributes
 	}

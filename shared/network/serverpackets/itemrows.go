@@ -2,6 +2,10 @@ package serverpackets
 
 import "github.com/fatal10110/acis_golang/shared/wire"
 
+// Each row encoder below writes all of its fields itself instead of calling
+// the encoder of the struct it embeds: an item list runs one per row, and a
+// nested call per row is measurably slower.
+
 // The wire sizes of one row of each item layout.
 const (
 	itemRowSize   = 36
@@ -57,7 +61,16 @@ type ItemRow struct {
 
 // EncodeItemRow writes one ItemRow.
 func EncodeItemRow(w *wire.Writer, row *ItemRow) {
-	EncodeItemInfo(w, &row.ItemInfo)
+	w.WriteUint16(row.Category)
+	w.WriteInt32(row.ObjectID)
+	w.WriteInt32(row.ItemID)
+	w.WriteInt32(row.Count)
+	w.WriteUint16(row.SubCategory)
+	w.WriteUint16(row.CustomType1)
+	w.WriteUint16(uint16(wire.BoolByte(row.Equipped)))
+	w.WriteInt32(row.BodyPart)
+	w.WriteUint16(row.Enchant)
+	w.WriteUint16(row.CustomType2)
 	w.WriteInt32(row.Augmentation)
 	w.WriteInt32(row.ManaLeft)
 }

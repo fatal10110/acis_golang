@@ -49,7 +49,18 @@ type ItemChange struct {
 // EncodeItemChange writes one InventoryUpdate row.
 func EncodeItemChange(w *wire.Writer, c *ItemChange) {
 	w.WriteUint16(c.State)
-	EncodeItemRow(w, &c.ItemRow)
+	w.WriteUint16(c.Category)
+	w.WriteInt32(c.ObjectID)
+	w.WriteInt32(c.ItemID)
+	w.WriteInt32(c.Count)
+	w.WriteUint16(c.SubCategory)
+	w.WriteUint16(c.CustomType1)
+	w.WriteUint16(uint16(wire.BoolByte(c.Equipped)))
+	w.WriteInt32(c.BodyPart)
+	w.WriteUint16(c.Enchant)
+	w.WriteUint16(c.CustomType2)
+	w.WriteInt32(c.Augmentation)
+	w.WriteInt32(c.ManaLeft)
 }
 
 // InventoryUpdate is the items of a character's inventory that changed.

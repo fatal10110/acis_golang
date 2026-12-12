@@ -71,6 +71,7 @@ func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product)
 	}
 	countOffset := layout.EncodeBuyListHead(w, int32(currentMoney), int32(list.ID))
 	counted := 0
+	var row layout.ShopItem
 	for _, product := range list.Products {
 		stock := count(product)
 		if stock <= 0 && product.LimitedStock() {
@@ -86,7 +87,9 @@ func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product)
 		if product.SiegeGuardTicket() {
 			price = float64(product.Price) * siegeGuardsPriceRate * (1 + taxRate)
 		}
-		layout.EncodeShopItem(w, &layout.ShopItem{TradeItem: tradeItem(tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0), Price: commons.TruncInt32Sat(price)})
+		fillTradeItem(&row.TradeItem, tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0)
+		row.Price = commons.TruncInt32Sat(price)
+		layout.EncodeShopItem(w, &row)
 	}
 	w.PatchUint16(countOffset, uint16(counted))
 	return nil
@@ -110,13 +113,16 @@ func writeSellList(w *wire.Writer, currentMoney int, items []*item.Instance, tem
 	}
 	countOffset := layout.EncodeSellListHead(w, int32(currentMoney))
 	var written int
+	var row layout.ShopItem
 	for _, inst := range items {
 		st := inst.Snapshot()
 		tmpl, ok := templates.Get(st.TemplateID)
 		if !ok {
 			continue
 		}
-		layout.EncodeShopItem(w, &layout.ShopItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2), Price: tmpl.ReferencePrice / 2})
+		fillTradeItem(&row.TradeItem, tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+		row.Price = tmpl.ReferencePrice / 2
+		layout.EncodeShopItem(w, &row)
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
@@ -172,11 +178,10 @@ func writeTradeStart(w *wire.Writer, partnerID int32, items []*item.Instance, te
 		return err
 	}
 	layout.EncodeTradeStartHead(w, partnerID, int(count))
-	for _, row := range available {
-		inst := row.inst
-		tmpl := row.tmpl
-		st := inst.Snapshot()
-		row := tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+	var row layout.TradeItem
+	for _, offer := range available {
+		st := offer.inst.Snapshot()
+		fillTradeItem(&row, offer.tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
 		layout.EncodeTradeItem(w, &row)
 	}
 	return nil
@@ -213,10 +218,9 @@ func FrameTradeUpdate(it TradeItemSnapshot, quantity int, templates *item.Table)
 		return wire.Frame{}, fmt.Errorf("serverpackets: TradeUpdate: no template loaded for item template %d", it.TemplateID)
 	}
 	w := newWriter()
-	layout.EncodeTradeItemUpdate(w, layout.TradeItemUpdate{Changes: []layout.TradeChange{{
-		Mode: tradeUpdateMode(tmpl, quantity),
-		Item: tradeItem(tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0),
-	}}})
+	change := layout.TradeChange{Mode: tradeUpdateMode(tmpl, quantity)}
+	fillTradeItem(&change.Item, tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0)
+	layout.EncodeTradeItemUpdate(w, layout.TradeItemUpdate{Changes: []layout.TradeChange{change}})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
@@ -238,6 +242,7 @@ func writeTradeItemUpdate(w *wire.Writer, entries []TradeItemUpdateEntry, templa
 	}
 	countOffset := layout.EncodeTradeItemUpdateHead(w)
 	var written int
+	var change layout.TradeChange
 	for _, entry := range entries {
 		tmpl, ok := templates.Get(entry.Item.TemplateID)
 		if !ok {
@@ -250,11 +255,12 @@ func writeTradeItemUpdate(w *wire.Writer, entries []TradeItemUpdateEntry, templa
 			available = 1
 			stackable = false
 		}
-		mode := uint16(2)
+		change.Mode = 2
 		if stackable {
-			mode = 3
+			change.Mode = 3
 		}
-		layout.EncodeTradeChange(w, layout.TradeChange{Mode: mode, Item: tradeItem(tmpl, entry.Item.ObjectID, entry.Item.TemplateID, available, entry.Item.EnchantLevel, 0, 0)})
+		fillTradeItem(&change.Item, tmpl, entry.Item.ObjectID, entry.Item.TemplateID, available, entry.Item.EnchantLevel, 0, 0)
+		layout.EncodeTradeChange(w, &change)
 	}
 	w.PatchUint16(countOffset, uint16(written))
 	return nil
@@ -266,7 +272,9 @@ func addedTradeItem(it TradeItemSnapshot, quantity int, templates *item.Table) (
 	if !ok {
 		return layout.TradeItem{}, fmt.Errorf("serverpackets: TradeAdd: no template loaded for item template %d", it.TemplateID)
 	}
-	return tradeItem(tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0), nil
+	var row layout.TradeItem
+	fillTradeItem(&row, tmpl, it.ObjectID, it.TemplateID, quantity, it.EnchantLevel, 0, 0)
+	return row, nil
 }
 
 func tradeUpdateMode(tmpl *item.Template, quantity int) uint16 {
@@ -276,20 +284,19 @@ func tradeUpdateMode(tmpl *item.Template, quantity int) uint16 {
 	return 2
 }
 
-// tradeItem is the row of an item in the trade, shop and warehouse windows.
-func tradeItem(tmpl *item.Template, objectID, templateID int32, count, enchant, custom1, custom2 int) layout.TradeItem {
+// fillTradeItem sets every field of row, an item of the trade, shop and
+// warehouse windows.
+func fillTradeItem(row *layout.TradeItem, tmpl *item.Template, objectID, templateID int32, count, enchant, custom1, custom2 int) {
 	category, subCategory := tmpl.Category()
-	return layout.TradeItem{
-		Category:    uint16(category),
-		ObjectID:    objectID,
-		ItemID:      templateID,
-		Count:       int32(count),
-		SubCategory: uint16(subCategory),
-		CustomType1: uint16(custom1),
-		BodyPart:    int32(tmpl.Slot),
-		Enchant:     uint16(enchant),
-		CustomType2: uint16(custom2),
-	}
+	row.Category = uint16(category)
+	row.ObjectID = objectID
+	row.ItemID = templateID
+	row.Count = int32(count)
+	row.SubCategory = uint16(subCategory)
+	row.CustomType1 = uint16(custom1)
+	row.BodyPart = int32(tmpl.Slot)
+	row.Enchant = uint16(enchant)
+	row.CustomType2 = uint16(custom2)
 }
 
 type tradeStartItem struct {

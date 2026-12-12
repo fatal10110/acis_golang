@@ -109,7 +109,8 @@ func fillWarehouseItem(row *layout.WarehouseItem, inst *item.Instance, templates
 	if !ok {
 		return false
 	}
-	*row = layout.WarehouseItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)}
+	fillTradeItem(&row.TradeItem, tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+	row.Augmentation = 0
 	if st.Augmentation != nil {
 		row.Augmentation = st.Augmentation.Attributes
 	}

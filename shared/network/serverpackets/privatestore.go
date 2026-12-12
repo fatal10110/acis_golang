@@ -59,7 +59,15 @@ type StoreSellListing struct {
 
 // EncodeStoreSellListing writes one listed sell store row.
 func EncodeStoreSellListing(w *wire.Writer, it *StoreSellListing) {
-	EncodeStoreSellItem(w, &it.StoreSellItem)
+	w.WriteInt32(it.SubCategory)
+	w.WriteInt32(it.ObjectID)
+	w.WriteInt32(it.ItemID)
+	w.WriteInt32(it.Count)
+	w.WriteUint16(0)
+	w.WriteUint16(it.Enchant)
+	w.WriteUint16(0)
+	w.WriteInt32(it.BodyPart)
+	w.WriteInt32(it.Price)
 	w.WriteInt32(it.ReferencePrice)
 }
 
@@ -185,7 +193,13 @@ type StoreBuyListing struct {
 
 // EncodeStoreBuyListing writes one wanted buy store row.
 func EncodeStoreBuyListing(w *wire.Writer, it *StoreBuyListing) {
-	EncodeStoreBuyItem(w, &it.StoreBuyItem)
+	w.WriteInt32(it.ItemID)
+	w.WriteUint16(it.Enchant)
+	w.WriteInt32(it.Count)
+	w.WriteInt32(it.ReferencePrice)
+	w.WriteUint16(0)
+	w.WriteInt32(it.BodyPart)
+	w.WriteUint16(it.SubCategory)
 	w.WriteInt32(it.Price)
 	w.WriteInt32(it.ReferencePrice)
 }
@@ -248,7 +262,13 @@ type StoreBuyOffer struct {
 // EncodeStoreBuyOffer writes one PrivateStoreListBuy row.
 func EncodeStoreBuyOffer(w *wire.Writer, o *StoreBuyOffer) {
 	w.WriteInt32(o.ObjectID)
-	EncodeStoreBuyItem(w, &o.StoreBuyItem)
+	w.WriteInt32(o.ItemID)
+	w.WriteUint16(o.Enchant)
+	w.WriteInt32(o.Count)
+	w.WriteInt32(o.ReferencePrice)
+	w.WriteUint16(0)
+	w.WriteInt32(o.BodyPart)
+	w.WriteUint16(o.SubCategory)
 	w.WriteInt32(o.Price)
 	w.WriteInt32(o.Wanted)
 }

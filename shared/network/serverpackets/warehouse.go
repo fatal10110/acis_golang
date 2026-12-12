@@ -73,7 +73,16 @@ func EncodePackageSendableListHead(w *wire.Writer, objectID, adena int32) int {
 // EncodePackageItem writes one freight list row: the item, then its object id
 // again.
 func EncodePackageItem(w *wire.Writer, it *TradeItem) {
-	EncodeTradeItem(w, it)
+	w.WriteUint16(it.Category)
+	w.WriteInt32(it.ObjectID)
+	w.WriteInt32(it.ItemID)
+	w.WriteInt32(it.Count)
+	w.WriteUint16(it.SubCategory)
+	w.WriteUint16(it.CustomType1)
+	w.WriteInt32(it.BodyPart)
+	w.WriteUint16(it.Enchant)
+	w.WriteUint16(it.CustomType2)
+	w.WriteUint16(0)
 	w.WriteInt32(it.ObjectID)
 }
 
@@ -101,7 +110,17 @@ type WarehouseItem struct {
 
 // EncodeWarehouseItem writes one warehouse list row.
 func EncodeWarehouseItem(w *wire.Writer, it *WarehouseItem) {
-	EncodePackageItem(w, &it.TradeItem)
+	w.WriteUint16(it.Category)
+	w.WriteInt32(it.ObjectID)
+	w.WriteInt32(it.ItemID)
+	w.WriteInt32(it.Count)
+	w.WriteUint16(it.SubCategory)
+	w.WriteUint16(it.CustomType1)
+	w.WriteInt32(it.BodyPart)
+	w.WriteUint16(it.Enchant)
+	w.WriteUint16(it.CustomType2)
+	w.WriteUint16(0)
+	w.WriteInt32(it.ObjectID)
 	w.WriteInt32(it.Augmentation & 0x0000ffff)
 	w.WriteInt32(it.Augmentation >> 16)
 }

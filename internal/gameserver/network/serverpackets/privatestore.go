@@ -30,10 +30,11 @@ const (
 func FramePrivateStoreManageListSell(ownerID int32, packaged bool, adena int, candidates []privatestore.SellCandidate, listed []privatestore.SellItem, templates *item.Table) (wire.Frame, error) {
 	w := newWriter()
 	countOffset := layout.EncodePrivateStoreManageListSellHead(w, ownerID, packaged, int32(adena))
+	var row layout.StoreSellItem
 	writeInt32Rows(w, countOffset, candidates, func(c privatestore.SellCandidate) bool {
 		tmpl, ok := templates.Get(c.Item.TemplateID)
 		if ok {
-			row := storeSellItem(tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice)
+			fillStoreSellItem(&row, tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice)
 			layout.EncodeStoreSellItem(w, &row)
 		}
 		return ok
@@ -57,13 +58,13 @@ func FramePrivateStoreListSell(ownerID int32, packaged bool, buyerAdena int, lis
 // with its price and reference price, and patches their count at
 // countOffset.
 func writeListedSellRows(w *wire.Writer, countOffset int, listed []privatestore.SellItem, templates *item.Table) {
+	var listing layout.StoreSellListing
 	writeInt32Rows(w, countOffset, listed, func(row privatestore.SellItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			layout.EncodeStoreSellListing(w, &layout.StoreSellListing{
-				StoreSellItem:  storeSellItem(tmpl, row.ObjectID, row.Count, row.Enchant, int32(row.Price)),
-				ReferencePrice: tmpl.ReferencePrice,
-			})
+			fillStoreSellItem(&listing.StoreSellItem, tmpl, row.ObjectID, row.Count, row.Enchant, int32(row.Price))
+			listing.ReferencePrice = tmpl.ReferencePrice
+			layout.EncodeStoreSellListing(w, &listing)
 		}
 		return ok
 	})
@@ -81,19 +82,17 @@ func writeInt32Rows[T any](w *wire.Writer, countOffset int, rows []T, write func
 	w.PatchInt32(countOffset, written)
 }
 
-// storeSellItem is the item fields every sell-store row shares: its type,
+// fillStoreSellItem sets every item field a sell-store row has: its type,
 // object, item, count, enchant, body part and price.
-func storeSellItem(tmpl *item.Template, objectID int32, count, enchant int, price int32) layout.StoreSellItem {
+func fillStoreSellItem(row *layout.StoreSellItem, tmpl *item.Template, objectID int32, count, enchant int, price int32) {
 	_, type2 := tmpl.Category()
-	return layout.StoreSellItem{
-		SubCategory: int32(type2),
-		ObjectID:    objectID,
-		ItemID:      tmpl.ID,
-		Count:       int32(count),
-		Enchant:     uint16(enchant),
-		BodyPart:    int32(tmpl.Slot),
-		Price:       price,
-	}
+	row.SubCategory = int32(type2)
+	row.ObjectID = objectID
+	row.ItemID = tmpl.ID
+	row.Count = int32(count)
+	row.Enchant = uint16(enchant)
+	row.BodyPart = int32(tmpl.Slot)
+	row.Price = price
 }
 
 // FramePrivateStoreManageListBuy builds the buy store's manage window: the
@@ -103,18 +102,22 @@ func storeSellItem(tmpl *item.Template, objectID int32, count, enchant int, pric
 func FramePrivateStoreManageListBuy(ownerID int32, adena int, candidates []item.InstanceState, listed []privatestore.BuyItem, templates *item.Table) (wire.Frame, error) {
 	w := newWriter()
 	countOffset := layout.EncodePrivateStoreManageListBuyHead(w, ownerID, int32(adena))
+	var wanted layout.StoreBuyItem
 	writeInt32Rows(w, countOffset, candidates, func(st item.InstanceState) bool {
 		tmpl, ok := templates.Get(st.TemplateID)
 		if ok {
-			wanted := storeBuyItem(tmpl, st.EnchantLevel, st.Count)
+			fillStoreBuyItem(&wanted, tmpl, st.EnchantLevel, st.Count)
 			layout.EncodeStoreBuyItem(w, &wanted)
 		}
 		return ok
 	})
+	var listing layout.StoreBuyListing
 	writeInt32Rows(w, layout.EncodeRowCount(w), listed, func(row privatestore.BuyItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			layout.EncodeStoreBuyListing(w, &layout.StoreBuyListing{StoreBuyItem: storeBuyItem(tmpl, row.Enchant, row.Quantity), Price: int32(row.Price)})
+			fillStoreBuyItem(&listing.StoreBuyItem, tmpl, row.Enchant, row.Quantity)
+			listing.Price = int32(row.Price)
+			layout.EncodeStoreBuyListing(w, &listing)
 		}
 		return ok
 	})
@@ -129,33 +132,31 @@ func FramePrivateStoreManageListBuy(ownerID int32, adena int, candidates []item.
 func FramePrivateStoreListBuy(ownerID int32, sellerAdena int, offers []privatestore.BuyOffer, templates *item.Table) (wire.Frame, error) {
 	w := newWriter()
 	countOffset := layout.EncodePrivateStoreListBuyHead(w, ownerID, int32(sellerAdena))
+	var row layout.StoreBuyOffer
 	writeInt32Rows(w, countOffset, offers, func(offer privatestore.BuyOffer) bool {
 		tmpl, ok := templates.Get(offer.TemplateID)
 		if ok {
-			layout.EncodeStoreBuyOffer(w, &layout.StoreBuyOffer{
-				ObjectID:     offer.ObjectID,
-				StoreBuyItem: storeBuyItem(tmpl, offer.Enchant, offer.Count),
-				Price:        int32(offer.Price),
-				Wanted:       int32(offer.Quantity),
-			})
+			row.ObjectID = offer.ObjectID
+			fillStoreBuyItem(&row.StoreBuyItem, tmpl, offer.Enchant, offer.Count)
+			row.Price = int32(offer.Price)
+			row.Wanted = int32(offer.Quantity)
+			layout.EncodeStoreBuyOffer(w, &row)
 		}
 		return ok
 	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// storeBuyItem is the item fields every buy-store row shares: its item,
+// fillStoreBuyItem sets every item field a buy-store row has: its item,
 // enchant, count, reference price, body part and type.
-func storeBuyItem(tmpl *item.Template, enchant, count int) layout.StoreBuyItem {
+func fillStoreBuyItem(row *layout.StoreBuyItem, tmpl *item.Template, enchant, count int) {
 	_, type2 := tmpl.Category()
-	return layout.StoreBuyItem{
-		ItemID:         tmpl.ID,
-		Enchant:        uint16(enchant),
-		Count:          int32(count),
-		ReferencePrice: tmpl.ReferencePrice,
-		BodyPart:       int32(tmpl.Slot),
-		SubCategory:    uint16(type2),
-	}
+	row.ItemID = tmpl.ID
+	row.Enchant = uint16(enchant)
+	row.Count = int32(count)
+	row.ReferencePrice = tmpl.ReferencePrice
+	row.BodyPart = int32(tmpl.Slot)
+	row.SubCategory = uint16(type2)
 }
 
 // FramePrivateStoreMsgSell builds the sell store title shown over its
