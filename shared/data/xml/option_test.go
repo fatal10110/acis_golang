@@ -119,7 +119,7 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 			doc: `<list>
 <territory name="a" minZ="0" maxZ="1" shape="x"><node x="0" y="0" z="0"/><node x="1" y="0"/><node x="1" y="1"/></territory>
 <npcmaker name="maker" territory="a" maximumNpcs="1" flags="x">
-<npc id="1" total="1" chase="2"><privates><private id="2" weight="1" respawn="1sec" count="1"/></privates></npc>
+<npc id="1" total="1" chase="2"><privates><private id="2" weight="1" respawn="1sec" count="1"/></privates><ai type="x"/></npc>
 <zone/>
 </npcmaker>
 </list>`,
@@ -129,6 +129,7 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 				attr(3, "list/npcmaker", "flags"),
 				attr(4, "list/npcmaker/npc", "chase"),
 				attr(4, "list/npcmaker/npc/privates/private", "count"),
+				attr(4, "list/npcmaker/npc/ai", "type"),
 				element(5, "list/npcmaker/zone"),
 			},
 		},

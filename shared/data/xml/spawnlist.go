@@ -57,10 +57,13 @@ type spawnPrivateEl struct {
 	Attrs []xml.Attr `xml:",any,attr"`
 }
 
-// spawnAIShape is what is read of an <ai> block.
-var spawnAIShape = shape{attrs: []string{"type"}, children: map[string]shape{
-	"set": {attrs: []string{"name", "val"}},
-}}
+// spawnAIShape is what is read of a maker's <ai> block, and spawnNPCAIShape
+// of an npc's, whose type nothing reads.
+var (
+	spawnAIShape    = shape{attrs: []string{"type"}, children: spawnAISets}
+	spawnNPCAIShape = shape{children: spawnAISets}
+	spawnAISets     = map[string]shape{"set": {attrs: []string{"name", "val"}}}
+)
 
 var spawnlistShape = shape{children: map[string]shape{
 	"territory": {attrs: []string{"name", "minZ", "maxZ"}, children: map[string]shape{
@@ -72,7 +75,7 @@ var spawnlistShape = shape{children: map[string]shape{
 			"privates": {children: map[string]shape{
 				"private": {attrs: []string{"id", "weight", "respawn"}},
 			}},
-			"ai": spawnAIShape,
+			"ai": spawnNPCAIShape,
 		}},
 	}},
 }}
