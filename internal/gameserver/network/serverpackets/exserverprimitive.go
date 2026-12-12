@@ -5,6 +5,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -25,63 +27,24 @@ const (
 )
 
 // PrimitivePoint is one labelled point of a debug drawing.
-type PrimitivePoint struct {
-	Name string
-	// Color is 0xRRGGBB.
-	Color uint32
-	// NameColored draws the label in Color too.
-	NameColored bool
-	X, Y, Z     int32
-}
+type PrimitivePoint = layout.PrimitivePoint
 
 // PrimitiveLine is one labelled segment of a debug drawing, from the point's
 // coordinates to X2, Y2, Z2.
-type PrimitiveLine struct {
-	PrimitivePoint
-	X2, Y2, Z2 int32
-}
+type PrimitiveLine = layout.PrimitiveLine
 
 // FrameExServerPrimitive builds one debug drawing: the client replaces
 // whatever it drew under name with points and lines, written points first.
 // x, y and z anchor the drawing.
 func FrameExServerPrimitive(name string, x, y, z int32, points []PrimitivePoint, lines []PrimitiveLine) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExServerPrimitive)
-	w.WriteString(name)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	// Display range and angle: unbounded.
-	w.WriteInt32(0x7fffffff)
-	w.WriteInt32(0x7fffffff)
-	w.WriteInt32(int32(len(points) + len(lines)))
-	for _, p := range points {
-		w.WriteUint8(1)
-		writePrimitive(w, p)
-	}
-	for _, l := range lines {
-		w.WriteUint8(2)
-		writePrimitive(w, l.PrimitivePoint)
-		w.WriteInt32(l.X2)
-		w.WriteInt32(l.Y2)
-		w.WriteInt32(l.Z2)
-	}
+	w := newWriter()
+	layout.EncodeExServerPrimitive(w, layout.ExServerPrimitive{
+		Name:   name,
+		At:     location.Location{X: int(x), Y: int(y), Z: int(z)},
+		Points: points,
+		Lines:  lines,
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func writePrimitive(w *wire.Writer, p PrimitivePoint) {
-	w.WriteString(p.Name)
-	w.WriteInt32(int32(p.Color >> 16 & 0xff))
-	w.WriteInt32(int32(p.Color >> 8 & 0xff))
-	w.WriteInt32(int32(p.Color & 0xff))
-	colored := int32(0)
-	if p.NameColored {
-		colored = 1
-	}
-	w.WriteInt32(colored)
-	w.WriteInt32(p.X)
-	w.WriteInt32(p.Y)
-	w.WriteInt32(p.Z)
 }
 
 // drawingPartCapacity is the payload size, in bytes of strokes, past which

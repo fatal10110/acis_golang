@@ -205,9 +205,11 @@ func EnterGame(ctx context.Context, g *GameConn, account string, keys SessionKey
 		}
 		switch raw[0] {
 		case opcode.GameServerUserInfo:
-			self := decodeUserInfo(raw)
-			self.Burst = burst
-			return self, nil
+			u, err := serverpackets.DecodeUserInfo(raw)
+			if err != nil {
+				return Self{}, fmt.Errorf("read UserInfo: %w", err)
+			}
+			return Self{ObjectID: u.ObjectID, X: int32(u.At.X), Y: int32(u.At.Y), Z: int32(u.At.Z), Heading: u.Heading, Burst: burst}, nil
 		case opcode.GameServerServerClose:
 			return Self{}, errServerClose
 		}

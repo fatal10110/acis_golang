@@ -50,14 +50,6 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 	return nil
 }
 
-// writeUpdatedItem writes the item fields an inventory update entry shares
-// between the player and the pet packet, from update and its template.
-func writeUpdatedItem(w *wire.Writer, update itemcontainer.Update, tmpl *item.Template) {
-	var info layout.ItemInfo
-	fillUpdatedItem(&info, &update, tmpl)
-	layout.EncodeItemInfo(w, &info)
-}
-
 // fillUpdatedItem sets every field of info to the item fields of update's
 // entry.
 func fillUpdatedItem(info *layout.ItemInfo, update *itemcontainer.Update, tmpl *item.Template) {
@@ -72,16 +64,4 @@ func fillUpdatedItem(info *layout.ItemInfo, update *itemcontainer.Update, tmpl *
 	info.BodyPart = int32(tmpl.Slot)
 	info.Enchant = uint16(update.EnchantLevel)
 	info.CustomType2 = uint16(update.CustomType2)
-}
-
-// reserveUint16Count checks that n rows fit a 16-bit count and writes a
-// placeholder for it, returning the offset to PatchUint16 with the rows a
-// list builder actually wrote, which a skipped row makes fewer than n.
-func reserveUint16Count(w *wire.Writer, n int) (int, error) {
-	if _, err := wire.Uint16Count(n); err != nil {
-		return 0, err
-	}
-	offset := w.Len()
-	w.WriteUint16(0)
-	return offset, nil
 }

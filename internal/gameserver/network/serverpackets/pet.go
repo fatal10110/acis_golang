@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -25,45 +26,36 @@ const (
 
 // FramePetStatusShow builds a PetStatusShow packet for summonType.
 func FramePetStatusShow(summonType int) wire.Frame {
-	w := newFrameWriter(OpcodePetStatusShow)
-	w.WriteInt32(int32(summonType))
+	w := newWriter()
+	layout.EncodePetStatusShow(w, layout.PetStatusShow{SummonType: int32(summonType)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePetDelete builds a PetDelete packet for summonType and objectID.
 func FramePetDelete(summonType int, objectID int32) wire.Frame {
-	w := newFrameWriter(OpcodePetDelete)
-	w.WriteInt32(int32(summonType))
-	w.WriteInt32(objectID)
+	w := newWriter()
+	layout.EncodePetDelete(w, layout.PetDelete{SummonType: int32(summonType), ObjectID: objectID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameSetSummonRemainTime builds a SetSummonRemainTime packet: the
 // servitor's total and remaining lifetime, in ms.
 func FrameSetSummonRemainTime(total, remaining int32) wire.Frame {
-	w := newFrameWriter(OpcodeSetSummonRemainTime)
-	w.WriteInt32(total)
-	w.WriteInt32(remaining)
+	w := newWriter()
+	layout.EncodeSetSummonRemainTime(w, layout.SetSummonRemainTime{Total: total, Remaining: remaining})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePetItemList builds a full pet inventory snapshot. An item whose
 // template templates no longer holds (one a reload removed) is left out.
 func FramePetItemList(items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePetItemList)
-	if err := writePetItemList(w, items, templates); err != nil {
-		releaseFrameWriter(w)
+	if _, err := wire.Uint16Count(len(items)); err != nil {
 		return wire.Frame{}, err
 	}
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
-}
-
-func writePetItemList(w *wire.Writer, items []*item.Instance, templates *item.Table) error {
-	countOffset, err := reserveUint16Count(w, len(items))
-	if err != nil {
-		return err
-	}
+	w := newWriter()
+	countOffset := layout.EncodePetItemListHead(w)
 	var written int
+	var row layout.ItemInfo
 	for _, inst := range items {
 		if inst == nil {
 			continue
@@ -72,40 +64,36 @@ func writePetItemList(w *wire.Writer, items []*item.Instance, templates *item.Ta
 		if !ok {
 			continue
 		}
-		writeUpdatedItem(w, itemcontainer.NewUpdate(inst.Snapshot(), 0), tmpl)
+		update := itemcontainer.NewUpdate(inst.Snapshot(), 0)
+		fillUpdatedItem(&row, &update, tmpl)
+		layout.EncodeItemInfo(w, &row)
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
-	return nil
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
 // FramePetInventoryUpdate builds a PetInventoryUpdate packet for queued pet
 // inventory changes, each entry written from the instance state its update
 // carries. An entry whose template templates no longer holds is left out.
 func FramePetInventoryUpdate(updates []itemcontainer.Update, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePetInventoryUpdate)
-	if err := writePetInventoryUpdate(w, updates, templates); err != nil {
-		releaseFrameWriter(w)
+	if _, err := wire.Uint16Count(len(updates)); err != nil {
 		return wire.Frame{}, err
 	}
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
-}
-
-func writePetInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templates *item.Table) error {
-	countOffset, err := reserveUint16Count(w, len(updates))
-	if err != nil {
-		return err
-	}
+	w := newWriter()
+	countOffset := layout.EncodePetInventoryUpdateHead(w)
 	var written int
+	var row layout.PetItemChange
 	for _, update := range updates {
 		tmpl, ok := templates.Get(update.TemplateID)
 		if !ok {
 			continue
 		}
-		w.WriteUint16(uint16(update.State))
-		writeUpdatedItem(w, update, tmpl)
+		row.State = uint16(update.State)
+		fillUpdatedItem(&row.ItemInfo, &update, tmpl)
+		layout.EncodePetItemChange(w, &row)
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
-	return nil
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }

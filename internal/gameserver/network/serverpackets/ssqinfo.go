@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -32,8 +33,8 @@ func FrameSSQInfo() wire.Frame {
 // FrameSSQInfoSky builds the SSQInfo packet showing sky state as an owned
 // frame.
 func FrameSSQInfoSky(state uint16) wire.Frame {
-	w := newFrameWriter(OpcodeSSQInfo)
-	w.WriteUint16(state)
+	w := newWriter()
+	layout.EncodeSSQInfo(w, layout.SSQInfo{Sky: state})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

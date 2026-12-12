@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -47,63 +48,53 @@ const (
 	SSQPagePrediction = wireconst.SSQPagePrediction
 )
 
-// Seal-ownership thresholds the record's third page states, in percent.
-const (
-	ssqRetainPercent = 10
-	ssqClaimPercent  = 35
-)
-
-func newSSQStatusWriter(page, period byte) *wire.Writer {
-	w := newFrameWriter(OpcodeSSQStatus)
-	w.WriteUint8(page)
-	w.WriteUint8(period)
-	return w
-}
-
 // FrameSSQStatus builds page of the Record of Seven Signs r: the calendar,
 // the player's sign-up and both cabals' scores (SSQPageRecord), the seals'
 // owners and votes (SSQPageSeals) or their predicted owners
 // (SSQPagePrediction). Any other page carries only the page number and the
 // active period; the festival page is FrameSSQStatusFestival.
 func FrameSSQStatus(page byte, r sevensigns.Record) wire.Frame {
-	w := newSSQStatusWriter(page, byte(r.Period))
+	p := layout.SSQStatus{Page: page, Period: byte(r.Period)}
+	var seals [len(r.Seals)]layout.SSQSeal
+	var predictions [len(r.Seals)]layout.SSQPrediction
 	switch page {
 	case SSQPageRecord:
 		periodMsg, untilMsg := ssqPeriodMessages(r.Period)
-		w.WriteInt32(int32(r.Cycle))
-		w.WriteInt32(periodMsg)
-		w.WriteInt32(untilMsg)
-		w.WriteUint8(byte(r.PlayerCabal))
-		w.WriteUint8(byte(r.PlayerSeal))
-		w.WriteInt32(int32(r.PlayerStones))
-		w.WriteInt32(int32(r.PlayerAncientAdena))
-		for _, c := range [...]sevensigns.CabalStanding{r.Dusk, r.Dawn} {
-			w.WriteInt32(int32(c.StoneProportion))
-			w.WriteInt32(int32(c.FestivalScore))
-			w.WriteInt32(int32(c.TotalScore))
-			w.WriteUint8(byte(c.Percent))
+		p.Record = layout.SSQRecordPage{
+			Cycle:              int32(r.Cycle),
+			PeriodMessage:      periodMsg,
+			UntilMessage:       untilMsg,
+			PlayerCabal:        byte(r.PlayerCabal),
+			PlayerSeal:         byte(r.PlayerSeal),
+			PlayerStones:       int32(r.PlayerStones),
+			PlayerAncientAdena: int32(r.PlayerAncientAdena),
+			Dusk:               ssqCabalScore(r.Dusk),
+			Dawn:               ssqCabalScore(r.Dawn),
 		}
 	case SSQPageSeals:
-		w.WriteUint8(ssqRetainPercent)
-		w.WriteUint8(ssqClaimPercent)
-		w.WriteUint8(byte(len(r.Seals)))
-		for _, s := range r.Seals {
-			w.WriteUint8(byte(s.Seal))
-			w.WriteUint8(byte(s.Owner))
-			w.WriteUint8(byte(s.DuskPercent))
-			w.WriteUint8(byte(s.DawnPercent))
+		for i, s := range r.Seals {
+			seals[i] = layout.SSQSeal{Seal: byte(s.Seal), Owner: byte(s.Owner), DuskPercent: byte(s.DuskPercent), DawnPercent: byte(s.DawnPercent)}
 		}
+		p.Seals = seals[:]
 	case SSQPagePrediction:
-		w.WriteUint8(byte(r.Winner))
-		w.WriteUint8(byte(len(r.Seals)))
-		for _, s := range r.Seals {
-			w.WriteUint8(byte(s.Owner))
-			w.WriteUint8(byte(s.Predicted))
-			w.WriteUint16(ssqPredictionMessage(s.Prediction))
-			w.WriteUint16(0)
+		p.Winner = byte(r.Winner)
+		for i, s := range r.Seals {
+			predictions[i] = layout.SSQPrediction{Owner: byte(s.Owner), Predicted: byte(s.Predicted), Message: ssqPredictionMessage(s.Prediction)}
 		}
+		p.Predictions = predictions[:]
 	}
+	w := newWriter()
+	layout.EncodeSSQStatus(w, p)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
+
+func ssqCabalScore(c sevensigns.CabalStanding) layout.SSQCabalScore {
+	return layout.SSQCabalScore{
+		StoneProportion: int32(c.StoneProportion),
+		FestivalScore:   int32(c.FestivalScore),
+		TotalScore:      int32(c.TotalScore),
+		Percent:         byte(c.Percent),
+	}
 }
 
 // ssqPeriodMessages names the active period and when it ends on the

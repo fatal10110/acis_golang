@@ -127,11 +127,17 @@ func EncodeWarehouseItem(w *wire.Writer, it *WarehouseItem) {
 
 func (r *reader) warehouseItem() WarehouseItem {
 	it := r.packageItem()
+	return WarehouseItem{TradeItem: it, Augmentation: r.augmentation()}
+}
+
+// augmentation reads augmentation attributes split into their low and high
+// halves.
+func (r *reader) augmentation() int32 {
 	low, high := r.ReadInt32(), r.ReadInt32()
 	if low < 0 || low > 0xffff || high < -0x8000 || high > 0x7fff {
 		r.fail("augmentation halves %d and %d do not form one value", low, high)
 	}
-	return WarehouseItem{TradeItem: it, Augmentation: high<<16 | low}
+	return high<<16 | low
 }
 
 // WarehouseDepositList is the inventory items a character can deposit into a

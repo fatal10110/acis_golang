@@ -2,6 +2,8 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -30,57 +32,32 @@ type CharSelectedSnapshot struct {
 
 // FrameCharSelected builds the CharSelected packet for s as an owned frame.
 func FrameCharSelected(s CharSelectedSnapshot) wire.Frame {
-	w := newFrameWriter(OpcodeCharSelected)
-	writeCharSelected(w, s)
-	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func writeCharSelected(w *wire.Writer, s CharSelectedSnapshot) {
 	c := s.Player
-	w.WriteString(c.Name)
-	w.WriteInt32(c.ObjectID)
-	w.WriteString(c.Title)
-	w.WriteInt32(s.SessionID)
-	w.WriteInt32(c.ClanID)
-	w.WriteInt32(0) // unknown
-
-	w.WriteInt32(int32(c.Sex))
-	w.WriteInt32(int32(c.Race))
-	w.WriteInt32(int32(c.ClassID))
-
-	w.WriteInt32(1)
-
-	w.WriteInt32(int32(c.X))
-	w.WriteInt32(int32(c.Y))
-	w.WriteInt32(int32(c.Z))
-	w.WriteFloat64(c.CurrentHP)
-	w.WriteFloat64(c.CurrentMP)
-	w.WriteInt32(int32(c.SP))
-	w.WriteInt64(c.Exp)
-	w.WriteInt32(int32(c.Level))
-	w.WriteInt32(int32(c.Karma))
-	w.WriteInt32(int32(c.PKKills))
-	w.WriteInt32(int32(c.INT))
-	w.WriteInt32(int32(c.STR))
-	w.WriteInt32(int32(c.CON))
-	w.WriteInt32(int32(c.MEN))
-	w.WriteInt32(int32(c.DEX))
-	w.WriteInt32(int32(c.WIT))
-
-	for i := 0; i < 30; i++ {
-		w.WriteInt32(0)
-	}
-	w.WriteInt32(0) // reserved
-	w.WriteInt32(0) // reserved
-
-	w.WriteInt32(s.GameTime) // current in-game minute of day
-
-	w.WriteInt32(0) // reserved
-
-	w.WriteInt32(int32(c.ClassID))
-
-	w.WriteInt32(0) // reserved
-	w.WriteInt32(0) // reserved
-	w.WriteInt32(0) // reserved
-	w.WriteInt32(0) // reserved
+	w := newWriter()
+	layout.EncodeCharSelected(w, layout.CharSelected{
+		Name:      c.Name,
+		ObjectID:  c.ObjectID,
+		Title:     c.Title,
+		SessionID: s.SessionID,
+		ClanID:    c.ClanID,
+		Sex:       int32(c.Sex),
+		Race:      int32(c.Race),
+		ClassID:   int32(c.ClassID),
+		At:        location.Location{X: c.X, Y: c.Y, Z: c.Z},
+		CurHP:     c.CurrentHP,
+		CurMP:     c.CurrentMP,
+		SP:        int32(c.SP),
+		Exp:       c.Exp,
+		Level:     int32(c.Level),
+		Karma:     int32(c.Karma),
+		PKKills:   int32(c.PKKills),
+		INT:       int32(c.INT),
+		STR:       int32(c.STR),
+		CON:       int32(c.CON),
+		MEN:       int32(c.MEN),
+		DEX:       int32(c.DEX),
+		WIT:       int32(c.WIT),
+		GameTime:  s.GameTime,
+	})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
