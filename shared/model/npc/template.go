@@ -1,12 +1,15 @@
+// Package npc holds the static data of NPCs: one Template per npc id and the
+// Table that looks them up.
 package npc
 
 import (
 	"errors"
 	"strings"
+	"sync/atomic"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
 	"github.com/fatal10110/acis_golang/shared/commons"
+	"github.com/fatal10110/acis_golang/shared/commons/hashorder"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -27,8 +30,8 @@ type Template struct {
 	UsingServerSideTitle bool
 
 	// Type is the instance type as the template spells it, kept even when it
-	// names no InstanceKind: NewInstance refuses such a template only when an
-	// NPC of it is built.
+	// names no InstanceKind: such a template loads, and the server refuses it
+	// only when it builds an NPC of it.
 	Type          string
 	Level         int
 	HitTimeFactor float64
@@ -72,7 +75,7 @@ type Template struct {
 
 	// AIParams carries the template's <ai> tuning values verbatim; nil
 	// when the template defines no <ai> block. A spawn's own values shadow
-	// them (see SpawnSlot).
+	// them.
 	AIParams AIParams
 	// AIParamKeys are the names of AIParams in the order the <ai> block
 	// first declares each.
@@ -116,9 +119,43 @@ type Template struct {
 	// lookups do not search it.
 	Passives []skill.Ref
 
-	// passives keeps Passives compiled for the NPCs of the template; nil
-	// (a template not built by NewTemplate) compiles them per NPC.
-	passives *passiveCache
+	// compiled keeps what a program compiles from the template, for every NPC
+	// built from it to share; nil for a template NewTemplate did not build.
+	// See Compiled.
+	compiled *atomic.Pointer[any]
+}
+
+// Compiled returns what SetCompiled last stored on t, nil for nothing. A
+// program compiling a template into its own form (its passives into stat
+// modifiers) keeps the result here, so that it lives exactly as long as the
+// template: a reloaded table's templates start empty.
+func (t *Template) Compiled() any {
+	if t.compiled == nil {
+		return nil
+	}
+	if v := t.compiled.Load(); v != nil {
+		return *v
+	}
+	return nil
+}
+
+// SetCompiled stores v for Compiled, replacing what was there. It does
+// nothing for a template NewTemplate did not build. It is safe to call
+// concurrently with itself and with Compiled; the last store stays.
+func (t *Template) SetCompiled(v any) {
+	if t.compiled != nil {
+		t.compiled.Store(&v)
+	}
+}
+
+// Kind returns the instance kind t's type names, or KindUnknown when it
+// names none. A template NewTemplate built holds it already parsed; one built
+// otherwise, or whose Type has changed since, is parsed here.
+func (t *Template) Kind() InstanceKind {
+	if t.kind != KindUnknown && t.kind.String() == t.Type {
+		return t.kind
+	}
+	return ParseInstanceKind(t.Type)
 }
 
 // PrivateEntry describes one escort minion a template spawns alongside its
@@ -174,7 +211,7 @@ func NewTemplate(t Template, skills TemplateSkills) *Template {
 	t.kind = ParseInstanceKind(t.Type)
 	t.SkillsByType = skills.ByType
 	t.Passives = skills.Passives
-	t.passives = &passiveCache{}
+	t.compiled = new(atomic.Pointer[any])
 	t.Skills = nil
 	if skills.ByType != nil {
 		t.Skills = make(map[int]int, len(skills.ByType))

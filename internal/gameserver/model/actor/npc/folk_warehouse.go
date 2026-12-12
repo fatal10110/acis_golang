@@ -5,7 +5,7 @@ import "strings"
 // Warehouse reports whether f keeps warehouses: a deposit or withdrawal
 // needs one selected and in reach.
 func (f *Folk) Warehouse() bool {
-	return hostileKind(f.Instance).in(familyWarehouse)
+	return kindIn(hostileKind(f.Instance), familyWarehouse)
 }
 
 // WarehouseCommand is a warehouse keeper's storage command.

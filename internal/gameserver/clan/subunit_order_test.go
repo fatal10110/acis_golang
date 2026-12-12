@@ -10,7 +10,7 @@ import (
 )
 
 // TestSubunitOrderMatchesReferenceProbe replays testdata/subunit_order.golden,
-// written by internal/commons/hashorder/testdata/oracle/run.sh: the
+// written by shared/commons/hashorder/testdata/oracle/run.sh: the
 // reference's own sub-pledge registry (a hash-ordered concurrent map) filled
 // with every subset of the seven sub-unit types, listed in its iteration
 // order.

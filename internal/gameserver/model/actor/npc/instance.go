@@ -10,11 +10,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
-// InstanceKind identifies the behavior category selected by an NPC template.
-// It is wider than a byte so that vet rejects a string(kind) conversion; String
-// returns the type name.
-type InstanceKind uint16
-
 // Instance is an NPC spawned from a template.
 type Instance struct {
 	ObjectID int32
@@ -64,16 +59,6 @@ type Instance struct {
 	form atomic.Pointer[Template]
 }
 
-// Kind returns the instance kind t's type names, or KindUnknown when it
-// names none. A template NewTemplate built holds it already parsed; one built
-// otherwise, or whose Type has changed since, is parsed here.
-func (t *Template) Kind() InstanceKind {
-	if t.kind != KindUnknown && t.kind.String() == t.Type {
-		return t.kind
-	}
-	return ParseInstanceKind(t.Type)
-}
-
 // NewInstance creates an NPC instance for a supported template type.
 func NewInstance(objectID int32, template *Template) (*Instance, error) {
 	if template == nil {
@@ -81,7 +66,7 @@ func NewInstance(objectID int32, template *Template) (*Instance, error) {
 	}
 
 	kind := template.Kind()
-	if !kind.supported() {
+	if !kind.Supported() {
 		return nil, fmt.Errorf("npc %d: unsupported instance type %q", template.ID, template.Type)
 	}
 

@@ -12,7 +12,7 @@ import (
 )
 
 // readProbeLines returns the lines of the reference probe golden name
-// (written by internal/commons/hashorder/testdata/oracle/run.sh), each cut
+// (written by shared/commons/hashorder/testdata/oracle/run.sh), each cut
 // into its kind and the rest.
 func readProbeLines(t *testing.T, name string) [][2]string {
 	t.Helper()
