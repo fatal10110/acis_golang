@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -45,16 +46,15 @@ const (
 // FrameExOlympiadMode switches the receiver's client into an Olympiad mode:
 // a competitor's side, or none.
 func FrameExOlympiadMode(mode int) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExOlympiadMode)
-	w.WriteUint8(uint8(mode))
+	w := newWriter()
+	layout.EncodeExOlympiadMode(w, layout.ExOlympiadMode{Mode: uint8(mode)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExOlympiadMatchEnd closes the receiver's Olympiad match window.
 func FrameExOlympiadMatchEnd() wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExOlympiadMatchEnd)
+	w := newWriter()
+	layout.EncodeExOlympiadMatchEnd(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -72,16 +72,11 @@ type OlympiadUserInfo struct {
 // FrameExOlympiadUserInfo shows one competitor's gauges in the receiver's
 // Olympiad match window.
 func FrameExOlympiadUserInfo(u OlympiadUserInfo) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExOlympiadUserInfo)
-	w.WriteUint8(uint8(u.Side))
-	w.WriteInt32(u.ObjectID)
-	w.WriteString(u.Name)
-	w.WriteInt32(u.ClassID)
-	w.WriteInt32(statInt32(u.HP))
-	w.WriteInt32(statInt32(u.MaxHP))
-	w.WriteInt32(statInt32(u.CP))
-	w.WriteInt32(statInt32(u.MaxCP))
+	w := newWriter()
+	layout.EncodeExOlympiadUserInfo(w, layout.ExOlympiadUserInfo{
+		Side: uint8(u.Side), ObjectID: u.ObjectID, Name: u.Name, ClassID: u.ClassID,
+		HP: statInt32(u.HP), MaxHP: statInt32(u.MaxHP), CP: statInt32(u.CP), MaxCP: statInt32(u.MaxCP),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -90,14 +85,10 @@ func FrameExOlympiadUserInfo(u OlympiadUserInfo) wire.Frame {
 // left; a permanent one's -1 ms reads as 0, and toggles get no special
 // encoding.
 func FrameExOlympiadSpelledInfo(objectID int32, effects []AbnormalStatusEffect) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExOlympiadSpelledInfo)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(len(effects)))
+	w := newWriter()
+	layout.EncodeExOlympiadSpelledInfoHead(w, objectID, len(effects))
 	for _, e := range effects {
-		w.WriteInt32(e.SkillID)
-		w.WriteUint16(uint16(e.Level))
-		w.WriteInt32(int32(e.DurationMillis / 1000))
+		layout.EncodeEffectIcon(w, layout.EffectIcon{SkillID: e.SkillID, Level: uint16(e.Level), Seconds: int32(e.DurationMillis / 1000)})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

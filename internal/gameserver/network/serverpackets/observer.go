@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -32,21 +33,15 @@ const (
 // FrameObserverStart builds the ObserverStart packet: the viewpoint's
 // position, then its camera yaw and pitch.
 func FrameObserverStart(at location.Location, yaw, pitch int) wire.Frame {
-	w := newFrameWriter(OpcodeObserverStart)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteInt32(int32(yaw))
-	w.WriteInt32(int32(pitch))
+	w := newWriter()
+	layout.EncodeObserverStart(w, layout.ObserverStart{At: at, Yaw: int32(yaw), Pitch: int32(pitch)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameObserverEnd builds the ObserverEnd packet: the position the
 // observer returns to.
 func FrameObserverEnd(to location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeObserverEnd)
-	w.WriteInt32(int32(to.X))
-	w.WriteInt32(int32(to.Y))
-	w.WriteInt32(int32(to.Z))
+	w := newWriter()
+	layout.EncodeObserverEnd(w, layout.ObserverEnd{To: to})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
