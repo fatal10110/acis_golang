@@ -1,11 +1,10 @@
-package cache
+package xml
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
 
 // TestLoadHTMLLeavesOutUndecodablePages: a page file that is not valid
@@ -45,7 +44,7 @@ func TestLoadHTMLLeavesOutUndecodablePages(t *testing.T) {
 // pages listed once carried a stray 0x97 byte or a UTF-16 encoding; each
 // now loads, with "--" where the stray byte was.
 func TestLoadHTMLDatapackPagesAllDecode(t *testing.T) {
-	dir := datapack.Path(t, "data", "html")
+	dir := datapackPath(t, filepath.Join("data", "html"))
 
 	cache, undecodable, err := LoadHTML(dir)
 	if err != nil {

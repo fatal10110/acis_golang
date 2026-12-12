@@ -167,28 +167,6 @@ func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 		}},
 		{name: "manor area node y", attr: "y", signed: true, doc: `<list><area name="a" castleId="1" minZ="1" maxZ="2"><node x="0" %s/><node x="100" y="0"/><node x="100" y="100"/></area></list>`, load: manorArea},
 
-		// restartPointAreas.xml
-		{name: "restart area minZ", attr: "minZ", signed: true, doc: `<list><area %s maxZ="100">` + square + `</area></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadRestartPoints(path)
-			if err != nil {
-				return 0, err
-			}
-			lo, _ := restartZBand(table.Areas[0])
-			return lo, nil
-		}},
-		{name: "restart area maxZ", attr: "maxZ", signed: true, doc: `<list><area minZ="-100" %s>` + square + `</area></list>`, load: func(dir, path string) (int, error) {
-			table, err := LoadRestartPoints(path)
-			if err != nil {
-				return 0, err
-			}
-			_, hi := restartZBand(table.Areas[0])
-			return hi, nil
-		}},
-		{name: "restart area node x", attr: "x", signed: true, doc: `<list><area minZ="-100" maxZ="100"><node %s y="0"/><node x="100" y="0"/><node x="100" y="100"/></area></list>`, load: func(dir, path string) (int, error) {
-			_, err := LoadRestartPoints(path)
-			return noValue, err
-		}},
-
 		// boatRoutes.xml
 		{name: "boat itinerary item1", attr: "item1", doc: `<list><itinerary dock1="GIRAN" dock2="TALKING_ISLAND" %s item2="2" heading="1"><route>` + boatNode + `</route><route>` + boatNode + `</route></itinerary></list>`, load: func(dir, path string) (int, error) {
 			itineraries, err := LoadBoatRoutes(path)

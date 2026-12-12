@@ -1,4 +1,4 @@
-package cache
+package xml
 
 import (
 	"os"
@@ -6,8 +6,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
 
 func writeHTML(t *testing.T, dir, name, content string) {
@@ -78,7 +76,7 @@ func TestHTMLPathsAreSorted(t *testing.T) {
 }
 
 func TestLoadHTMLAgainstDatapack(t *testing.T) {
-	dir := datapack.Path(t, "data", "html")
+	dir := datapackPath(t, filepath.Join("data", "html"))
 
 	cache, _, err := LoadHTML(dir)
 	if err != nil {

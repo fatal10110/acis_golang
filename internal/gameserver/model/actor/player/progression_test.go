@@ -618,7 +618,7 @@ func TestRewardExpAndSpUpdatesUserInfo(t *testing.T) {
 			c := newProgressionCharacter()
 			c.Exp, c.SP = tc.startExp, tc.startSP
 			if tc.table != nil {
-				c.CharLevel = tc.table.levelForExp(tc.startExp)
+				c.CharLevel = tc.table.LevelForExp(tc.startExp)
 			}
 			rec := recordEvents(c)
 			c.RewardExpAndSp(tc.table, tc.addExp, tc.addSP)

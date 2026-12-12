@@ -54,6 +54,9 @@ func probeInt(found func(int) bool) (int, error) {
 	return 0, fmt.Errorf("no entry loaded under any expected value")
 }
 
+// noValue marks a field whose loaded value is not cheaply observable.
+const noValue = -1 << 40
+
 type literalField struct {
 	name    string
 	attr    string
@@ -71,6 +74,8 @@ type literalField struct {
 // rejection must name the attribute and the file.
 func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 	t.Parallel()
+
+	const square = `<node x="0" y="0"/><node x="100" y="0"/><node x="100" y="100"/><node x="0" y="100"/>`
 
 	fields := []literalField{
 		// teleports.xml, instantTeleports.xml: decimal controls.
@@ -104,6 +109,28 @@ func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 			}
 			l, _ := table.Find(1)
 			return l.NPCID, nil
+		}},
+
+		// restartPointAreas.xml
+		{name: "restart area minZ", attr: "minZ", signed: true, doc: `<list><area %s maxZ="100">` + square + `</area></list>`, load: func(dir, path string) (int, error) {
+			table, err := LoadRestartPoints(path)
+			if err != nil {
+				return 0, err
+			}
+			lo, _ := restartZBand(table.Areas[0])
+			return lo, nil
+		}},
+		{name: "restart area maxZ", attr: "maxZ", signed: true, doc: `<list><area minZ="-100" %s>` + square + `</area></list>`, load: func(dir, path string) (int, error) {
+			table, err := LoadRestartPoints(path)
+			if err != nil {
+				return 0, err
+			}
+			_, hi := restartZBand(table.Areas[0])
+			return hi, nil
+		}},
+		{name: "restart area node x", attr: "x", signed: true, doc: `<list><area minZ="-100" maxZ="100"><node %s y="0"/><node x="100" y="0"/><node x="100" y="100"/></area></list>`, load: func(dir, path string) (int, error) {
+			_, err := LoadRestartPoints(path)
+			return noValue, err
 		}},
 	}
 
@@ -140,6 +167,9 @@ func TestIntAttrGrammarMatchesReferencePerField(t *testing.T) {
 				}
 				if err != nil {
 					t.Fatalf("load(%s) error: %v", attr, err)
+				}
+				if got == noValue {
+					return
 				}
 				if strconv.Itoa(got) != want {
 					t.Fatalf("load(%s) = %d, want %s", attr, got, want)
