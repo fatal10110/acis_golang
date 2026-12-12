@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -24,17 +25,10 @@ const (
 // common page: its type (0 dwarven, 1 common), the crafter's max MP, then
 // each recipe id with its 1-based position.
 func FrameRecipeBookItemList(dwarven bool, maxMP float64, recipes []recipe.Recipe) wire.Frame {
-	w := newFrameWriter(OpcodeRecipeBookItemList)
-	if dwarven {
-		w.WriteInt32(0)
-	} else {
-		w.WriteInt32(1)
-	}
-	w.WriteInt32(statInt32(maxMP))
-	w.WriteInt32(int32(len(recipes)))
+	w := newWriter()
+	layout.EncodeRecipeBookItemListHead(w, !dwarven, statInt32(maxMP), len(recipes))
 	for i, r := range recipes {
-		w.WriteInt32(int32(r.ID))
-		w.WriteInt32(int32(i + 1))
+		layout.EncodeRecipeEntry(w, int32(r.ID), int32(i+1))
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -44,15 +38,9 @@ func FrameRecipeBookItemList(dwarven bool, maxMP float64, recipes []recipe.Recip
 // outcome of the attempt that sent it (RecipeMakeInfoNone when none was
 // made).
 func FrameRecipeItemMakeInfo(r recipe.Recipe, mp, maxMP float64, status int32) wire.Frame {
-	w := newFrameWriter(OpcodeRecipeItemMakeInfo)
-	w.WriteInt32(int32(r.ID))
-	if r.Dwarven {
-		w.WriteInt32(0)
-	} else {
-		w.WriteInt32(1)
-	}
-	w.WriteInt32(statInt32(mp))
-	w.WriteInt32(statInt32(maxMP))
-	w.WriteInt32(status)
+	w := newWriter()
+	layout.EncodeRecipeItemMakeInfo(w, layout.RecipeItemMakeInfo{
+		RecipeID: int32(r.ID), Common: !r.Dwarven, MP: statInt32(mp), MaxMP: statInt32(maxMP), Status: status,
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

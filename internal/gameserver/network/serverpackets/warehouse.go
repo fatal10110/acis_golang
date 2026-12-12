@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -33,19 +34,12 @@ const (
 )
 
 // PackageRecipient is one same-account character that can receive freight.
-type PackageRecipient struct {
-	ObjectID int32
-	Name     string
-}
+type PackageRecipient = layout.PackageRecipient
 
 // FramePackageToList builds the freight recipient list.
 func FramePackageToList(recipients []PackageRecipient) wire.Frame {
-	w := newFrameWriter(OpcodePackageToList)
-	w.WriteInt32(int32(len(recipients)))
-	for _, r := range recipients {
-		w.WriteInt32(r.ObjectID)
-		w.WriteString(r.Name)
-	}
+	w := newWriter()
+	layout.EncodePackageToList(w, layout.PackageToList{Recipients: recipients})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -53,14 +47,14 @@ func FramePackageToList(recipients []PackageRecipient) wire.Frame {
 // sent as freight. An item whose template templates no longer holds (one a
 // reload removed) is left out.
 func FramePackageSendableList(objectID, playerAdena int32, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(OpcodePackageSendableList)
-	w.WriteInt32(objectID)
-	w.WriteInt32(playerAdena)
-	countOffset := w.Len()
-	w.WriteInt32(0) // backfilled with the written count once the loop below finishes
+	w := newWriter()
+	// The count is backfilled with the written count once the loop finishes.
+	countOffset := layout.EncodePackageSendableListHead(w, objectID, playerAdena)
 	var written int32
+	var row layout.WarehouseItem
 	for _, inst := range items {
-		if writeWarehouseItem(w, inst, templates, false) {
+		if fillWarehouseItem(&row, inst, templates) {
+			layout.EncodePackageItem(w, &row.TradeItem)
 			written++
 		}
 	}
@@ -71,29 +65,32 @@ func FramePackageSendableList(objectID, playerAdena int32, items []*item.Instanc
 // FrameWarehouseDepositList builds the list of inventory items that can be
 // deposited into a warehouse.
 func FrameWarehouseDepositList(whType WarehouseType, playerAdena int32, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	return frameWarehouseList(OpcodeWarehouseDepositList, whType, playerAdena, items, templates)
+	w := newWriter()
+	countOffset := layout.EncodeWarehouseDepositListHead(w, whType, playerAdena)
+	return frameWarehouseRows(w, countOffset, items, templates)
 }
 
 // FrameWarehouseWithdrawList builds the active warehouse contents that can
 // be withdrawn.
 func FrameWarehouseWithdrawList(whType WarehouseType, playerAdena int32, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	return frameWarehouseList(OpcodeWarehouseWithdrawList, whType, playerAdena, items, templates)
+	w := newWriter()
+	countOffset := layout.EncodeWarehouseWithdrawListHead(w, whType, playerAdena)
+	return frameWarehouseRows(w, countOffset, items, templates)
 }
 
-// frameWarehouseList builds a deposit or withdraw list. An item whose
-// template templates no longer holds (one a reload removed) is left out.
-func frameWarehouseList(opcode byte, whType WarehouseType, playerAdena int32, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
-	w := newFrameWriter(opcode)
-	w.WriteUint16(uint16(whType))
-	w.WriteInt32(playerAdena)
-	countOffset, err := reserveUint16Count(w, len(items))
-	if err != nil {
+// frameWarehouseRows writes the rows of a deposit or withdraw list started in
+// w and patches its count. An item whose template templates no longer holds
+// (one a reload removed) is left out.
+func frameWarehouseRows(w *wire.Writer, countOffset int, items []*item.Instance, templates *item.Table) (wire.Frame, error) {
+	if _, err := wire.Uint16Count(len(items)); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
 	}
 	var written int
+	var row layout.WarehouseItem
 	for _, inst := range items {
-		if writeWarehouseItem(w, inst, templates, true) {
+		if fillWarehouseItem(&row, inst, templates) {
+			layout.EncodeWarehouseItem(w, &row)
 			written++
 		}
 	}
@@ -101,9 +98,9 @@ func frameWarehouseList(opcode byte, whType WarehouseType, playerAdena int32, it
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// writeWarehouseItem writes inst's row and reports whether it did: a nil
-// item, or one whose template templates no longer holds, writes nothing.
-func writeWarehouseItem(w *wire.Writer, inst *item.Instance, templates *item.Table, includeAugmentation bool) bool {
+// fillWarehouseItem sets row to inst's row and reports whether it has one: a
+// nil item, or one whose template templates no longer holds, has none.
+func fillWarehouseItem(row *layout.WarehouseItem, inst *item.Instance, templates *item.Table) bool {
 	if inst == nil {
 		return false
 	}
@@ -112,27 +109,10 @@ func writeWarehouseItem(w *wire.Writer, inst *item.Instance, templates *item.Tab
 	if !ok {
 		return false
 	}
-	category, subCategory := tmpl.Category()
-
-	w.WriteUint16(uint16(category))
-	w.WriteInt32(st.ObjectID)
-	w.WriteInt32(st.TemplateID)
-	w.WriteInt32(int32(st.Count))
-	w.WriteUint16(uint16(subCategory))
-	w.WriteUint16(uint16(st.CustomType1))
-	w.WriteInt32(int32(tmpl.Slot))
-	w.WriteUint16(uint16(st.EnchantLevel))
-	w.WriteUint16(uint16(st.CustomType2))
-	w.WriteUint16(0)
-	w.WriteInt32(st.ObjectID)
-
-	if includeAugmentation {
-		if st.Augmentation == nil {
-			w.WriteInt64(0)
-		} else {
-			w.WriteInt32(st.Augmentation.Attributes & 0x0000ffff)
-			w.WriteInt32(st.Augmentation.Attributes >> 16)
-		}
+	fillTradeItem(&row.TradeItem, tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+	row.Augmentation = 0
+	if st.Augmentation != nil {
+		row.Augmentation = st.Augmentation.Attributes
 	}
 	return true
 }
