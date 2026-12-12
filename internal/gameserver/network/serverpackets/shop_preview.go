@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"github.com/fatal10110/acis_golang/shared/model/buylist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -34,40 +35,24 @@ func FrameShopPreviewList(list buylist.List, currentMoney, expertise, wearPrice 
 	if err != nil {
 		return wire.Frame{}, err
 	}
-	w := newFrameWriter(OpcodeShopPreviewList)
-	w.WriteUint8(0xc0)
-	w.WriteUint8(0x13)
-	w.WriteUint8(0)
-	w.WriteUint8(0)
-	w.WriteInt32(int32(currentMoney))
-	w.WriteInt32(int32(list.ID))
-	w.WriteUint16(n)
+	w := newWriter()
+	layout.EncodeShopPreviewListHead(w, int32(currentMoney), int32(list.ID), int(n))
 	for _, tmpl := range shown {
 		category, subCategory := tmpl.Category()
-		w.WriteInt32(tmpl.ID)
-		w.WriteUint16(uint16(subCategory))
 		// The slot is a 16-bit field: the higher slot bits do not fit.
 		slot := uint16(tmpl.Slot)
 		if category == item.CategoryMoneyOrEtcItem {
 			slot = 0
 		}
-		w.WriteUint16(slot)
-		w.WriteInt32(int32(wearPrice))
+		layout.EncodePreviewItem(w, layout.PreviewItem{ItemID: tmpl.ID, SubCategory: uint16(subCategory), Slot: slot, Price: int32(wearPrice)})
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// previewInfoOrder is the paperdoll position each ShopPreviewInfo field
-// shows, in wire order.
-var previewInfoOrder = [item.PaperdollSlots]int{2, 1, 3, 5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0}
-
 // FrameShopPreviewInfo builds the packet showing the items of items, the
 // item id tried on at each paperdoll position, worn.
 func FrameShopPreviewInfo(items [item.PaperdollSlots]int32) wire.Frame {
-	w := newFrameWriter(OpcodeShopPreviewInfo)
-	w.WriteInt32(item.PaperdollSlots)
-	for _, slot := range previewInfoOrder {
-		w.WriteInt32(items[slot])
-	}
+	w := newWriter()
+	layout.EncodeShopPreviewInfo(w, layout.ShopPreviewInfo{Items: items})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

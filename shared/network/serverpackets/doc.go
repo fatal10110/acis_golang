@@ -4,7 +4,8 @@
 // sender chooses has the two functions and no struct. A packet whose sender
 // picks or converts rows from a list of its own, such as a roster, also has an
 // encoder of its head and one of a row, so it writes them without building
-// another list.
+// another list. The row encoders of the item, store and workshop lists take a
+// pointer, so a long list is not copied row by row.
 //
 // An encoder appends the whole payload, opcode included, to the writer it is
 // given and does not validate; the caller owns the writer. A decoder takes the

@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/henna"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -34,16 +35,10 @@ type HennaStats struct {
 // player's adena, how many symbols the class may wear, then per symbol its
 // id, dye, the dyes a draw takes, the draw price and a constant 1.
 func FrameHennaEquipList(adena, maxSlots int, hennas []henna.Henna) wire.Frame {
-	w := newFrameWriter(OpcodeHennaEquipList)
-	w.WriteInt32(int32(adena))
-	w.WriteInt32(int32(maxSlots))
-	w.WriteInt32(int32(len(hennas)))
+	w := newWriter()
+	layout.EncodeHennaEquipListHead(w, int32(adena), int32(maxSlots), len(hennas))
 	for _, h := range hennas {
-		w.WriteInt32(int32(h.SymbolID))
-		w.WriteInt32(h.DyeID)
-		w.WriteInt32(henna.DrawAmount)
-		w.WriteInt32(int32(h.DrawPrice))
-		w.WriteInt32(1)
+		layout.EncodeHennaOffer(w, hennaOffer(h, henna.DrawAmount, h.DrawPrice))
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -53,16 +48,10 @@ func FrameHennaEquipList(adena, maxSlots int, hennas []henna.Henna) wire.Frame {
 // its id, dye, the dyes a deletion hands back, the deletion price and a
 // constant 1.
 func FrameHennaUnequipList(adena, emptySlots int, hennas []henna.Henna) wire.Frame {
-	w := newFrameWriter(OpcodeHennaUnequipList)
-	w.WriteInt32(int32(adena))
-	w.WriteInt32(int32(emptySlots))
-	w.WriteInt32(int32(len(hennas)))
+	w := newWriter()
+	layout.EncodeHennaUnequipListHead(w, int32(adena), int32(emptySlots), len(hennas))
 	for _, h := range hennas {
-		w.WriteInt32(int32(h.SymbolID))
-		w.WriteInt32(h.DyeID)
-		w.WriteInt32(henna.RemoveAmount)
-		w.WriteInt32(int32(h.RemovePrice()))
-		w.WriteInt32(1)
+		layout.EncodeHennaOffer(w, hennaOffer(h, henna.RemoveAmount, h.RemovePrice()))
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
@@ -72,9 +61,10 @@ func FrameHennaUnequipList(adena, emptySlots int, hennas []henna.Henna) wire.Fra
 // adena, then INT, STR, CON, MEN, DEX and WIT each as the current value
 // and, in one byte, the value once drawn.
 func FrameHennaItemInfo(h henna.Henna, adena int, now HennaStats) wire.Frame {
-	w := newFrameWriter(OpcodeHennaItemInfo)
-	writeHennaDetails(w, h, henna.DrawAmount, h.DrawPrice, adena)
-	writeHennaStats(w, now, HennaStats{INT: now.INT + h.INT, STR: now.STR + h.STR, CON: now.CON + h.CON, MEN: now.MEN + h.MEN, DEX: now.DEX + h.DEX, WIT: now.WIT + h.WIT})
+	w := newWriter()
+	details := hennaDetails(hennaOffer(h, henna.DrawAmount, h.DrawPrice), adena, now,
+		HennaStats{INT: now.INT + h.INT, STR: now.STR + h.STR, CON: now.CON + h.CON, MEN: now.MEN + h.MEN, DEX: now.DEX + h.DEX, WIT: now.WIT + h.WIT})
+	layout.EncodeHennaItemInfo(w, layout.HennaItemInfo{HennaDetails: details})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -83,33 +73,31 @@ func FrameHennaItemInfo(h henna.Henna, adena int, now HennaStats) wire.Frame {
 // constant 1, the player's adena, then INT, STR, CON, MEN, DEX and WIT each
 // as the current value and, in one byte, the value once deleted.
 func FrameHennaItemUnequipInfo(h henna.Henna, adena int, now HennaStats) wire.Frame {
-	w := newFrameWriter(OpcodeHennaItemUnequipInfo)
-	writeHennaDetails(w, h, henna.RemoveAmount, h.RemovePrice(), adena)
-	writeHennaStats(w, now, HennaStats{INT: now.INT - h.INT, STR: now.STR - h.STR, CON: now.CON - h.CON, MEN: now.MEN - h.MEN, DEX: now.DEX - h.DEX, WIT: now.WIT - h.WIT})
+	w := newWriter()
+	details := hennaDetails(hennaOffer(h, henna.RemoveAmount, h.RemovePrice()), adena, now,
+		HennaStats{INT: now.INT - h.INT, STR: now.STR - h.STR, CON: now.CON - h.CON, MEN: now.MEN - h.MEN, DEX: now.DEX - h.DEX, WIT: now.WIT - h.WIT})
+	layout.EncodeHennaItemUnequipInfo(w, layout.HennaItemUnequipInfo{HennaDetails: details})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-func writeHennaDetails(w *wire.Writer, h henna.Henna, dyes, price, adena int) {
-	w.WriteInt32(int32(h.SymbolID))
-	w.WriteInt32(h.DyeID)
-	w.WriteInt32(int32(dyes))
-	w.WriteInt32(int32(price))
-	w.WriteInt32(1)
-	w.WriteInt32(int32(adena))
+func hennaOffer(h henna.Henna, dyes, price int) layout.HennaOffer {
+	return layout.HennaOffer{SymbolID: int32(h.SymbolID), DyeID: h.DyeID, DyeAmount: int32(dyes), Price: int32(price)}
 }
 
-// writeHennaStats writes each attribute's current value as an int32 and
-// its changed value as its low byte.
-func writeHennaStats(w *wire.Writer, now, after HennaStats) {
-	for _, pair := range [6][2]int{
-		{now.INT, after.INT},
-		{now.STR, after.STR},
-		{now.CON, after.CON},
-		{now.MEN, after.MEN},
-		{now.DEX, after.DEX},
-		{now.WIT, after.WIT},
-	} {
-		w.WriteInt32(int32(pair[0]))
-		w.WriteUint8(uint8(pair[1]))
+// hennaDetails pairs each attribute's current value with the low byte of its
+// changed value.
+func hennaDetails(offer layout.HennaOffer, adena int, now, after HennaStats) layout.HennaDetails {
+	stat := func(now, after int) layout.HennaStat {
+		return layout.HennaStat{Now: int32(now), After: uint8(after)}
+	}
+	return layout.HennaDetails{
+		HennaOffer: offer,
+		Adena:      int32(adena),
+		INT:        stat(now.INT, after.INT),
+		STR:        stat(now.STR, after.STR),
+		CON:        stat(now.CON, after.CON),
+		MEN:        stat(now.MEN, after.MEN),
+		DEX:        stat(now.DEX, after.DEX),
+		WIT:        stat(now.WIT, after.WIT),
 	}
 }
