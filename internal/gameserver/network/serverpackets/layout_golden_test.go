@@ -82,6 +82,7 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeFlyToLocation:       rereads(layout.EncodeFlyToLocation, layout.DecodeFlyToLocation),
 		OpcodePetStatusShow:       rereads(layout.EncodePetStatusShow, layout.DecodePetStatusShow),
 		OpcodePetDelete:           rereads(layout.EncodePetDelete, layout.DecodePetDelete),
+		OpcodeSetSummonRemainTime: rereads(layout.EncodeSetSummonRemainTime, layout.DecodeSetSummonRemainTime),
 		OpcodePetItemList:         rereads(layout.EncodePetItemList, layout.DecodePetItemList),
 		OpcodePetInventoryUpdate:  rereads(layout.EncodePetInventoryUpdate, layout.DecodePetInventoryUpdate),
 		OpcodeGMViewCharacterInfo: rereads(layout.EncodeGMViewCharacterInfo, layout.DecodeGMViewCharacterInfo),
