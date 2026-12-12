@@ -17,8 +17,8 @@ type ItemList struct {
 func EncodeItemList(w *wire.Writer, p ItemList) {
 	offset := EncodeItemListHead(w, p.ShowWindow)
 	w.PatchUint16(offset, uint16(len(p.Items)))
-	for _, row := range p.Items {
-		EncodeItemRow(w, row)
+	for i := range p.Items {
+		EncodeItemRow(w, &p.Items[i])
 	}
 }
 
@@ -47,9 +47,9 @@ type ItemChange struct {
 }
 
 // EncodeItemChange writes one InventoryUpdate row.
-func EncodeItemChange(w *wire.Writer, c ItemChange) {
+func EncodeItemChange(w *wire.Writer, c *ItemChange) {
 	w.WriteUint16(c.State)
-	EncodeItemRow(w, c.ItemRow)
+	EncodeItemRow(w, &c.ItemRow)
 }
 
 // InventoryUpdate is the items of a character's inventory that changed.
@@ -61,8 +61,8 @@ type InventoryUpdate struct {
 func EncodeInventoryUpdate(w *wire.Writer, p InventoryUpdate) {
 	offset := EncodeInventoryUpdateHead(w)
 	w.PatchUint16(offset, uint16(len(p.Changes)))
-	for _, c := range p.Changes {
-		EncodeItemChange(w, c)
+	for i := range p.Changes {
+		EncodeItemChange(w, &p.Changes[i])
 	}
 }
 
@@ -94,8 +94,8 @@ type GMViewItemList struct {
 func EncodeGMViewItemList(w *wire.Writer, p GMViewItemList) {
 	offset := EncodeGMViewItemListHead(w, p.Owner, p.Limit)
 	w.PatchUint16(offset, uint16(len(p.Items)))
-	for _, row := range p.Items {
-		EncodeItemRow(w, row)
+	for i := range p.Items {
+		EncodeItemRow(w, &p.Items[i])
 	}
 }
 

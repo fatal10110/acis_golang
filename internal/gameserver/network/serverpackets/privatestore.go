@@ -33,7 +33,8 @@ func FramePrivateStoreManageListSell(ownerID int32, packaged bool, adena int, ca
 	writeInt32Rows(w, countOffset, candidates, func(c privatestore.SellCandidate) bool {
 		tmpl, ok := templates.Get(c.Item.TemplateID)
 		if ok {
-			layout.EncodeStoreSellItem(w, storeSellItem(tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice))
+			row := storeSellItem(tmpl, c.Item.ObjectID, c.Count, c.Item.EnchantLevel, tmpl.ReferencePrice)
+			layout.EncodeStoreSellItem(w, &row)
 		}
 		return ok
 	})
@@ -59,7 +60,7 @@ func writeListedSellRows(w *wire.Writer, countOffset int, listed []privatestore.
 	writeInt32Rows(w, countOffset, listed, func(row privatestore.SellItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			layout.EncodeStoreSellListing(w, layout.StoreSellListing{
+			layout.EncodeStoreSellListing(w, &layout.StoreSellListing{
 				StoreSellItem:  storeSellItem(tmpl, row.ObjectID, row.Count, row.Enchant, int32(row.Price)),
 				ReferencePrice: tmpl.ReferencePrice,
 			})
@@ -105,14 +106,15 @@ func FramePrivateStoreManageListBuy(ownerID int32, adena int, candidates []item.
 	writeInt32Rows(w, countOffset, candidates, func(st item.InstanceState) bool {
 		tmpl, ok := templates.Get(st.TemplateID)
 		if ok {
-			layout.EncodeStoreBuyItem(w, storeBuyItem(tmpl, st.EnchantLevel, st.Count))
+			wanted := storeBuyItem(tmpl, st.EnchantLevel, st.Count)
+			layout.EncodeStoreBuyItem(w, &wanted)
 		}
 		return ok
 	})
 	writeInt32Rows(w, layout.EncodeRowCount(w), listed, func(row privatestore.BuyItem) bool {
 		tmpl, ok := templates.Get(row.TemplateID)
 		if ok {
-			layout.EncodeStoreBuyListing(w, layout.StoreBuyListing{StoreBuyItem: storeBuyItem(tmpl, row.Enchant, row.Quantity), Price: int32(row.Price)})
+			layout.EncodeStoreBuyListing(w, &layout.StoreBuyListing{StoreBuyItem: storeBuyItem(tmpl, row.Enchant, row.Quantity), Price: int32(row.Price)})
 		}
 		return ok
 	})
@@ -130,7 +132,7 @@ func FramePrivateStoreListBuy(ownerID int32, sellerAdena int, offers []privatest
 	writeInt32Rows(w, countOffset, offers, func(offer privatestore.BuyOffer) bool {
 		tmpl, ok := templates.Get(offer.TemplateID)
 		if ok {
-			layout.EncodeStoreBuyOffer(w, layout.StoreBuyOffer{
+			layout.EncodeStoreBuyOffer(w, &layout.StoreBuyOffer{
 				ObjectID:     offer.ObjectID,
 				StoreBuyItem: storeBuyItem(tmpl, offer.Enchant, offer.Count),
 				Price:        int32(offer.Price),
@@ -208,7 +210,7 @@ func FrameRecipeShopSellList(crafterID int32, mp, maxMP float64, customerAdena i
 
 func writeManufactureItems(w *wire.Writer, offered []privatestore.ManufactureItem) {
 	for _, m := range offered {
-		layout.EncodeManufactureRecipe(w, layout.ManufactureRecipe{RecipeID: int32(m.RecipeID), Cost: int32(m.Cost)})
+		layout.EncodeManufactureRecipe(w, &layout.ManufactureRecipe{RecipeID: int32(m.RecipeID), Cost: int32(m.Cost)})
 	}
 }
 

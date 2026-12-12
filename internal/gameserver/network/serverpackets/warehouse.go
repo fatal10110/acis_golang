@@ -51,9 +51,10 @@ func FramePackageSendableList(objectID, playerAdena int32, items []*item.Instanc
 	// The count is backfilled with the written count once the loop finishes.
 	countOffset := layout.EncodePackageSendableListHead(w, objectID, playerAdena)
 	var written int32
+	var row layout.WarehouseItem
 	for _, inst := range items {
-		if it, ok := warehouseItem(inst, templates); ok {
-			layout.EncodePackageItem(w, it.TradeItem)
+		if fillWarehouseItem(&row, inst, templates) {
+			layout.EncodePackageItem(w, &row.TradeItem)
 			written++
 		}
 	}
@@ -86,9 +87,10 @@ func frameWarehouseRows(w *wire.Writer, countOffset int, items []*item.Instance,
 		return wire.Frame{}, err
 	}
 	var written int
+	var row layout.WarehouseItem
 	for _, inst := range items {
-		if it, ok := warehouseItem(inst, templates); ok {
-			layout.EncodeWarehouseItem(w, it)
+		if fillWarehouseItem(&row, inst, templates) {
+			layout.EncodeWarehouseItem(w, &row)
 			written++
 		}
 	}
@@ -96,20 +98,20 @@ func frameWarehouseRows(w *wire.Writer, countOffset int, items []*item.Instance,
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter), nil
 }
 
-// warehouseItem is inst's row and whether it has one: a nil item, or one
-// whose template templates no longer holds, has none.
-func warehouseItem(inst *item.Instance, templates *item.Table) (layout.WarehouseItem, bool) {
+// fillWarehouseItem sets row to inst's row and reports whether it has one: a
+// nil item, or one whose template templates no longer holds, has none.
+func fillWarehouseItem(row *layout.WarehouseItem, inst *item.Instance, templates *item.Table) bool {
 	if inst == nil {
-		return layout.WarehouseItem{}, false
+		return false
 	}
 	st := inst.Snapshot()
 	tmpl, ok := templates.Get(st.TemplateID)
 	if !ok {
-		return layout.WarehouseItem{}, false
+		return false
 	}
-	row := layout.WarehouseItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)}
+	*row = layout.WarehouseItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)}
 	if st.Augmentation != nil {
 		row.Augmentation = st.Augmentation.Attributes
 	}
-	return row, true
+	return true
 }

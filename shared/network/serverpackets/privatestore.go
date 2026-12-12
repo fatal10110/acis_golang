@@ -29,7 +29,7 @@ type StoreSellItem struct {
 }
 
 // EncodeStoreSellItem writes one unlisted sell store row.
-func EncodeStoreSellItem(w *wire.Writer, it StoreSellItem) {
+func EncodeStoreSellItem(w *wire.Writer, it *StoreSellItem) {
 	w.WriteInt32(it.SubCategory)
 	w.WriteInt32(it.ObjectID)
 	w.WriteInt32(it.ItemID)
@@ -58,8 +58,8 @@ type StoreSellListing struct {
 }
 
 // EncodeStoreSellListing writes one listed sell store row.
-func EncodeStoreSellListing(w *wire.Writer, it StoreSellListing) {
-	EncodeStoreSellItem(w, it.StoreSellItem)
+func EncodeStoreSellListing(w *wire.Writer, it *StoreSellListing) {
+	EncodeStoreSellItem(w, &it.StoreSellItem)
 	w.WriteInt32(it.ReferencePrice)
 }
 
@@ -82,8 +82,8 @@ type PrivateStoreManageListSell struct {
 func EncodePrivateStoreManageListSell(w *wire.Writer, p PrivateStoreManageListSell) {
 	offset := EncodePrivateStoreManageListSellHead(w, p.OwnerID, p.Packaged, p.Adena)
 	w.PatchInt32(offset, int32(len(p.Candidates)))
-	for _, it := range p.Candidates {
-		EncodeStoreSellItem(w, it)
+	for i := range p.Candidates {
+		EncodeStoreSellItem(w, &p.Candidates[i])
 	}
 	encodeRows(w, p.Listed, EncodeStoreSellListing)
 }
@@ -122,8 +122,8 @@ type PrivateStoreListSell struct {
 func EncodePrivateStoreListSell(w *wire.Writer, p PrivateStoreListSell) {
 	offset := EncodePrivateStoreListSellHead(w, p.OwnerID, p.Packaged, p.BuyerAdena)
 	w.PatchInt32(offset, int32(len(p.Items)))
-	for _, it := range p.Items {
-		EncodeStoreSellListing(w, it)
+	for i := range p.Items {
+		EncodeStoreSellListing(w, &p.Items[i])
 	}
 }
 
@@ -158,7 +158,7 @@ type StoreBuyItem struct {
 }
 
 // EncodeStoreBuyItem writes one unlisted buy store row.
-func EncodeStoreBuyItem(w *wire.Writer, it StoreBuyItem) {
+func EncodeStoreBuyItem(w *wire.Writer, it *StoreBuyItem) {
 	w.WriteInt32(it.ItemID)
 	w.WriteUint16(it.Enchant)
 	w.WriteInt32(it.Count)
@@ -184,8 +184,8 @@ type StoreBuyListing struct {
 }
 
 // EncodeStoreBuyListing writes one wanted buy store row.
-func EncodeStoreBuyListing(w *wire.Writer, it StoreBuyListing) {
-	EncodeStoreBuyItem(w, it.StoreBuyItem)
+func EncodeStoreBuyListing(w *wire.Writer, it *StoreBuyListing) {
+	EncodeStoreBuyItem(w, &it.StoreBuyItem)
 	w.WriteInt32(it.Price)
 	w.WriteInt32(it.ReferencePrice)
 }
@@ -209,8 +209,8 @@ type PrivateStoreManageListBuy struct {
 func EncodePrivateStoreManageListBuy(w *wire.Writer, p PrivateStoreManageListBuy) {
 	offset := EncodePrivateStoreManageListBuyHead(w, p.OwnerID, p.Adena)
 	w.PatchInt32(offset, int32(len(p.Candidates)))
-	for _, it := range p.Candidates {
-		EncodeStoreBuyItem(w, it)
+	for i := range p.Candidates {
+		EncodeStoreBuyItem(w, &p.Candidates[i])
 	}
 	encodeRows(w, p.Listed, EncodeStoreBuyListing)
 }
@@ -246,9 +246,9 @@ type StoreBuyOffer struct {
 }
 
 // EncodeStoreBuyOffer writes one PrivateStoreListBuy row.
-func EncodeStoreBuyOffer(w *wire.Writer, o StoreBuyOffer) {
+func EncodeStoreBuyOffer(w *wire.Writer, o *StoreBuyOffer) {
 	w.WriteInt32(o.ObjectID)
-	EncodeStoreBuyItem(w, o.StoreBuyItem)
+	EncodeStoreBuyItem(w, &o.StoreBuyItem)
 	w.WriteInt32(o.Price)
 	w.WriteInt32(o.Wanted)
 }
@@ -264,8 +264,8 @@ type PrivateStoreListBuy struct {
 func EncodePrivateStoreListBuy(w *wire.Writer, p PrivateStoreListBuy) {
 	offset := EncodePrivateStoreListBuyHead(w, p.OwnerID, p.SellerAdena)
 	w.PatchInt32(offset, int32(len(p.Offers)))
-	for _, o := range p.Offers {
-		EncodeStoreBuyOffer(w, o)
+	for i := range p.Offers {
+		EncodeStoreBuyOffer(w, &p.Offers[i])
 	}
 }
 
@@ -353,7 +353,7 @@ type ManufactureRecipe struct {
 }
 
 // EncodeManufactureRecipe writes one workshop recipe row.
-func EncodeManufactureRecipe(w *wire.Writer, m ManufactureRecipe) {
+func EncodeManufactureRecipe(w *wire.Writer, m *ManufactureRecipe) {
 	w.WriteInt32(m.RecipeID)
 	w.WriteInt32(0)
 	w.WriteInt32(m.Cost)
@@ -421,8 +421,8 @@ type RecipeShopSellList struct {
 // EncodeRecipeShopSellList writes a RecipeShopSellList payload.
 func EncodeRecipeShopSellList(w *wire.Writer, p RecipeShopSellList) {
 	EncodeRecipeShopSellListHead(w, p, len(p.Recipes))
-	for _, m := range p.Recipes {
-		EncodeManufactureRecipe(w, m)
+	for i := range p.Recipes {
+		EncodeManufactureRecipe(w, &p.Recipes[i])
 	}
 }
 

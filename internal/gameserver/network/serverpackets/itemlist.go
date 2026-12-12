@@ -32,6 +32,7 @@ func writeItemList(w *wire.Writer, items []*item.Instance, templates *item.Table
 	countOffset := layout.EncodeItemListHead(w, showWindow)
 
 	var owned int
+	var row layout.ItemRow
 	for _, raw := range items {
 		it := raw.Snapshot()
 		if it.Location != item.LocationInventory && it.Location != item.LocationPaperdoll {
@@ -42,7 +43,8 @@ func writeItemList(w *wire.Writer, items []*item.Instance, templates *item.Table
 		if !ok {
 			continue
 		}
-		layout.EncodeItemRow(w, itemRow(raw, &it, tmpl, it.Location == item.LocationPaperdoll))
+		fillItemRow(&row, raw, &it, tmpl, it.Location == item.LocationPaperdoll)
+		layout.EncodeItemRow(w, &row)
 		owned++
 	}
 
@@ -54,10 +56,11 @@ func writeItemList(w *wire.Writer, items []*item.Instance, templates *item.Table
 	return nil
 }
 
-// itemRow is inst's row of an item list, from the state st read off it.
-func itemRow(inst *item.Instance, st *item.InstanceState, tmpl *item.Template, worn bool) layout.ItemRow {
+// fillItemRow sets row to inst's row of an item list, from the state st read
+// off it.
+func fillItemRow(row *layout.ItemRow, inst *item.Instance, st *item.InstanceState, tmpl *item.Template, worn bool) {
 	category, subCategory := tmpl.Category()
-	row := layout.ItemRow{
+	*row = layout.ItemRow{
 		ItemInfo: layout.ItemInfo{
 			Category:    uint16(category),
 			ObjectID:    st.ObjectID,
@@ -75,5 +78,4 @@ func itemRow(inst *item.Instance, st *item.InstanceState, tmpl *item.Template, w
 	if st.Augmentation != nil {
 		row.Augmentation = st.Augmentation.Attributes
 	}
-	return row
 }

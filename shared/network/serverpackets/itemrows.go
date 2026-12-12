@@ -26,7 +26,7 @@ type ItemInfo struct {
 }
 
 // EncodeItemInfo writes the fields of an ItemInfo.
-func EncodeItemInfo(w *wire.Writer, it ItemInfo) {
+func EncodeItemInfo(w *wire.Writer, it *ItemInfo) {
 	w.WriteUint16(it.Category)
 	w.WriteInt32(it.ObjectID)
 	w.WriteInt32(it.ItemID)
@@ -56,8 +56,8 @@ type ItemRow struct {
 }
 
 // EncodeItemRow writes one ItemRow.
-func EncodeItemRow(w *wire.Writer, row ItemRow) {
-	EncodeItemInfo(w, row.ItemInfo)
+func EncodeItemRow(w *wire.Writer, row *ItemRow) {
+	EncodeItemInfo(w, &row.ItemInfo)
 	w.WriteInt32(row.Augmentation)
 	w.WriteInt32(row.ManaLeft)
 }
@@ -81,7 +81,7 @@ type TradeItem struct {
 }
 
 // EncodeTradeItem writes one TradeItem.
-func EncodeTradeItem(w *wire.Writer, it TradeItem) {
+func EncodeTradeItem(w *wire.Writer, it *TradeItem) {
 	w.WriteUint16(it.Category)
 	w.WriteInt32(it.ObjectID)
 	w.WriteInt32(it.ItemID)
@@ -120,18 +120,10 @@ func rowCount16(w *wire.Writer) int {
 	return offset
 }
 
-// encodeRows16 writes a uint16 count and each row of rows.
-func encodeRows16[T any](w *wire.Writer, rows []T, row func(*wire.Writer, T)) {
-	w.WriteUint16(uint16(len(rows)))
-	for _, v := range rows {
-		row(w, v)
-	}
-}
-
 // encodeRows writes an int32 count and each row of rows.
-func encodeRows[T any](w *wire.Writer, rows []T, row func(*wire.Writer, T)) {
+func encodeRows[T any](w *wire.Writer, rows []T, row func(*wire.Writer, *T)) {
 	w.WriteInt32(int32(len(rows)))
-	for _, v := range rows {
-		row(w, v)
+	for i := range rows {
+		row(w, &rows[i])
 	}
 }

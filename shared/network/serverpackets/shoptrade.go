@@ -18,8 +18,8 @@ type ShopItem struct {
 }
 
 // EncodeShopItem writes one merchant window row.
-func EncodeShopItem(w *wire.Writer, it ShopItem) {
-	EncodeTradeItem(w, it.TradeItem)
+func EncodeShopItem(w *wire.Writer, it *ShopItem) {
+	EncodeTradeItem(w, &it.TradeItem)
 	w.WriteInt32(it.Price)
 }
 
@@ -42,8 +42,8 @@ type BuyList struct {
 func EncodeBuyList(w *wire.Writer, p BuyList) {
 	offset := EncodeBuyListHead(w, p.Money, p.ListID)
 	w.PatchUint16(offset, p.Count)
-	for _, it := range p.Items {
-		EncodeShopItem(w, it)
+	for i := range p.Items {
+		EncodeShopItem(w, &p.Items[i])
 	}
 }
 
@@ -85,8 +85,8 @@ type SellList struct {
 func EncodeSellList(w *wire.Writer, p SellList) {
 	offset := EncodeSellListHead(w, p.Money)
 	w.PatchUint16(offset, uint16(len(p.Items)))
-	for _, it := range p.Items {
-		EncodeShopItem(w, it)
+	for i := range p.Items {
+		EncodeShopItem(w, &p.Items[i])
 	}
 }
 
@@ -170,8 +170,8 @@ type TradeStart struct {
 // EncodeTradeStart writes a TradeStart payload.
 func EncodeTradeStart(w *wire.Writer, p TradeStart) {
 	EncodeTradeStartHead(w, p.PartnerID, len(p.Items))
-	for _, it := range p.Items {
-		EncodeTradeItem(w, it)
+	for i := range p.Items {
+		EncodeTradeItem(w, &p.Items[i])
 	}
 }
 
@@ -198,7 +198,7 @@ type TradeOwnAdd struct {
 
 // EncodeTradeOwnAdd writes a TradeOwnAdd payload.
 func EncodeTradeOwnAdd(w *wire.Writer, p TradeOwnAdd) {
-	encodeTradeAdd(w, opcode.GameServerTradeOwnAdd, p.Item)
+	encodeTradeAdd(w, opcode.GameServerTradeOwnAdd, &p.Item)
 }
 
 // DecodeTradeOwnAdd parses a TradeOwnAdd payload.
@@ -215,7 +215,7 @@ type TradeOtherAdd struct {
 
 // EncodeTradeOtherAdd writes a TradeOtherAdd payload.
 func EncodeTradeOtherAdd(w *wire.Writer, p TradeOtherAdd) {
-	encodeTradeAdd(w, opcode.GameServerTradeOtherAdd, p.Item)
+	encodeTradeAdd(w, opcode.GameServerTradeOtherAdd, &p.Item)
 }
 
 // DecodeTradeOtherAdd parses a TradeOtherAdd payload.
@@ -225,7 +225,7 @@ func DecodeTradeOtherAdd(payload []byte) (TradeOtherAdd, error) {
 	return decoded(&r, TradeOtherAdd{Item: r.tradeItem()})
 }
 
-func encodeTradeAdd(w *wire.Writer, op byte, it TradeItem) {
+func encodeTradeAdd(w *wire.Writer, op byte, it *TradeItem) {
 	w.WriteUint8(op)
 	w.WriteUint16(1) // one row
 	EncodeTradeItem(w, it)
@@ -241,7 +241,7 @@ type TradeChange struct {
 // EncodeTradeChange writes one TradeItemUpdate row.
 func EncodeTradeChange(w *wire.Writer, c TradeChange) {
 	w.WriteUint16(c.Mode)
-	EncodeTradeItem(w, c.Item)
+	EncodeTradeItem(w, &c.Item)
 }
 
 // TradeItemUpdate refreshes how many of each offered item the player can

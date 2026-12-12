@@ -55,8 +55,8 @@ type PackageSendableList struct {
 func EncodePackageSendableList(w *wire.Writer, p PackageSendableList) {
 	offset := EncodePackageSendableListHead(w, p.ObjectID, p.Adena)
 	w.PatchInt32(offset, int32(len(p.Items)))
-	for _, it := range p.Items {
-		EncodePackageItem(w, it)
+	for i := range p.Items {
+		EncodePackageItem(w, &p.Items[i])
 	}
 }
 
@@ -72,7 +72,7 @@ func EncodePackageSendableListHead(w *wire.Writer, objectID, adena int32) int {
 
 // EncodePackageItem writes one freight list row: the item, then its object id
 // again.
-func EncodePackageItem(w *wire.Writer, it TradeItem) {
+func EncodePackageItem(w *wire.Writer, it *TradeItem) {
 	EncodeTradeItem(w, it)
 	w.WriteInt32(it.ObjectID)
 }
@@ -100,8 +100,8 @@ type WarehouseItem struct {
 }
 
 // EncodeWarehouseItem writes one warehouse list row.
-func EncodeWarehouseItem(w *wire.Writer, it WarehouseItem) {
-	EncodePackageItem(w, it.TradeItem)
+func EncodeWarehouseItem(w *wire.Writer, it *WarehouseItem) {
+	EncodePackageItem(w, &it.TradeItem)
 	w.WriteInt32(it.Augmentation & 0x0000ffff)
 	w.WriteInt32(it.Augmentation >> 16)
 }
@@ -180,7 +180,7 @@ func warehouseListHead(w *wire.Writer, op byte, whType wireconst.WarehouseType, 
 
 func encodeWarehouseList(w *wire.Writer, countOffset int, items []WarehouseItem) {
 	w.PatchUint16(countOffset, uint16(len(items)))
-	for _, it := range items {
-		EncodeWarehouseItem(w, it)
+	for i := range items {
+		EncodeWarehouseItem(w, &items[i])
 	}
 }

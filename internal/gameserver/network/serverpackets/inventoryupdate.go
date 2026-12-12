@@ -36,7 +36,7 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 		if !ok {
 			continue
 		}
-		layout.EncodeItemChange(w, layout.ItemChange{
+		layout.EncodeItemChange(w, &layout.ItemChange{
 			State: uint16(update.State),
 			ItemRow: layout.ItemRow{
 				ItemInfo:     updatedItem(update, tmpl),
@@ -55,7 +55,8 @@ func writeInventoryUpdate(w *wire.Writer, updates []itemcontainer.Update, templa
 // writeUpdatedItem writes the item fields an inventory update entry shares
 // between the player and the pet packet, from update and its template.
 func writeUpdatedItem(w *wire.Writer, update itemcontainer.Update, tmpl *item.Template) {
-	layout.EncodeItemInfo(w, updatedItem(update, tmpl))
+	info := updatedItem(update, tmpl)
+	layout.EncodeItemInfo(w, &info)
 }
 
 // updatedItem is the item fields of update's entry.

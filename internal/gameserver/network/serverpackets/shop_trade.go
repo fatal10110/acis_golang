@@ -86,7 +86,7 @@ func writeBuyList(w *wire.Writer, list buylist.List, count func(buylist.Product)
 		if product.SiegeGuardTicket() {
 			price = float64(product.Price) * siegeGuardsPriceRate * (1 + taxRate)
 		}
-		layout.EncodeShopItem(w, layout.ShopItem{TradeItem: tradeItem(tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0), Price: commons.TruncInt32Sat(price)})
+		layout.EncodeShopItem(w, &layout.ShopItem{TradeItem: tradeItem(tmpl, product.ItemID, product.ItemID, max(stock, 0), 0, 0, 0), Price: commons.TruncInt32Sat(price)})
 	}
 	w.PatchUint16(countOffset, uint16(counted))
 	return nil
@@ -116,7 +116,7 @@ func writeSellList(w *wire.Writer, currentMoney int, items []*item.Instance, tem
 		if !ok {
 			continue
 		}
-		layout.EncodeShopItem(w, layout.ShopItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2), Price: tmpl.ReferencePrice / 2})
+		layout.EncodeShopItem(w, &layout.ShopItem{TradeItem: tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2), Price: tmpl.ReferencePrice / 2})
 		written++
 	}
 	w.PatchUint16(countOffset, uint16(written))
@@ -176,7 +176,8 @@ func writeTradeStart(w *wire.Writer, partnerID int32, items []*item.Instance, te
 		inst := row.inst
 		tmpl := row.tmpl
 		st := inst.Snapshot()
-		layout.EncodeTradeItem(w, tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2))
+		row := tradeItem(tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
+		layout.EncodeTradeItem(w, &row)
 	}
 	return nil
 }

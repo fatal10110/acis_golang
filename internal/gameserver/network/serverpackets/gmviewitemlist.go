@@ -31,6 +31,7 @@ func writeGMViewItemList(w *wire.Writer, owner string, limit int, items []*item.
 	}
 	countOffset := layout.EncodeGMViewItemListHead(w, owner, int32(limit))
 	var listed int
+	var row layout.ItemRow
 	for _, raw := range items {
 		it := raw.Snapshot()
 		tmpl, ok := templates.Get(it.TemplateID)
@@ -39,7 +40,8 @@ func writeGMViewItemList(w *wire.Writer, owner string, limit int, items []*item.
 		}
 		listed++
 		worn := it.Location == item.LocationPaperdoll || it.Location == item.LocationPetEquip
-		layout.EncodeItemRow(w, itemRow(raw, &it, tmpl, worn))
+		fillItemRow(&row, raw, &it, tmpl, worn)
+		layout.EncodeItemRow(w, &row)
 	}
 	w.PatchUint16(countOffset, uint16(listed))
 	return nil
