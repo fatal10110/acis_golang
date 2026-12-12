@@ -111,6 +111,29 @@ func (r *reader) location() location.Location {
 	return location.Location{X: int(r.ReadInt32()), Y: int(r.ReadInt32()), Z: int(r.ReadInt32())}
 }
 
+// rows reads an int32 count and that many rows of at least rowSize bytes
+// each; no rows read as nil.
+func rows[T any](r *reader, rowSize int, row func() T) []T {
+	n := r.count(rowSize)
+	if n == 0 {
+		return nil
+	}
+	list := make([]T, n)
+	for i := range list {
+		list[i] = row()
+	}
+	return list
+}
+
+// data reads an int32 byte count and that many bytes; none read as nil.
+func (r *reader) data() []byte {
+	n := r.count(1)
+	if n == 0 {
+		return nil
+	}
+	return r.ReadBytes(n)
+}
+
 // end reports why the payload is not exactly one packet, or nil.
 func (r *reader) end() error {
 	switch {
@@ -136,6 +159,13 @@ func decoded[T any](r *reader, p T) (T, error) {
 // decodeBare decodes a packet that is its opcode alone.
 func decodeBare(packet string, op byte, payload []byte) error {
 	r := newReader(packet, op, payload)
+	return r.end()
+}
+
+// decodeBareExtended decodes an extended packet that is its sub-opcode
+// alone.
+func decodeBareExtended(packet string, sub uint16, payload []byte) error {
+	r := newExtendedReader(packet, sub, payload)
 	return r.end()
 }
 

@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -11,22 +12,22 @@ const OpcodeExPledgeSkillListAdd = opcode.GameServerExPledgeSkillListAdd
 
 // FramePledgeSkillList builds a clan skill list packet.
 func FramePledgeSkillList(skills []SkillListEntry) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExPledgeSkillList)
-	w.WriteInt32(int32(len(skills)))
+	// A clan has a few dozen skills at most; a longer list spills to the
+	// heap.
+	var buf [64]layout.PledgeSkill
+	rows := buf[:0]
 	for _, skill := range skills {
-		w.WriteInt32(skill.ID)
-		w.WriteInt32(skill.Level)
+		rows = append(rows, layout.PledgeSkill{ID: skill.ID, Level: skill.Level})
 	}
+	w := newWriter()
+	layout.EncodePledgeSkillList(w, layout.PledgeSkillList{Skills: rows})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePledgeSkillListAdd builds the clan skill list's addition of one
 // skill at its new level.
 func FramePledgeSkillListAdd(id, level int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExPledgeSkillListAdd)
-	w.WriteInt32(id)
-	w.WriteInt32(level)
+	w := newWriter()
+	layout.EncodePledgeSkillListAdd(w, layout.PledgeSkillListAdd{ID: id, Level: level})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

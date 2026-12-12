@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
@@ -32,9 +33,7 @@ func NpcHtmlBody(html string) string {
 // FrameNpcHtmlMessage builds an HTML dialog packet carrying html as given;
 // the page limit is applied where the page is set, by NpcHtmlBody.
 func FrameNpcHtmlMessage(objectID int32, html string, itemID int32) wire.Frame {
-	w := newFrameWriter(OpcodeNpcHtmlMessage)
-	w.WriteInt32(objectID)
-	w.WriteString(html)
-	w.WriteInt32(itemID)
+	w := newWriter()
+	layout.EncodeNpcHtmlMessage(w, layout.NpcHtmlMessage{ObjectID: objectID, HTML: html, ItemID: itemID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

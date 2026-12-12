@@ -3,6 +3,8 @@ package serverpackets
 import (
 	"strings"
 
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
+
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -11,18 +13,6 @@ import (
 // OpcodeShowBoard is the wire opcode for ShowBoard, the community board
 // window.
 const OpcodeShowBoard = opcode.GameServerShowBoard
-
-// The links of the board window's tab bar, sent ahead of every page.
-var showBoardTabs = [...]string{
-	"bypass _bbshome",
-	"bypass _bbsgetfav",
-	"bypass _bbsloc",
-	"bypass _bbsclan",
-	"bypass _bbsmemo",
-	"bypass _maillist_0_1_0_",
-	"bypass _friendlist_0_",
-	"bypass _bbsgetfav_add",
-}
 
 // ShowBoardNoPage is the content of a page part a page leaves unused: the
 // part's id followed by the text "null".
@@ -51,26 +41,17 @@ func FrameShowBoardFields(fields []string) wire.Frame {
 }
 
 func frameShowBoard(content string) wire.Frame {
-	w := showBoardWriter()
-	w.WriteString(content)
+	w := newWriter()
+	layout.EncodeShowBoardText(w, content)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // frameShowBoardUnits is frameShowBoard over content's UTF-16 code units,
 // written as they are.
 func frameShowBoardUnits(content []uint16) wire.Frame {
-	w := showBoardWriter()
-	w.WriteUTF16(content)
+	w := newWriter()
+	layout.EncodeShowBoard(w, layout.ShowBoard{Content: content})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-}
-
-func showBoardWriter() *wire.Writer {
-	w := newFrameWriter(OpcodeShowBoard)
-	w.WriteUint8(1)
-	for _, tab := range showBoardTabs {
-		w.WriteString(tab)
-	}
-	return w
 }
 
 // The board page limits, in UTF-16 code units.

@@ -150,9 +150,18 @@ func TestServerPacketRoundTrip(t *testing.T) {
 func TestDecodersConsumeExactly(t *testing.T) {
 	for _, rt := range roundTrips {
 		for n := range len(rt.payload) {
-			if _, err := rt.decode(rt.payload[:n]); err == nil {
-				t.Errorf("%s decoded %d of its %d bytes", rt.packet, n, len(rt.payload))
+			prefix := rt.payload[:n]
+			if _, err := rt.decode(prefix); err != nil {
+				continue
 			}
+			// A packet whose rows run to its end is, cut between two rows,
+			// the same packet with fewer of them.
+			if openEnded[rt.packet] {
+				if again, err := rt.reencode(prefix); err == nil && bytes.Equal(again, prefix) {
+					continue
+				}
+			}
+			t.Errorf("%s decoded %d of its %d bytes", rt.packet, n, len(rt.payload))
 		}
 		if _, err := rt.decode(append(bytes.Clone(rt.payload), 0)); err == nil {
 			t.Errorf("%s decoded with a trailing byte", rt.packet)
