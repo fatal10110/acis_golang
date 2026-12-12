@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // recommendationStore reads and writes who recommended whom and the
@@ -21,14 +22,14 @@ type recommendationStore interface {
 
 // Recommendation messages.
 const (
-	systemMessageSelectTarget                = 242  // Select target.
-	systemMessageCannotRecommendYourself     = 829  // You cannot recommend yourself.
-	systemMessageRecommendedS1LeftS2         = 830  // You have recommended $s1. You have $s2 recommendations left.
-	systemMessageRecommendedByS1             = 831  // You have been recommended by $s1.
-	systemMessageAlreadyRecommended          = 832  // That character has already been recommended.
-	systemMessageNoRecommendationsLeft       = 833  // You are not authorized to make further recommendations at this time.
-	systemMessageRecommendLevelTooLow        = 898  // Only characters of level 10 or above are authorized to make recommendations.
-	systemMessageTargetRecommendationsCapped = 1188 // Your target cannot receive any more recommendations.
+	systemMessageSelectTarget                = wireconst.SystemMessageSelectTarget                // Select target.
+	systemMessageCannotRecommendYourself     = wireconst.SystemMessageCannotRecommendYourself     // You cannot recommend yourself.
+	systemMessageRecommendedS1LeftS2         = wireconst.SystemMessageRecommendedS1LeftS2         // You have recommended $s1. You have $s2 recommendations left.
+	systemMessageRecommendedByS1             = wireconst.SystemMessageRecommendedByS1             // You have been recommended by $s1.
+	systemMessageAlreadyRecommended          = wireconst.SystemMessageAlreadyRecommended          // That character has already been recommended.
+	systemMessageNoRecommendationsLeft       = wireconst.SystemMessageNoRecommendationsLeft       // You are not authorized to make further recommendations at this time.
+	systemMessageRecommendLevelTooLow        = wireconst.SystemMessageRecommendLevelTooLow        // Only characters of level 10 or above are authorized to make recommendations.
+	systemMessageTargetRecommendationsCapped = wireconst.SystemMessageTargetRecommendationsCapped // Your target cannot receive any more recommendations.
 )
 
 // restoreRecommended loads whom c recommended since the last daily refresh.

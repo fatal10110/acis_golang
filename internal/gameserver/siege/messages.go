@@ -1,5 +1,7 @@
 package siege
 
+import "github.com/fatal10110/acis_golang/shared/network/wireconst"
+
 // Message is a system message the sieges send: its id and, in this order,
 // a clan name when Text is set, the castle's name when CastleID is set and
 // a number when HasNumber is set.
@@ -13,38 +15,38 @@ type Message struct {
 
 // The siege system message ids.
 const (
-	MsgEnteredCombatZone            = 283
-	MsgLeftCombatZone               = 284
-	MsgClanEngravedRuler            = 285 // clan name
-	MsgOpponentStartedEngraving     = 287
-	MsgCastleGateBrokenDown         = 288
-	MsgClanVictoriousOverSiege      = 291 // clan name, castle name
-	MsgAnnouncedSiegeTime           = 292 // castle name
-	MsgRegistrationTermEnded        = 293 // castle name
-	MsgSiegeCanceledNoClans         = 295 // castle name
-	MsgHoursUntilConclusion         = 358 // number
-	MsgMinutesUntilConclusion       = 359 // number
-	MsgSecondsLeft                  = 360 // number
-	MsgCantAcceptAllyEnemy          = 509
-	MsgAlreadyRequested             = 638
-	MsgOnlyClanLevel4               = 645
-	MsgAttackerSideFull             = 648
-	MsgDefenderSideFull             = 649
-	MsgOwnerAutomaticallyDefends    = 688
-	MsgOwnerCannotJoinOther         = 689
-	MsgCannotAttackAllianceCastle   = 690
-	MsgSiegeStarted                 = 711 // castle name
-	MsgSiegeEnded                   = 712 // castle name
-	MsgTowerDestroyedNoResurrection = 717
-	MsgDeadlinePassed               = 845 // castle name
-	MsgSiegeCanceledNoInterest      = 846 // castle name
-	MsgSiegeDraw                    = 856 // castle name
-	MsgDissolutionInProgress        = 1114
-	MsgTemporaryAlliance            = 1189
-	MsgTemporaryAllianceDissolved   = 1190
-	MsgCastleWallDamaged            = 1686
-	MsgClanDefeatedLostReputation   = 1772 // number
-	MsgClanVictoriousGainReputation = 1773 // number
+	MsgEnteredCombatZone            = wireconst.SystemMessageEnteredCombatZone
+	MsgLeftCombatZone               = wireconst.SystemMessageLeftCombatZone
+	MsgClanEngravedRuler            = wireconst.SystemMessageClanEngravedRuler // clan name
+	MsgOpponentStartedEngraving     = wireconst.SystemMessageOpponentStartedEngraving
+	MsgCastleGateBrokenDown         = wireconst.SystemMessageCastleGateBrokenDown
+	MsgClanVictoriousOverSiege      = wireconst.SystemMessageClanVictoriousOverSiege     // clan name, castle name
+	MsgAnnouncedSiegeTime           = wireconst.SystemMessageAnnouncedSiegeTime          // castle name
+	MsgRegistrationTermEnded        = wireconst.SystemMessageRegistrationTermEnded       // castle name
+	MsgSiegeCanceledNoClans         = wireconst.SystemMessageSiegeCanceledNoClans        // castle name
+	MsgHoursUntilConclusion         = wireconst.SystemMessageHoursUntilSiegeConclusion   // number
+	MsgMinutesUntilConclusion       = wireconst.SystemMessageMinutesUntilSiegeConclusion // number
+	MsgSecondsLeft                  = wireconst.SystemMessageSiegeSecondsLeft            // number
+	MsgCantAcceptAllyEnemy          = wireconst.SystemMessageCantAcceptAllyEnemyForSiege
+	MsgAlreadyRequested             = wireconst.SystemMessageSiegeAlreadyRequested
+	MsgOnlyClanLevel4               = wireconst.SystemMessageOnlyClanLevel4CanRegisterForSiege
+	MsgAttackerSideFull             = wireconst.SystemMessageAttackerSideFull
+	MsgDefenderSideFull             = wireconst.SystemMessageDefenderSideFull
+	MsgOwnerAutomaticallyDefends    = wireconst.SystemMessageOwnerAutomaticallyDefends
+	MsgOwnerCannotJoinOther         = wireconst.SystemMessageOwnerCannotJoinOtherSide
+	MsgCannotAttackAllianceCastle   = wireconst.SystemMessageCannotAttackAllianceCastle
+	MsgSiegeStarted                 = wireconst.SystemMessageSiegeStarted // castle name
+	MsgSiegeEnded                   = wireconst.SystemMessageSiegeEnded   // castle name
+	MsgTowerDestroyedNoResurrection = wireconst.SystemMessageTowerDestroyedNoResurrection
+	MsgDeadlinePassed               = wireconst.SystemMessageSiegeDeadlinePassed     // castle name
+	MsgSiegeCanceledNoInterest      = wireconst.SystemMessageSiegeCanceledNoInterest // castle name
+	MsgSiegeDraw                    = wireconst.SystemMessageSiegeDraw               // castle name
+	MsgDissolutionInProgress        = wireconst.SystemMessageSiegeRefusedWhileDissolving
+	MsgTemporaryAlliance            = wireconst.SystemMessageTemporaryAlliance
+	MsgTemporaryAllianceDissolved   = wireconst.SystemMessageTemporaryAllianceDissolved
+	MsgCastleWallDamaged            = wireconst.SystemMessageCastleWallDamaged
+	MsgClanDefeatedLostReputation   = wireconst.SystemMessageClanDefeatedLostReputation   // number
+	MsgClanVictoriousGainReputation = wireconst.SystemMessageClanVictoriousGainReputation // number
 )
 
 // The sounds every player hears as a siege starts and ends.

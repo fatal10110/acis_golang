@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 const (
@@ -35,14 +36,14 @@ const (
 
 // The system messages the script sends.
 const (
-	msgSiegeBegun               = 844
-	msgSiegeDraw                = 856
-	msgRegistrationPeriodEnded  = 1823
-	msgRegisteredForClanHallWar = 1824
-	msgRegistrationFailed       = 1825
-	msgClanHallWarBeginsMinutes = 1826
-	msgClanHallWarBeginsSeconds = 1828
-	msgClanHallWarCancelled     = 1841
+	msgSiegeBegun               = wireconst.SystemMessageHallSiegeBegun
+	msgSiegeDraw                = wireconst.SystemMessageSiegeDraw
+	msgRegistrationPeriodEnded  = wireconst.SystemMessageHallWarRegistrationPeriodEnded
+	msgRegisteredForClanHallWar = wireconst.SystemMessageRegisteredForClanHallWar
+	msgRegistrationFailed       = wireconst.SystemMessageHallWarRegistrationFailed
+	msgClanHallWarBeginsMinutes = wireconst.SystemMessageHallWarBeginsInMinutes
+	msgClanHallWarBeginsSeconds = wireconst.SystemMessageHallWarBeginsInSeconds
+	msgClanHallWarCancelled     = wireconst.SystemMessageClanHallWarCancelled
 )
 
 // The hall's maker, which places the arena's cleaners as the game ends, and

@@ -17,19 +17,20 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // The system messages a flag war sends.
 const (
-	msgTryoutsBegun        = 789
-	msgFinalsBegun         = 790
-	msgFinalMatchBegin     = 791
-	msgTryoutsAboutToBegin = 815
-	msgSiegeBegun          = 844
-	msgClanWonMatch        = 857 // clan name, hall name
-	msgMatchDraw           = 858 // hall name
-	msgWarBeginsInMinutes  = 1826
-	msgWarBeginsInSeconds  = 1828
+	msgTryoutsBegun        = wireconst.SystemMessageHallTryoutsBegun
+	msgFinalsBegun         = wireconst.SystemMessageHallFinalsBegun
+	msgFinalMatchBegin     = wireconst.SystemMessageHallFinalMatchBegin
+	msgTryoutsAboutToBegin = wireconst.SystemMessageHallTryoutsAboutToBegin
+	msgSiegeBegun          = wireconst.SystemMessageHallSiegeBegun
+	msgClanWonMatch        = wireconst.SystemMessageClanWonHallMatch // clan name, hall name
+	msgMatchDraw           = wireconst.SystemMessageHallMatchDraw    // hall name
+	msgWarBeginsInMinutes  = wireconst.SystemMessageHallWarBeginsInMinutes
+	msgWarBeginsInSeconds  = wireconst.SystemMessageHallWarBeginsInSeconds
 )
 
 // The timers a flag war runs its delayed steps on; seconds names one per

@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // The siegable halls the siege runtime treats apart.
@@ -31,14 +32,14 @@ const (
 // The hall siege system messages the siege package does not name. Each
 // names the hall as a castle name parameter.
 const (
-	MsgSiegeFinished = 843 // hall name
-	MsgClanDefeated  = 855 // clan name, hall name
+	MsgSiegeFinished = wireconst.SystemMessageSiegeFinished       // hall name
+	MsgClanDefeated  = wireconst.SystemMessageClanDefeatedInSiege // clan name, hall name
 	// msgNotRegistrationTime refuses a registration while the siege is
 	// fought.
-	msgNotRegistrationTime = 660
+	msgNotRegistrationTime = wireconst.SystemMessageNotSiegeRegistrationTime
 	// msgOtherSiegeRequested refuses a clan registered on another hall's
 	// siege.
-	msgOtherSiegeRequested = 639
+	msgOtherSiegeRequested = wireconst.SystemMessageOtherSiegeRequested
 )
 
 // SiegeConfig is the siege.properties siegable hall settings.

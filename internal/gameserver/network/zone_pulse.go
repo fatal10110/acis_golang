@@ -9,11 +9,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/zonepulse"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
 
 // systemMessageTrapDeviceTripped is A_TRAP_DEVICE_HAS_BEEN_TRIPPED.
-const systemMessageTrapDeviceTripped = 714
+const systemMessageTrapDeviceTripped = wireconst.SystemMessageTrapDeviceTripped
 
 // zonePulsesOf builds the periodic tasks of the effect and damage zones of
 // ix, run on a queue of their own. A link without a world runs none.

@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/siegablehall/flagwar"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // questName is the quest whose trophy registers a clan.
@@ -27,7 +28,7 @@ const (
 
 // msgInventoryLessThan80Percent refuses a registration to an overweight
 // player.
-const msgInventoryLessThan80Percent = 1118
+const msgInventoryLessThan80Percent = wireconst.SystemMessageInventoryLessThan80Percent
 
 // war returns the Bandit Stronghold's flag war.
 func war() *flagwar.War {
