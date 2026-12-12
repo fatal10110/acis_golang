@@ -6,8 +6,13 @@ import "fmt"
 type Option func(*options)
 
 type options struct {
-	report func(Problem)
+	report   func(Problem)
+	rowsOnly bool
 }
+
+// scansNames reports whether the files are to be read a second time for the
+// names the loader does not know.
+func (o options) scansNames() bool { return o.report != nil && !o.rowsOnly }
 
 // problem reports p to the function OnProblem was given, if any.
 func (o options) problem(p Problem) {
@@ -30,6 +35,13 @@ func newOptions(opts []Option) options {
 // does not know.
 func OnProblem(report func(Problem)) Option {
 	return func(o *options) { o.report = report }
+}
+
+// WithoutUnknownNames keeps OnProblem to rejected rows and unresolved
+// values. Finding unknown names takes a second pass over every file, which a
+// caller that would discard them need not pay for.
+func WithoutUnknownNames() Option {
+	return func(o *options) { o.rowsOnly = true }
 }
 
 // ProblemKind says what a Problem is.
@@ -73,7 +85,7 @@ type Problem struct {
 	File string
 	// Line is the line the element's start tag ends on, counting from 1; 0
 	// means the loader did not track it (RejectedRow and UnresolvedValue
-	// problems of the item, skill and door loaders).
+	// problems of the item, skill, door and spawnlist loaders).
 	Line int
 	// Element is the element's path from the root, as "list/buyList/product".
 	Element string

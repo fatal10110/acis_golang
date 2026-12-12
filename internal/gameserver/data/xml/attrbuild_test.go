@@ -98,16 +98,6 @@ var attrBuilders = []struct {
 		ints:     []string{"id", "seedId", "matureId", "level", "reward1", "reward2", "seedsLimit", "cropsLimit"},
 		build:    func(a *attrValues) error { _, err := buildSeed(a, 1); return err },
 	},
-	{
-		name: "armor set",
-		valid: attrSet{
-			"name": "set", "chest": "1", "legs": "2", "head": "3", "gloves": "4", "feet": "5",
-			"skillId": "6", "shield": "7", "shieldSkillId": "8", "enchant6Skill": "9",
-		},
-		required: []string{"name", "chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
-		ints:     []string{"chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
-		build:    func(a *attrValues) error { _, err := buildArmorSet(a); return err },
-	},
 }
 
 // TestAttrBuildersRejectMalformedValues pins the accepted input set the
@@ -143,7 +133,6 @@ func TestAttrBuildersRejectInt32Overflow(t *testing.T) {
 	for _, tc := range []struct {
 		builder, key string
 	}{
-		{"armor set", "chest"},
 		{"observer spawn", "x"},
 	} {
 		for _, b := range attrBuilders {

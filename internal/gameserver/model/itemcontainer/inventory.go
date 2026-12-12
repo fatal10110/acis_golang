@@ -8,26 +8,26 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Paperdoll equip-array positions, matching the items table's loc_data
-// value for an equipped instance.
+// Paperdoll equip-array positions: the item package's Paperdoll constants
+// under the names this package uses.
 const (
-	Under = iota
-	LEar
-	REar
-	Neck
-	LFinger
-	RFinger
-	Head
-	RHand
-	LHand
-	Gloves
-	Chest
-	Legs
-	Feet
-	Cloak
-	Face
-	Hair
-	HairAll
+	Under   = item.PaperdollUnder
+	LEar    = item.PaperdollLEar
+	REar    = item.PaperdollREar
+	Neck    = item.PaperdollNeck
+	LFinger = item.PaperdollLFinger
+	RFinger = item.PaperdollRFinger
+	Head    = item.PaperdollHead
+	RHand   = item.PaperdollRHand
+	LHand   = item.PaperdollLHand
+	Gloves  = item.PaperdollGloves
+	Chest   = item.PaperdollChest
+	Legs    = item.PaperdollLegs
+	Feet    = item.PaperdollFeet
+	Cloak   = item.PaperdollCloak
+	Face    = item.PaperdollFace
+	Hair    = item.PaperdollHair
+	HairAll = item.PaperdollHairAll
 )
 
 // UpdateState describes what changed about an item instance for a pending
@@ -725,7 +725,7 @@ func (r *removalFirst) Add(inst *item.Instance) (*item.Instance, bool) {
 
 // ItemAt returns the instance equipped at paperdoll position slot, or nil.
 func (inv *Inventory) ItemAt(slot int) *item.Instance {
-	if slot < 0 || slot >= item.PaperdollSlots {
+	if inv == nil || slot < 0 || slot >= item.PaperdollSlots {
 		return nil
 	}
 	inv.mu.Lock()

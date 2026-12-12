@@ -46,7 +46,7 @@ const xsiSpace = "http://www.w3.org/2001/XMLSchema-instance"
 // problems, reports every name in it that root does not have.
 func (o options) read(path string, dst any, root shape) error {
 	data, err := xmlread.ReadFile(path, dst)
-	if err != nil || o.report == nil {
+	if err != nil || !o.scansNames() {
 		return err
 	}
 	// The root's own tag is not checked: no loader that reads this way

@@ -12,7 +12,7 @@ import (
 func readTemplates[T any](o options, dir, kind string, document shape) ([]xmlread.Document[T], error) {
 	return xmlread.ReadDir[T](dir, kind, func(path string, dst any) error {
 		data, err := readTemplateXML(path, dst)
-		if err != nil || o.report == nil {
+		if err != nil || !o.scansNames() {
 			return err
 		}
 		return o.scan(path, data, document.child)

@@ -41,6 +41,23 @@ var attrBuilders = []struct {
 	build    func(*xmlread.Values) error
 }{
 	{
+		name: "armor set",
+		valid: attrSet{
+			"name": "set", "chest": "1", "legs": "2", "head": "3", "gloves": "4", "feet": "5",
+			"skillId": "6", "shield": "7", "shieldSkillId": "8", "enchant6Skill": "9",
+		},
+		required: []string{"name", "chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
+		ints:     []string{"chest", "legs", "head", "gloves", "feet", "skillId", "shield", "shieldSkillId", "enchant6Skill"},
+		build:    func(a *xmlread.Values) error { _, err := buildArmorSet(a); return err },
+	},
+	{
+		name:     "spawn private",
+		valid:    attrSet{"id": "20001", "weight": "1"},
+		required: []string{"id", "weight"},
+		ints:     []string{"id", "weight"},
+		build:    func(a *xmlread.Values) error { _, err := buildSpawnPrivate(a); return err },
+	},
+	{
 		name:     "teleport",
 		valid:    attrSet{"desc": "Gludio", "x": "1", "y": "2", "z": "3", "priceId": "57", "priceCount": "100"},
 		required: []string{"desc", "x", "y", "z", "priceId", "priceCount"},
@@ -106,6 +123,8 @@ func TestAttrBuildersRejectInt32Overflow(t *testing.T) {
 	for _, tc := range []struct {
 		builder, key string
 	}{
+		{"armor set", "chest"},
+		{"spawn private", "id"},
 		{"recipe", "itemId"},
 		{"buylist product", "id"},
 		{"multisell ingredient", "id"},

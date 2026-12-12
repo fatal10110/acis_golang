@@ -10,8 +10,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 )
 
-// npcSpawnBuilders covers the npc template and spawnlist element builders
-// that replaced the npc.New*/spawn.New* StatSet constructors (#3470): one
+// npcSpawnBuilders covers the npc template and pet element builders that
+// replaced the npc.New* StatSet constructors (#3470): one
 // valid attribute set each, the attributes that must be present, and the
 // integer ones that must parse.
 var npcSpawnBuilders = []struct {
@@ -46,13 +46,6 @@ var npcSpawnBuilders = []struct {
 		ints:     []string{"exp", "maxMeal", "expType", "mealInBattle", "mealInNormal", "ssCount", "spsCount", "mealInBattleOnRide", "mealInNormalOnRide", "speedOnRide"},
 		build:    func(a *attrValues) error { _, err := buildPetLevelStats(a); return err },
 	},
-	{
-		name:     "spawn private",
-		valid:    attrSet{"id": "20001", "weight": "1"},
-		required: []string{"id", "weight"},
-		ints:     []string{"id", "weight"},
-		build:    func(a *attrValues) error { _, err := buildSpawnPrivate(a); return err },
-	},
 }
 
 // TestNPCSpawnBuildersRejectMalformedValues pins the accepted input set the
@@ -76,15 +69,6 @@ func TestNPCSpawnBuildersRejectMalformedValues(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-// TestBuildSpawnPrivateRejectsInt32Overflow: the private's npc id still
-// fails past int32, as StatSet.GetInt32 did.
-func TestBuildSpawnPrivateRejectsInt32Overflow(t *testing.T) {
-	t.Parallel()
-	if _, err := buildSpawnPrivate(attrSet{"id": "2147483648", "weight": "1"}.values()); err == nil {
-		t.Fatal("buildSpawnPrivate(id=2147483648) built, want an error")
 	}
 }
 
