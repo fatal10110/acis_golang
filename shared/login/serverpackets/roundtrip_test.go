@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/shared/crypt"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -153,18 +154,34 @@ func TestUnpadRefusesWhatTheCryptDoesNotSend(t *testing.T) {
 	if _, err := Unpad(frame); err != nil {
 		t.Fatalf("Unpad: %v", err)
 	}
-	extra := bytes.Clone(frame)
-	extra[loginFailSize] = 1
 	for name, f := range map[string][]byte{
 		"empty":                    nil,
 		"a block more":             append(bytes.Clone(frame), make([]byte, 8)...),
 		"a block less":             frame[:8],
-		"data after the payload":   extra,
 		"unknown opcode":           {0x7f, 0, 0, 0, 0, 0, 0, 0},
 		"server list without head": {OpcodeServerList},
 	} {
 		if got, err := Unpad(f); err == nil {
 			t.Errorf("%s: Unpad = % x, want an error", name, got)
+		}
+	}
+}
+
+// The crypt never writes its filler, so a server that reuses a send buffer
+// leaves old bytes in it, and in the first packet's last word too.
+func TestUnpadAcceptsAnyFiller(t *testing.T) {
+	for name, payload := range map[string][]byte{
+		"LoginFail": encoded(EncodeLoginFail, LoginFail{Reason: LoginFailSystemError}),
+		"Init":      roundTrips[0].payload,
+	} {
+		reserved := checksumSize
+		if payload[0] == OpcodeInit {
+			reserved += xorKeySize
+		}
+		frame := bytes.Repeat([]byte{0xa5}, crypt.PaddedSize(len(payload)+reserved))
+		copy(frame, payload)
+		if got, err := Unpad(frame); err != nil || !bytes.Equal(got, payload) {
+			t.Errorf("%s: Unpad = % x, %v; want % x", name, got, err, payload)
 		}
 	}
 }

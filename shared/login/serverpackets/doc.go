@@ -7,5 +7,7 @@
 // only what its encoder writes: a short payload, bytes after the packet,
 // another opcode, a fixed field holding another value or a flag that is neither
 // 0 nor 1 is an error. The login crypt pads and checksums what it encrypts, so
-// a client cuts a decrypted frame down to the payload with Unpad first.
+// a client cuts a decrypted frame down to the payload with Unpad first. Unpad
+// holds a frame to the exact padded length; the content of the filler is
+// unspecified.
 package serverpackets

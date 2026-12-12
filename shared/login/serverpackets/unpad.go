@@ -1,7 +1,6 @@
 package serverpackets
 
 import (
-	"bytes"
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/crypt"
@@ -19,7 +18,8 @@ const (
 // what the decoders take. frame is the frame after DecryptFirst or Decrypt; the
 // returned payload shares its memory. The payload's length follows from the
 // opcode (and, for ServerList, the row count), and the frame must be exactly as
-// long as the crypt makes that payload, its filler zero.
+// long as the crypt makes that payload. What follows the payload is not read: the
+// filler's content is unspecified, and a server may leave old bytes in it.
 func Unpad(frame []byte) ([]byte, error) {
 	if len(frame) == 0 {
 		return nil, fmt.Errorf("serverpackets: empty frame")
@@ -51,15 +51,6 @@ func Unpad(frame []byte) ([]byte, error) {
 	}
 	if want := crypt.PaddedSize(n + reserved); len(frame) != want {
 		return nil, fmt.Errorf("serverpackets: opcode %#02x frame of %d bytes, want %d", frame[0], len(frame), want)
-	}
-	zero := len(bytes.Trim(frame[n:len(frame)-reserved], "\x00")) == 0
-	if frame[0] == OpcodeInit {
-		// The first packet ends with the XOR key and then a zero word, where
-		// every later one ends with its checksum.
-		zero = zero && len(bytes.Trim(frame[len(frame)-checksumSize:], "\x00")) == 0
-	}
-	if !zero {
-		return nil, fmt.Errorf("serverpackets: opcode %#02x frame: data after the %d-byte payload", frame[0], n)
 	}
 	return frame[:n], nil
 }
