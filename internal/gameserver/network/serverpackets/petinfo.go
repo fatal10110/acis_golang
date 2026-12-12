@@ -1,6 +1,8 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -63,103 +65,79 @@ type PetInfoSnapshot struct {
 // FramePetStatusUpdate builds the owner-only status refresh for a pet or
 // servitor after its HP changes.
 func FramePetStatusUpdate(s PetInfoSnapshot) wire.Frame {
-	w := newFrameWriter(OpcodePetStatusUpdate)
-	w.WriteInt32(int32(s.SummonType))
-	w.WriteInt32(s.ObjectID)
-	w.WriteInt32(int32(s.X))
-	w.WriteInt32(int32(s.Y))
-	w.WriteInt32(int32(s.Z))
-	w.WriteString(s.Title)
-	w.WriteInt32(int32(s.CurFed))
-	w.WriteInt32(int32(s.MaxFed))
-	w.WriteInt32(int32(s.CurHP))
-	w.WriteInt32(int32(s.MaxHP))
-	w.WriteInt32(int32(s.CurMP))
-	w.WriteInt32(int32(s.MaxMP))
-	w.WriteInt32(int32(s.Level))
-	w.WriteInt64(s.Exp)
-	w.WriteInt64(s.ExpForThisLevel)
-	w.WriteInt64(s.ExpForNextLevel)
+	w := newWriter()
+	layout.EncodePetStatusUpdate(w, layout.PetStatusUpdate{
+		SummonType:      int32(s.SummonType),
+		ObjectID:        s.ObjectID,
+		At:              location.Location{X: s.X, Y: s.Y, Z: s.Z},
+		Title:           s.Title,
+		CurFed:          int32(s.CurFed),
+		MaxFed:          int32(s.MaxFed),
+		CurHP:           int32(s.CurHP),
+		MaxHP:           int32(s.MaxHP),
+		CurMP:           int32(s.CurMP),
+		MaxMP:           int32(s.MaxMP),
+		Level:           int32(s.Level),
+		Exp:             s.Exp,
+		ExpForThisLevel: s.ExpForThisLevel,
+		ExpForNextLevel: s.ExpForNextLevel,
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePetInfo builds a PetInfo packet for s, sent to a pet/servitor's owner
 // when it spawns or its owner-visible state needs a full refresh.
 func FramePetInfo(s PetInfoSnapshot) wire.Frame {
-	w := newFrameWriter(OpcodePetInfo)
-	w.WriteInt32(int32(s.SummonType))
-	w.WriteInt32(s.ObjectID)
-	w.WriteInt32(int32(s.TemplateID + 1000000))
-	w.WriteInt32(0) // 1=attackable; a summon is never itself attackable
-
-	w.WriteInt32(int32(s.X))
-	w.WriteInt32(int32(s.Y))
-	w.WriteInt32(int32(s.Z))
-	w.WriteInt32(int32(s.Heading))
-	w.WriteInt32(0)
-	w.WriteInt32(int32(s.MAtkSpd))
-	w.WriteInt32(int32(s.PAtkSpd))
-
-	w.WriteInt32(int32(s.RunSpd))
-	w.WriteInt32(int32(s.WalkSpd))
-	w.WriteInt32(int32(s.RunSpd))
-	w.WriteInt32(int32(s.WalkSpd))
-	w.WriteInt32(int32(s.RunSpd))
-	w.WriteInt32(int32(s.WalkSpd))
-	w.WriteInt32(int32(s.RunSpd))
-	w.WriteInt32(int32(s.WalkSpd))
-
-	w.WriteFloat64(s.MoveMultiplier)
-	w.WriteFloat64(s.AtkSpdMultiplier)
-	w.WriteFloat64(s.CollisionRadius)
-	w.WriteFloat64(s.CollisionHeight)
-	w.WriteInt32(int32(s.Weapon))
-	w.WriteInt32(int32(s.Armor))
-	w.WriteInt32(0)
-	w.WriteUint8(1) // owner is always present: PetInfo is only ever sent to a live summon's own owner
-	w.WriteUint8(1)
-	w.WriteUint8(boolUint8(s.InCombat))
-	w.WriteUint8(boolUint8(s.AlikeDead))
-	// The show-summon-animation flag is set once when a summon is created
-	// and never cleared, so this byte is always 2 regardless of the
-	// caller-supplied value.
-	w.WriteUint8(2)
-	w.WriteString(s.Name)
-	w.WriteString(s.Title)
-	w.WriteInt32(1)
-	w.WriteInt32(int32(s.PvpFlag))
-	w.WriteInt32(int32(s.Karma))
-	w.WriteInt32(int32(s.CurFed))
-	w.WriteInt32(int32(s.MaxFed))
-	w.WriteInt32(int32(s.CurHP))
-	w.WriteInt32(int32(s.MaxHP))
-	w.WriteInt32(int32(s.CurMP))
-	w.WriteInt32(int32(s.MaxMP))
-	w.WriteInt32(int32(s.SP))
-	w.WriteInt32(int32(s.Level))
-	w.WriteInt64(s.Exp)
-	w.WriteInt64(s.ExpForThisLevel)
-	w.WriteInt64(s.ExpForNextLevel)
-	w.WriteInt32(int32(s.TotalWeight))
-	w.WriteInt32(int32(s.WeightLimit))
-	w.WriteInt32(int32(s.PAtk))
-	w.WriteInt32(int32(s.PDef))
-	w.WriteInt32(int32(s.MAtk))
-	w.WriteInt32(int32(s.MDef))
-	w.WriteInt32(int32(s.Accuracy))
-	w.WriteInt32(int32(s.EvasionRate))
-	w.WriteInt32(int32(s.CriticalHit))
-	w.WriteInt32(int32(s.MoveSpeed))
-	w.WriteInt32(int32(s.PAtkSpd))
-	w.WriteInt32(int32(s.MAtkSpd))
-
-	w.WriteInt32(int32(s.AbnormalEffect))
-	w.WriteUint16(uint16(boolInt32(s.Mountable)))
-	w.WriteUint8(uint8(s.MoveType))
-
-	w.WriteUint16(0)
-	w.WriteUint8(uint8(s.Team))
-	w.WriteInt32(int32(s.SoulShotsPerHit))
-	w.WriteInt32(int32(s.SpiritShotsPerHit))
+	w := newWriter()
+	layout.EncodePetInfo(w, layout.PetInfo{
+		SummonType:        int32(s.SummonType),
+		ObjectID:          s.ObjectID,
+		TemplateID:        int32(s.TemplateID + 1000000),
+		At:                location.Location{X: s.X, Y: s.Y, Z: s.Z},
+		Heading:           int32(s.Heading),
+		MAtkSpd:           int32(s.MAtkSpd),
+		PAtkSpd:           int32(s.PAtkSpd),
+		RunSpd:            int32(s.RunSpd),
+		WalkSpd:           int32(s.WalkSpd),
+		MoveMultiplier:    s.MoveMultiplier,
+		AtkSpdMultiplier:  s.AtkSpdMultiplier,
+		CollisionRadius:   s.CollisionRadius,
+		CollisionHeight:   s.CollisionHeight,
+		Weapon:            int32(s.Weapon),
+		Armor:             int32(s.Armor),
+		InCombat:          s.InCombat,
+		AlikeDead:         s.AlikeDead,
+		Name:              s.Name,
+		Title:             s.Title,
+		PvpFlag:           int32(s.PvpFlag),
+		Karma:             int32(s.Karma),
+		CurFed:            int32(s.CurFed),
+		MaxFed:            int32(s.MaxFed),
+		CurHP:             int32(s.CurHP),
+		MaxHP:             int32(s.MaxHP),
+		CurMP:             int32(s.CurMP),
+		MaxMP:             int32(s.MaxMP),
+		SP:                int32(s.SP),
+		Level:             int32(s.Level),
+		Exp:               s.Exp,
+		ExpForThisLevel:   s.ExpForThisLevel,
+		ExpForNextLevel:   s.ExpForNextLevel,
+		TotalWeight:       int32(s.TotalWeight),
+		WeightLimit:       int32(s.WeightLimit),
+		PAtk:              int32(s.PAtk),
+		PDef:              int32(s.PDef),
+		MAtk:              int32(s.MAtk),
+		MDef:              int32(s.MDef),
+		Accuracy:          int32(s.Accuracy),
+		EvasionRate:       int32(s.EvasionRate),
+		CriticalHit:       int32(s.CriticalHit),
+		MoveSpeed:         int32(s.MoveSpeed),
+		AbnormalEffect:    int32(s.AbnormalEffect),
+		Mountable:         s.Mountable,
+		MoveType:          uint8(s.MoveType),
+		Team:              uint8(s.Team),
+		SoulShotsPerHit:   int32(s.SoulShotsPerHit),
+		SpiritShotsPerHit: int32(s.SpiritShotsPerHit),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

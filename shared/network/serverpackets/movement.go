@@ -161,3 +161,51 @@ func DecodeChangeWaitType(payload []byte) (ChangeWaitType, error) {
 	r := newReader("ChangeWaitType", opcode.GameServerChangeWaitType, payload)
 	return decoded(&r, ChangeWaitType{ObjectID: r.ReadInt32(), WaitType: wireconst.WaitType(r.ReadInt32()), At: r.location()})
 }
+
+// StartRotation turns a creature toward a new heading.
+type StartRotation struct {
+	ObjectID int32
+	Degree   int32
+	Side     int32
+	Speed    int32
+}
+
+// EncodeStartRotation writes a StartRotation payload.
+func EncodeStartRotation(w *wire.Writer, p StartRotation) {
+	w.WriteUint8(opcode.GameServerStartRotation)
+	w.WriteInt32(p.ObjectID)
+	w.WriteInt32(p.Degree)
+	w.WriteInt32(p.Side)
+	w.WriteInt32(p.Speed)
+}
+
+// DecodeStartRotation parses a StartRotation payload.
+func DecodeStartRotation(payload []byte) (StartRotation, error) {
+	r := newReader("StartRotation", opcode.GameServerStartRotation, payload)
+	return decoded(&r, StartRotation{ObjectID: r.ReadInt32(), Degree: r.ReadInt32(), Side: r.ReadInt32(), Speed: r.ReadInt32()})
+}
+
+// StopRotation ends a creature's turn. The wire ends with the low byte of
+// Degree.
+type StopRotation struct {
+	ObjectID int32
+	Degree   int32
+	Speed    int32
+}
+
+// EncodeStopRotation writes a StopRotation payload.
+func EncodeStopRotation(w *wire.Writer, p StopRotation) {
+	w.WriteUint8(opcode.GameServerStopRotation)
+	w.WriteInt32(p.ObjectID)
+	w.WriteInt32(p.Degree)
+	w.WriteInt32(p.Speed)
+	w.WriteUint8(uint8(p.Degree))
+}
+
+// DecodeStopRotation parses a StopRotation payload.
+func DecodeStopRotation(payload []byte) (StopRotation, error) {
+	r := newReader("StopRotation", opcode.GameServerStopRotation, payload)
+	p := StopRotation{ObjectID: r.ReadInt32(), Degree: r.ReadInt32(), Speed: r.ReadInt32()}
+	r.fixedByte(uint8(p.Degree))
+	return decoded(&r, p)
+}
