@@ -73,6 +73,34 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeMagicSkillCanceled: rereads(layout.EncodeMagicSkillCanceled, layout.DecodeMagicSkillCanceled),
 		OpcodeSetupGauge:         rereads(layout.EncodeSetupGauge, layout.DecodeSetupGauge),
 
+		OpcodeUserInfo:            rereads(byValue(layout.EncodeUserInfo), layout.DecodeUserInfo),
+		OpcodeCharInfo:            rereads(byValue(layout.EncodeCharInfo), layout.DecodeCharInfo),
+		OpcodeCharSelected:        rereads(layout.EncodeCharSelected, layout.DecodeCharSelected),
+		OpcodeNPCInfo:             rereads(byValue(layout.EncodeNPCInfo), layout.DecodeNPCInfo),
+		OpcodeServerObjectInfo:    rereads(layout.EncodeServerObjectInfo, layout.DecodeServerObjectInfo),
+		OpcodeAttack:              rereads(layout.EncodeAttack, layout.DecodeAttack),
+		OpcodeFlyToLocation:       rereads(layout.EncodeFlyToLocation, layout.DecodeFlyToLocation),
+		OpcodePetStatusShow:       rereads(layout.EncodePetStatusShow, layout.DecodePetStatusShow),
+		OpcodePetDelete:           rereads(layout.EncodePetDelete, layout.DecodePetDelete),
+		OpcodeSetSummonRemainTime: rereads(layout.EncodeSetSummonRemainTime, layout.DecodeSetSummonRemainTime),
+		OpcodePetItemList:         rereads(layout.EncodePetItemList, layout.DecodePetItemList),
+		OpcodePetInventoryUpdate:  rereads(layout.EncodePetInventoryUpdate, layout.DecodePetInventoryUpdate),
+		OpcodeGMViewCharacterInfo: rereads(layout.EncodeGMViewCharacterInfo, layout.DecodeGMViewCharacterInfo),
+		OpcodeGMViewSkillInfo:     rereads(layout.EncodeGMViewSkillInfo, layout.DecodeGMViewSkillInfo),
+		OpcodeGMViewQuestList:     rereads(layout.EncodeGMViewQuestList, layout.DecodeGMViewQuestList),
+		OpcodeGMViewWarehouseWithdrawList: rereads(layout.EncodeGMViewWarehouseWithdrawList, func(p []byte) (layout.GMViewWarehouseWithdrawList, error) {
+			return layout.DecodeGMViewWarehouseWithdrawList(p, goldenEquipable)
+		}),
+		OpcodeDoorInfo:         rereads(layout.EncodeDoorInfo, layout.DecodeDoorInfo),
+		OpcodeDoorStatusUpdate: rereads(layout.EncodeDoorStatusUpdate, layout.DecodeDoorStatusUpdate),
+		OpcodeStaticObjectInfo: rereads(layout.EncodeStaticObjectInfo, layout.DecodeStaticObjectInfo),
+		OpcodeChairSit:         rereads(layout.EncodeChairSit, layout.DecodeChairSit),
+		OpcodeShowTownMap:      rereads(layout.EncodeShowTownMap, layout.DecodeShowTownMap),
+		OpcodeMonRaceInfo:      rereads(layout.EncodeMonRaceInfo, layout.DecodeMonRaceInfo),
+		OpcodeSpecialCamera:    rereads(layout.EncodeSpecialCamera, layout.DecodeSpecialCamera),
+		OpcodeSSQInfo:          rereads(layout.EncodeSSQInfo, layout.DecodeSSQInfo),
+		OpcodeSSQStatus:        rereads(layout.EncodeSSQStatus, layout.DecodeSSQStatus),
+
 		OpcodeCreatureSay:           rereads(layout.EncodeCreatureSay, layout.DecodeCreatureSay),
 		OpcodeSystemMessage:         rereads(layout.EncodeSystemMessage, layout.DecodeSystemMessage),
 		OpcodeSkillList:             rereads(layout.EncodeSkillList, layout.DecodeSkillList),
@@ -282,6 +310,8 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeExShowSeedSetting:              rereads(layout.EncodeExShowSeedSetting, layout.DecodeExShowSeedSetting),
 		OpcodeExShowCropSetting:              rereads(layout.EncodeExShowCropSetting, layout.DecodeExShowCropSetting),
 		OpcodeExStorageMaxCount:              rereads(layout.EncodeExStorageMaxCount, layout.DecodeExStorageMaxCount),
+		OpcodeExPlayScene:                    rereadsBare(layout.EncodeExPlayScene, layout.DecodeExPlayScene),
+		OpcodeExServerPrimitive:              rereads(layout.EncodeExServerPrimitive, layout.DecodeExServerPrimitive),
 	}
 	// A packet laid out differently from the others under its opcode is told
 	// apart by the name of its golden row.
@@ -350,4 +380,17 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 			t.Errorf("no golden packet has extended sub-opcode %#04x", sub)
 		}
 	}
+}
+
+// goldenEquipable is the item table the golden warehouse views were written
+// from.
+func goldenEquipable(itemID int32) bool {
+	tmpl, ok := oracleItemTable(oracleRows[0].v).Get(itemID)
+	return ok && tmpl.Equipable()
+}
+
+// byValue adapts an encoder that takes its packet by pointer, as those of
+// the large packets built for every viewer do.
+func byValue[T any](encode func(*wire.Writer, *T)) func(*wire.Writer, T) {
+	return func(w *wire.Writer, p T) { encode(w, &p) }
 }

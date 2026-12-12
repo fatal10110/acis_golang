@@ -2,6 +2,8 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -29,37 +31,25 @@ type AttackSnapshot = event.Attack
 
 // FrameAttack builds an Attack packet as an owned frame.
 func FrameAttack(s AttackSnapshot) wire.Frame {
-	w := newFrameWriter(OpcodeAttack)
-	if err := writeAttack(w, s); err != nil {
-		releaseFrameWriter(w)
+	if len(s.Hits) == 0 {
+		w := newWriter()
+		layout.EncodeAttack(w, layout.Attack{})
+		return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+	}
+	rest, err := wire.Uint16Count(len(s.Hits) - 1)
+	if err != nil {
 		return wire.InvalidFrame(err)
+	}
+	w := newWriter()
+	first := attackHit(s.Hits[0])
+	layout.EncodeAttackHead(w, s.AttackerID, &first, location.Location{X: s.X, Y: s.Y, Z: s.Z}, rest)
+	for _, hit := range s.Hits[1:] {
+		row := attackHit(hit)
+		layout.EncodeAttackHit(w, &row)
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-func writeAttack(w *wire.Writer, s AttackSnapshot) error {
-	if len(s.Hits) == 0 {
-		return nil
-	}
-	count, err := wire.Uint16Count(len(s.Hits) - 1)
-	if err != nil {
-		return err
-	}
-
-	first := s.Hits[0]
-	w.WriteInt32(s.AttackerID)
-	w.WriteInt32(first.TargetID)
-	w.WriteInt32(int32(first.Damage))
-	w.WriteUint8(first.Flags)
-	w.WriteInt32(int32(s.X))
-	w.WriteInt32(int32(s.Y))
-	w.WriteInt32(int32(s.Z))
-	w.WriteUint16(count)
-
-	for _, hit := range s.Hits[1:] {
-		w.WriteInt32(hit.TargetID)
-		w.WriteInt32(int32(hit.Damage))
-		w.WriteUint8(hit.Flags)
-	}
-	return nil
+func attackHit(h AttackHit) layout.AttackHit {
+	return layout.AttackHit{TargetID: h.TargetID, Damage: int32(h.Damage), Flags: h.Flags}
 }

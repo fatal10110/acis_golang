@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -13,17 +14,19 @@ const OpcodeSpecialCamera = opcode.GameServerSpecialCamera
 // FrameSpecialCamera builds the SpecialCamera packet for shot, centred on
 // objectID, as an owned frame.
 func FrameSpecialCamera(objectID int32, shot event.CameraShot) wire.Frame {
-	w := newFrameWriter(OpcodeSpecialCamera)
-	w.WriteInt32(objectID)
-	w.WriteInt32(shot.Distance)
-	w.WriteInt32(shot.Yaw)
-	w.WriteInt32(shot.Pitch)
-	w.WriteInt32(shot.Time)
-	w.WriteInt32(shot.Duration)
-	w.WriteInt32(shot.Turn)
-	w.WriteInt32(shot.Rise)
-	w.WriteInt32(shot.Widescreen)
-	w.WriteInt32(shot.Unknown)
+	w := newWriter()
+	layout.EncodeSpecialCamera(w, layout.SpecialCamera{
+		ObjectID:   objectID,
+		Distance:   shot.Distance,
+		Yaw:        shot.Yaw,
+		Pitch:      shot.Pitch,
+		Time:       shot.Time,
+		Duration:   shot.Duration,
+		Turn:       shot.Turn,
+		Rise:       shot.Rise,
+		Widescreen: shot.Widescreen,
+		Unknown:    shot.Unknown,
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -33,7 +36,7 @@ const OpcodeExPlayScene = opcode.GameServerExPlayScene
 
 // FrameExPlayScene builds the ExPlayScene packet as an owned frame.
 func FrameExPlayScene() wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExPlayScene)
+	w := newWriter()
+	layout.EncodeExPlayScene(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

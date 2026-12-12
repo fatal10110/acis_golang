@@ -59,12 +59,15 @@ func (s *botState) observe(raw []byte) error {
 	defer s.mu.Unlock()
 	switch raw[0] {
 	case opcode.GameServerUserInfo:
-		u := decodeUserInfo(raw)
-		s.self.X, s.self.Y, s.self.Z, s.self.Heading = u.X, u.Y, u.Z, u.Heading
+		return apply(raw, serverpackets.DecodeUserInfo, func(p serverpackets.UserInfo) {
+			s.self.X, s.self.Y, s.self.Z, s.self.Heading = int32(p.At.X), int32(p.At.Y), int32(p.At.Z), p.Heading
+		})
 	case opcode.GameServerNPCInfo:
-		if n := decodeNPCInfo(raw); n.attackable {
-			s.targets[n.objectID] = n
-		}
+		return apply(raw, serverpackets.DecodeNPCInfo, func(p serverpackets.NPCInfo) {
+			if p.Attackable {
+				s.targets[p.ObjectID] = npcSighting{objectID: p.ObjectID, attackable: true, x: int32(p.At.X), y: int32(p.At.Y), z: int32(p.At.Z)}
+			}
+		})
 	case opcode.GameServerMoveToLocation:
 		return apply(raw, serverpackets.DecodeMoveToLocation, func(p serverpackets.MoveToLocation) {
 			s.moved(p.ObjectID, p.Destination)

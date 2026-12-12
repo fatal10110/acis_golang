@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/opcode"
@@ -64,6 +65,14 @@ func (r *reader) fixedByte(want uint8) {
 func (r *reader) fixed16(want uint16) {
 	if got := r.ReadUint16(); r.Err() == nil && got != want {
 		r.fail("fixed field holds %d, want %d", got, want)
+	}
+}
+
+// fixedFloat reads a float64 the layout always sets to want, compared bit
+// for bit.
+func (r *reader) fixedFloat(want float64) {
+	if got := r.ReadFloat64(); r.Err() == nil && math.Float64bits(got) != math.Float64bits(want) {
+		r.fail("fixed field holds %v, want %v", got, want)
 	}
 }
 
@@ -243,6 +252,11 @@ func writeByteFlag(w *wire.Writer, v bool) {
 		b = 1
 	}
 	w.WriteUint8(b)
+}
+
+// writeFlag writes a boolean as an int32.
+func writeFlag(w *wire.Writer, v bool) {
+	w.WriteInt32(int32(wire.BoolByte(v)))
 }
 
 func writeExtended(w *wire.Writer, sub uint16) {

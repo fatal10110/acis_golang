@@ -24,30 +24,11 @@ func readVersionCheck(raw []byte) ([]byte, bool, error) {
 	return key, p.CipherEnabled, nil
 }
 
-// decodeUserInfo reads the leading position and object id of UserInfo.
-func decodeUserInfo(raw []byte) Self {
-	r := wire.NewReader(raw[1:])
-	var s Self
-	s.X, s.Y, s.Z = r.ReadInt32(), r.ReadInt32(), r.ReadInt32()
-	s.Heading = r.ReadInt32()
-	s.ObjectID = r.ReadInt32()
-	return s
-}
-
-// npcSighting is the leading part of NPCInfo.
+// npcSighting is what the bot keeps of an NPCInfo.
 type npcSighting struct {
 	objectID   int32
 	attackable bool
 	x, y, z    int32
-}
-
-func decodeNPCInfo(raw []byte) npcSighting {
-	r := wire.NewReader(raw[1:])
-	n := npcSighting{objectID: r.ReadInt32()}
-	_ = r.ReadInt32() // template id
-	n.attackable = r.ReadInt32() != 0
-	n.x, n.y, n.z = r.ReadInt32(), r.ReadInt32(), r.ReadInt32()
-	return n
 }
 
 // payload is one client packet as its encoder lays it out.

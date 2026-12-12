@@ -14,17 +14,10 @@ import (
 var localPacketNumbers = map[string]bool{
 	"drawingPartCapacity":     true,
 	"dummyPointZ":             true,
-	"gmViewBonusSlots":        true,
-	"gmViewRunningMark":       true,
 	"lhandPaperdollIndex":     true,
 	"maxDisplayedEnchant":     true,
 	"maxNpcHTML":              true,
 	"maxPacketWriterCapacity": true,
-	"monRaceEndX":             true,
-	"monRaceLaneDY":           true,
-	"monRaceLaneY":            true,
-	"monRaceStartX":           true,
-	"monRaceZ":                true,
 	"mountNpcIdOffset":        true,
 	"packetWriterCapacity":    true,
 	"regenMaxScale":           true,
@@ -33,9 +26,6 @@ var localPacketNumbers = map[string]bool{
 	"showBoardEditLength":     true,
 	"showBoardPageLength":     true,
 	"showBoardPartLength":     true,
-	"ssqClaimPercent":         true,
-	"ssqRetainPercent":        true,
-	"userInfoBonusSlots":      true,
 	"warListPageSize":         true,
 }
 
