@@ -55,6 +55,10 @@ type Template struct {
 	Skills []SkillGrant
 }
 
+// SubclassStartLevel is the level a new subclass starts at and the lowest
+// level a subclass ever drops to.
+const SubclassStartLevel = 40
+
 // StarterItem is one piece of starter equipment granted to a freshly
 // created character of a base profession.
 type StarterItem struct {
@@ -326,4 +330,17 @@ func (t *Template) CheckSkillLearn(characterLevel, availableSP int, known SkillL
 		return grant, LearnNeedsSP
 	}
 	return grant, LearnAllowed
+}
+
+// StartingSubclassSkills returns the skills a new subclass of t's class
+// starts with: every grant learnable at SubclassStartLevel, each at its
+// highest such level.
+func (t *Template) StartingSubclassSkills() SkillLevels {
+	out := make(SkillLevels)
+	for _, g := range t.Skills {
+		if g.MinLevel <= SubclassStartLevel && g.Level > out[g.SkillID] {
+			out[g.SkillID] = g.Level
+		}
+	}
+	return out
 }

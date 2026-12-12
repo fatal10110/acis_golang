@@ -102,10 +102,10 @@ func (t *LevelTable) ExpSpanAtLevel(level int) int64 {
 	return t.RequiredExpForLevel(t.maxLevel) - t.RequiredExpForLevel(t.maxLevel-1)
 }
 
-// levelForExp returns the highest level whose experience threshold exp has
+// LevelForExp returns the highest level whose experience threshold exp has
 // reached, per t. It never returns above t.maxLevel: exp at or past the cap
-// threshold reads as the sentinel level, which addLevel refuses.
-func (t *LevelTable) levelForExp(exp int64) int {
+// threshold reads as the sentinel level, which a level gain refuses.
+func (t *LevelTable) LevelForExp(exp int64) int {
 	for level := 1; level <= t.maxLevel; level++ {
 		if exp < t.RequiredExpForLevel(level) {
 			return level - 1

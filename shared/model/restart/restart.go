@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/shared/geo"
+	"github.com/fatal10110/acis_golang/shared/model/actor/player"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // Area is a polygon that overrides region-scale restart data by race.
@@ -86,8 +86,8 @@ func (t *Table) PointByName(name string) (Point, bool) {
 // world's visibility grid).
 func mapRegion(loc location.Location) location.Point {
 	return location.Point{
-		X: (loc.X-world.MinX)/world.TileSize + world.TileXMin,
-		Y: (loc.Y-world.MinY)/world.TileSize + world.TileYMin,
+		X: (loc.X-geo.WorldXMin)/geo.TileSize + geo.TileXMin,
+		Y: (loc.Y-geo.WorldYMin)/geo.TileSize + geo.TileYMin,
 	}
 }
 

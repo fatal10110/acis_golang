@@ -151,7 +151,7 @@ func (c *Character) addExp(table *LevelTable, tmpl *Template, delta int64, hooks
 	}
 	c.Exp += delta
 
-	level := table.levelForExp(c.Exp)
+	level := table.LevelForExp(c.Exp)
 	if level == c.CharLevel {
 		return false
 	}
@@ -236,7 +236,7 @@ func (c *Character) removeExp(table *LevelTable, tmpl *Template, delta int64, ho
 	}
 	c.Exp -= delta
 
-	if level := table.levelForExp(c.Exp); level != c.CharLevel {
+	if level := table.LevelForExp(c.Exp); level != c.CharLevel {
 		c.addLevel(table, tmpl, level-c.CharLevel, hooks)
 	}
 }

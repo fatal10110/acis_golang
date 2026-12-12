@@ -3,6 +3,8 @@ package player
 import (
 	"sort"
 	"sync/atomic"
+
+	sharedplayer "github.com/fatal10110/acis_golang/shared/model/actor/player"
 )
 
 // MaxSubclasses is how many subclasses one character may hold.
@@ -10,7 +12,7 @@ const MaxSubclasses = 3
 
 // SubclassStartLevel is the level a new subclass starts at and the lowest
 // level a subclass ever drops to.
-const SubclassStartLevel = 40
+const SubclassStartLevel = sharedplayer.SubclassStartLevel
 
 // SubclassMinLevel is the level the active class and every subclass held
 // must have reached before another subclass may be added.
@@ -294,19 +296,6 @@ func (c *Character) VisibleBaseClassID() int {
 		return c.ClassID()
 	}
 	return c.BaseClassID()
-}
-
-// StartingSubclassSkills returns the skills a new subclass of t's class
-// starts with: every grant learnable at SubclassStartLevel, each at its
-// highest such level.
-func (t *Template) StartingSubclassSkills() SkillLevels {
-	out := make(SkillLevels)
-	for _, g := range t.Skills {
-		if g.MinLevel <= SubclassStartLevel && g.Level > out[g.SkillID] {
-			out[g.SkillID] = g.Level
-		}
-	}
-	return out
 }
 
 // Overweight reports whether c carries too much to change class: a load in

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/observer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
@@ -205,62 +206,9 @@ func LoadSummonItems(path string) (*item.SummonItemTable, error) {
 	return item.NewSummonItemTable(items)
 }
 
-// healSpsElement is one <healSps> element. correction and neededMatk are
-// required; skillId/skillLevel and magicLevel are each optional (skillLevel
-// is required when skillId is present), but at least one selector must be
-// set.
-type healSpsElement struct {
-	Correction *floatAttr `xml:"correction,attr"`
-	NeededMAtk *coord     `xml:"neededMatk,attr"`
-	SkillID    *coord32   `xml:"skillId,attr"`
-	SkillLevel *coord     `xml:"skillLevel,attr"`
-	MagicLevel *coord     `xml:"magicLevel,attr"`
-}
-
-func (e healSpsElement) build() (skill.HealSps, error) {
-	if e.Correction == nil {
-		return skill.HealSps{}, fmt.Errorf("heal sps: correction is required")
-	}
-	if e.NeededMAtk == nil {
-		return skill.HealSps{}, fmt.Errorf("heal sps: neededMatk is required")
-	}
-	var skillID *int32
-	if e.SkillID != nil {
-		v := int32(*e.SkillID)
-		skillID = &v
-	}
-	var skillLevel *int
-	if e.SkillLevel != nil {
-		v := int(*e.SkillLevel)
-		skillLevel = &v
-	}
-	var magicLevel *int
-	if e.MagicLevel != nil {
-		v := int(*e.MagicLevel)
-		magicLevel = &v
-	}
-	return skill.NewHealSps(float64(*e.Correction), int(*e.NeededMAtk), skillID, skillLevel, magicLevel)
-}
-
-type healSpsFile struct {
-	Entries []healSpsElement `xml:"healSps"`
-}
-
+// LoadHealSps is sharedxml.LoadHealSps.
 func LoadHealSps(path string) (*skill.HealSpsTable, error) {
-	var doc healSpsFile
-	if err := readXML(path, &doc); err != nil {
-		return nil, fmt.Errorf("heal sps: %w", err)
-	}
-
-	entries := make([]skill.HealSps, 0, len(doc.Entries))
-	for _, el := range doc.Entries {
-		entry, err := el.build()
-		if err != nil {
-			return nil, fmt.Errorf("xml: %s: %w", path, err)
-		}
-		entries = append(entries, entry)
-	}
-	return skill.NewHealSpsTable(entries)
+	return sharedxml.LoadHealSps(path)
 }
 
 // newbieBuffElement is one <buff> element. Every attribute is required

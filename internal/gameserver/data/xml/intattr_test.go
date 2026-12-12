@@ -6,9 +6,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/restart"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // TestIntAttrsRejectMalformedValues pins the accepted input set of every
@@ -78,30 +75,6 @@ func TestIntAttrsRejectMalformedValues(t *testing.T) {
 					return 0, err
 				}
 				return areas[0].MaxZ, nil
-			},
-		},
-		{
-			name: "restart area minZ", attr: "minZ",
-			doc: `<list><area %s maxZ="100">` + square + `</area></list>`,
-			load: func(path string) (int, error) {
-				table, err := LoadRestartPoints(path)
-				if err != nil {
-					return 0, err
-				}
-				lo, _ := restartZBand(table.Areas[0])
-				return lo, nil
-			},
-		},
-		{
-			name: "restart area maxZ", attr: "maxZ",
-			doc: `<list><area minZ="-100" %s>` + square + `</area></list>`,
-			load: func(path string) (int, error) {
-				table, err := LoadRestartPoints(path)
-				if err != nil {
-					return 0, err
-				}
-				_, hi := restartZBand(table.Areas[0])
-				return hi, nil
 			},
 		},
 		{
@@ -208,20 +181,4 @@ func TestIntAttrsRejectMalformedValues(t *testing.T) {
 			})
 		}
 	}
-}
-
-// restartZBand probes a restart area's vertical extent at a point inside its
-// polygon, since the area exposes only containment.
-func restartZBand(a restart.Area) (lo, hi int) {
-	lo, hi = 1, 0
-	for z := -200; z <= 200; z++ {
-		if !a.Contains(location.Location{X: 50, Y: 50, Z: z}) {
-			continue
-		}
-		if lo > hi {
-			lo = z
-		}
-		hi = z
-	}
-	return lo, hi
 }
