@@ -4,13 +4,13 @@ import (
 	"math/rand/v2"
 
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
 
 // Castle covers a castle's grounds.
 type Castle struct {
 	Zone
-	// ResidenceID is the castle this zone belongs to.
-	ResidenceID int
+	zonedata.ResidenceSettings
 }
 
 // NewCastle builds a castle zone; the loader sets ResidenceID from the
@@ -38,8 +38,7 @@ func (z *Castle) BanishForeigners(clanID int32) {
 // ClanHall covers a clan hall's grounds.
 type ClanHall struct {
 	Zone
-	// ResidenceID is the clan hall this zone belongs to.
-	ResidenceID int
+	zonedata.ResidenceSettings
 }
 
 // NewClanHall builds a clan hall zone; the loader sets ResidenceID from the
@@ -80,13 +79,7 @@ func (z *ClanHall) BanishForeigners(clanID int32) {
 // a configured exit box.
 type CastleTeleport struct {
 	Zone
-	// CastleID is the castle this room belongs to.
-	CastleID int
-	// Exit box: occupants flushed from the room land on a random (x, y)
-	// within these bounds at ExitZ.
-	ExitMinX, ExitMaxX int
-	ExitMinY, ExitMaxY int
-	ExitZ              int
+	zonedata.CastleTeleportSettings
 }
 
 // NewCastleTeleport builds a mass-gatekeeper zone; the loader sets the

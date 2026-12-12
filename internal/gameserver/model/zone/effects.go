@@ -77,7 +77,7 @@ type Effects interface {
 
 // Wire gives every zone of ix its effects. It runs before ix is shared.
 func (ix *Index) Wire(fx Effects) {
-	for _, k := range ix.set().all {
+	for _, k := range ix.set().All() {
 		k.Core().fx = fx
 	}
 }

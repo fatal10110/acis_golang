@@ -1,5 +1,7 @@
 package zone
 
+import zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
+
 // Arena is a combat zone: everyone inside fights freely (no flag, no
 // karma) and friend summoning is blocked.
 type Arena struct {
@@ -302,22 +304,14 @@ func (z *Water) WaterLevel() int { return z.form.HighZ() }
 // for one race, with entry and exit announcements.
 type MotherTree struct {
 	Zone
-	// EnterMessage and LeaveMessage are system message ids announced on
-	// crossing; 0 means silent.
-	EnterMessage int
-	LeaveMessage int
-	// HPBonus and MPBonus are flat regeneration bonuses granted inside.
-	HPBonus int
-	MPBonus int
-	// AffectedRace limits the zone to one race ordinal; -1 affects all.
-	AffectedRace int
+	zonedata.MotherTreeSettings
 }
 
 // NewMotherTree builds a silent regeneration zone affecting every race,
 // with a flat bonus of 1 HP and 1 MP; the loader overrides these from the
 // zone's data settings before publishing it.
 func NewMotherTree(id int, form Form) *MotherTree {
-	return &MotherTree{Zone: newZone(id, form), HPBonus: 1, MPBonus: 1, AffectedRace: -1}
+	return &MotherTree{Zone: newZone(id, form), MotherTreeSettings: zonedata.DefaultMotherTree()}
 }
 
 // Core exposes the shared zone state.
@@ -353,17 +347,11 @@ func (z *MotherTree) exit(a Actor) {
 // Town rules over a town: peace by default, taxation tied to a castle.
 type Town struct {
 	Zone
-	// TownID is the town's map id.
-	TownID int
-	// CastleID links the town to the castle collecting its taxes; 0 for
-	// castle-free towns.
-	CastleID int
-	// Peaceful reports whether the town suspends hostilities (the data
-	// default; special event towns may disable it).
-	Peaceful bool
+	zonedata.TownSettings
 	// CombatRule adjusts town combat handling: 0 applies peace normally,
 	// 1 raises neither flag for a player taking part in a siege (a
 	// Besieger with a siege state), 2 disables the peace flag townwide.
+	// It is server configuration, not zone data.
 	CombatRule int
 }
 
@@ -383,7 +371,7 @@ func inSiege(a Actor) bool {
 // NewTown builds a peaceful town zone with no town or castle link; the
 // loader overrides these from the zone's data settings before publishing it.
 func NewTown(id int, form Form) *Town {
-	return &Town{Zone: newZone(id, form), Peaceful: true}
+	return &Town{Zone: newZone(id, form), TownSettings: zonedata.DefaultTown()}
 }
 
 // Core exposes the shared zone state.

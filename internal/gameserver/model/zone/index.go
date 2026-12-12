@@ -1,17 +1,12 @@
 package zone
 
 import (
-	"slices"
 	"sync"
 	"sync/atomic"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	zonedata "github.com/fatal10110/acis_golang/shared/model/zone"
 )
-
-// regionEdge is the side length, in game coordinates, of one world grid
-// region, derived from the world bounds so both packages always agree.
-const regionEdge = (world.MaxX - world.MinX + 1) / world.RegionsX
 
 // Index holds every loaded zone and attaches each one to the world grid
 // regions its footprint touches, so position lookups only scan the zones
@@ -26,8 +21,7 @@ type Index struct {
 // keeps which of its zones held each creature (holders), so a creature
 // still synced against it can leave them.
 type zoneSet struct {
-	all      []Kind
-	byRegion [world.RegionsX][world.RegionsY][]Kind
+	zonedata.Grid[Kind]
 
 	retire sync.Once
 	held   map[int32][]Kind
@@ -38,6 +32,18 @@ func NewIndex() *Index {
 	ix := &Index{}
 	ix.zones.Store(&zoneSet{})
 	return ix
+}
+
+// NewIndexOf returns an Index of the zones definitions declare, attached to
+// the regions definitions holds them in.
+func NewIndexOf(definitions *zonedata.Index) (*Index, error) {
+	grid, err := zonedata.MapGrid(definitions, FromDefinition)
+	if err != nil {
+		return nil, err
+	}
+	ix := &Index{}
+	ix.zones.Store(&zoneSet{Grid: *grid})
+	return ix, nil
 }
 
 // set returns the zones ix holds now.
@@ -53,50 +59,16 @@ func (ix *Index) Swap(next *Index) *Index {
 }
 
 // Add registers k and attaches it to every region whose rectangle its
-// footprint overlaps. Region rectangles span to the start of the next
-// region, so a footprint on a boundary attaches to both sides. Add only
-// builds an index no one else holds yet.
-func (ix *Index) Add(k Kind) {
-	set := ix.set()
-	set.all = append(set.all, k)
-	form := k.Core().Form()
-	// Only the rows near the footprint can overlap it. Columns cannot be
-	// narrowed the same way: IntersectsRect's corner-in-ring probe wraps in
-	// 32-bit arithmetic, so a wide ring can claim a corner far outside it
-	// on the x axis, but never one outside the y range of its edges.
-	_, _, minY, maxY := form.Bounds()
-	ry1, ry2 := regionSpan(minY, maxY, world.MinY, world.RegionsY)
-	for rx := 0; rx < world.RegionsX; rx++ {
-		x1 := world.MinX + rx*regionEdge
-		x2 := x1 + regionEdge
-		for ry := ry1; ry <= ry2; ry++ {
-			y1 := world.MinY + ry*regionEdge
-			y2 := y1 + regionEdge
-			if form.IntersectsRect(x1, x2, y1, y2) {
-				set.byRegion[rx][ry] = append(set.byRegion[rx][ry], k)
-			}
-		}
-	}
-}
-
-// regionSpan returns the region indexes, clamped to 0..n-1, worth testing
-// for a footprint spanning lo..hi on an axis whose grid starts at origin:
-// the regions under the span plus one on each side. A region further out
-// is a whole region edge away from the footprint, so no boundary
-// convention lets it touch. first > last when the footprint lies off the
-// grid.
-func regionSpan(lo, hi, origin, n int) (first, last int) {
-	// Truncating division rounds a negative offset up, which only widens
-	// the span.
-	return max((lo-origin)/regionEdge-1, 0), min((hi-origin)/regionEdge+1, n-1)
-}
+// footprint overlaps (see zonedata.Grid). Add only builds an index no one
+// else holds yet.
+func (ix *Index) Add(k Kind) { ix.set().Add(k, k.Core().Form()) }
 
 // All returns every zone in load order.
-func (ix *Index) All() []Kind { return ix.set().all }
+func (ix *Index) All() []Kind { return ix.set().All() }
 
 // ByID returns the first zone with the given id.
 func (ix *Index) ByID(id int) (Kind, bool) {
-	for _, k := range ix.set().all {
+	for _, k := range ix.set().All() {
 		if k.Core().ID() == id {
 			return k, true
 		}
@@ -106,43 +78,13 @@ func (ix *Index) ByID(id int) (Kind, bool) {
 
 // At returns the zones attached to the region containing (x, y); nil when
 // the point falls outside the world or no zone touches that region.
-func (ix *Index) At(x, y int) []Kind { return ix.set().at(x, y) }
-
-func (s *zoneSet) at(x, y int) []Kind {
-	if x < world.MinX || x > world.MaxX || y < world.MinY || y > world.MaxY {
-		return nil
-	}
-	return s.byRegion[(x-world.MinX)/regionEdge][(y-world.MinY)/regionEdge]
-}
+func (ix *Index) At(x, y int) []Kind { return ix.set().At(x, y) }
 
 // Around returns the zones attached to the region containing (x, y) and to
 // the regions around it, each once: the region's own zones first, then
 // those of the three-by-three block centred on it, column by column. nil
 // when the point falls outside the world.
-func (ix *Index) Around(x, y int) []Kind {
-	s := ix.set()
-	if x < world.MinX || x > world.MaxX || y < world.MinY || y > world.MaxY {
-		return nil
-	}
-	rx, ry := (x-world.MinX)/regionEdge, (y-world.MinY)/regionEdge
-	var out []Kind
-	add := func(zones []Kind) {
-		for _, k := range zones {
-			if !slices.Contains(out, k) {
-				out = append(out, k)
-			}
-		}
-	}
-	add(s.byRegion[rx][ry])
-	for nx := rx - 1; nx <= rx+1; nx++ {
-		for ny := ry - 1; ny <= ry+1; ny++ {
-			if nx >= 0 && nx < world.RegionsX && ny >= 0 && ny < world.RegionsY {
-				add(s.byRegion[nx][ny])
-			}
-		}
-	}
-	return out
-}
+func (ix *Index) Around(x, y int) []Kind { return ix.set().Around(x, y) }
 
 // Revalidate syncs a's zone occupancy against its current position: every
 // zone near a is entered or left as needed. Call it whenever an actor
@@ -157,7 +99,7 @@ func (ix *Index) Revalidate(a Actor) {
 
 func (s *zoneSet) revalidate(a Actor) {
 	pos := a.Position()
-	for _, k := range s.at(pos.X, pos.Y) {
+	for _, k := range s.At(pos.X, pos.Y) {
 		Revalidate(k, a)
 	}
 }
@@ -168,7 +110,7 @@ func (s *zoneSet) revalidate(a Actor) {
 func (ix *Index) RevalidateIn(a Actor, held location.Location) {
 	set := ix.set()
 	dropped := set.sync(a)
-	for _, k := range set.at(held.X, held.Y) {
+	for _, k := range set.At(held.X, held.Y) {
 		Revalidate(k, a)
 	}
 	settleDropped(a, dropped)
@@ -180,7 +122,7 @@ func (ix *Index) RevalidateIn(a Actor, held location.Location) {
 func (ix *Index) RevalidateMove(a Actor, previous location.Location) {
 	set := ix.set()
 	dropped := set.sync(a)
-	for _, k := range set.at(previous.X, previous.Y) {
+	for _, k := range set.At(previous.X, previous.Y) {
 		Revalidate(k, a)
 	}
 	set.revalidate(a)
@@ -193,7 +135,7 @@ func (ix *Index) RevalidateMove(a Actor, previous location.Location) {
 func (ix *Index) RemoveFrom(a Actor, x, y int) {
 	set := ix.set()
 	dropped := set.sync(a)
-	for _, k := range set.at(x, y) {
+	for _, k := range set.At(x, y) {
 		Remove(k, a)
 	}
 	settleDropped(a, dropped)
@@ -287,7 +229,7 @@ func peaceCapable(k Kind) bool {
 // OfKind returns every zone of type T, in load order.
 func OfKind[T Kind](ix *Index) []T {
 	var out []T
-	for _, k := range ix.set().all {
+	for _, k := range ix.set().All() {
 		if t, ok := k.(T); ok {
 			out = append(out, t)
 		}
