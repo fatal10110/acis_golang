@@ -18,34 +18,24 @@ func (s *Service) SetSkill(cl *Clan, sk Skill) bool {
 }
 
 // RaiseSkills has cl know each of skills it does not know, or knows at a
-// lower level, at that skill's level, all stored in one write. It reports
+// lower level, at that skill's level, each stored by a write of its own: a
+// row that is slow to land costs the others none of their time. It reports
 // false, changing nothing, when cl already knows every one of them at its
 // level or above.
 func (s *Service) RaiseSkills(cl *Clan, skills []Skill) bool {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
-	var raised []Skill
-	for _, sk := range skills {
-		if level, ok := cl.skills[sk.ID]; !ok || level < sk.Level {
-			raised = append(raised, sk)
-		}
-	}
-	if len(raised) == 0 {
-		return false
-	}
-	for _, sk := range raised {
-		cl.putSkillLocked(sk.ID, sk.Level)
-	}
 	clanID := cl.id
-	s.write(clanID, "store clan skills", func(ctx context.Context, st Store) error {
-		for _, sk := range raised {
-			if err := st.SaveSkill(ctx, clanID, sk); err != nil {
-				return err
-			}
+	raised := false
+	for _, sk := range skills {
+		if level, ok := cl.skills[sk.ID]; ok && level >= sk.Level {
+			continue
 		}
-		return nil
-	})
-	return true
+		cl.putSkillLocked(sk.ID, sk.Level)
+		s.write(clanID, "store clan skill", func(ctx context.Context, st Store) error { return st.SaveSkill(ctx, clanID, sk) })
+		raised = true
+	}
+	return raised
 }
 
 // RemoveSkill has cl forget skill id, its row deleted. It reports false
