@@ -53,6 +53,20 @@ func (r *reader) fixed(want int32) {
 	}
 }
 
+// fixedByte reads one byte the layout always sets to want.
+func (r *reader) fixedByte(want uint8) {
+	if got := r.ReadUint8(); r.Err() == nil && got != want {
+		r.fail("fixed byte holds %d, want %d", got, want)
+	}
+}
+
+// fixed16 reads a uint16 the layout always sets to want.
+func (r *reader) fixed16(want uint16) {
+	if got := r.ReadUint16(); r.Err() == nil && got != want {
+		r.fail("fixed field holds %d, want %d", got, want)
+	}
+}
+
 // flag reads a boolean carried as an int32.
 func (r *reader) flag() bool {
 	v := r.ReadInt32()
@@ -97,6 +111,20 @@ func (r *reader) count(rowSize int) int {
 // refused like count.
 func (r *reader) count16(rowSize int) int {
 	n := int(r.ReadUint16())
+	if r.Err() != nil {
+		return 0
+	}
+	if n > r.Remaining()/rowSize {
+		r.fail("count %d does not fit the %d bytes left", n, r.Remaining())
+		return 0
+	}
+	return n
+}
+
+// count8 reads a uint8 count of rows taking at least rowSize bytes each,
+// refused like count.
+func (r *reader) count8(rowSize int) int {
+	n := int(r.ReadUint8())
 	if r.Err() != nil {
 		return 0
 	}
@@ -184,6 +212,15 @@ func writeLocation(w *wire.Writer, at location.Location) {
 	w.WriteInt32(int32(at.X))
 	w.WriteInt32(int32(at.Y))
 	w.WriteInt32(int32(at.Z))
+}
+
+// writeByteFlag writes a boolean as one byte.
+func writeByteFlag(w *wire.Writer, v bool) {
+	var b uint8
+	if v {
+		b = 1
+	}
+	w.WriteUint8(b)
 }
 
 func writeExtended(w *wire.Writer, sub uint16) {

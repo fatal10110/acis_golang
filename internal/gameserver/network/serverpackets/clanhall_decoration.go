@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -23,16 +24,19 @@ type ClanHallDecoration struct {
 }
 
 // FrameClanHallDecoration builds the clan hall decoration packet: the hall
-// id, then one level byte per decoration slot in the client's order, the
-// slots no function fills (statue, crystal, hangings, flag) left at 0.
+// id, then one level byte per decoration slot.
 func FrameClanHallDecoration(d ClanHallDecoration) wire.Frame {
-	w := newFrameWriter(OpcodeClanHallDecoration)
-	w.WriteInt32(d.HallID)
-	for _, level := range [...]int{
-		d.RestoreHP, d.RestoreMP, 0, d.RestoreExp, d.Teleport, 0,
-		d.Curtains, 0, d.SupportMagic, 0, d.Fixtures, d.CreateItem,
-	} {
-		w.WriteUint8(byte(level))
-	}
+	w := newWriter()
+	layout.EncodeClanHallDecoration(w, layout.ClanHallDecoration{
+		HallID:       d.HallID,
+		RestoreHP:    uint8(d.RestoreHP),
+		RestoreMP:    uint8(d.RestoreMP),
+		RestoreExp:   uint8(d.RestoreExp),
+		Teleport:     uint8(d.Teleport),
+		Curtains:     uint8(d.Curtains),
+		SupportMagic: uint8(d.SupportMagic),
+		Fixtures:     uint8(d.Fixtures),
+		CreateItem:   uint8(d.CreateItem),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

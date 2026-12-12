@@ -24,12 +24,8 @@ func FrameRevive(objectID int32) wire.Frame {
 
 // FrameRestartResponse builds a RestartResponse packet as an owned frame.
 func FrameRestartResponse(ok bool) wire.Frame {
-	w := newFrameWriter(OpcodeRestartResponse)
-	if ok {
-		w.WriteInt32(1)
-	} else {
-		w.WriteInt32(0)
-	}
+	w := newWriter()
+	layout.EncodeRestartResponse(w, layout.RestartResponse{OK: ok})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

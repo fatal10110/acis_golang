@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -14,8 +15,7 @@ const (
 )
 
 func FrameExSetCompassZoneCode(code int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExSetCompassZoneCode)
-	w.WriteInt32(code)
+	w := newWriter()
+	layout.EncodeExSetCompassZoneCode(w, layout.ExSetCompassZoneCode{Code: code})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

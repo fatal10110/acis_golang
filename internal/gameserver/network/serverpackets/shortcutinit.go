@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -43,47 +44,38 @@ type Shortcut struct {
 
 // FrameShortCutInit builds the shortcut initialization packet.
 func FrameShortCutInit(shortcuts []Shortcut) wire.Frame {
-	w := newFrameWriter(OpcodeShortCutInit)
-	w.WriteInt32(int32(len(shortcuts)))
+	w := newWriter()
+	layout.EncodeShortCutInitHead(w, len(shortcuts))
 	for _, shortcut := range shortcuts {
-		writeShortcut(w, shortcut)
+		layout.EncodeShortcut(w, wireShortcut(shortcut))
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameShortCutRegister builds the single-shortcut registration packet.
 func FrameShortCutRegister(shortcut Shortcut) wire.Frame {
-	w := newFrameWriter(OpcodeShortCutRegister)
-	writeShortcut(w, shortcut)
+	w := newWriter()
+	layout.EncodeShortCutRegister(w, layout.ShortCutRegister{Shortcut: wireShortcut(shortcut)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameShortCutDelete builds the shortcut deletion packet.
 func FrameShortCutDelete(slot, page int32) wire.Frame {
-	w := newFrameWriter(OpcodeShortCutDelete)
-	w.WriteInt32(slot + page*12)
-	w.WriteInt32(0)
+	w := newWriter()
+	layout.EncodeShortCutDelete(w, layout.ShortCutDelete{Index: slot + page*12})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-func writeShortcut(w *wire.Writer, shortcut Shortcut) {
-	w.WriteInt32(int32(shortcut.Type))
-	w.WriteInt32(shortcut.Slot + shortcut.Page*12)
-	switch shortcut.Type {
-	case ShortcutItem:
-		w.WriteInt32(shortcut.ID)
-		w.WriteInt32(shortcut.CharacterType)
-		w.WriteInt32(shortcut.SharedReuseGroup)
-		w.WriteInt32(shortcut.RemainingSeconds)
-		w.WriteInt32(shortcut.ReuseSeconds)
-		w.WriteInt32(shortcut.AugmentationID)
-	case ShortcutSkill:
-		w.WriteInt32(shortcut.ID)
-		w.WriteInt32(shortcut.Level)
-		w.WriteUint8(0)
-		w.WriteInt32(shortcut.CharacterType)
-	default:
-		w.WriteInt32(shortcut.ID)
-		w.WriteInt32(shortcut.CharacterType)
+func wireShortcut(s Shortcut) layout.Shortcut {
+	return layout.Shortcut{
+		Type:             s.Type,
+		Index:            s.Slot + s.Page*12,
+		ID:               s.ID,
+		CharacterType:    s.CharacterType,
+		Level:            s.Level,
+		SharedReuseGroup: s.SharedReuseGroup,
+		RemainingSeconds: s.RemainingSeconds,
+		ReuseSeconds:     s.ReuseSeconds,
+		AugmentationID:   s.AugmentationID,
 	}
 }

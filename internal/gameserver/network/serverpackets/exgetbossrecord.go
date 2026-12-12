@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -22,31 +23,13 @@ const SystemMessageS1DiedDroppedS3S2 = wireconst.SystemMessageS1DiedDroppedS3S2
 const SoundRaidWasSuccessful = "systemmsg_e.1209"
 
 // BossRecordEntry is one boss in a player's raid point record.
-type BossRecordEntry struct {
-	BossID, Points int32
-}
+type BossRecordEntry = layout.BossRecordEntry
 
 // FrameExGetBossRecord builds a player's raid point record: its rank, its
 // total points and its points per boss. hasRecord false means the player
-// has no record, which is written as an empty list padded with three
-// zeros.
+// has no record.
 func FrameExGetBossRecord(rank, total int32, entries []BossRecordEntry, hasRecord bool) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExGetBossRecord)
-	w.WriteInt32(rank)
-	w.WriteInt32(total)
-	if !hasRecord {
-		w.WriteInt32(0)
-		w.WriteInt32(0)
-		w.WriteInt32(0)
-		w.WriteInt32(0)
-		return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
-	}
-	w.WriteInt32(int32(len(entries)))
-	for _, e := range entries {
-		w.WriteInt32(e.BossID)
-		w.WriteInt32(e.Points)
-		w.WriteInt32(0)
-	}
+	w := newWriter()
+	layout.EncodeExGetBossRecord(w, layout.ExGetBossRecord{Rank: rank, Total: total, HasRecord: hasRecord, Entries: entries})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

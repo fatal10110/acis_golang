@@ -34,20 +34,14 @@ func FrameValidateLocation(objectID int32, at location.Location, heading int) wi
 
 // FrameStartRotation builds a rotation-start broadcast packet.
 func FrameStartRotation(objectID int32, degree, side, speed int) wire.Frame {
-	w := newFrameWriter(OpcodeStartRotation)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(degree))
-	w.WriteInt32(int32(side))
-	w.WriteInt32(int32(speed))
+	w := newWriter()
+	layout.EncodeStartRotation(w, layout.StartRotation{ObjectID: objectID, Degree: int32(degree), Side: int32(side), Speed: int32(speed)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameStopRotation builds a rotation-stop broadcast packet.
 func FrameStopRotation(objectID int32, degree, speed int) wire.Frame {
-	w := newFrameWriter(OpcodeStopRotation)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(degree))
-	w.WriteInt32(int32(speed))
-	w.WriteUint8(uint8(degree))
+	w := newWriter()
+	layout.EncodeStopRotation(w, layout.StopRotation{ObjectID: objectID, Degree: int32(degree), Speed: int32(speed)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

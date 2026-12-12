@@ -38,9 +38,8 @@ func FrameAutoAttackStart(objectID int32) wire.Frame {
 
 // FrameSocialAction builds a social animation broadcast packet.
 func FrameSocialAction(objectID int32, actionID int32) wire.Frame {
-	w := newFrameWriter(OpcodeSocialAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(actionID)
+	w := newWriter()
+	layout.EncodeSocialAction(w, layout.SocialAction{ObjectID: objectID, ActionID: actionID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

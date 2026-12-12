@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -50,12 +51,7 @@ var manorNames = [...]string{
 // FrameExSendManorList builds the static manor list packet requested while
 // the client loads into the world.
 func FrameExSendManorList() wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExSendManorList)
-	w.WriteInt32(int32(len(manorNames)))
-	for i, name := range manorNames {
-		w.WriteInt32(int32(i + 1))
-		w.WriteString(name)
-	}
+	w := newWriter()
+	layout.EncodeExSendManorList(w, layout.ExSendManorList{Names: manorNames[:]})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
