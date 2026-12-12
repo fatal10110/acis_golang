@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"fmt"
 
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -29,7 +30,7 @@ type CreationClass struct {
 // first error class returns aborts the build: no frame is returned and
 // nothing needs releasing.
 func FrameNewCharacterSuccess(class func(classID int) (CreationClass, error)) (wire.Frame, error) {
-	w := newFrameWriter(OpcodeNewCharacterSuccess)
+	w := newWriter()
 	if err := writeNewCharacterSuccess(w, class); err != nil {
 		releaseFrameWriter(w)
 		return wire.Frame{}, err
@@ -38,30 +39,23 @@ func FrameNewCharacterSuccess(class func(classID int) (CreationClass, error)) (w
 }
 
 func writeNewCharacterSuccess(w *wire.Writer, class func(classID int) (CreationClass, error)) error {
-	w.WriteInt32(int32(len(creationScreenClassIDs)))
+	layout.EncodeNewCharacterSuccessHead(w, len(creationScreenClassIDs))
 
 	for _, id := range creationScreenClassIDs {
 		row, err := class(id)
 		if err != nil {
 			return fmt.Errorf("serverpackets: NewCharacterSuccess: %w", err)
 		}
-
-		w.WriteInt32(row.Race)
-		w.WriteInt32(row.ClassID)
-		writeBaseStat(w, row.STR)
-		writeBaseStat(w, row.DEX)
-		writeBaseStat(w, row.CON)
-		writeBaseStat(w, row.INT)
-		writeBaseStat(w, row.WIT)
-		writeBaseStat(w, row.MEN)
+		layout.EncodeCreationClass(w, layout.CreationClass{
+			Race:    row.Race,
+			ClassID: row.ClassID,
+			STR:     int32(row.STR),
+			DEX:     int32(row.DEX),
+			CON:     int32(row.CON),
+			INT:     int32(row.INT),
+			WIT:     int32(row.WIT),
+			MEN:     int32(row.MEN),
+		})
 	}
 	return nil
-}
-
-// writeBaseStat writes one profession-picker stat row: the profession's
-// base value bracketed by two fixed values the client expects around it.
-func writeBaseStat(w *wire.Writer, value int) {
-	w.WriteInt32(0x46)
-	w.WriteInt32(int32(value))
-	w.WriteInt32(0x0a)
 }

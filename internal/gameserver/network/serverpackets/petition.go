@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -12,7 +13,8 @@ const OpcodePetitionVote = opcode.GameServerPetitionVote
 // FramePetitionVote builds PetitionVote, which opens the petitioner's
 // feedback window. It has no body.
 func FramePetitionVote() wire.Frame {
-	w := newFrameWriter(OpcodePetitionVote)
+	w := newWriter()
+	layout.EncodePetitionVote(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
