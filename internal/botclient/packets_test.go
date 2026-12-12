@@ -1,44 +1,20 @@
 package botclient
 
 import (
-	"crypto/rsa"
-	"reflect"
+	"bytes"
 	"testing"
 	"time"
 
-	loginclient "github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
-	loginserver "github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	loginserver "github.com/fatal10110/acis_golang/shared/login/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
-// Every login packet the bot encodes is read back through the server's own
-// decoder. Its game packets are encoded by shared/network/clientpackets, which
-// tests them.
-
-func TestLoginEncodersRoundTrip(t *testing.T) {
-	gg, err := loginclient.DecodeAuthGameGuard(encodeAuthGameGuard(0x5a5a5a5a))
-	if err != nil || gg != (loginclient.AuthGameGuard{SessionID: 0x5a5a5a5a}) {
-		t.Fatalf("AuthGameGuard = %+v, %v", gg, err)
-	}
-	list, err := loginclient.DecodeRequestServerList(encodeRequestServerList(7, -9))
-	if err != nil || list != (loginclient.RequestServerList{SessionKey1: 7, SessionKey2: -9}) {
-		t.Fatalf("RequestServerList = %+v, %v", list, err)
-	}
-	sl, err := loginclient.DecodeRequestServerLogin(encodeRequestServerLogin(7, -9, 3))
-	if err != nil || sl != (loginclient.RequestServerLogin{SessionKey1: 7, SessionKey2: -9, ServerID: 3}) {
-		t.Fatalf("RequestServerLogin = %+v, %v", sl, err)
-	}
-
-	pair, err := commoncrypt.NewLoginKeyPair()
-	if err != nil {
-		t.Fatal(err)
-	}
-	auth, err := loginclient.DecodeRequestAuthLogin(encodeRequestAuthLogin(&pair.Private.PublicKey, "bot12345678901", "pass456789012345"), pair.Private)
-	if err != nil || auth != (loginclient.RequestAuthLogin{Username: "bot12345678901", Password: "pass456789012345"}) {
-		t.Fatalf("RequestAuthLogin = %+v, %v", auth, err)
-	}
-}
+// The bot's login packets are the shared layouts, which test both directions.
+// What is checked here is its own handling of what the server's crypt sends.
+// Its game packets are encoded by shared/network/clientpackets, which tests
+// them.
 
 func TestLoginRepliesDecode(t *testing.T) {
 	pair, err := commoncrypt.NewLoginKeyPair()
@@ -50,36 +26,54 @@ func TestLoginRepliesDecode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	init, err := decodeInit(server.Encrypt(loginserver.EncodeInit(0x1234, pair.ScrambledModulus, key)))
+	var w wire.Writer
+	loginserver.EncodeInit(&w, loginserver.Init{SessionID: 0x1234, ScrambledModulus: pair.ScrambledModulus, BlowfishKey: key})
+	init, pub, err := decodeInit(server.Encrypt(w.Bytes()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := initPacket{sessionID: 0x1234, publicKey: &rsa.PublicKey{N: pair.Private.N, E: pair.Private.E}, blowfishKey: key}
-	if !reflect.DeepEqual(init, want) {
-		t.Fatalf("Init = %+v, want %+v", init, want)
+	if init.SessionID != 0x1234 || !bytes.Equal(init.BlowfishKey, key) || !pub.Equal(&pair.Private.PublicKey) {
+		t.Fatalf("Init = %+v, key %v", init, pub)
 	}
 
-	if k1, k2 := decodeLoginOk(loginserver.EncodeLoginOk(11, -22)); k1 != 11 || k2 != -22 {
-		t.Fatalf("LoginOk keys = %d, %d", k1, k2)
+	client, err := logincrypt.NewClientLoginCrypt(key)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if k1, k2 := decodePlayOk(loginserver.EncodePlayOk(33, -44)); k1 != 33 || k2 != -44 {
-		t.Fatalf("PlayOk keys = %d, %d", k1, k2)
-	}
-	servers, err := decodeServerList(loginserver.EncodeServerList(1, []loginserver.ServerEntry{
-		{ID: 1, IP: [4]byte{127, 0, 0, 1}, Port: 7777, Online: true, MaxPlayers: 300},
-		{ID: 2, IP: [4]byte{10, 0, 0, 2}, Port: 7778},
-	}))
-	wantServers := []ServerEntry{{ID: 1, Addr: "127.0.0.1:7777", Online: true}, {ID: 2, Addr: "10.0.0.2:7778"}}
-	if err != nil || !reflect.DeepEqual(servers, wantServers) {
-		t.Fatalf("ServerList = %+v, %v", servers, err)
+	// received is what the bot reads off the wire for one server payload.
+	received := func(encode func(*wire.Writer)) []byte {
+		t.Helper()
+		var w wire.Writer
+		encode(&w)
+		frame := server.Encrypt(w.Bytes())
+		if err := client.Decrypt(frame); err != nil {
+			t.Fatal(err)
+		}
+		body, err := loginserver.Unpad(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
 	}
 
 	var le *LoginError
-	if err := expectLoginReply(loginserver.EncodePlayFail(loginserver.PlayFailReason(3)), loginserver.OpcodePlayOk, "PlayOk"); !asLoginError(err, &le) || le.Packet != "PlayFail" || le.Reason != 3 {
+	reply := received(func(w *wire.Writer) {
+		loginserver.EncodePlayFail(w, loginserver.PlayFail{Reason: loginserver.PlayFailReason3})
+	})
+	if err := expectLoginReply(reply, loginserver.OpcodePlayOk, "PlayOk"); !asLoginError(err, &le) || le.Packet != "PlayFail" || le.Reason != 3 {
 		t.Fatalf("PlayFail reply = %v", err)
 	}
-	if err := expectLoginReply(loginserver.EncodeLoginFail(loginserver.LoginFailReason(2)), loginserver.OpcodeLoginOk, "LoginOk"); !asLoginError(err, &le) || le.Packet != "LoginFail" || le.Reason != 2 {
+	reply = received(func(w *wire.Writer) {
+		loginserver.EncodeLoginFail(w, loginserver.LoginFail{Reason: loginserver.LoginFailPasswordWrong})
+	})
+	if err := expectLoginReply(reply, loginserver.OpcodeLoginOk, "LoginOk"); !asLoginError(err, &le) || le.Packet != "LoginFail" || le.Reason != 2 {
 		t.Fatalf("LoginFail reply = %v", err)
+	}
+	reply = received(func(w *wire.Writer) {
+		loginserver.EncodeAccountKicked(w, loginserver.AccountKicked{Reason: loginserver.AccountKickedPermanentlyBanned})
+	})
+	if err := expectLoginReply(reply, loginserver.OpcodeLoginOk, "LoginOk"); !asLoginError(err, &le) || le.Packet != "AccountKicked" || le.Reason != 0x20 {
+		t.Fatalf("AccountKicked reply = %v", err)
 	}
 }
 

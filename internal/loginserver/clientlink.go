@@ -18,10 +18,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 	loginsql "github.com/fatal10110/acis_golang/internal/loginserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/login/clientpackets"
 	logincrypt "github.com/fatal10110/acis_golang/shared/login/crypt"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -415,7 +415,7 @@ func (c *clientConn) writeLocked(payload []byte) error {
 // kick asks the connection to close with LoginFail AccessFailed; see
 // requestClose.
 func (c *clientConn) kick() bool {
-	return c.requestClose(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+	return c.requestClose(loginFail(serverpackets.LoginFailAccessFailed))
 }
 
 // requestClose asks the handler goroutine to close the connection with
@@ -509,7 +509,7 @@ func (l *ClientLink) handleConnection(ctx context.Context, conn net.Conn) {
 		connectedAt: time.Now(),
 	}
 
-	if err := c.send(serverpackets.EncodeInit(c.sessionID, c.key.ScrambledModulus, sessionKey)); err != nil {
+	if err := c.send(encodePacket(serverpackets.EncodeInit, serverpackets.Init{SessionID: c.sessionID, ScrambledModulus: c.key.ScrambledModulus, BlowfishKey: sessionKey})); err != nil {
 		return
 	}
 
@@ -586,6 +586,19 @@ func (l *ClientLink) handleConnection(ctx context.Context, conn net.Conn) {
 	}
 }
 
+// encodePacket is one login server packet's payload, as its encoder lays it
+// out.
+func encodePacket[T any](encode func(*wire.Writer, T), v T) []byte {
+	var w wire.Writer
+	encode(&w, v)
+	return w.Bytes()
+}
+
+// loginFail is the payload of a LoginFail for reason.
+func loginFail(reason serverpackets.LoginFailReason) []byte {
+	return encodePacket(serverpackets.EncodeLoginFail, serverpackets.LoginFail{Reason: reason})
+}
+
 // onAuthGameGuard validates the client's GameGuard response against the
 // Init session id and replies GGAuth. It reports false when the connection
 // must close.
@@ -598,10 +611,10 @@ func (l *ClientLink) onAuthGameGuard(c *clientConn, payload []byte) bool {
 	if req.SessionID != c.sessionID {
 		l.log.Warn().Str("ip", c.remoteIP.String()).Int32("got", req.SessionID).Int32("want", c.sessionID).
 			Msg("login client failed the GameGuard session-id check")
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+		c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 		return false
 	}
-	if err := c.send(serverpackets.EncodeGGAuth(c.sessionID)); err != nil {
+	if err := c.send(encodePacket(serverpackets.EncodeGGAuth, serverpackets.GGAuth{Response: c.sessionID})); err != nil {
 		return false
 	}
 	c.ggAuthed = true
@@ -624,9 +637,13 @@ func (l *ClientLink) onRequestAuthLogin(ctx context.Context, c *clientConn, payl
 		// A block the RSA key cannot decrypt is refused before any account
 		// lookup, so it never counts as a failed attempt.
 		l.log.Warn().Str("ip", c.remoteIP.String()).Err(err).Msg("login client")
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+		c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 		return false, false
 	}
+
+	// Accounts are stored and looked up under the folded name, whatever case
+	// the client sent.
+	req.Username = model.NormalizeLogin(req.Username)
 
 	account, ok := l.authenticate(ctx, c, req)
 	if !ok {
@@ -634,7 +651,7 @@ func (l *ClientLink) onRequestAuthLogin(ctx context.Context, c *clientConn, payl
 	}
 
 	if account.AccessLevel < 0 {
-		c.closeWith(serverpackets.EncodeAccountKicked(serverpackets.AccountKickedPermanentlyBanned))
+		c.closeWith(encodePacket(serverpackets.EncodeAccountKicked, serverpackets.AccountKicked{Reason: serverpackets.AccountKickedPermanentlyBanned}))
 		return false, false
 	}
 
@@ -643,7 +660,7 @@ func (l *ClientLink) onRequestAuthLogin(ctx context.Context, c *clientConn, payl
 	if serverID, online := l.servers.AccountServerID(account.Login); online {
 		l.log.Info().Str("account", account.Login).Int("server_id", serverID).
 			Msg("login for an account already on a game server")
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccountInUse))
+		c.closeWith(loginFail(serverpackets.LoginFailAccountInUse))
 		if entry, ok := l.servers.Get(serverID); ok && entry.Authed && l.roster != nil {
 			l.roster.kick(serverID, account.Login)
 		}
@@ -677,9 +694,9 @@ func (l *ClientLink) onRequestAuthLogin(ctx context.Context, c *clientConn, payl
 		// holder's own handler writes its final packet, so a holder that
 		// stopped reading cannot stall this login.
 		if old != nil {
-			old.requestClose(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccountInUse))
+			old.requestClose(loginFail(serverpackets.LoginFailAccountInUse))
 		}
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccountInUse))
+		c.closeWith(loginFail(serverpackets.LoginFailAccountInUse))
 		return false, false
 	}
 
@@ -687,9 +704,9 @@ func (l *ClientLink) onRequestAuthLogin(ctx context.Context, c *clientConn, payl
 	l.registerPurgeable(c)
 
 	if l.skipLicenceCheck {
-		return c.send(serverpackets.EncodeServerList(byte(c.lastServer), l.serverEntries(c.accessLevel, c.remoteIP))) == nil, false
+		return c.send(encodePacket(serverpackets.EncodeServerList, serverpackets.ServerList{LastServer: byte(c.lastServer), Servers: l.serverEntries(c.accessLevel, c.remoteIP)})) == nil, false
 	}
-	return c.send(serverpackets.EncodeLoginOk(c.loginKey1, c.loginKey2)) == nil, false
+	return c.send(encodePacket(serverpackets.EncodeLoginOk, serverpackets.LoginOk{SessionKey1: c.loginKey1, SessionKey2: c.loginKey2})) == nil, false
 }
 
 // authenticate resolves req's account, auto-creating it on first login when
@@ -710,13 +727,13 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 		}
 		if !l.autoCreateAccounts {
 			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailUserOrPassWrong))
+			c.closeWith(loginFail(serverpackets.LoginFailUserOrPassWrong))
 			return model.Account{}, false
 		}
 		hashed, herr := l.hashPassword(req.Password)
 		if herr != nil {
 			l.log.Error().Err(herr).Msg("hash password for auto-created account")
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+			c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 			return model.Account{}, false
 		}
 		createCtx, cancel := context.WithTimeout(ctx, loginDBTimeout)
@@ -724,7 +741,7 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 		account, err = l.accounts.CreateAccount(createCtx, req.Username, hashed, time.Now())
 		if err != nil {
 			l.log.Error().Str("account", req.Username).Err(err).Msg("auto-create account")
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+			c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 			return model.Account{}, false
 		}
 		return account, true
@@ -738,7 +755,7 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 			// before the password is checked so the reply says nothing
 			// about it (#5464).
 			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailUserOrPassWrong))
+			c.closeWith(loginFail(serverpackets.LoginFailUserOrPassWrong))
 			return model.Account{}, false
 		}
 		match, cerr := model.CheckPassword(account.Password, req.Password)
@@ -746,12 +763,12 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 			// A stored hash that cannot be checked is the server's fault, not
 			// the client's: refuse without counting toward the IP ban.
 			l.log.Error().Str("account", account.Login).Err(cerr).Msg("check stored password hash")
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+			c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 			return model.Account{}, false
 		}
 		if !match {
 			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailPasswordWrong))
+			c.closeWith(loginFail(serverpackets.LoginFailPasswordWrong))
 			return model.Account{}, false
 		}
 		l.clearFailedAttempts(c.remoteIP, req.Username)
@@ -759,7 +776,7 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 		defer cancel()
 		if err := l.accounts.SetLastActive(activeCtx, account.Login, time.Now()); err != nil {
 			l.log.Error().Str("account", account.Login).Err(err).Msg("set last-active time")
-			c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+			c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 			return model.Account{}, false
 		}
 		return account, true
@@ -883,7 +900,7 @@ func (l *ClientLink) onRequestServerList(c *clientConn, payload []byte) bool {
 		return true
 	}
 	if req.SessionKey1 != c.loginKey1 || req.SessionKey2 != c.loginKey2 {
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+		c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 		return false
 	}
 	entries := l.serverEntries(c.accessLevel, c.remoteIP)
@@ -895,7 +912,7 @@ func (l *ClientLink) onRequestServerList(c *clientConn, payload []byte) bool {
 			Bool("online", e.Online).
 			Msg("serving ServerList entry")
 	}
-	return c.send(serverpackets.EncodeServerList(byte(c.lastServer), entries)) == nil
+	return c.send(encodePacket(serverpackets.EncodeServerList, serverpackets.ServerList{LastServer: byte(c.lastServer), Servers: entries})) == nil
 }
 
 // serverEntries projects the registry's live server state into the wire
@@ -970,13 +987,13 @@ func (l *ClientLink) onRequestServerLogin(ctx context.Context, c *clientConn, pa
 		return true
 	}
 	if !l.skipLicenceCheck && (req.SessionKey1 != c.loginKey1 || req.SessionKey2 != c.loginKey2) {
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+		c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 		return false
 	}
 
 	serverID := int(req.ServerID)
 	if !l.loginPossible(c, serverID) {
-		c.closeWith(serverpackets.EncodePlayFail(serverpackets.PlayFailTooManyPlayers))
+		c.closeWith(encodePacket(serverpackets.EncodePlayFail, serverpackets.PlayFail{Reason: serverpackets.PlayFailTooManyPlayers}))
 		return false
 	}
 
@@ -991,10 +1008,10 @@ func (l *ClientLink) onRequestServerLogin(ctx context.Context, c *clientConn, pa
 	// The play keys are good only on the server chosen here (#4655). A
 	// session already replaced by a newer login cannot be bound.
 	if !l.sessions.Bind(c.account, c.sessionKey(), serverID) {
-		c.closeWith(serverpackets.EncodeLoginFail(serverpackets.LoginFailAccessFailed))
+		c.closeWith(loginFail(serverpackets.LoginFailAccessFailed))
 		return false
 	}
-	if err := c.send(serverpackets.EncodePlayOk(c.playKey1, c.playKey2)); err != nil {
+	if err := c.send(encodePacket(serverpackets.EncodePlayOk, serverpackets.PlayOk{SessionKey1: c.playKey1, SessionKey2: c.playKey2})); err != nil {
 		return false
 	}
 	// Only a session whose play keys went out outlives its connection; see

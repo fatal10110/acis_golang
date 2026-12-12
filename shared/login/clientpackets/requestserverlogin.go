@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestServerLogin is the wire opcode for RequestServerLogin, valid
@@ -32,4 +33,12 @@ func DecodeRequestServerLogin(payload []byte) (RequestServerLogin, error) {
 		SessionKey2: r.ReadInt32(),
 		ServerID:    r.ReadUint8(),
 	}, nil
+}
+
+// EncodeRequestServerLogin appends a RequestServerLogin payload to w.
+func EncodeRequestServerLogin(w *wire.Writer, v RequestServerLogin) {
+	w.WriteUint8(OpcodeRequestServerLogin)
+	w.WriteInt32(v.SessionKey1)
+	w.WriteInt32(v.SessionKey2)
+	w.WriteUint8(v.ServerID)
 }

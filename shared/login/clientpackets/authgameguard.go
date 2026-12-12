@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeAuthGameGuard is the wire opcode for AuthGameGuard, sent by the
@@ -36,4 +37,14 @@ func DecodeAuthGameGuard(payload []byte) (AuthGameGuard, error) {
 		Data3:     r.ReadInt32(),
 		Data4:     r.ReadInt32(),
 	}, nil
+}
+
+// EncodeAuthGameGuard appends an AuthGameGuard payload to w.
+func EncodeAuthGameGuard(w *wire.Writer, v AuthGameGuard) {
+	w.WriteUint8(OpcodeAuthGameGuard)
+	w.WriteInt32(v.SessionID)
+	w.WriteInt32(v.Data1)
+	w.WriteInt32(v.Data2)
+	w.WriteInt32(v.Data3)
+	w.WriteInt32(v.Data4)
 }

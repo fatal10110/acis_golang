@@ -76,7 +76,7 @@ func TestDecodeRequestAuthLogin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodeRequestAuthLogin: %v", err)
 	}
-	want := RequestAuthLogin{Username: "testuser", Password: "s3cr3t"}
+	want := RequestAuthLogin{Username: "TestUser", Password: "s3cr3t"}
 	if got != want {
 		t.Errorf("DecodeRequestAuthLogin = %+v, want %+v", got, want)
 	}
