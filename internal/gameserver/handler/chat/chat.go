@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // Type is a chat channel, as the client numbers it in Say2 and CreatureSay.
@@ -11,26 +12,27 @@ type Type int32
 
 // Chat channels.
 const (
-	All Type = iota
-	Shout
-	Tell
-	Party
-	Clan
-	GM
-	PetitionPlayer
-	PetitionGM
-	Trade
-	Alliance
-	Announcement
-	Boat
-	L2Friend
-	MSNChat
-	PartyMatchRoom
-	PartyRoomCommander
-	PartyRoomAll
-	HeroVoice
-	CriticalAnnounce
-	typeCount
+	All                = Type(wireconst.SayTypeAll)
+	Shout              = Type(wireconst.SayTypeShout)
+	Tell               = Type(wireconst.SayTypeTell)
+	Party              = Type(wireconst.SayTypeParty)
+	Clan               = Type(wireconst.SayTypeClan)
+	GM                 = Type(wireconst.SayTypeGM)
+	PetitionPlayer     = Type(wireconst.SayTypePetitionPlayer)
+	PetitionGM         = Type(wireconst.SayTypePetitionGM)
+	Trade              = Type(wireconst.SayTypeTrade)
+	Alliance           = Type(wireconst.SayTypeAlliance)
+	Announcement       = Type(wireconst.SayTypeAnnouncement)
+	Boat               = Type(wireconst.SayTypeBoat)
+	L2Friend           = Type(wireconst.SayTypeL2Friend)
+	MSNChat            = Type(wireconst.SayTypeMSNChat)
+	PartyMatchRoom     = Type(wireconst.SayTypePartyMatchRoom)
+	PartyRoomCommander = Type(wireconst.SayTypePartyRoomCommander)
+	PartyRoomAll       = Type(wireconst.SayTypePartyRoomAll)
+	HeroVoice          = Type(wireconst.SayTypeHeroVoice)
+	CriticalAnnounce   = Type(wireconst.SayTypeCriticalAnnounce)
+
+	typeCount = CriticalAnnounce + 1
 )
 
 var typeNames = [typeCount]string{

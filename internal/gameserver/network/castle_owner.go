@@ -5,6 +5,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -54,7 +55,7 @@ func (l *GameClientLink) seizeCastle(actor *livePlayer, c *castle.Castle, cl *cl
 		l.broadcastToClanQueued(cl, actor,
 			func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
 			func() wire.Frame {
-				return serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: 1, File: siegeVictoryMusic})
+				return serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: wireconst.PlaySoundTypeMusic, File: siegeVictoryMusic})
 			})
 	}, true
 }

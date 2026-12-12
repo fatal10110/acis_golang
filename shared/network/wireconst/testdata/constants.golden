@@ -1,3 +1,5 @@
+AcquireSkillRequirementFishing	untyped int	4
+AcquireSkillRequirementSpellbook	untyped int	99
 AcquireSkillTypeClan	AcquireSkillType	2
 AcquireSkillTypeFishing	AcquireSkillType	1
 AcquireSkillTypeUsual	AcquireSkillType	0
@@ -17,6 +19,30 @@ CharCreateFailReasonTooManyCharacters	CharCreateFailReason	1
 CharDeleteFailReasonClanLeaderMayNotDelete	CharDeleteFailReason	3
 CharDeleteFailReasonClanMemberMayNotDelete	CharDeleteFailReason	2
 CharDeleteFailReasonDeletionFailed	CharDeleteFailReason	1
+ClanPrivAll	ClanPrivilege	8388606
+ClanPrivCastleDismiss	ClanPrivilege	524288
+ClanPrivCastleEntryExit	ClanPrivilege	32768
+ClanPrivCastleFunctions	ClanPrivilege	262144
+ClanPrivCastleManor	ClanPrivilege	65536
+ClanPrivCastleMercenary	ClanPrivilege	2097152
+ClanPrivCastleSetFuncs	ClanPrivilege	4194304
+ClanPrivCastleSiege	ClanPrivilege	131072
+ClanPrivCastleTaxes	ClanPrivilege	1048576
+ClanPrivClanWar	ClanPrivilege	32
+ClanPrivDismiss	ClanPrivilege	64
+ClanPrivEditCrest	ClanPrivilege	128
+ClanPrivHallAuction	ClanPrivilege	4096
+ClanPrivHallDismiss	ClanPrivilege	8192
+ClanPrivHallEntryExit	ClanPrivilege	1024
+ClanPrivHallFunctions	ClanPrivilege	2048
+ClanPrivHallSetFuncs	ClanPrivilege	16384
+ClanPrivInvite	ClanPrivilege	2
+ClanPrivManageLevels	ClanPrivilege	512
+ClanPrivManageRanks	ClanPrivilege	16
+ClanPrivManageTitles	ClanPrivilege	4
+ClanPrivMasterRights	ClanPrivilege	256
+ClanPrivNone	ClanPrivilege	0
+ClanPrivWarehouseSearch	ClanPrivilege	8
 CompassGeneralZone	int32	15
 CompassPeaceZone	int32	12
 CompassPvPZone	int32	14
@@ -28,6 +54,18 @@ ConfirmDlgOpenGate	int32	1140
 ConfirmDlgRestoreRequest	int32	332
 ConfirmDlgResurrectionRequest	int32	1510
 ConfirmDlgSummonFriendRequest	int32	1842
+CubicAqua	CubicID	7
+CubicAttract	CubicID	9
+CubicBinding	CubicID	6
+CubicLife	CubicID	3
+CubicPoltergeist	CubicID	5
+CubicSpark	CubicID	8
+CubicStorm	CubicID	1
+CubicVampiric	CubicID	2
+CubicViper	CubicID	4
+DuelTeamBlue	DuelTeam	1
+DuelTeamNone	DuelTeam	0
+DuelTeamRed	DuelTeam	2
 EnchantResultBrokenNoCrystals	EnchantResult	4
 EnchantResultBrokenWithCrystals	EnchantResult	1
 EnchantResultCancelled	EnchantResult	2
@@ -37,16 +75,59 @@ GaugeBlue	GaugeColor	0
 GaugeCyan	GaugeColor	2
 GaugeGreen	GaugeColor	3
 GaugeRed	GaugeColor	1
+InventoryUpdateAdded	untyped int	1
+InventoryUpdateModified	untyped int	2
+InventoryUpdateRemoved	untyped int	3
+InventoryUpdateUnchanged	untyped int	0
 L2FriendAdd	int32	1
 L2FriendRemove	int32	3
 LoginFailSystemErrorTryLater	LoginFailReason	1
+LootByTurn	LootRule	3
+LootByTurnIncludingSpoil	LootRule	4
+LootFindersKeepers	LootRule	0
+LootRandom	LootRule	1
+LootRandomIncludingSpoil	LootRule	2
+MountTypeStrider	int32	1
+MountTypeWyvern	int32	2
+MoveTypeFly	MoveType	2
+MoveTypeGround	MoveType	0
+MoveTypeSwim	MoveType	1
 OlympiadModeNone	untyped int	0
 OlympiadModeObserver	untyped int	3
 OlympiadModeSide1	untyped int	1
 OlympiadModeSide2	untyped int	2
+OperateBuy	untyped int	3
+OperateBuyManage	untyped int	4
+OperateManufacture	untyped int	5
+OperateManufactureManage	untyped int	6
+OperateNone	untyped int	0
+OperatePackageSell	untyped int	8
+OperateSell	untyped int	1
+OperateSellManage	untyped int	2
+PartyRoomChangeAdded	PartyRoomChangeMode	0
+PartyRoomChangeRemoved	PartyRoomChangeMode	2
+PartyRoomChangeUpdated	PartyRoomChangeMode	1
+PartyRoomListEntered	PartyRoomListMode	0
+PartyRoomListOpened	PartyRoomListMode	1
+PartyRoomListRevised	PartyRoomListMode	2
 PartySpelledPet	int32	1
 PartySpelledPlayer	int32	0
 PartySpelledServitor	int32	2
+PetitionAddAlreadyResponder	PetitionAddResult	4
+PetitionAddNoPetition	PetitionAddResult	2
+PetitionAddPetitioner	PetitionAddResult	3
+PetitionAddSelf	PetitionAddResult	1
+PetitionAdded	PetitionAddResult	0
+PlaySoundTypeMusic	untyped int	1
+PlaySoundTypeVoice	untyped int	2
+PledgeTypeAcademy	untyped int	-1
+PledgeTypeKnight1	untyped int	1001
+PledgeTypeKnight2	untyped int	1002
+PledgeTypeKnight3	untyped int	2001
+PledgeTypeKnight4	untyped int	2002
+PledgeTypeMain	untyped int	0
+PledgeTypeRoyal1	untyped int	100
+PledgeTypeRoyal2	untyped int	200
 PrimitiveBlue	uint32	255
 PrimitiveCyan	uint32	65535
 PrimitiveGreen	uint32	65280
@@ -54,6 +135,14 @@ PrimitiveMagenta	uint32	16711935
 PrimitiveRed	uint32	16711680
 PrimitiveWhite	uint32	16777215
 PrimitiveYellow	uint32	16776960
+PvPFlagBlinking	PvPFlagState	2
+PvPFlagNone	PvPFlagState	0
+PvPFlagOn	PvPFlagState	1
+RaceDarkElf	untyped int	2
+RaceDwarf	untyped int	4
+RaceElf	untyped int	1
+RaceHuman	untyped int	0
+RaceOrc	untyped int	3
 RecipeMakeInfoFailed	int32	0
 RecipeMakeInfoNone	int32	-1
 RecipeMakeInfoSuccess	int32	1
@@ -66,18 +155,48 @@ RelationLeader	untyped int	128
 RelationMutualWar	untyped int	32768
 RelationOneSidedWar	untyped int	65536
 RelationPvPFlag	untyped int	2
+SSQCabalDawn	untyped int	2
+SSQCabalDusk	untyped int	1
+SSQCabalNone	untyped int	0
 SSQPageFestival	untyped int	2
 SSQPagePrediction	untyped int	4
 SSQPageRecord	untyped int	1
 SSQPageSeals	untyped int	3
+SSQPeriodCompetition	untyped int	1
+SSQPeriodRecruiting	untyped int	0
+SSQPeriodResults	untyped int	2
+SSQPeriodSealValidation	untyped int	3
+SSQSealAvarice	untyped int	1
+SSQSealGnosis	untyped int	2
+SSQSealNone	untyped int	0
+SSQSealStrife	untyped int	3
 SSQSkyDawn	uint16	258
 SSQSkyDusk	uint16	257
 SSQSkyRed	uint16	259
 SSQSkyRegular	uint16	256
 SayTypeAll	int32	0
+SayTypeAlliance	int32	9
+SayTypeAnnouncement	int32	10
 SayTypeBoat	untyped int	11
+SayTypeClan	int32	4
+SayTypeCriticalAnnounce	int32	18
+SayTypeGM	int32	5
+SayTypeHeroVoice	int32	17
+SayTypeL2Friend	int32	12
+SayTypeMSNChat	int32	13
+SayTypeParty	int32	3
+SayTypePartyMatchRoom	int32	14
+SayTypePartyRoomAll	int32	16
+SayTypePartyRoomCommander	int32	15
+SayTypePetitionGM	int32	7
+SayTypePetitionPlayer	int32	6
 SayTypeShout	int32	1
+SayTypeTell	int32	2
+SayTypeTrade	int32	8
 ScreenMessagePositionTopCenter	untyped int	2
+SexEtc	untyped int	2
+SexFemale	untyped int	1
+SexMale	untyped int	0
 ShortcutAction	ShortcutType	3
 ShortcutItem	ShortcutType	1
 ShortcutMacro	ShortcutType	4
@@ -87,6 +206,13 @@ ShortcutSkill	ShortcutType	2
 SiegeDefenderApproved	int32	3
 SiegeDefenderOwner	int32	1
 SiegeDefenderPending	int32	2
+SiegeStateAttacker	SiegeState	1
+SiegeStateDefender	SiegeState	2
+SiegeStateNone	SiegeState	0
+SocialActionCursedWeaponRankUp	untyped int	17
+SocialActionDuelBow	untyped int	7
+SocialActionHero	untyped int	16
+SocialActionLevelUp	untyped int	15
 StatusAttackSpeed	StatusType	18
 StatusCastSpeed	StatusType	24
 StatusCurrentCP	StatusType	33
@@ -99,6 +225,8 @@ StatusMaxHP	StatusType	10
 StatusMaxLoad	StatusType	15
 StatusMaxMP	StatusType	12
 StatusSP	StatusType	13
+SummonTypePet	untyped int	2
+SummonTypeServitor	untyped int	1
 SysStringBoat	untyped int	801
 SystemMessageAcademyMembershipTerminated	untyped int	1749
 SystemMessageAcademyRequirements	untyped int	1734

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/rs/zerolog"
 )
 
@@ -38,10 +39,10 @@ type UpdateState uint8
 // code 0 is reserved for "unchanged" (never queued here, but the client's
 // parser assigns it that meaning and shifts every other code accordingly).
 const (
-	updateUnchanged UpdateState = iota
-	UpdateAdded
-	UpdateModified
-	UpdateRemoved
+	updateUnchanged UpdateState = wireconst.InventoryUpdateUnchanged
+	UpdateAdded     UpdateState = wireconst.InventoryUpdateAdded
+	UpdateModified  UpdateState = wireconst.InventoryUpdateModified
+	UpdateRemoved   UpdateState = wireconst.InventoryUpdateRemoved
 )
 
 var updateStateNames = [...]string{

@@ -15,6 +15,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -371,7 +372,7 @@ func (l *GameClientLink) startDuel(v duel.View[*livePlayer]) {
 		postLive(m, func() {
 			m.SendFrame(serverpackets.FrameExDuelReady(v.Party))
 			m.SendFrame(serverpackets.FrameExDuelStart(v.Party))
-			m.SendFrame(serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: 1, File: duelStartMusic}))
+			m.SendFrame(serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: wireconst.PlaySoundTypeMusic, File: duelStartMusic}))
 		})
 	}
 	for side, team := range [][]*livePlayer{v.TeamA, v.TeamB} {
@@ -501,7 +502,7 @@ func inTurn(steps []liveStep, next func()) {
 }
 
 // duelBowAction is the social action a duel's losers play.
-const duelBowAction = 7
+const duelBowAction = wireconst.SocialActionDuelBow
 
 // duelLosers returns the leader and the players of the side res defeated,
 // or nil for a tie.

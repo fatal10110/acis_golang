@@ -3,24 +3,28 @@
 // active at once.
 package cubic
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // ID identifies which cubic type is active. Each type casts a fixed set of
 // skills and is either offensive (fires at the owner's current target) or
 // supportive (the life cubic heals the party).
-type ID int
+type ID = wireconst.CubicID
 
 // The nine cubic types, in their shipped display order.
 const (
-	Storm       ID = 1
-	Vampiric    ID = 2
-	Life        ID = 3
-	Viper       ID = 4
-	Poltergeist ID = 5
-	Binding     ID = 6
-	Aqua        ID = 7
-	Spark       ID = 8
-	Attract     ID = 9
+	Storm       = wireconst.CubicStorm
+	Vampiric    = wireconst.CubicVampiric
+	Life        = wireconst.CubicLife
+	Viper       = wireconst.CubicViper
+	Poltergeist = wireconst.CubicPoltergeist
+	Binding     = wireconst.CubicBinding
+	Aqua        = wireconst.CubicAqua
+	Spark       = wireconst.CubicSpark
+	Attract     = wireconst.CubicAttract
 )
 
 // SkillIDs returns the fixed skill ids a cubic of this type casts, in the

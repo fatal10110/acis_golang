@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/walk"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // FollowMode identifies the active follow task flavor.
@@ -45,16 +46,16 @@ type Pawn interface {
 }
 
 // MoveType is how a mover travels: on the ground, swimming or flying.
-type MoveType uint8
+type MoveType = wireconst.MoveType
 
 const (
 	// MoveGround walks on the geodata floor and measures distances on the
 	// ground plane.
-	MoveGround MoveType = iota
+	MoveGround = wireconst.MoveTypeGround
 	// MoveSwim moves through a water zone.
-	MoveSwim
+	MoveSwim = wireconst.MoveTypeSwim
 	// MoveFly moves through the air.
-	MoveFly
+	MoveFly = wireconst.MoveTypeFly
 )
 
 // waterDepthMin is how far below a water zone's surface the floor must lie

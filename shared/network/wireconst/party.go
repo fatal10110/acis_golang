@@ -33,3 +33,16 @@ const (
 	SystemMessageS1DeclinedChannelInvitation          = 1680
 	SystemMessageTargetCantFound                      = 50
 )
+
+// LootRule is a party's item distribution rule, as the party invitation and
+// the party window number it.
+type LootRule int32
+
+// Loot rules.
+const (
+	LootFindersKeepers LootRule = iota
+	LootRandom
+	LootRandomIncludingSpoil
+	LootByTurn
+	LootByTurnIncludingSpoil
+)

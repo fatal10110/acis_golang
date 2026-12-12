@@ -1,6 +1,10 @@
 package sevensigns
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // Cabal is the side of the competition a player signed up for. The numeric
 // values are the ones the client reads.
@@ -8,9 +12,9 @@ type Cabal int
 
 const (
 	// NoCabal is a player who has not signed up, and an unowned seal.
-	NoCabal Cabal = iota
-	Dusk
-	Dawn
+	NoCabal Cabal = wireconst.SSQCabalNone
+	Dusk    Cabal = wireconst.SSQCabalDusk
+	Dawn    Cabal = wireconst.SSQCabalDawn
 )
 
 // String returns the persisted enum name of c.
@@ -42,10 +46,10 @@ func ParseCabal(name string) (Cabal, error) {
 type Seal int
 
 const (
-	NoSeal Seal = iota
-	Avarice
-	Gnosis
-	Strife
+	NoSeal  Seal = wireconst.SSQSealNone
+	Avarice Seal = wireconst.SSQSealAvarice
+	Gnosis  Seal = wireconst.SSQSealGnosis
+	Strife  Seal = wireconst.SSQSealStrife
 )
 
 // Seals lists the three contested seals in their fixed order.

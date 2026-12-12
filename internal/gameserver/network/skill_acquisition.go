@@ -6,6 +6,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -16,14 +17,14 @@ const (
 
 	// spellbookRequirementType is the requirement kind tag marking a
 	// spellbook item in an AcquireSkillInfo requirement entry.
-	spellbookRequirementType = 99
+	spellbookRequirementType = wireconst.AcquireSkillRequirementSpellbook
 	// spellbookRequirementUnk is the trailing field sent with spellbook
 	// requirements; its value is part of the wire contract.
 	spellbookRequirementUnk = 50
 
 	// fishingRequirementType marks the item consumed to learn a fishing
 	// skill in an AcquireSkillInfo requirement entry.
-	fishingRequirementType = 4
+	fishingRequirementType = wireconst.AcquireSkillRequirementFishing
 )
 
 // RequestAcquireSkillInfo and RequestAcquireSkill carry an int32 skill type
