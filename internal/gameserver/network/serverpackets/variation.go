@@ -1,74 +1,59 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/wire"
+import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // FrameExShowVariationMakeWindow opens the augmentation UI.
 func FrameExShowVariationMakeWindow() wire.Frame {
-	return frameExtendedOnly(OpcodeExShowVariationMakeWindow)
+	w := newWriter()
+	layout.EncodeExShowVariationMakeWindow(w)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExShowVariationCancelWindow opens the augmentation removal UI.
 func FrameExShowVariationCancelWindow() wire.Frame {
-	return frameExtendedOnly(OpcodeExShowVariationCancelWindow)
+	w := newWriter()
+	layout.EncodeExShowVariationCancelWindow(w)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExConfirmVariationItem confirms the selected augmentation target.
 func FrameExConfirmVariationItem(objectID int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExConfirmVariationItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(1)
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeExConfirmVariationItem(w, layout.ExConfirmVariationItem{ObjectID: objectID})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExConfirmVariationRefiner confirms the selected life stone and the
 // gemstone cost required by the target item grade.
 func FrameExConfirmVariationRefiner(refinerObjectID, lifeStoneItemID, gemstoneItemID, gemstoneCount int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExConfirmVariationRefiner)
-	w.WriteInt32(refinerObjectID)
-	w.WriteInt32(lifeStoneItemID)
-	w.WriteInt32(gemstoneItemID)
-	w.WriteInt32(gemstoneCount)
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeExConfirmVariationRefiner(w, layout.ExConfirmVariationRefiner{RefinerObjectID: refinerObjectID, LifeStoneItemID: lifeStoneItemID, GemstoneItemID: gemstoneItemID, GemstoneCount: gemstoneCount})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExConfirmVariationGemstone confirms the selected gemstone stack.
 func FrameExConfirmVariationGemstone(gemstoneObjectID, count int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExConfirmVariationGemstone)
-	w.WriteInt32(gemstoneObjectID)
-	w.WriteInt32(1)
-	w.WriteInt32(count)
-	w.WriteInt32(1)
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeExConfirmVariationGemstone(w, layout.ExConfirmVariationGemstone{ObjectID: gemstoneObjectID, Count: count})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExConfirmCancelItem confirms the item and fee for augmentation
 // removal.
 func FrameExConfirmCancelItem(objectID, itemID, augmentationID int32, price int64) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExConfirmCancelItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(itemID)
 	low, high := splitAugmentationID(augmentationID)
-	w.WriteInt32(low)
-	w.WriteInt32(high)
-	w.WriteInt64(price)
-	w.WriteInt32(1)
+	w := newWriter()
+	layout.EncodeExConfirmCancelItem(w, layout.ExConfirmCancelItem{ObjectID: objectID, ItemID: itemID, AugmentationLow: low, AugmentationHigh: high, Price: price})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExVariationResult reports the result of applying augmentation.
 func FrameExVariationResult(stat12, stat34, result int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExVariationResult)
-	w.WriteInt32(stat12)
-	w.WriteInt32(stat34)
-	w.WriteInt32(result)
+	w := newWriter()
+	layout.EncodeExVariationResult(w, layout.ExVariationResult{Stat12: stat12, Stat34: stat34, Result: result})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -79,10 +64,8 @@ func FrameExVariationResultFailed() wire.Frame {
 
 // FrameExVariationCancelResult reports the result of removing augmentation.
 func FrameExVariationCancelResult(result int32) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExVariationCancelResult)
-	w.WriteInt32(1)
-	w.WriteInt32(result)
+	w := newWriter()
+	layout.EncodeExVariationCancelResult(w, layout.ExVariationCancelResult{Result: result})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

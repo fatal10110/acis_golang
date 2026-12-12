@@ -2,6 +2,7 @@ package serverpackets
 
 import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -36,59 +37,39 @@ const (
 // FrameGetOnVehicle builds the packet showing player objectID aboard boat
 // boatID at deck point at.
 func FrameGetOnVehicle(objectID, boatID int32, at location.Location) wire.Frame {
-	return framePassenger(OpcodeGetOnVehicle, objectID, boatID, at)
+	w := newWriter()
+	layout.EncodeGetOnVehicle(w, layout.GetOnVehicle{ObjectID: objectID, BoatID: boatID, At: at})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameGetOffVehicle builds the packet showing player objectID stepping off
 // boat boatID toward at.
 func FrameGetOffVehicle(objectID, boatID int32, at location.Location) wire.Frame {
-	return framePassenger(OpcodeGetOffVehicle, objectID, boatID, at)
-}
-
-func framePassenger(opcode byte, objectID, boatID int32, at location.Location) wire.Frame {
-	w := newFrameWriter(opcode)
-	w.WriteInt32(objectID)
-	w.WriteInt32(boatID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
+	w := newWriter()
+	layout.EncodeGetOffVehicle(w, layout.GetOffVehicle{ObjectID: objectID, BoatID: boatID, At: at})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameMoveToLocationInVehicle builds the packet showing player objectID
 // walking from deck point origin to deck point target of boat boatID.
 func FrameMoveToLocationInVehicle(objectID, boatID int32, target, origin location.Location) wire.Frame {
-	w := newFrameWriter(OpcodeMoveToLocationInVehicle)
-	w.WriteInt32(objectID)
-	w.WriteInt32(boatID)
-	w.WriteInt32(int32(target.X))
-	w.WriteInt32(int32(target.Y))
-	w.WriteInt32(int32(target.Z))
-	w.WriteInt32(int32(origin.X))
-	w.WriteInt32(int32(origin.Y))
-	w.WriteInt32(int32(origin.Z))
+	w := newWriter()
+	layout.EncodeMoveToLocationInVehicle(w, layout.MoveToLocationInVehicle{ObjectID: objectID, BoatID: boatID, Target: target, Origin: origin})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameStopMoveInVehicle builds the packet stopping player objectID at deck
 // point at of boat boatID, facing heading.
 func FrameStopMoveInVehicle(objectID, boatID int32, at location.Location, heading int) wire.Frame {
-	return frameDeckPosition(OpcodeStopMoveInVehicle, objectID, boatID, at, heading)
+	w := newWriter()
+	layout.EncodeStopMoveInVehicle(w, layout.StopMoveInVehicle{ObjectID: objectID, BoatID: boatID, At: at, Heading: int32(heading)})
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameValidateLocationInVehicle builds the packet setting player objectID
 // at deck point at of boat boatID, facing heading.
 func FrameValidateLocationInVehicle(objectID, boatID int32, at location.Location, heading int) wire.Frame {
-	return frameDeckPosition(OpcodeValidateLocationInVehicle, objectID, boatID, at, heading)
-}
-
-func frameDeckPosition(opcode byte, objectID, boatID int32, at location.Location, heading int) wire.Frame {
-	w := newFrameWriter(opcode)
-	w.WriteInt32(objectID)
-	w.WriteInt32(boatID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteInt32(int32(heading))
+	w := newWriter()
+	layout.EncodeValidateLocationInVehicle(w, layout.ValidateLocationInVehicle{ObjectID: objectID, BoatID: boatID, At: at, Heading: int32(heading)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }

@@ -120,6 +120,34 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeShowBoard:                  rereads(layout.EncodeShowBoard, layout.DecodeShowBoard),
 		OpcodePartySmallWindowDeleteAll:  rereadsBare(layout.EncodePartySmallWindowDeleteAll, layout.DecodePartySmallWindowDeleteAll),
 		OpcodePledgeShowMemberListDelAll: rereadsBare(layout.EncodePledgeShowMemberListDeleteAll, layout.DecodePledgeShowMemberListDeleteAll),
+
+		OpcodeVehicleInfo:               rereads(layout.EncodeVehicleInfo, layout.DecodeVehicleInfo),
+		OpcodeVehicleDeparture:          rereads(layout.EncodeVehicleDeparture, layout.DecodeVehicleDeparture),
+		OpcodeOnVehicleCheckLocation:    rereads(layout.EncodeOnVehicleCheckLocation, layout.DecodeOnVehicleCheckLocation),
+		OpcodeVehicleStarted:            rereads(layout.EncodeVehicleStarted, layout.DecodeVehicleStarted),
+		OpcodeGetOnVehicle:              rereads(layout.EncodeGetOnVehicle, layout.DecodeGetOnVehicle),
+		OpcodeGetOffVehicle:             rereads(layout.EncodeGetOffVehicle, layout.DecodeGetOffVehicle),
+		OpcodeMoveToLocationInVehicle:   rereads(layout.EncodeMoveToLocationInVehicle, layout.DecodeMoveToLocationInVehicle),
+		OpcodeStopMoveInVehicle:         rereads(layout.EncodeStopMoveInVehicle, layout.DecodeStopMoveInVehicle),
+		OpcodeValidateLocationInVehicle: rereads(layout.EncodeValidateLocationInVehicle, layout.DecodeValidateLocationInVehicle),
+		OpcodeTutorialShowHTML:          rereads(layout.EncodeTutorialShowHTML, layout.DecodeTutorialShowHTML),
+		OpcodeTutorialShowQuestionMark:  rereads(layout.EncodeTutorialShowQuestionMark, layout.DecodeTutorialShowQuestionMark),
+		OpcodeTutorialEnableClientEvent: rereads(layout.EncodeTutorialEnableClientEvent, layout.DecodeTutorialEnableClientEvent),
+		OpcodeTutorialCloseHTML:         rereadsBare(layout.EncodeTutorialCloseHTML, layout.DecodeTutorialCloseHTML),
+		OpcodeRadarControl:              rereads(layout.EncodeRadarControl, layout.DecodeRadarControl),
+		OpcodeFriendAddRequestResult:    rereads(layout.EncodeFriendAddRequestResult, layout.DecodeFriendAddRequestResult),
+		OpcodeL2FriendStatus:            rereads(layout.EncodeL2FriendStatus, layout.DecodeL2FriendStatus),
+		OpcodeFriendAddRequest:          rereads(layout.EncodeFriendAddRequest, layout.DecodeFriendAddRequest),
+		OpcodeL2Friend:                  rereads(layout.EncodeL2Friend, layout.DecodeL2Friend),
+		OpcodeL2FriendSay:               rereads(layout.EncodeL2FriendSay, layout.DecodeL2FriendSay),
+		OpcodeFriendList:                rereads(layout.EncodeFriendList, layout.DecodeFriendList),
+		OpcodeObserverStart:             rereads(layout.EncodeObserverStart, layout.DecodeObserverStart),
+		OpcodeObserverEnd:               rereads(layout.EncodeObserverEnd, layout.DecodeObserverEnd),
+		OpcodeShowMiniMap:               rereads(layout.EncodeShowMiniMap, layout.DecodeShowMiniMap),
+		OpcodeDice:                      rereads(layout.EncodeDice, layout.DecodeDice),
+		OpcodeShowCalculator:            rereads(layout.EncodeShowCalculator, layout.DecodeShowCalculator),
+		OpcodeShowXMasSeal:              rereads(layout.EncodeShowXMasSeal, layout.DecodeShowXMasSeal),
+		OpcodeQuestList:                 rereads(layout.EncodeQuestList, layout.DecodeQuestList),
 	}
 	// The extended packets share the first byte and differ in the sub-opcode
 	// after it.
@@ -150,6 +178,28 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 		OpcodeExOpenMPCC:                     rereadsBare(layout.EncodeExOpenMPCC, layout.DecodeExOpenMPCC),
 		OpcodeExCloseMPCC:                    rereadsBare(layout.EncodeExCloseMPCC, layout.DecodeExCloseMPCC),
 		OpcodeExClosePartyRoom:               rereadsBare(layout.EncodeExClosePartyRoom, layout.DecodeExClosePartyRoom),
+		OpcodeExShowVariationMakeWindow:      rereadsBare(layout.EncodeExShowVariationMakeWindow, layout.DecodeExShowVariationMakeWindow),
+		OpcodeExShowVariationCancelWindow:    rereadsBare(layout.EncodeExShowVariationCancelWindow, layout.DecodeExShowVariationCancelWindow),
+		OpcodeExConfirmVariationItem:         rereads(layout.EncodeExConfirmVariationItem, layout.DecodeExConfirmVariationItem),
+		OpcodeExConfirmVariationRefiner:      rereads(layout.EncodeExConfirmVariationRefiner, layout.DecodeExConfirmVariationRefiner),
+		OpcodeExConfirmVariationGemstone:     rereads(layout.EncodeExConfirmVariationGemstone, layout.DecodeExConfirmVariationGemstone),
+		OpcodeExConfirmCancelItem:            rereads(layout.EncodeExConfirmCancelItem, layout.DecodeExConfirmCancelItem),
+		OpcodeExVariationResult:              rereads(layout.EncodeExVariationResult, layout.DecodeExVariationResult),
+		OpcodeExVariationCancelResult:        rereads(layout.EncodeExVariationCancelResult, layout.DecodeExVariationCancelResult),
+		OpcodeExFishingStart:                 rereads(layout.EncodeExFishingStart, layout.DecodeExFishingStart),
+		OpcodeExFishingEnd:                   rereads(layout.EncodeExFishingEnd, layout.DecodeExFishingEnd),
+		OpcodeExFishingStartCombat:           rereads(layout.EncodeExFishingStartCombat, layout.DecodeExFishingStartCombat),
+		OpcodeExFishingHpRegen:               rereads(layout.EncodeExFishingHpRegen, layout.DecodeExFishingHpRegen),
+		OpcodeExOlympiadUserInfo:             rereads(layout.EncodeExOlympiadUserInfo, layout.DecodeExOlympiadUserInfo),
+		OpcodeExOlympiadSpelledInfo:          rereads(layout.EncodeExOlympiadSpelledInfo, layout.DecodeExOlympiadSpelledInfo),
+		OpcodeExOlympiadMode:                 rereads(layout.EncodeExOlympiadMode, layout.DecodeExOlympiadMode),
+		OpcodeExOlympiadMatchEnd:             rereadsBare(layout.EncodeExOlympiadMatchEnd, layout.DecodeExOlympiadMatchEnd),
+		OpcodeExShowQuestMark:                rereads(layout.EncodeExShowQuestMark, layout.DecodeExShowQuestMark),
+	}
+	// A packet laid out differently from the others under its opcode is told
+	// apart by the name of its golden row.
+	named := map[string]reread{
+		"BoatSay": rereads(layout.EncodeBoatSay, layout.DecodeBoatSay),
 	}
 
 	f, err := os.Open("testdata/packets.golden")
@@ -160,6 +210,7 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 
 	read := map[byte]int{}
 	readExtended := map[uint16]int{}
+	readNamed := map[string]int{}
 	sc := bufio.NewScanner(f)
 	sc.Buffer(nil, 1<<20)
 	for sc.Scan() {
@@ -172,7 +223,10 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		decodeAndEncode, ok := layouts[want[0]]
-		if ok {
+		if byName, isNamed := named[name]; isNamed {
+			decodeAndEncode, ok = byName, true
+			readNamed[name]++
+		} else if ok {
 			read[want[0]]++
 		} else if want[0] == OpcodeExtended && len(want) >= 3 {
 			sub := binary.LittleEndian.Uint16(want[1:])
@@ -193,6 +247,11 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 	for op := range layouts {
 		if read[op] == 0 {
 			t.Errorf("no golden packet has opcode %#02x", op)
+		}
+	}
+	for name := range named {
+		if readNamed[name] == 0 {
+			t.Errorf("no golden packet is named %s", name)
 		}
 	}
 	for sub := range extended {

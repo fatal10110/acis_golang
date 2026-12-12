@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -9,25 +10,11 @@ import (
 const OpcodeFriendList = opcode.GameServerFriendList
 
 // FriendListEntry is one friend row shown in the client's friend list.
-type FriendListEntry struct {
-	ObjectID int32
-	Name     string
-	Online   bool
-}
+type FriendListEntry = layout.FriendListEntry
 
 // FrameFriendList builds the friend list packet.
 func FrameFriendList(friends []FriendListEntry) wire.Frame {
-	w := newFrameWriter(OpcodeFriendList)
-	w.WriteInt32(int32(len(friends)))
-	for _, f := range friends {
-		w.WriteInt32(f.ObjectID)
-		w.WriteString(f.Name)
-		w.WriteInt32(boolInt32(f.Online))
-		if f.Online {
-			w.WriteInt32(f.ObjectID)
-		} else {
-			w.WriteInt32(0)
-		}
-	}
+	w := newWriter()
+	layout.EncodeFriendList(w, layout.FriendList{Friends: friends})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
