@@ -63,3 +63,16 @@ func (e *UnresolvedSkillValueError) Error() string {
 }
 
 func (e *UnresolvedSkillValueError) Unwrap() error { return e.Err }
+
+// UnknownTerritoryError is the Err of the UnresolvedValue LoadSpawnlist
+// reports for a maker naming a territory that is not there.
+type UnknownTerritoryError struct {
+	// Maker is the maker's name, "?" when it has none.
+	Maker string
+	// Territory is the name that resolves to nothing.
+	Territory string
+}
+
+func (e *UnknownTerritoryError) Error() string {
+	return fmt.Sprintf("maker %q: territory %q does not exist", e.Maker, e.Territory)
+}

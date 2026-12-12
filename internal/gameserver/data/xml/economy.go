@@ -10,11 +10,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/augmentation"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/fish"
+	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 )
-
-type armorSetFile struct {
-	Sets []attrsElement `xml:"armorset"`
-}
 
 type fishFile struct {
 	Fishes []fishElement `xml:"fish"`
@@ -129,45 +126,8 @@ type augmentationTableElement struct {
 	Text string `xml:",chardata"`
 }
 
-// LoadArmorSets parses armorSets.xml and returns armor sets keyed by chest item id.
-func LoadArmorSets(path string) (*armorset.Table, error) {
-	var file armorSetFile
-	if err := readXML(path, &file); err != nil {
-		return nil, fmt.Errorf("armor sets: %w", err)
-	}
-	sets, err := buildAll(path, file.Sets, buildArmorSet)
-	if err != nil {
-		return nil, err
-	}
-	return armorset.NewTable(sets), nil
-}
-
-// buildArmorSet builds one <armorset>. Every attribute is required; every
-// one but name is an int32 item or skill id.
-func buildArmorSet(a *attrValues) (armorset.Set, error) {
-	a.Prefix = "armorset"
-	name := a.str("name")
-	if err := a.Err(); err != nil {
-		return armorset.Set{}, err
-	}
-	a.Prefix = fmt.Sprintf("armorset %q", name)
-	s := armorset.Set{
-		Name:          name,
-		Chest:         a.int32("chest"),
-		Legs:          a.int32("legs"),
-		Head:          a.int32("head"),
-		Gloves:        a.int32("gloves"),
-		Feet:          a.int32("feet"),
-		SkillID:       a.int32("skillId"),
-		Shield:        a.int32("shield"),
-		ShieldSkillID: a.int32("shieldSkillId"),
-		Enchant6Skill: a.int32("enchant6Skill"),
-	}
-	if err := a.Err(); err != nil {
-		return armorset.Set{}, err
-	}
-	return s, nil
-}
+// LoadArmorSets is sharedxml.LoadArmorSets.
+func LoadArmorSets(path string) (*armorset.Table, error) { return sharedxml.LoadArmorSets(path) }
 
 // LoadFish parses fish.xml and returns fish rows keyed by fish id.
 func LoadFish(path string) (*fish.Table, error) {

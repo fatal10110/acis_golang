@@ -4,8 +4,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-
-	"github.com/rs/zerolog"
 )
 
 // The table lists the makers file by file in file name order, and in
@@ -25,7 +23,7 @@ func TestLoadSpawnlistKeepsMakerDeclarationOrder(t *testing.T) {
 	<npcmaker name="Mm_second" territory="early" maximumNpcs="1"/>
 	<npcmaker name="bb_third" territory="early" maximumNpcs="1"/>
 </list>`)
-	table, err := LoadSpawnlist(dir, zerolog.Nop(), 1)
+	table, err := LoadSpawnlist(dir, 1)
 	if err != nil {
 		t.Fatalf("LoadSpawnlist: %v", err)
 	}

@@ -38,6 +38,14 @@ var problemLoaders = []struct {
 		_, err := LoadInstantTeleports(path, opts...)
 		return err
 	}},
+	{name: "armor sets", shipped: "armorSets.xml", load: func(path string, opts ...Option) error {
+		_, err := LoadArmorSets(path, opts...)
+		return err
+	}},
+	{name: "spawnlist", shipped: "spawnlist", dir: true, load: func(path string, opts ...Option) error {
+		_, err := LoadSpawnlist(path, 1, opts...)
+		return err
+	}},
 	{name: "doors", shipped: "doors.xml", load: func(path string, opts ...Option) error {
 		_, err := LoadDoors(path, opts...)
 		return err
@@ -98,6 +106,30 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 				attr(2, "list/buyList", "currency"),
 				attr(3, "list/buyList/product", "tax"),
 				element(4, "list/buyList/produce"),
+			},
+		},
+		"armor sets": {
+			doc: `<list>
+<armorset name="x" chest="1" legs="0" head="0" gloves="0" feet="0" skillId="1" shield="0" shieldSkillId="0" enchant6Skill="0" mwork="1"/>
+<set/>
+</list>`,
+			want: []Problem{attr(2, "list/armorset", "mwork"), element(3, "list/set")},
+		},
+		"spawnlist": {
+			doc: `<list>
+<territory name="a" minZ="0" maxZ="1" shape="x"><node x="0" y="0" z="0"/><node x="1" y="0"/><node x="1" y="1"/></territory>
+<npcmaker name="maker" territory="a" maximumNpcs="1" flags="x">
+<npc id="1" total="1" chase="2"><privates><private id="2" weight="1" respawn="1sec" count="1"/></privates></npc>
+<zone/>
+</npcmaker>
+</list>`,
+			want: []Problem{
+				attr(2, "list/territory", "shape"),
+				attr(2, "list/territory/node", "z"),
+				attr(3, "list/npcmaker", "flags"),
+				attr(4, "list/npcmaker/npc", "chase"),
+				attr(4, "list/npcmaker/npc/privates/private", "count"),
+				element(5, "list/npcmaker/zone"),
 			},
 		},
 		"hennas": {

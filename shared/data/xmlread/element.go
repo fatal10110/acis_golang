@@ -3,6 +3,7 @@ package xmlread
 import (
 	"encoding/xml"
 	"fmt"
+	"strings"
 
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -21,6 +22,26 @@ func Fold(attrs []xml.Attr) map[string]string {
 		vals[attr.Name.Local] = attr.Value
 	}
 	return vals
+}
+
+// CleanStrings trims whitespace from each element of in and drops any that
+// are empty afterward, or returns nil if nothing remains.
+func CleanStrings(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		out = append(out, s)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // Coord is a world-coordinate attribute. It parses itself with strconv.Atoi

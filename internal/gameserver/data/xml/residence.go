@@ -540,22 +540,5 @@ func splitList(raw string) []string {
 	return strings.Split(raw, ";")
 }
 
-// cleanStrings trims whitespace from each element of in and drops any that
-// are empty afterward, or returns nil if nothing remains.
-func cleanStrings(in []string) []string {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(in))
-	for _, s := range in {
-		s = strings.TrimSpace(s)
-		if s == "" {
-			continue
-		}
-		out = append(out, s)
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
+// cleanStrings is xmlread.CleanStrings.
+func cleanStrings(in []string) []string { return xmlread.CleanStrings(in) }

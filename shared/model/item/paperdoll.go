@@ -4,6 +4,28 @@ package item
 // paperdoll model exposes (see Slot.PaperdollIndex).
 const PaperdollSlots = 17
 
+// Paperdoll equip-array positions, matching the items table's loc_data
+// value for an equipped instance.
+const (
+	PaperdollUnder = iota
+	PaperdollLEar
+	PaperdollREar
+	PaperdollNeck
+	PaperdollLFinger
+	PaperdollRFinger
+	PaperdollHead
+	PaperdollRHand
+	PaperdollLHand
+	PaperdollGloves
+	PaperdollChest
+	PaperdollLegs
+	PaperdollFeet
+	PaperdollCloak
+	PaperdollFace
+	PaperdollHair
+	PaperdollHairAll
+)
+
 // PaperdollEntry is the contents of one equip-array position: which item
 // occupies it, at what enchant level, and the augmentation id it carries
 // (0 for none). The zero value means nothing is equipped there.
