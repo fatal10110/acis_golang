@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // OpcodeRequestServerList is the wire opcode for RequestServerList, valid
@@ -30,4 +31,11 @@ func DecodeRequestServerList(payload []byte) (RequestServerList, error) {
 		SessionKey1: r.ReadInt32(),
 		SessionKey2: r.ReadInt32(),
 	}, nil
+}
+
+// EncodeRequestServerList appends a RequestServerList payload to w.
+func EncodeRequestServerList(w *wire.Writer, v RequestServerList) {
+	w.WriteUint8(OpcodeRequestServerList)
+	w.WriteInt32(v.SessionKey1)
+	w.WriteInt32(v.SessionKey2)
 }

@@ -16,6 +16,9 @@ var problemLoaders = []struct {
 	shipped string // under data/xml of the datapack
 	dir     bool   // the loader takes a directory of files
 	load    func(path string, opts ...Option) error
+	// file names the fixture of a directory loader that decides by the name
+	// what a file holds; empty otherwise.
+	file string
 }{
 	{name: "recipes", shipped: "recipes.xml", load: func(path string, opts ...Option) error {
 		_, err := LoadRecipes(path, opts...)
@@ -51,6 +54,10 @@ var problemLoaders = []struct {
 	}},
 	{name: "doors", shipped: "doors.xml", load: func(path string, opts ...Option) error {
 		_, err := LoadDoors(path, opts...)
+		return err
+	}},
+	{name: "zones", shipped: "zones", dir: true, file: "PeaceZone.xml", load: func(path string, opts ...Option) error {
+		_, err := LoadZones(path, opts...)
 		return err
 	}},
 	{name: "npc templates", shipped: "npcs", dir: true, load: func(path string, opts ...Option) error {
@@ -199,6 +206,22 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 </list>`,
 			want: []Problem{attr(3, "list/telPosList/loc", "desc")},
 		},
+		// A zone's name, and a spawn under a type without spawns, are known
+		// and left alone.
+		"zones": {
+			doc: `<list>
+<zone name="square" shape="Cuboid" minZ="0" maxZ="10" colour="red">
+<node x="0" y="0" z="1"/><node x="5" y="5"/><spawn type="NORMAL" x="1" y="1" z="1"/><stat name="a" val="b" unit="c"/>
+<bounds/>
+</zone>
+</list>`,
+			want: []Problem{
+				attr(2, "list/zone", "colour"),
+				attr(3, "list/zone/node", "z"),
+				attr(3, "list/zone/stat", "unit"),
+				element(4, "list/zone/bounds"),
+			},
+		},
 		"npc templates": {
 			doc: `<list>
 <npc id="1" name="x" flags="1">
@@ -244,7 +267,11 @@ func TestOnProblemReportsUnknownNames(t *testing.T) {
 		t.Run(l.name, func(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
-			file := filepath.Join(dir, "1.xml")
+			name := l.file
+			if name == "" {
+				name = "1.xml"
+			}
+			file := filepath.Join(dir, name)
 			writeXMLFixture(t, file, tc.doc)
 			path := file
 			if l.dir {

@@ -9,7 +9,7 @@ import (
 
 // ---- from accountkicked_test.go ----
 func TestEncodeAccountKicked(t *testing.T) {
-	got := EncodeAccountKicked(AccountKickedPermanentlyBanned)
+	got := encoded(EncodeAccountKicked, AccountKicked{AccountKickedPermanentlyBanned})
 
 	var want []byte
 	want = append(want, OpcodeAccountKicked)
@@ -23,7 +23,7 @@ func TestEncodeAccountKicked(t *testing.T) {
 // ---- from ggauth_test.go ----
 func TestEncodeGGAuth(t *testing.T) {
 	const sessionID int32 = 0x11223344
-	got := EncodeGGAuth(sessionID)
+	got := encoded(EncodeGGAuth, GGAuth{sessionID})
 	want := make([]byte, 0, 21)
 	want = append(want, OpcodeGGAuth)
 	want = binary.LittleEndian.AppendUint32(want, uint32(sessionID))
@@ -42,7 +42,7 @@ func TestEncodeInit(t *testing.T) {
 	modulus := bytes.Repeat([]byte{0xaa}, 128)
 	blowfishKey := bytes.Repeat([]byte{0xbb}, 16)
 
-	got := EncodeInit(0x11223344, modulus, blowfishKey)
+	got := encoded(EncodeInit, Init{0x11223344, modulus, blowfishKey})
 
 	var want []byte
 	want = append(want, OpcodeInit)
@@ -70,7 +70,7 @@ func TestEncodeLoginFail(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := EncodeLoginFail(tt.reason)
+			got := encoded(EncodeLoginFail, LoginFail{tt.reason})
 
 			var want []byte
 			want = append(want, OpcodeLoginFail)
@@ -85,7 +85,7 @@ func TestEncodeLoginFail(t *testing.T) {
 
 // ---- from loginok_test.go ----
 func TestEncodeLoginOk(t *testing.T) {
-	got := EncodeLoginOk(111, 222)
+	got := encoded(EncodeLoginOk, LoginOk{111, 222})
 
 	var want []byte
 	want = append(want, OpcodeLoginOk)
@@ -116,14 +116,14 @@ func TestJavaOracleServerPacketVectors(t *testing.T) {
 		got  []byte
 		want string
 	}{
-		{"AccountKicked", EncodeAccountKicked(AccountKickedPermanentlyBanned), "0220000000"},
-		{"GGAuth", EncodeGGAuth(0x11223344), "0b4433221100000000000000000000000000000000"},
-		{"Init", EncodeInit(0x11223344, modulus, key), "004433221121c60000" + "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" + "00000000000000000000000000000000" + "101112131415161718191a1b1c1d1e1f00"},
-		{"LoginFail", EncodeLoginFail(LoginFailUserOrPassWrong), "0103000000"},
-		{"LoginOk", EncodeLoginOk(0x11223344, -0x66554434), "0344332211ccbbaa990000000000000000ea03000000000000000000000000000000000000000000000000000000000000"},
-		{"PlayFail", EncodePlayFail(PlayFailTooManyPlayers), "060f"},
-		{"PlayOk", EncodePlayOk(0x11223344, -0x66554434), "0744332211ccbbaa99"},
-		{"ServerList", EncodeServerList(7, []ServerEntry{{ID: 7, IP: [4]byte{192, 0, 2, 1}, Port: 7777, AgeLimit: 18, PvP: true, CurrentPlayers: 42, MaxPlayers: 100, Online: true, TestServer: true, ShowClock: true, ShowBrackets: true}}), "04010707c0000201611e000012012a006400010600000001"},
+		{"AccountKicked", encoded(EncodeAccountKicked, AccountKicked{AccountKickedPermanentlyBanned}), "0220000000"},
+		{"GGAuth", encoded(EncodeGGAuth, GGAuth{0x11223344}), "0b4433221100000000000000000000000000000000"},
+		{"Init", encoded(EncodeInit, Init{0x11223344, modulus, key}), "004433221121c60000" + "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" + "00000000000000000000000000000000" + "101112131415161718191a1b1c1d1e1f00"},
+		{"LoginFail", encoded(EncodeLoginFail, LoginFail{LoginFailUserOrPassWrong}), "0103000000"},
+		{"LoginOk", encoded(EncodeLoginOk, LoginOk{0x11223344, -0x66554434}), "0344332211ccbbaa990000000000000000ea03000000000000000000000000000000000000000000000000000000000000"},
+		{"PlayFail", encoded(EncodePlayFail, PlayFail{PlayFailTooManyPlayers}), "060f"},
+		{"PlayOk", encoded(EncodePlayOk, PlayOk{0x11223344, -0x66554434}), "0744332211ccbbaa99"},
+		{"ServerList", encoded(EncodeServerList, ServerList{7, []ServerEntry{{ID: 7, IP: [4]byte{192, 0, 2, 1}, Port: 7777, AgeLimit: 18, PvP: true, CurrentPlayers: 42, MaxPlayers: 100, Online: true, TestServer: true, ShowClock: true, ShowBrackets: true}}}), "04010707c0000201611e000012012a006400010600000001"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -140,7 +140,7 @@ func TestJavaOracleServerPacketVectors(t *testing.T) {
 
 // ---- from playfail_test.go ----
 func TestEncodePlayFail(t *testing.T) {
-	got := EncodePlayFail(PlayFailTooManyPlayers)
+	got := encoded(EncodePlayFail, PlayFail{PlayFailTooManyPlayers})
 	want := []byte{OpcodePlayFail, byte(PlayFailTooManyPlayers)}
 
 	if !bytes.Equal(got, want) {
@@ -150,7 +150,7 @@ func TestEncodePlayFail(t *testing.T) {
 
 // ---- from playok_test.go ----
 func TestEncodePlayOk(t *testing.T) {
-	got := EncodePlayOk(333, 444)
+	got := encoded(EncodePlayOk, PlayOk{333, 444})
 
 	var want []byte
 	want = append(want, OpcodePlayOk)
@@ -196,7 +196,7 @@ func TestEncodeServerList(t *testing.T) {
 		t.Fatalf("decode vector: %v", err)
 	}
 
-	got := EncodeServerList(1, servers)
+	got := encoded(EncodeServerList, ServerList{1, servers})
 
 	if !bytes.Equal(got, want) {
 		t.Errorf("EncodeServerList = %x, want %x", got, want)

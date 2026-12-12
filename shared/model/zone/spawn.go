@@ -61,12 +61,6 @@ func (k SpawnKind) String() string {
 	}
 }
 
-// SpawnSite is implemented by zone kinds that carry grouped spawn points;
-// the data loader feeds them through it.
-type SpawnSite interface {
-	AddSpawn(kind SpawnKind, loc location.Location)
-}
-
 // Spawns holds a zone's grouped spawn points. Kinds that need them embed
 // it. Populated at load time, read-only afterwards.
 type Spawns struct {

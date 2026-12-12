@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 )
 
 // emptyFrames is three frames with no body: length headers 0 and 1 (below

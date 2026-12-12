@@ -29,51 +29,6 @@ func TestCoordinateElementsDecodeEveryShippedNode(t *testing.T) {
 		rawPath func(t *testing.T, data []byte) [][3]string
 	}{
 		{
-			name: "zone nodes and spawns",
-			rel:  "data/xml/zones/OlympiadStadiumZone.xml",
-			decode: func(t *testing.T, data []byte) [][3]string {
-				var doc zoneFile
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, z := range doc.Zones {
-					for _, n := range z.Nodes {
-						p, err := n.Point()
-						if err != nil {
-							t.Fatalf("node.Point(): %v", err)
-						}
-						out = append(out, [3]string{itoa(p.X), itoa(p.Y), ""})
-					}
-					for _, s := range z.Spawns {
-						l, err := s.loc()
-						if err != nil {
-							t.Fatalf("spawn.loc(): %v", err)
-						}
-						out = append(out, [3]string{itoa(l.X), itoa(l.Y), itoa(l.Z)})
-					}
-				}
-				return out
-			},
-			rawPath: func(t *testing.T, data []byte) [][3]string {
-				var doc struct {
-					Zones []struct {
-						Nodes  []rawNode `xml:"node"`
-						Spawns []rawNode `xml:"spawn"`
-					} `xml:"zone"`
-				}
-				mustUnmarshal(t, data, &doc)
-				var out [][3]string
-				for _, z := range doc.Zones {
-					for _, n := range z.Nodes {
-						out = append(out, [3]string{attr(n.Attrs, "x"), attr(n.Attrs, "y"), ""})
-					}
-					for _, s := range z.Spawns {
-						out = append(out, [3]string{attr(s.Attrs, "x"), attr(s.Attrs, "y"), attr(s.Attrs, "z")})
-					}
-				}
-				return out
-			},
-		},
-		{
 			name: "castle zone nodes and spawns",
 			rel:  "data/xml/castles.xml",
 			decode: func(t *testing.T, data []byte) [][3]string {

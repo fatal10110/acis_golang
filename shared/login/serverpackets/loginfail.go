@@ -1,6 +1,9 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/opcode"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodeLoginFail is the wire opcode for LoginFail, sent when login
 // authentication is rejected.
@@ -22,9 +25,21 @@ const (
 	LoginFailDualBox           LoginFailReason = 0x23
 )
 
-// EncodeLoginFail builds the LoginFail packet for reason.
-func EncodeLoginFail(reason LoginFailReason) []byte {
-	w := newWriter(OpcodeLoginFail)
-	w.WriteInt32(int32(reason))
-	return w.Bytes()
+const loginFailSize = 1 + 4
+
+// LoginFail rejects a login.
+type LoginFail struct {
+	Reason LoginFailReason
+}
+
+// EncodeLoginFail appends the LoginFail payload to w.
+func EncodeLoginFail(w *wire.Writer, v LoginFail) {
+	w.WriteUint8(OpcodeLoginFail)
+	w.WriteInt32(int32(v.Reason))
+}
+
+// DecodeLoginFail reads a LoginFail payload.
+func DecodeLoginFail(payload []byte) (LoginFail, error) {
+	r := newReader("LoginFail", OpcodeLoginFail, payload)
+	return decoded(&r, LoginFail{Reason: LoginFailReason(r.ReadInt32())})
 }

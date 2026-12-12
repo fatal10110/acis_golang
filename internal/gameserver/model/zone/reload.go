@@ -8,7 +8,7 @@ import "github.com/fatal10110/acis_golang/shared/model/location"
 func (s *zoneSet) holders() map[int32][]Kind {
 	s.retire.Do(func() {
 		s.held = map[int32][]Kind{}
-		for _, k := range s.all {
+		for _, k := range s.All() {
 			for _, a := range k.Core().Occupants() {
 				s.held[a.ObjectID()] = append(s.held[a.ObjectID()], k)
 			}
@@ -73,7 +73,7 @@ func settleDropped(a Actor, dropped []Kind) {
 func (ix *Index) Clear() {
 	set := ix.set()
 	set.holders()
-	for _, k := range set.all {
+	for _, k := range set.All() {
 		z := k.Core()
 		z.mu.Lock()
 		clear(z.occupants)
@@ -101,7 +101,7 @@ func (ix *Index) Rebase(a Actor, held location.Location, onGrid bool) {
 	set := ix.set()
 	dropped := set.sync(a)
 	if onGrid {
-		for _, k := range set.at(held.X, held.Y) {
+		for _, k := range set.At(held.X, held.Y) {
 			Revalidate(k, a)
 		}
 	}

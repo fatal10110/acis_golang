@@ -1,6 +1,9 @@
 package serverpackets
 
-import "github.com/fatal10110/acis_golang/shared/opcode"
+import (
+	"github.com/fatal10110/acis_golang/shared/opcode"
+	"github.com/fatal10110/acis_golang/shared/wire"
+)
 
 // OpcodePlayFail is the wire opcode for PlayFail, sent when a client may not
 // play on the chosen game server.
@@ -19,9 +22,21 @@ const (
 	PlayFailTooManyPlayers  PlayFailReason = 0x0f
 )
 
-// EncodePlayFail builds the PlayFail packet for reason.
-func EncodePlayFail(reason PlayFailReason) []byte {
-	w := newWriter(OpcodePlayFail)
-	w.WriteUint8(byte(reason))
-	return w.Bytes()
+const playFailSize = 1 + 1
+
+// PlayFail rejects a server choice.
+type PlayFail struct {
+	Reason PlayFailReason
+}
+
+// EncodePlayFail appends the PlayFail payload to w.
+func EncodePlayFail(w *wire.Writer, v PlayFail) {
+	w.WriteUint8(OpcodePlayFail)
+	w.WriteUint8(byte(v.Reason))
+}
+
+// DecodePlayFail reads a PlayFail payload.
+func DecodePlayFail(payload []byte) (PlayFail, error) {
+	r := newReader("PlayFail", OpcodePlayFail, payload)
+	return decoded(&r, PlayFail{Reason: PlayFailReason(r.ReadUint8())})
 }
