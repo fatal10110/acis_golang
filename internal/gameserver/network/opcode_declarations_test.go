@@ -14,10 +14,10 @@ import (
 // packages must name the shared constant of its own direction.
 func TestPacketOpcodesForwardToTheSharedPackage(t *testing.T) {
 	for dir, prefix := range map[string]string{
-		"serverpackets":                           "GameServer",
-		"../../../shared/network/clientpackets":   "GameClient",
-		"../../loginserver/network/serverpackets": "LoginServer",
-		"../../loginserver/network/clientpackets": "LoginClient",
+		"serverpackets":                         "GameServer",
+		"../../../shared/network/clientpackets": "GameClient",
+		"../../../shared/login/serverpackets":   "LoginServer",
+		"../../../shared/login/clientpackets":   "LoginClient",
 	} {
 		files, err := filepath.Glob(dir + "/*.go")
 		if err != nil {

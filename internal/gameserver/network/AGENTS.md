@@ -28,8 +28,11 @@ and `Encode<Name>` in one file. The encoder appends the whole payload, opcode in
 `*wire.Writer` it is given, and writes a conditional field exactly when the decoder reads it. Add the
 packet to `gameDecoders` (a hand-built seed) and `roundTrips`; the tests there fail without both.
 An outbound opcode does the same with `GameServer<Name>` in `gameserver.go` and `serverpackets`
-(its layout is below), and the login packet packages with `LoginClient<Name>` and
-`LoginServer<Name>`. `TestPacketOpcodesForwardToTheSharedPackage` fails on a value written in a
+(its layout is below). A login packet does the same with `LoginClient<Name>` in
+`shared/login/clientpackets` or `LoginServer<Name>` in `shared/login/serverpackets`: the struct,
+`Encode<Name>` and `Decode<Name>` in one file, with a round trip in that package's tests (the
+login server builds the payload itself; a client cuts a decrypted frame down with
+`serverpackets.Unpad`). `TestPacketOpcodesForwardToTheSharedPackage` fails on a value written in a
 packet package. `shared/` is a public API: the pull request says what it adds.
 
 A system message id, and any type, state or flag value a server packet field takes, is written once

@@ -13,6 +13,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	loginclient "github.com/fatal10110/acis_golang/shared/login/clientpackets"
 )
 
 // Account and character name limits: the login credential block holds 14
@@ -101,8 +103,8 @@ func (c *Config) Validate() error {
 		return errors.New("move radius must not be negative")
 	case c.Timeout <= 0:
 		return errors.New("timeout must be positive")
-	case c.Password == "" || len(c.Password) > authPassMax:
-		return fmt.Errorf("password must be 1-%d bytes", authPassMax)
+	case c.Password == "" || len(c.Password) > loginclient.MaxPasswordBytes:
+		return fmt.Errorf("password must be 1-%d bytes", loginclient.MaxPasswordBytes)
 	}
 	if c.Prefix == "" {
 		return errors.New("account prefix is required")

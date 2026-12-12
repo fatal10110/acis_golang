@@ -15,7 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/login/clientpackets"
 )
 
 func main() {

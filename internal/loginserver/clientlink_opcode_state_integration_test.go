@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/loginserver/model"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/clientpackets"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
 	commoncrypt "github.com/fatal10110/acis_golang/shared/crypt"
+	"github.com/fatal10110/acis_golang/shared/login/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 

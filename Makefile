@@ -48,7 +48,8 @@ FUZZ_TARGETS = \
 	./shared/login/crypt:FuzzLoginCryptDecrypt \
 	./shared/network/clientpackets:FuzzGameClientPackets \
 	./shared/network/serverpackets:FuzzGameServerPackets \
-	./internal/loginserver/network/clientpackets:FuzzLoginClientPackets \
+	./shared/login/clientpackets:FuzzLoginClientPackets \
+	./shared/login/serverpackets:FuzzLoginServerPackets \
 	./internal/link:FuzzLinkPackets
 FUZZTIME ?= 60s
 

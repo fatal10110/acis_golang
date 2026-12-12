@@ -8,7 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/link"
 	loginsql "github.com/fatal10110/acis_golang/internal/loginserver/data/sql"
-	"github.com/fatal10110/acis_golang/internal/loginserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/login/serverpackets"
 )
 
 // A spelling the accounts table's collation matches to a stored login but
