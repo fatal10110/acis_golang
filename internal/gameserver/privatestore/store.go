@@ -8,6 +8,8 @@ package privatestore
 import (
 	"sync"
 	"sync/atomic"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // OperateType is what a player's store is doing. Its value is the operate
@@ -16,14 +18,14 @@ type OperateType int32
 
 // Operate types.
 const (
-	OperateNone              OperateType = 0
-	OperateSell              OperateType = 1
-	OperateSellManage        OperateType = 2
-	OperateBuy               OperateType = 3
-	OperateBuyManage         OperateType = 4
-	OperateManufacture       OperateType = 5
-	OperateManufactureManage OperateType = 6
-	OperatePackageSell       OperateType = 8
+	OperateNone              OperateType = wireconst.OperateNone
+	OperateSell              OperateType = wireconst.OperateSell
+	OperateSellManage        OperateType = wireconst.OperateSellManage
+	OperateBuy               OperateType = wireconst.OperateBuy
+	OperateBuyManage         OperateType = wireconst.OperateBuyManage
+	OperateManufacture       OperateType = wireconst.OperateManufacture
+	OperateManufactureManage OperateType = wireconst.OperateManufactureManage
+	OperatePackageSell       OperateType = wireconst.OperatePackageSell
 )
 
 // Operating reports any operate state but none: a store open, or its

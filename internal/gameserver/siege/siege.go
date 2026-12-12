@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/rs/zerolog"
 )
 
@@ -88,12 +89,12 @@ func (s Status) String() string {
 
 // State is a player's siege state: what UserInfo and the relations show
 // of the side its clan fights on.
-type State int32
+type State = wireconst.SiegeState
 
 const (
-	StateNone     State = 0
-	StateAttacker State = 1
-	StateDefender State = 2
+	StateNone     = wireconst.SiegeStateNone
+	StateAttacker = wireconst.SiegeStateAttacker
+	StateDefender = wireconst.SiegeStateDefender
 )
 
 // Config is the siege.properties castle siege settings.

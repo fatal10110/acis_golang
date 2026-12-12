@@ -1,19 +1,23 @@
 // Package shortcut stores a player's client shortcut bar entries.
 package shortcut
 
-import "sort"
+import (
+	"sort"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // Type is the client shortcut category ordinal.
 type Type int32
 
 // Shortcut types.
 const (
-	None Type = iota
-	Item
-	Skill
-	Action
-	Macro
-	Recipe
+	None   = Type(wireconst.ShortcutNone)
+	Item   = Type(wireconst.ShortcutItem)
+	Skill  = Type(wireconst.ShortcutSkill)
+	Action = Type(wireconst.ShortcutAction)
+	Macro  = Type(wireconst.ShortcutMacro)
+	Recipe = Type(wireconst.ShortcutRecipe)
 )
 
 const (

@@ -6,12 +6,13 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // socialActionHero is the social action a player claiming the hero status
 // plays.
-const socialActionHero = 16
+const socialActionHero = wireconst.SocialActionHero
 
 // heroClaimLevel is the lowest level that may claim the hero status.
 const heroClaimLevel = 76

@@ -18,18 +18,19 @@ import (
 	"sync"
 
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // Sub-unit (pledge type) ids. The main clan is 0.
 const (
-	SubunitMain    = 0
-	SubunitAcademy = -1
-	SubunitRoyal1  = 100
-	SubunitRoyal2  = 200
-	SubunitKnight1 = 1001
-	SubunitKnight2 = 1002
-	SubunitKnight3 = 2001
-	SubunitKnight4 = 2002
+	SubunitMain    = wireconst.PledgeTypeMain
+	SubunitAcademy = wireconst.PledgeTypeAcademy
+	SubunitRoyal1  = wireconst.PledgeTypeRoyal1
+	SubunitRoyal2  = wireconst.PledgeTypeRoyal2
+	SubunitKnight1 = wireconst.PledgeTypeKnight1
+	SubunitKnight2 = wireconst.PledgeTypeKnight2
+	SubunitKnight3 = wireconst.PledgeTypeKnight3
+	SubunitKnight4 = wireconst.PledgeTypeKnight4
 )
 
 // LeaderPowerGrade and MemberPowerGrade are the ranks a clan's leader and a

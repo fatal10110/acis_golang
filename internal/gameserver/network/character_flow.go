@@ -28,6 +28,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -573,7 +574,7 @@ func sevenSignsPeriodMessage(p sevensigns.Period) int {
 
 // socialActionLevelUp is the social animation id played for everyone who can
 // see a character that just gained a level.
-const socialActionLevelUp = 15
+const socialActionLevelUp = wireconst.SocialActionLevelUp
 
 // expSpGainMessage picks the single system message that reports one
 // experience/SP gain. The amounts pick the message: SP alone, experience

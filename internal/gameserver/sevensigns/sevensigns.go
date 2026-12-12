@@ -29,6 +29,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/commons"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 // Period is one of the four phases a Seven Signs cycle passes through. The
@@ -36,11 +37,12 @@ import (
 type Period int
 
 const (
-	Recruiting Period = iota
-	Competition
-	Results
-	SealValidation
-	periodCount
+	Recruiting     Period = wireconst.SSQPeriodRecruiting
+	Competition    Period = wireconst.SSQPeriodCompetition
+	Results        Period = wireconst.SSQPeriodResults
+	SealValidation Period = wireconst.SSQPeriodSealValidation
+
+	periodCount = SealValidation + 1
 )
 
 // String returns the persisted enum name of p.

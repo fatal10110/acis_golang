@@ -1,6 +1,10 @@
 package player
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // Sex is a character's sex, encoded on the wire and in the characters table
 // as 0 (male), 1 (female) or 2 (etc). A real client only creates 0 or 1,
@@ -8,9 +12,9 @@ import "fmt"
 type Sex byte
 
 const (
-	SexMale Sex = iota
-	SexFemale
-	SexEtc
+	SexMale   Sex = wireconst.SexMale
+	SexFemale Sex = wireconst.SexFemale
+	SexEtc    Sex = wireconst.SexEtc
 )
 
 // String returns the client-facing sex name.

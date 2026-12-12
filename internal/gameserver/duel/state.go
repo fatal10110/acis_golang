@@ -4,7 +4,11 @@
 // nothing itself: the network layer applies each Step a duel takes.
 package duel
 
-import "time"
+import (
+	"time"
+
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+)
 
 // State is a player's standing in its duel.
 type State int32
@@ -27,13 +31,13 @@ const (
 
 // Team is the team colour a duelling player shows, as the client numbers
 // it.
-type Team int32
+type Team = wireconst.DuelTeam
 
 // Teams.
 const (
-	TeamNone Team = 0
-	TeamBlue Team = 1
-	TeamRed  Team = 2
+	TeamNone = wireconst.DuelTeamNone
+	TeamBlue = wireconst.DuelTeamBlue
+	TeamRed  = wireconst.DuelTeamRed
 )
 
 // Result is how a duel ended.

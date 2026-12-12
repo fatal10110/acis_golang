@@ -18,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
 func (a *Actor) ObjectID() int32 { return a.id }
@@ -163,9 +164,9 @@ func (a *Actor) ExpPenalty() float32 { return a.expPenalty }
 // SummonType returns the client-visible summon type code.
 func (a *Actor) SummonType() int {
 	if a.isPet {
-		return 2
+		return wireconst.SummonTypePet
 	}
-	return 1
+	return wireconst.SummonTypeServitor
 }
 
 // NPCID returns the template id backing this summon.
@@ -299,7 +300,7 @@ func (a *Actor) SP() int {
 
 // socialActionLevelUp is the level-up animation a pet plays for everyone
 // around it when its level increases.
-const socialActionLevelUp = 15
+const socialActionLevelUp = wireconst.SocialActionLevelUp
 
 // maxPetSP is the largest SP a pet can hold: SP is a 32-bit field in the
 // pets table and in every pet packet.
