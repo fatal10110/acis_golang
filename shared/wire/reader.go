@@ -139,8 +139,33 @@ func (r *Reader) ReadBytes(n int) []byte {
 // before it (ErrStringTooLong) is rejected without allocating and returns "".
 // An accepted string is decoded into a single exactly sized allocation.
 func (r *Reader) ReadString() string {
-	if r.err != nil {
+	b, ok := r.takeString()
+	if !ok {
 		return ""
+	}
+	return decodeUTF16LE(b)
+}
+
+// ReadUTF16 reads a null-terminated UTF-16LE string as its code units, an
+// unpaired surrogate as it is, so text cut inside a surrogate pair survives.
+// It is bounded like ReadString. An empty or rejected field reads as nil.
+func (r *Reader) ReadUTF16() []uint16 {
+	b, ok := r.takeString()
+	if !ok || len(b) == 0 {
+		return nil
+	}
+	units := make([]uint16, len(b)/2)
+	for i := range units {
+		units[i] = binary.LittleEndian.Uint16(b[2*i:])
+	}
+	return units
+}
+
+// takeString consumes a null-terminated UTF-16LE field and returns its bytes
+// without the terminator.
+func (r *Reader) takeString() ([]byte, bool) {
+	if r.err != nil {
+		return nil, false
 	}
 	rest := r.buf[r.pos:]
 	units := 0
@@ -148,19 +173,19 @@ func (r *Reader) ReadString() string {
 		off := 2 * units
 		if off+2 > len(rest) {
 			r.err = ErrShortPacket
-			return ""
+			return nil, false
 		}
 		if rest[off] == 0 && rest[off+1] == 0 {
 			break
 		}
 		if units == MaxStringUnits {
 			r.err = ErrStringTooLong
-			return ""
+			return nil, false
 		}
 		units++
 	}
 	r.pos += 2*units + 2
-	return decodeUTF16LE(rest[:2*units])
+	return rest[:2*units], true
 }
 
 // decodeUTF16LE converts an even-length UTF-16LE byte run to a string, an

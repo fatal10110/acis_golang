@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -46,46 +47,25 @@ type PledgeMemberListMember struct {
 
 // FramePledgeShowMemberListAll builds a pledge member list packet.
 func FramePledgeShowMemberListAll(list PledgeMemberList) wire.Frame {
-	w := newFrameWriter(OpcodePledgeShowMemberListAll)
-	w.WriteInt32(boolInt32(list.PledgeType != 0))
-	w.WriteInt32(list.ClanID)
-	w.WriteInt32(list.PledgeType)
-	w.WriteString(list.PledgeName)
-	w.WriteString(list.LeaderName)
-	w.WriteInt32(list.CrestID)
-	w.WriteInt32(list.Level)
-	w.WriteInt32(list.CastleID)
-	w.WriteInt32(list.ClanHallID)
-	w.WriteInt32(list.Rank)
-	w.WriteInt32(list.Reputation)
-	if list.Dissolving {
-		w.WriteInt32(3)
-	} else {
-		w.WriteInt32(0)
-	}
-	w.WriteInt32(0)
-	w.WriteInt32(list.AllyID)
-	w.WriteString(list.AllyName)
-	w.WriteInt32(list.AllyCrestID)
-	w.WriteInt32(boolInt32(list.AtWar))
-
-	w.WriteInt32(int32(pledgeMemberCount(list.Members, list.PledgeType)))
+	w := newWriter()
+	layout.EncodePledgeShowMemberListAllHead(w, layout.PledgeShowMemberListAll{
+		ClanID:             list.ClanID,
+		PledgeType:         list.PledgeType,
+		PledgeRosterHeader: pledgeRosterHeader(list),
+	}, pledgeMemberCount(list.Members, list.PledgeType))
 	for _, member := range list.Members {
 		if member.PledgeType != list.PledgeType {
 			continue
 		}
-		writePledgeMemberListMember(w, member)
-		w.WriteInt32(boolInt32(member.HasSponsor))
+		layout.EncodePledgeRosterRow(w, pledgeRosterRow(member))
 	}
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePledgeShowMemberListUpdate builds a pledge member row update packet.
 func FramePledgeShowMemberListUpdate(member PledgeMemberListMember) wire.Frame {
-	w := newFrameWriter(OpcodePledgeShowMemberListUpdate)
-	writePledgeMemberListMember(w, member)
-	w.WriteInt32(member.PledgeType)
-	w.WriteInt32(boolInt32(member.HasSponsor))
+	w := newWriter()
+	layout.EncodePledgeShowMemberListUpdate(w, layout.PledgeShowMemberListUpdate{PledgeMember: pledgeMember(member), PledgeType: member.PledgeType, HasSponsor: member.HasSponsor})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
@@ -99,11 +79,23 @@ func pledgeMemberCount(members []PledgeMemberListMember, pledgeType int32) int {
 	return count
 }
 
-func writePledgeMemberListMember(w *wire.Writer, member PledgeMemberListMember) {
-	w.WriteString(member.Name)
-	w.WriteInt32(member.Level)
-	w.WriteInt32(member.ClassID)
-	w.WriteInt32(member.Sex)
-	w.WriteInt32(member.Race)
-	w.WriteInt32(member.OnlineObjectID)
+// pledgeRosterHeader is list's clan header as the roster packets carry it.
+func pledgeRosterHeader(list PledgeMemberList) layout.PledgeRosterHeader {
+	return layout.PledgeRosterHeader{
+		PledgeName: list.PledgeName, LeaderName: list.LeaderName, CrestID: list.CrestID,
+		Level: list.Level, CastleID: list.CastleID, ClanHallID: list.ClanHallID,
+		Rank: list.Rank, Reputation: list.Reputation, Dissolving: list.Dissolving,
+		AllyID: list.AllyID, AllyName: list.AllyName, AllyCrestID: list.AllyCrestID, AtWar: list.AtWar,
+	}
+}
+
+func pledgeMember(m PledgeMemberListMember) layout.PledgeMember {
+	return layout.PledgeMember{
+		Name: m.Name, Level: m.Level, ClassID: m.ClassID,
+		Sex: m.Sex, Race: m.Race, OnlineObjectID: m.OnlineObjectID,
+	}
+}
+
+func pledgeRosterRow(m PledgeMemberListMember) layout.PledgeRosterRow {
+	return layout.PledgeRosterRow{PledgeMember: pledgeMember(m), HasSponsor: m.HasSponsor}
 }

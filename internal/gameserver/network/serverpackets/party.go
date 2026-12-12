@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
+
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -76,149 +78,126 @@ type PartyMember struct {
 }
 
 // PartyMemberAt is one member's position in a PartyMemberPosition packet.
-type PartyMemberAt struct {
-	ObjectID int32
-	X, Y, Z  int32
-}
+type PartyMemberAt = layout.PartyMemberAt
 
 // PartyChannelMember is one member row of an ExMPCCShowPartyMemberInfo
 // packet.
-type PartyChannelMember struct {
-	Name     string
-	ObjectID int32
-	ClassID  int32
-}
+type PartyChannelMember = layout.PartyChannelMember
 
 // FrameAskJoinParty asks the receiver to join requester's party under the
 // loot rule.
 func FrameAskJoinParty(requester string, loot int32) wire.Frame {
-	w := newFrameWriter(OpcodeAskJoinParty)
-	w.WriteString(requester)
-	w.WriteInt32(loot)
+	w := newWriter()
+	layout.EncodeAskJoinParty(w, layout.AskJoinParty{Requester: requester, Loot: loot})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameJoinParty tells an inviter the invited player's answer.
 func FrameJoinParty(response int32) wire.Frame {
-	w := newFrameWriter(OpcodeJoinParty)
-	w.WriteInt32(response)
+	w := newWriter()
+	layout.EncodeJoinParty(w, layout.JoinParty{Response: response})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePartySmallWindowAll fills the receiver's party window with every
 // other member.
 func FramePartySmallWindowAll(leaderID, loot int32, others []PartyMember) wire.Frame {
-	w := newFrameWriter(OpcodePartySmallWindowAll)
-	w.WriteInt32(leaderID)
-	w.WriteInt32(loot)
-	w.WriteInt32(int32(len(others)))
+	// A party window holds at most eight others; a longer list spills to
+	// the heap.
+	var buf [8]layout.PartyWindowMember
+	rows := buf[:0]
 	for _, m := range others {
-		writePartyMemberVitals(w, m)
-		w.WriteInt32(0)
-		w.WriteInt32(m.Race)
+		rows = append(rows, layout.PartyWindowMember{PartyMemberVitals: partyMemberVitals(m), Race: m.Race})
 	}
+	w := newWriter()
+	layout.EncodePartySmallWindowAll(w, layout.PartySmallWindowAll{LeaderID: leaderID, Loot: loot, Members: rows})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePartySmallWindowAdd adds one member to the receiver's party window.
 func FramePartySmallWindowAdd(leaderID, loot int32, m PartyMember) wire.Frame {
-	w := newFrameWriter(OpcodePartySmallWindowAdd)
-	w.WriteInt32(leaderID)
-	w.WriteInt32(loot)
-	writePartyMemberVitals(w, m)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
+	w := newWriter()
+	layout.EncodePartySmallWindowAdd(w, layout.PartySmallWindowAdd{LeaderID: leaderID, Loot: loot, Member: partyMemberVitals(m)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePartySmallWindowDelete takes one member off the receiver's party
 // window.
 func FramePartySmallWindowDelete(objectID int32, name string) wire.Frame {
-	w := newFrameWriter(OpcodePartySmallWindowDelete)
-	w.WriteInt32(objectID)
-	w.WriteString(name)
+	w := newWriter()
+	layout.EncodePartySmallWindowDelete(w, layout.PartySmallWindowDelete{ObjectID: objectID, Name: name})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePartySmallWindowDeleteAll clears the receiver's party window.
 func FramePartySmallWindowDeleteAll() wire.Frame {
-	w := newFrameWriter(OpcodePartySmallWindowDeleteAll)
+	w := newWriter()
+	layout.EncodePartySmallWindowDeleteAll(w)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FramePartySmallWindowUpdate refreshes one member's row in the receiver's
 // party window.
 func FramePartySmallWindowUpdate(m PartyMember) wire.Frame {
-	w := newFrameWriter(OpcodePartySmallWindowUpdate)
-	writePartyMemberVitals(w, m)
+	w := newWriter()
+	layout.EncodePartySmallWindowUpdate(w, layout.PartySmallWindowUpdate{Member: partyMemberVitals(m)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
-func writePartyMemberVitals(w *wire.Writer, m PartyMember) {
-	w.WriteInt32(m.ObjectID)
-	w.WriteString(m.Name)
-	w.WriteInt32(statInt32(m.CP))
-	w.WriteInt32(statInt32(m.MaxCP))
-	w.WriteInt32(statInt32(m.HP))
-	w.WriteInt32(statInt32(m.MaxHP))
-	w.WriteInt32(statInt32(m.MP))
-	w.WriteInt32(statInt32(m.MaxMP))
-	w.WriteInt32(m.Level)
-	w.WriteInt32(m.ClassID)
+// partyMemberVitals is m as the party window carries it.
+func partyMemberVitals(m PartyMember) layout.PartyMemberVitals {
+	return layout.PartyMemberVitals{
+		ObjectID: m.ObjectID, Name: m.Name,
+		CP: statInt32(m.CP), MaxCP: statInt32(m.MaxCP),
+		HP: statInt32(m.HP), MaxHP: statInt32(m.MaxHP),
+		MP: statInt32(m.MP), MaxMP: statInt32(m.MaxMP),
+		Level: m.Level, ClassID: m.ClassID,
+	}
 }
 
 // FramePartyMemberPosition carries every party member's position, one row
 // per member of the (party order) slice, in the order a hash map keyed by
 // object id yields them (the client reads the rows by id).
 func FramePartyMemberPosition(members []PartyMemberAt) wire.Frame {
-	w := newFrameWriter(OpcodePartyMemberPosition)
-	w.WriteInt32(int32(len(members)))
-	for _, m := range inHashMapOrder(members) {
-		w.WriteInt32(m.ObjectID)
-		w.WriteInt32(m.X)
-		w.WriteInt32(m.Y)
-		w.WriteInt32(m.Z)
-	}
+	w := newWriter()
+	layout.EncodePartyMemberPosition(w, layout.PartyMemberPosition{Members: inHashMapOrder(members)})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExAskJoinMPCC asks the receiver to bring its party into requester's
 // command channel.
 func FrameExAskJoinMPCC(requester string) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExAskJoinMPCC)
-	w.WriteString(requester)
+	w := newWriter()
+	layout.EncodeExAskJoinMPCC(w, layout.ExAskJoinMPCC{Requester: requester})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExOpenMPCC shows the command channel window.
-func FrameExOpenMPCC() wire.Frame { return frameExtendedOnly(OpcodeExOpenMPCC) }
+func FrameExOpenMPCC() wire.Frame {
+	w := newWriter()
+	layout.EncodeExOpenMPCC(w)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
 
 // FrameExCloseMPCC closes the command channel window.
-func FrameExCloseMPCC() wire.Frame { return frameExtendedOnly(OpcodeExCloseMPCC) }
+func FrameExCloseMPCC() wire.Frame {
+	w := newWriter()
+	layout.EncodeExCloseMPCC(w)
+	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
 
 // FrameExMPCCPartyInfoUpdate adds (added) or removes the party leaderName
 // leads on the receiver's command channel window.
 func FrameExMPCCPartyInfoUpdate(leaderName string, leaderID, members int32, added bool) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExMPCCPartyInfoUpdate)
-	w.WriteString(leaderName)
-	w.WriteInt32(leaderID)
-	w.WriteInt32(members)
-	w.WriteInt32(boolInt32(added))
+	w := newWriter()
+	layout.EncodeExMPCCPartyInfoUpdate(w, layout.ExMPCCPartyInfoUpdate{LeaderName: leaderName, LeaderID: leaderID, Members: members, Added: added})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
 // FrameExMPCCShowPartyMemberInfo lists one party's members.
 func FrameExMPCCShowPartyMemberInfo(members []PartyChannelMember) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExMPCCShowPartyMemberInfo)
-	w.WriteInt32(int32(len(members)))
-	for _, m := range members {
-		w.WriteString(m.Name)
-		w.WriteInt32(m.ObjectID)
-		w.WriteInt32(m.ClassID)
-	}
+	w := newWriter()
+	layout.EncodeExMPCCShowPartyMemberInfo(w, layout.ExMPCCShowPartyMemberInfo{Members: members})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 

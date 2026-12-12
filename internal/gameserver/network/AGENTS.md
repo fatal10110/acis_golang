@@ -47,7 +47,9 @@ encoder never writes (a fixed field with another value, a flag other than 0 or 1
 left cannot hold). A layout that depends on state decodes with the condition the encoder used; if
 that condition is not in the packet, the decoder takes it as a parameter. A packet with nothing the
 sender chooses has the two functions and no struct. Add it to `roundTrips`, which also seeds the
-fuzz target, and to `TestSharedDecodersReadTheReferencePackets`.
+fuzz target, and to `TestSharedDecodersReadTheReferencePackets`. Where the server picks rows from a
+longer list (the clan roster), also export an encoder of the head and one of a row, so the `Frame`
+function writes them without building a second list.
 
 The `Frame<Name>` function stays in `serverpackets`: it turns server values into the struct and
 calls the encoder on a pooled writer from `newWriter`. Call the encoder directly, not through a

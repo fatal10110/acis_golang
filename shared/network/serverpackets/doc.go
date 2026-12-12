@@ -1,7 +1,9 @@
 // Package serverpackets holds the layout of the packets a game server sends:
 // for each, the struct of its wire fields, the Encode function the server runs
 // and the Decode function a client runs. A packet that carries nothing the
-// sender chooses has the two functions and no struct.
+// sender chooses has the two functions and no struct. A roster packet also has
+// an encoder of its head and one of a row, so a sender can write rows it picks
+// from its own list without building another.
 //
 // An encoder appends the whole payload, opcode included, to the writer it is
 // given and does not validate; the caller owns the writer. A decoder takes the

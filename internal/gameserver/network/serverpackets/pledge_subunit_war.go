@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -20,42 +21,43 @@ const warListPageSize = 13
 // names of its clans that still exist, in order. The count field follows
 // the stored list's length, not the names written.
 func FramePledgeReceiveWarList(tab, page int32, size int, names []string) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExPledgeReceiveWarList)
-	w.WriteInt32(tab)
-	w.WriteInt32(page)
+	var count int
 	switch {
 	case tab == 0:
-		w.WriteInt32(int32(size))
+		count = size
 	case page == 0:
-		w.WriteInt32(int32(min(size, warListPageSize)))
+		count = min(size, warListPageSize)
 	default:
-		w.WriteInt32(int32(size % (warListPageSize * int(page))))
+		count = size % (warListPageSize * int(page))
 	}
-	for i, name := range names {
-		if tab != 0 {
-			if i < int(page)*warListPageSize {
-				continue
-			}
-			if i == int(page+1)*warListPageSize {
-				break
-			}
-		}
-		w.WriteString(name)
-		w.WriteInt32(tab)
-		w.WriteInt32(page)
-	}
+	w := newWriter()
+	layout.EncodePledgeReceiveWarList(w, layout.PledgeReceiveWarList{
+		Tab: tab, Page: page, Count: int32(count), Clans: warListPage(tab, page, names),
+	})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
+}
+
+// warListPage returns the names tab carries: all of them on tab 0, else
+// those from page's first up to the next page's first. A page whose end
+// lies before the list's start, as a page below -1 does, runs to the end.
+func warListPage(tab, page int32, names []string) []string {
+	if tab == 0 {
+		return names
+	}
+	from := max(int(page)*warListPageSize, 0)
+	if from >= len(names) {
+		return nil
+	}
+	if to := int(page+1) * warListPageSize; to >= from && to < len(names) {
+		return names[from:to]
+	}
+	return names[from:]
 }
 
 // FramePledgeReceiveSubPledgeCreated builds the notice of a new sub-unit:
 // its pledge type, name and captain's name ("" for none).
 func FramePledgeReceiveSubPledgeCreated(pledgeType int32, name, leaderName string) wire.Frame {
-	w := newFrameWriter(OpcodeExtended)
-	w.WriteUint16(OpcodeExPledgeReceiveSubPledgeCreate)
-	w.WriteInt32(1)
-	w.WriteInt32(pledgeType)
-	w.WriteString(name)
-	w.WriteString(leaderName)
+	w := newWriter()
+	layout.EncodePledgeReceiveSubPledgeCreated(w, layout.PledgeReceiveSubPledgeCreated{PledgeType: pledgeType, Name: name, LeaderName: leaderName})
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
