@@ -130,27 +130,10 @@ func cancelStart(e *Effect) bool {
 
 	vuln := e.Effected.CancelVulnerability(e.ClassTag())
 
-	count := e.Skill.MaxNegatedEffects
-	candidates := list.All()
-	shuffleEffects(candidates)
-
-	for _, cand := range candidates {
-		if cand.Skill.Toggle || cand.Skill.Debuff {
-			continue
-		}
-
+	DispelBuffs(list, e.Skill.MaxNegatedEffects, nil, func(cand *Effect) bool {
 		rate := formulas.EffectCancelSuccessRate(e.Skill.MagicLevel, cand.Skill.MagicLevel, cand.Period(), e.Template.EffectPower, vuln)
-		if formulas.CancelSucceeds(float64(rate), effectorRoll(e.Effector)) {
-			list.Remove(cand)
-		}
-
-		if count > 0 {
-			count--
-			if count == 0 {
-				break
-			}
-		}
-	}
+		return formulas.CancelSucceeds(float64(rate), effectorRoll(e.Effector))
+	})
 	return true
 }
 
@@ -169,12 +152,32 @@ var effectNotCancellable = map[string]bool{
 	"PROTECTION_BLESSING": true,
 }
 
-// shuffleEffects randomizes candidates in place (Fisher-Yates) so a capped
-// cancel/dispel loop doesn't always prefer the same array position.
-func shuffleEffects(candidates []*Effect) {
+// DispelBuffs strips list's buffs in random order, the rule every cancel-family
+// skill and effect shares. A toggle, a debuff and an effect eligible rejects
+// are passed over; a nil eligible takes every other one. Each candidate is
+// removed when strips reports true, and counts against limit whether or not it
+// is; a limit of 0 or less tries them all.
+func DispelBuffs(list *List, limit int, eligible, strips func(*Effect) bool) {
+	candidates := list.All()
+	// Shuffled so a capped dispel doesn't always prefer the same position.
 	for i := len(candidates) - 1; i > 0; i-- {
 		j := rnd.Get(i + 1)
 		candidates[i], candidates[j] = candidates[j], candidates[i]
+	}
+
+	for _, cand := range candidates {
+		if cand.Skill.Toggle || cand.Skill.Debuff || (eligible != nil && !eligible(cand)) {
+			continue
+		}
+		if strips(cand) {
+			list.Remove(cand)
+		}
+		if limit > 0 {
+			limit--
+			if limit == 0 {
+				return
+			}
+		}
 	}
 }
 
@@ -252,15 +255,6 @@ func chanceSkillTriggerStart(e *Effect) bool {
 func chanceSkillTriggerExit(e *Effect) {
 	e.Effected.RemoveChanceTrigger(e)
 }
-
-// spoilRoll is the upper bound of the uniform random draw a spoil effect's
-// magic-resist roll compares against, matching the SPOIL skill-type
-// handler's own roll.
-const spoilRoll = 10000
-
-// spoilStart rolls a magic-resist check against a live, unspoiled monster
-// target and marks it spoiled by the caster on success. It always reports
-// success once the roll is attempted, regardless of the roll's outcome.
 
 // effectorRoll draws a percent roll in [0, 100) for a cancel-family effect
 // from its effector's combat random source when the effector has one, else

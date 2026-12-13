@@ -3,9 +3,9 @@ package skill
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 type magicCaster interface {
@@ -42,37 +42,24 @@ func (h spoilHandler) Use(cast Cast) {
 		penalty = p.WeaponGradePenalty()
 	}
 
+	spoiler := effect.Spoiler{ObjectID: caster.ObjectID(), Level: caster.Level(), GradePenalty: penalty}
 	for _, obj := range cast.Targets {
 		target, ok := asNPC(obj)
-		if !ok || target.Dead() {
+		if !ok {
 			continue
 		}
-		pool := target.SpoilPool()
-		if pool == nil || pool.IsSpoiled() {
-			if notify, ok := asPlayer(cast.Caster); ok && pool != nil {
-				notify.NotifySpoilAlready()
-			}
+		outcome := effect.Spoil(target, spoiler, cast.Skill.MagicLevel, cast.Skill.LevelDepend, roll)
+		notify, ok := asPlayer(cast.Caster)
+		if !ok {
 			continue
 		}
-
-		rate := formulas.MagicSuccessRate(target.Level(), caster.Level(), cast.Skill.MagicLevel, cast.Skill.LevelDepend, penalty)
-		if formulas.MagicSucceeds(rate, roll(10000)) {
-			// The target can die, or another spoiler can mark it, after the
-			// checks above. A corpse takes no mark and no message (#5086);
-			// losing the mark race reads as the pool already spoiled.
-			alive, marked := target.MarkSpoil(caster.ObjectID())
-			if !alive {
-				continue
-			}
-			if notify, ok := asPlayer(cast.Caster); ok {
-				if marked {
-					notify.NotifySpoilSuccess()
-				} else {
-					notify.NotifySpoilAlready()
-				}
-			}
-		} else if notify, ok := asPlayer(cast.Caster); ok {
+		switch outcome {
+		case effect.SpoilAlready:
+			notify.NotifySpoilAlready()
+		case effect.SpoilResisted:
 			notify.NotifyResistedSkill(actorName(target), cast.Skill.ID, 1)
+		case effect.SpoilMarked:
+			notify.NotifySpoilSuccess()
 		}
 	}
 }
