@@ -105,9 +105,9 @@ type LoginLink struct {
 
 	sendMu sync.Mutex
 
-	// admitted holds the accounts whose session keys the login server
-	// accepted on this link and whose logout it has not been sent. It is the
-	// reader goroutine's and the senders'; admittedMu guards it.
+	// admitted holds the accounts admitted on this link (see Admit) whose
+	// logout the login server has not been sent. It is the reader
+	// goroutine's and the senders'; admittedMu guards it.
 	admittedMu sync.Mutex
 	admitted   map[string]struct{}
 
@@ -265,9 +265,6 @@ func (l *LoginLink) readLoop(handlers LoginLinkHandlers) {
 				l.log.Warn().Err(err).Msg("login link")
 				continue
 			}
-			if ok {
-				l.setAdmitted(account, true)
-			}
 			if handlers.PlayerAuthResponse != nil {
 				handlers.PlayerAuthResponse(account, ok)
 			}
@@ -380,8 +377,16 @@ func (l *LoginLink) SendAccessLevelChange(account string, level int32) error {
 	return l.send(link.EncodeChangeAccessLevel(link.ChangeAccessLevel{Level: level, Account: account}))
 }
 
-// Admitted reports whether the login server accepted account's session keys
-// on this link and has not been told it logged out since. It lets this
+// Admit records that the login server's approval of account's session keys
+// on this link reached the client that asked for it. An approval no client
+// takes is not recorded: nothing reports such an account logged out, and the
+// login server may since have admitted it elsewhere.
+func (l *LoginLink) Admit(account string) {
+	l.setAdmitted(account, true)
+}
+
+// Admitted reports whether account was admitted on this link and the login
+// server has not been told it logged out since. The login server lets this
 // server change the access level of such an account; for any other it does
 // so only if it trusts this server. A new link admits no one.
 func (l *LoginLink) Admitted(account string) bool {
@@ -392,6 +397,7 @@ func (l *LoginLink) Admitted(account string) bool {
 }
 
 func (l *LoginLink) setAdmitted(account string, admitted bool) {
+	account = strings.ToLower(account)
 	l.admittedMu.Lock()
 	defer l.admittedMu.Unlock()
 	if !admitted {
