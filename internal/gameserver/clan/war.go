@@ -152,6 +152,10 @@ func (s *Service) DeclareWar(c *player.Character, targetName string, now time.Ti
 	defer s.allyMu.Unlock()
 	unlock := lockPair(cl, target)
 	defer unlock()
+	if !cl.hasPrivilegeLocked(c.ID, PrivClanWar) {
+		// Revoked since the check above.
+		return War{}, WarNotAuthorized
+	}
 	if cl.destroyed || target.destroyed {
 		// Dissolved since it was looked up.
 		return War{}, WarNoSuchClan
@@ -201,7 +205,13 @@ func (s *Service) StopWar(c *player.Character, targetName string, inCombat func(
 			return War{}, WarMemberInCombat
 		}
 	}
-	if !s.EndWar(cl, target, now) {
+	unlock := lockPair(cl, target)
+	defer unlock()
+	switch {
+	case !cl.hasPrivilegeLocked(c.ID, PrivClanWar):
+		// Revoked since the check above.
+		return War{}, WarNotAuthorized
+	case !s.endWarLocked(cl, target, now):
 		return War{}, WarNotInvolved
 	}
 	return War{Clan: cl, Target: target}, WarDone

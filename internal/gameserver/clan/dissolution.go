@@ -160,7 +160,7 @@ func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Charact
 	// entered online since the roster was read leaves online.
 	out := Dissolution{LeaderID: leaderID}
 	for _, m := range cl.Members() {
-		if removed, ok := s.removeMember(cl, m.ObjectID, 0, online, now); ok {
+		if removed, ok, _ := s.removeMember(cl, m.ObjectID, 0, online, now, nil); ok {
 			out.Members = append(out.Members, removed)
 		}
 	}
