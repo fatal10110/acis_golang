@@ -13,7 +13,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/geo/pathfind"
 	"github.com/fatal10110/acis_golang/shared/model/door"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/rs/zerolog"
 )
 
 // A consumer of this module needs only a directory of region files and door
@@ -30,7 +29,7 @@ func TestConsumerLoadsRegionsAndQueriesAroundADoor(t *testing.T) {
 		t.Fatal(err)
 	}
 	terrain, err := geodata.LoadRegionsCached(dir, geodata.L2J, []geodata.Region{region},
-		filepath.Join(dir, "geodata.cache"), zerolog.Nop(), engine.DefaultOptions())
+		filepath.Join(dir, "geodata.cache"), nil, engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("LoadRegionsCached(): %v", err)
 	}

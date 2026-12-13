@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"path/filepath"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -202,10 +203,11 @@ func loadGeodata(paths app.Paths, log zerolog.Logger) (*loadedGeodata, error) {
 		EngineOptions: engineOptions,
 		Pathfind:      pathOptions,
 	}
+	geoLog := slog.New(zerolog.NewSlogHandler(log))
 	if paths.GeoCachePath != "" {
-		geo.Engine, err = geodata.LoadRegionsCached(geo.Dir, geo.Type, geoconfig.ListedRegions(props), paths.GeoCachePath, log, geo.EngineOptions)
+		geo.Engine, err = geodata.LoadRegionsCached(geo.Dir, geo.Type, geoconfig.ListedRegions(props), paths.GeoCachePath, geoLog, geo.EngineOptions)
 	} else {
-		geo.Engine, err = geodata.LoadRegions(geo.Dir, geo.Type, geoconfig.ListedRegions(props), log, geo.EngineOptions)
+		geo.Engine, err = geodata.LoadRegions(geo.Dir, geo.Type, geoconfig.ListedRegions(props), geoLog, geo.EngineOptions)
 	}
 	if err != nil {
 		return nil, err

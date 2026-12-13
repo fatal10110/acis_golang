@@ -3,6 +3,7 @@ package geodata
 import (
 	"bytes"
 	"encoding/binary"
+	"log/slog"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -12,7 +13,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
-	"github.com/rs/zerolog"
 )
 
 // writeMixedL2OFF writes a full-size L2OFF region whose blocks cycle through
@@ -73,7 +73,7 @@ func TestLoadRegionsCached(t *testing.T) {
 	load := func(t *testing.T, dir, cachePath string) (*engine.Engine, string) {
 		t.Helper()
 		var logs bytes.Buffer
-		e, err := LoadRegionsCached(dir, L2OFF, regions, cachePath, zerolog.New(&logs))
+		e, err := LoadRegionsCached(dir, L2OFF, regions, cachePath, slog.New(slog.NewJSONHandler(&logs, nil)))
 		if err != nil {
 			t.Fatalf("LoadRegionsCached(): %v", err)
 		}
@@ -141,7 +141,7 @@ func TestLoadRegionsCached(t *testing.T) {
 			if got := e.Height(x, y, 0); got != 80 {
 				t.Fatalf("Height() = %d, want 80", got)
 			}
-			if _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions)); err != nil {
+			if _, _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions)); err != nil {
 				t.Fatalf("rebuilt cache: %v", err)
 			}
 		})
@@ -153,7 +153,7 @@ func TestLoadRegionsCached(t *testing.T) {
 		if err := os.Remove(filepath.Join(dir, fileNameFor(L2OFF, regions[1].X, regions[1].Y))); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadRegionsCached(dir, L2OFF, regions, cachePath, zerolog.Nop())
+		_, err := LoadRegionsCached(dir, L2OFF, regions, cachePath, slog.New(slog.DiscardHandler))
 		if err == nil || !strings.Contains(err.Error(), "the server will not start") {
 			t.Fatalf("LoadRegionsCached() error = %v, want the listed-region boot failure", err)
 		}
@@ -163,7 +163,7 @@ func TestLoadRegionsCached(t *testing.T) {
 		dir, cachePath := setup(t)
 		load(t, dir, cachePath)
 		var logs bytes.Buffer
-		if _, err := LoadRegionsCached(dir, L2OFF, regions[:1], cachePath, zerolog.New(&logs)); err != nil {
+		if _, err := LoadRegionsCached(dir, L2OFF, regions[:1], cachePath, slog.New(slog.NewJSONHandler(&logs, nil))); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(logs.String(), "rebuilding") {
@@ -174,7 +174,7 @@ func TestLoadRegionsCached(t *testing.T) {
 	t.Run("an unwritable cache location loads the region files", func(t *testing.T) {
 		dir, _ := setup(t)
 		var logs bytes.Buffer
-		e, err := LoadRegionsCached(dir, L2OFF, regions, filepath.Join(dir, "missing", "geodata.cache"), zerolog.New(&logs))
+		e, err := LoadRegionsCached(dir, L2OFF, regions, filepath.Join(dir, "missing", "geodata.cache"), slog.New(slog.NewJSONHandler(&logs, nil)))
 		if err != nil {
 			t.Fatalf("LoadRegionsCached(): %v", err)
 		}
@@ -205,10 +205,10 @@ func TestCacheMatchesHeapLoader(t *testing.T) {
 		writeMixedL2OFF(t, dir, r.X, r.Y, -50)
 	}
 	cachePath := filepath.Join(t.TempDir(), "geodata.cache")
-	if _, err := WriteCache(cachePath, dir, L2OFF, regions, zerolog.Nop()); err != nil {
+	if _, err := WriteCache(cachePath, dir, L2OFF, regions, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatalf("WriteCache(): %v", err)
 	}
-	mapped, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
+	mapped, _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
 	if err != nil {
 		t.Fatalf("openCache(): %v", err)
 	}
@@ -232,22 +232,22 @@ func TestWriteCacheReplacesAtomically(t *testing.T) {
 	writeMixedL2OFF(t, dir, 20, 20, 64)
 	cacheDir := t.TempDir()
 	cachePath := filepath.Join(cacheDir, "geodata.cache")
-	if _, err := WriteCache(cachePath, dir, L2OFF, regions, zerolog.Nop()); err != nil {
+	if _, err := WriteCache(cachePath, dir, L2OFF, regions, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
-	old, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
+	old, _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	writeMixedL2OFF(t, dir, 20, 20, 72)
-	if _, err := WriteCache(cachePath, dir, L2OFF, regions, zerolog.Nop()); err != nil {
+	if _, err := WriteCache(cachePath, dir, L2OFF, regions, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 	if got := old[0].HeightNearest(0, 0, 0, 0, 0); got != 64 {
 		t.Fatalf("old mapping height = %d, want 64", got)
 	}
-	current, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
+	current, _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
 	if err != nil {
 		t.Fatal(err)
 	}

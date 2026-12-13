@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -105,7 +106,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	e, err := geodata.LoadEngine(dir, geoType, zerolog.New(stderr).With().Timestamp().Logger())
+	e, err := geodata.LoadEngine(dir, geoType, slog.New(zerolog.NewSlogHandler(zerolog.New(stderr).With().Timestamp().Logger())))
 	if err != nil {
 		fmt.Fprintf(stderr, "geoprobe: %v\n", err)
 		return exitError
