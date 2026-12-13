@@ -589,7 +589,7 @@ func TestRaidBossPartyGuardsItsParty(t *testing.T) {
 	}
 
 	w.clearDesires(t, boss)
-	w.draws.set(1, 0)
+	w.draws.setFor(150, 1, 0)
 	w.hit(t, privates[1], 10)
 	w.wantCasts(t, "after a hit on a draw of 0", boss, map[modelskill.ID]ind1Cast{rb5RangeDD: {w.player.ObjectID(), 1000000}})
 
@@ -620,7 +620,9 @@ func TestRaidBossPartyJumpsWhenLost(t *testing.T) {
 			boss.AddGeoPathFailCount()
 		}
 	})
-	w.draws.set(1, 1, 12)
+	// The queued draws are the hit's, of 150 then of 13: the boss's own timer,
+	// armed for 1 s after it appeared, draws of 5 from the same source.
+	w.draws.setForBounds([]int{150, 13}, 1, 1, 12)
 	w.hit(t, privates[0], 10)
 	w.srv.AdvanceUntil(t, "the jump onto the character", func() bool { return w.onPlayer(t, boss) })
 }
@@ -651,7 +653,7 @@ func TestRaidBossPartyJumpsOntoTheAttackerWhenItsTargetIsFar(t *testing.T) {
 	}
 	home := positionOf(boss)
 
-	w.draws.set(1, 1, 12)
+	w.draws.setForBounds([]int{150, 13}, 1, 1, 12)
 	w.hit(t, privates[0], 10)
 	if d, ok := attackOn(boss, w.player); !ok || d.Weight != 7407 {
 		t.Fatalf("attack desire on the character after 20 failed paths = %+v (%v), want 7407", d, ok)
@@ -664,7 +666,7 @@ func TestRaidBossPartyJumpsOntoTheAttackerWhenItsTargetIsFar(t *testing.T) {
 	}
 
 	w.onQueue(t, boss, func() { boss.AddGeoPathFailCount() })
-	w.draws.set(1, 1, 12)
+	w.draws.setForBounds([]int{150, 13}, 1, 1, 12)
 	w.hit(t, privates[0], 10)
 	w.srv.AdvanceUntil(t, "the jump onto the character", func() bool { return w.onPlayer(t, boss) })
 	if _, ok := attackOn(boss, far); ok {

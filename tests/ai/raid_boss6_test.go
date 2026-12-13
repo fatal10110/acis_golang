@@ -164,7 +164,9 @@ func TestRaidBossType3StrikesItsTopTarget(t *testing.T) {
 	t.Parallel()
 	skills := map[npc.SkillType]modelskill.ID{npc.SkillTypePhysicalSpecialB: rb6PhysicalB}
 	w := bootRaid6(t, raidSpellBoot(t), rb5Leader(rb6Type3ID, 20, skills), rb5PrivateTemplate())
-	w.draws.set(1, 0)
+	// The queued 0 is the hook's draw of 15 only: the boss's own timer draws
+	// of 5 from the same source.
+	w.draws.setFor(15, 1, 0)
 	boss := w.spawn(t, rb6Type3ID, 400, 0)
 	privates := privatesOf(t, boss, 2)
 	me := w.player.ObjectID()
@@ -174,7 +176,7 @@ func TestRaidBossType3StrikesItsTopTarget(t *testing.T) {
 		t.Fatalf("attack desire after the first hit = %v, want 7407", got)
 	}
 	w.wantCasts(t, "after the first hit, no top desire target", boss, nil)
-	w.draws.set(1, 0)
+	w.draws.setFor(15, 1, 0)
 	w.hit(t, privates[0], 10)
 	w.wantCasts(t, "after a hit by its top desire target", boss, map[modelskill.ID]ind1Cast{rb6PhysicalB: {me, 1000000}})
 
@@ -262,6 +264,11 @@ func TestRaidBossType4DebuffGates(t *testing.T) {
 		w.draws.set(1, draws...)
 		w.hit(t, privates[0], 10)
 	}
+
+	// The boss's own timer also draws of 5, the bound of the second debuff, so
+	// no bound keeps a queued draw from it: its first run, 1 s after the boss
+	// appeared, is let past before any draw is queued. The next is 60 s later.
+	w.srv.AdvanceUntil(t, "the boss's first timer check", func() bool { return w.draws.drawn(5) })
 
 	hitWith(near, 1, 0, 0)
 	w.wantCasts(t, "on draws 1, 0, 0", boss, map[modelskill.ID]ind1Cast{rb6DebuffAnother: {self, 1000000}, rb6DDMagic: {me, 1000000}})

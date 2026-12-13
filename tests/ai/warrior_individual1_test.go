@@ -68,23 +68,37 @@ type ind1Draws struct {
 	mu       sync.Mutex
 	queue    []int
 	fallback int
-	// bound, when not 0, keeps the queued draws for draws of [0, bound).
-	bound int
+	// bounds, when not empty, keeps the queued draws for draws of [0, n)
+	// with n among them.
+	bounds []int
+	// seen holds the n of every draw of [0, n) served.
+	seen map[int]bool
 }
 
 func (d *ind1Draws) rand(n int) int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.seen == nil {
+		d.seen = map[int]bool{}
+	}
+	d.seen[n] = true
 	v := d.fallback
-	if len(d.queue) > 0 && (d.bound == 0 || n == d.bound) {
+	if len(d.queue) > 0 && (len(d.bounds) == 0 || slices.Contains(d.bounds, n)) {
 		v, d.queue = d.queue[0], d.queue[1:]
 	}
 	return min(v, n-1)
 }
 
+// drawn reports whether a draw of [0, n) has been served.
+func (d *ind1Draws) drawn(n int) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.seen[n]
+}
+
 // set queues draws, dropping any still queued, and sets the fallback.
 func (d *ind1Draws) set(fallback int, draws ...int) {
-	d.setFor(0, fallback, draws...)
+	d.setForBounds(nil, fallback, draws...)
 }
 
 // setFor is set with the queued draws served only to draws of [0, bound): a
@@ -92,9 +106,15 @@ func (d *ind1Draws) set(fallback int, draws ...int) {
 // hook whose draw a timer's, on the real pool's wall clock, could otherwise
 // come before.
 func (d *ind1Draws) setFor(bound, fallback int, draws ...int) {
+	d.setForBounds([]int{bound}, fallback, draws...)
+}
+
+// setForBounds is setFor for hooks that draw of more than one bound: the
+// queued draws are served in order to draws of any of them.
+func (d *ind1Draws) setForBounds(bounds []int, fallback int, draws ...int) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.bound, d.queue, d.fallback = bound, draws, fallback
+	d.bounds, d.queue, d.fallback = bounds, draws, fallback
 }
 
 // ind1Heard records the script events the listener NPC receives.

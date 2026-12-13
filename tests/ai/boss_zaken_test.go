@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -99,13 +101,14 @@ type zakenWorld struct {
 // at 01:00 (otherwise 12:00), forms gives Zaken its form skills
 // (zakenSkills), row is Zaken's live spawn_data row (none
 // when nil), extra are boot options and ready runs before the character
-// enters the world.
+// enters the world. script replaces Zaken's script when set.
 type zakenBoot struct {
-	night bool
-	forms bool
-	row   *spawn.State
-	extra []gameservertest.Option
-	ready func(*gameservertest.Server, int32)
+	night  bool
+	forms  bool
+	row    *spawn.State
+	extra  []gameservertest.Option
+	ready  func(*gameservertest.Server, int32)
+	script func() script.Script
 }
 
 // bootZaken boots Zaken's ship backed by the spawn_data table, every script
@@ -150,6 +153,9 @@ func bootZaken(t *testing.T, b zakenBoot) *zakenWorld {
 		"script.ai.individual.DefaultNpc": defaultnpc.New,
 		"script.ai.boss.zaken.Zaken":      zaken.Zaken,
 		"test." + zakenDirector:           func() script.Script { return script.Script{} },
+	}
+	if b.script != nil {
+		catalog["script.ai.boss.zaken.Zaken"] = b.script
 	}
 	class := gameservertest.ClassTemplate()
 	class.Spawns = []location.Location{zakenCharacter}
@@ -382,6 +388,45 @@ func (w *zakenWorld) playerAt(t *testing.T, c attackable.Combatant, at location.
 	}
 }
 
+// zakenHeld is Zaken with its first timer 1001 run held back: that run only
+// keeps the script and NPC it was given, so a test can run the check itself,
+// on Zaken's queue, after setting Zaken up. The boss's timer is armed as it
+// appears, during the boot, so on the wall clock nothing the test does to it
+// afterwards is sure to come before the first run.
+type zakenHeld struct {
+	ran   atomic.Bool
+	s     *script.Script
+	n     *script.NPC
+	hooks script.Hooks
+}
+
+func (z *zakenHeld) script() script.Script {
+	held := zaken.Zaken()
+	z.hooks = held.Hooks
+	held.Hooks = held.Hooks.With(script.Hooks{OnTimer: func(s *script.Script, e script.Timer) string {
+		if strings.EqualFold(e.Name, "1001") && !z.ran.Load() {
+			z.s, z.n = s, e.NPC
+			z.ran.Store(true)
+			return ""
+		}
+		return z.hooks.Timer(s, e)
+	}})
+	return held
+}
+
+// check runs the held timer 1001, on Zaken's queue.
+func (z *zakenHeld) check() {
+	z.hooks.Timer(z.s, script.Timer{Name: "1001", NPC: z.n})
+}
+
+// firstCheck waits for timer 1001's first run, 1 s after Zaken appeared,
+// which draws of 40 last. The next run is 30 s later, so the draws a test
+// queues then reach the hooks it drives.
+func (w *zakenWorld) firstCheck(t *testing.T) {
+	t.Helper()
+	w.srv.AdvanceUntil(t, "Zaken's first check", func() bool { return w.draws.drawn(40) })
+}
+
 // TestZakenChecksByDayAndNight covers timer 1001's game-hour gate, 1 s
 // after Zaken appeared: by day (12:00) it wants its day form (4223) and
 // may again escape 3 HP quarters; at night (01:00, under hour 5) it wants
@@ -391,15 +436,26 @@ func TestZakenChecksByDayAndNight(t *testing.T) {
 	for _, night := range []bool{false, true} {
 		t.Run(fmt.Sprintf("night=%v", night), func(t *testing.T) {
 			t.Parallel()
-			w := bootZaken(t, zakenBoot{night: night, forms: true})
+			held := &zakenHeld{}
+			w := bootZaken(t, zakenBoot{night: night, forms: true, script: held.script})
 			h := w.zaken(t)
-			w.onQueue(t, h, func() { script.NPCOf(h).SetInt(npc.IntQuest2, 1) })
-			frames := w.advance(t, time.Second)
-			if got := wantsOrCast(frames, h, zakenNightToDay); got == night {
-				t.Errorf("wants its day form = %v, want %v", got, !night)
+			w.advance(t, time.Second)
+			if w.srv.DrivesClock() && !held.ran.Load() {
+				t.Fatal("timer 1001 did not run 1 s after Zaken appeared")
 			}
-			if got := wantsOrCast(frames, h, zakenRegeneration); got != night {
-				t.Errorf("wants its regeneration = %v, want %v", got, night)
+			w.srv.AdvanceUntil(t, "Zaken's first check", held.ran.Load)
+			var dayForm, regeneration bool
+			w.onQueue(t, h, func() {
+				script.NPCOf(h).SetInt(npc.IntQuest2, 1)
+				held.check()
+				_, dayForm = castDesireOf(h, zakenNightToDay)
+				_, regeneration = castDesireOf(h, zakenRegeneration)
+			})
+			if dayForm == night {
+				t.Errorf("wants its day form = %v, want %v", dayForm, !night)
+			}
+			if regeneration != night {
+				t.Errorf("wants its regeneration = %v, want %v", regeneration, night)
 			}
 			want := int32(3)
 			if night {
@@ -427,6 +483,8 @@ func TestZakenEscapesAQuarterByDay(t *testing.T) {
 			t.Parallel()
 			w := bootZaken(t, zakenBoot{night: night})
 			h := w.zaken(t)
+			// The day check gives the HP quarters back.
+			w.firstCheck(t)
 			(&ind1World{warriorWorld: w.warriorWorld}).setHPShare(t, h, 0.5)
 			w.draws.set(1<<30, 9, 2, 0, 0)
 			w.hit(t, h, 10)
@@ -689,7 +747,9 @@ func TestZakenAnswersAPrivateHitAtNight(t *testing.T) {
 			}
 			w.onQueue(t, h, func() { script.NPCOf(h).SetInt(npc.IntQuest0, 2) })
 
-			w.draws.set(1<<30, 0)
+			// The queued 0 is the hit's draw of 450 only: timer 1001's next run
+			// draws of 20 and of 40.
+			w.draws.setFor(450, 1<<30, 0)
 			w.hit(t, captain, 10)
 			if got := zakenDest(h); got != zakenHome {
 				t.Fatalf("Instant Move point after a hit of 10 = %v, want unchanged %v", got, zakenHome)
