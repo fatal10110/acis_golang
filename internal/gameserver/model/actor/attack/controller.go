@@ -328,22 +328,18 @@ func (c *Controller) DoAttack(target attackable.Combatant) {
 
 	attackMillis := formulas.TimeBetweenAttacks(max(1, c.actor.AttackSpeed()))
 	attackTime := time.Duration(attackMillis) * time.Millisecond
-	// A melee swing lands half way through the attack time and finishes as
-	// long again after its landing; a dual swing halves that step once more,
-	// landing its hits a step apart. Each step is whole milliseconds,
-	// rounded down.
-	step := time.Duration(attackMillis/2) * time.Millisecond
-	finishAt := 2 * step
 	c.actor.SetHeadingTo(target)
 	attackType := c.actor.AttackType()
+	dual := attackType == item.WeaponDual || attackType == item.WeaponDualFist
+	stepMillis, finishMillis := formulas.SwingTiming(attackMillis, dual)
+	step := time.Duration(stepMillis) * time.Millisecond
+	finishAt := time.Duration(finishMillis) * time.Millisecond
 
 	var hits []Hit
 	var landings []scheduledHit
 	var bowReuse time.Duration
 	switch attackType {
 	case item.WeaponDual, item.WeaponDualFist:
-		step = time.Duration(attackMillis/2/2) * time.Millisecond
-		finishAt = 3 * step
 		hits = []Hit{c.makeHit(target, true), c.makeHit(target, true)}
 		landings = []scheduledHit{
 			{hits: hits[:1], delay: step},
@@ -850,16 +846,9 @@ func (c *Controller) clearBowCooldown(seq uint64) {
 	c.emit(event.AttackFinished{BowReuse: true})
 }
 
-// bowReuseSpeedBase is the attack speed at which a bow's reuse delay runs
-// unscaled; a faster bow shortens it in proportion.
-const bowReuseSpeedBase = 345
-
 func (c *Controller) scaledBowReuse() time.Duration {
-	reuse := c.actor.WeaponReuseDelay()
-	if reuse <= 0 {
-		return 0
-	}
-	return time.Duration(int64(reuse) * bowReuseSpeedBase / int64(max(1, c.actor.AttackSpeed())))
+	reuse := int(c.actor.WeaponReuseDelay() / time.Millisecond)
+	return time.Duration(formulas.BowReuse(reuse, max(1, c.actor.AttackSpeed()))) * time.Millisecond
 }
 
 func (c *Controller) scheduleLocked(delay time.Duration, f func()) {

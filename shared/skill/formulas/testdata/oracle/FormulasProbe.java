@@ -107,6 +107,59 @@ public class FormulasProbe
 		return (int) (skillTime * 333 / pAtkSpd);
 	}
 	
+	// CreatureCast.doCast: the hit and cool time, spiritshot and 500 ms floor.
+	static String castTime(boolean isMagic, boolean charged, int mAtkSpd, int pAtkSpd, int skillHitTime, int skillCoolTime)
+	{
+		int hitTime = skillHitTime;
+		int coolTime = skillCoolTime;
+		
+		hitTime = atkSpd(isMagic, mAtkSpd, pAtkSpd, hitTime);
+		if (coolTime > 0)
+			coolTime = atkSpd(isMagic, mAtkSpd, pAtkSpd, coolTime);
+		
+		if (isMagic && charged)
+		{
+			hitTime = (int) (0.70 * hitTime);
+			coolTime = (int) (0.70 * coolTime);
+		}
+		
+		if (skillHitTime >= 500 && hitTime < 500)
+			hitTime = 500;
+		
+		return hitTime + "/" + coolTime;
+	}
+	
+	// CreatureCast.doCast: the reuse delay.
+	static int skillReuse(int skillReuseDelay, double reuseRate, int spd)
+	{
+		int reuseDelay = skillReuseDelay;
+		reuseDelay *= reuseRate;
+		reuseDelay *= 333.0 / spd;
+		return reuseDelay;
+	}
+	
+	// CreatureAttack: doAttack's timeAtk / 2, doAttackHitByDual's sAtk / 2, and
+	// the step count onHitTimer finishes after.
+	static String swingTiming(int timeAtk, boolean dual)
+	{
+		int sAtk = timeAtk / 2;
+		if (dual)
+		{
+			int delay = sAtk / 2;
+			return delay + "/" + 3 * delay;
+		}
+		return sAtk + "/" + 2 * sAtk;
+	}
+	
+	// CreatureAttack.doAttackHitByBow: the reuse after the shot.
+	static int bowReuse(int reuseDelay, int pAtkSpd)
+	{
+		int reuse = reuseDelay;
+		if (reuse != 0)
+			reuse = (reuse * 345) / pAtkSpd;
+		return reuse;
+	}
+	
 	// calcHitMiss: the clamped chance compared with Rnd.get(1000).
 	static int hitRate(int accuracy, int evasion, int diffZ, boolean isNight, boolean isBehind, boolean isInFront)
 	{
@@ -863,6 +916,31 @@ public class FormulasProbe
 				for (int s : new int[] { 1, 213, 333, 1500 })
 					for (double t : new double[] { 0, 1080, 1500.5, 4000 })
 						p("atkSpd", atkSpd(magic, m, s, t), magic, m, s, t);
+		
+		for (boolean magic : BOOLS)
+			for (boolean charged : BOOLS)
+				for (int spd : new int[] { 213, 333, 1500 })
+					for (int hit : new int[] { 0, 499, 500, 600, 4001 })
+						for (int cool : new int[] { 0, 500, 1001 })
+						{
+							// The unselected speed differs, so a swapped pair shows.
+							final int m = magic ? spd : 777;
+							final int s = magic ? 777 : spd;
+							p("castTime", castTime(magic, charged, m, s, hit, cool), magic, charged, m, s, hit, cool);
+						}
+		
+		for (int reuse : new int[] { 0, 700, 1111, 6000, 7000, 90000, 3600000, 21600000 })
+			for (double rate : new double[] { 0.8, 0.9, 1.0, 1.3 })
+				for (int spd : new int[] { 133, 160, 300, 333, 525, 1295 })
+					p("skillReuse", skillReuse(reuse, rate, spd), reuse, rate, spd);
+		
+		for (int time : new int[] { 100, 101, 1001, 1002, 1003, 1666, 5000 })
+			for (boolean dual : BOOLS)
+				p("swingTiming", swingTiming(time, dual), time, dual);
+		
+		for (int reuse : new int[] { 0, 30, 500, 820, 1500, 1200000 })
+			for (int spd : new int[] { 1, 300, 345, 500, 700, 1500 })
+				p("bowReuse", bowReuse(reuse, spd), reuse, spd);
 		
 		for (int acc : new int[] { 50, 100, 200 })
 			for (int eva : new int[] { 40, 100, 250 })

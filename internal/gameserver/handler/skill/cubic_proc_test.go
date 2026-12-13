@@ -209,7 +209,7 @@ func TestCubicLandingUsesCubicMAtk(t *testing.T) {
 		if !ok {
 			t.Fatal("ResolveCubicSkillSuccessInput() not ok")
 		}
-		if want := formulas.CubicMAtkModifier(1975, 385, bss); in.MAtkModifier != want {
+		if want := formulas.MAtkModifier(1975, 385, bss); in.MAtkModifier != want {
 			t.Fatalf("bss=%v: MAtkModifier = %v, want %v", bss, in.MAtkModifier, want)
 		}
 		if in.BaseChance != 80 {

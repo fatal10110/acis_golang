@@ -963,13 +963,8 @@ func FusionTimeline(def *modelskill.Definition) bool {
 	return def.SkillType == modelskill.SkillTypeFusion || def.SkillType == modelskill.SkillTypeSignetCastTime
 }
 
-// Cast timing constants, in milliseconds unless noted.
+// Cast timing constants, in milliseconds.
 const (
-	// spiritshotCastRate scales a charged magic cast's hit and cool time.
-	spiritshotCastRate = 0.70
-	// minScaledHitTime floors the scaled hit time of a skill whose
-	// template hit time is at least that long.
-	minScaledHitTime = 500
 	// interruptLead is how far before the end of the hit time the plan's
 	// InterruptAfter mark sits.
 	interruptLead = 200
@@ -988,23 +983,13 @@ func (c *Controller) buildPlan(def *modelskill.Definition) Plan {
 	hitTime := def.HitTime
 	coolTime := def.CoolTime
 	if !def.StaticHitTime && !fusion {
-		hitTime = formulas.AtkSpd(def.Magic, positive(c.actor.AttackSpeed(true)), positive(c.actor.AttackSpeed(false)), float64(hitTime))
-		if coolTime > 0 {
-			coolTime = formulas.AtkSpd(def.Magic, positive(c.actor.AttackSpeed(true)), positive(c.actor.AttackSpeed(false)), float64(coolTime))
-		}
-		if def.Magic && (c.actor.SpiritshotCharged() || c.actor.BlessedSpiritshotCharged()) {
-			hitTime = int(spiritshotCastRate * float64(hitTime))
-			coolTime = int(spiritshotCastRate * float64(coolTime))
-		}
-		if def.HitTime >= minScaledHitTime && hitTime < minScaledHitTime {
-			hitTime = minScaledHitTime
-		}
+		charged := def.Magic && (c.actor.SpiritshotCharged() || c.actor.BlessedSpiritshotCharged())
+		hitTime, coolTime = formulas.CastTime(def.Magic, charged, positive(c.actor.AttackSpeed(true)), positive(c.actor.AttackSpeed(false)), hitTime, coolTime)
 	}
 
 	reuseDelay := def.ReuseDelay
 	if !def.StaticReuse && !fusion {
-		reuseDelay = int(float64(reuseDelay) * c.actor.ReuseRate(def.Magic))
-		reuseDelay = int(float64(reuseDelay) * (formulas.AttackSpeedBase / float64(positive(c.actor.AttackSpeed(def.Magic)))))
+		reuseDelay = formulas.SkillReuse(reuseDelay, c.actor.ReuseRate(def.Magic), positive(c.actor.AttackSpeed(def.Magic)))
 	}
 
 	plan := Plan{

@@ -155,6 +155,16 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 			r.wantString(strconv.Itoa(TimeBetweenAttacks(r.n(0))))
 		case "atkSpd":
 			r.wantString(strconv.Itoa(AtkSpd(r.b(0), r.n(1), r.n(2), r.f(3))))
+		case "castTime":
+			hit, cool := CastTime(r.b(0), r.b(1), r.n(2), r.n(3), r.n(4), r.n(5))
+			r.wantString(strconv.Itoa(hit) + "/" + strconv.Itoa(cool))
+		case "skillReuse":
+			r.wantString(strconv.Itoa(SkillReuse(r.n(0), r.f(1), r.n(2))))
+		case "swingTiming":
+			step, finish := SwingTiming(r.n(0), r.b(1))
+			r.wantString(strconv.Itoa(step) + "/" + strconv.Itoa(finish))
+		case "bowReuse":
+			r.wantString(strconv.Itoa(BowReuse(r.n(0), r.n(1))))
 		case "hitRate":
 			rate := HitRate(r.n(0), r.n(1), r.n(2), r.b(3), r.b(4), r.b(5))
 			r.wantString(strconv.Itoa(rate))
@@ -180,6 +190,13 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 			}))
 		case "blowRate":
 			in := BlowRateInput{BaseRate: r.f(0), DexMul: r.f(1), BlowMul: r.f(2), Behind: r.b(3), Front: r.b(4), Backstab: r.b(5)}
+			// The probe prints -1 for a blow that never lands, whose rate
+			// is 0.
+			if r.want != "-1.0" {
+				r.wantFloat(BlowLandRate(in))
+			} else if rate := BlowLandRate(in); rate != 0 {
+				t.Errorf("line %d BlowLandRate%v = %v, want 0", line, r.args, rate)
+			}
 			r.checkRolls("BlowSucceeds", 1000, func(th, roll float64) bool { return th > roll }, func(roll int) bool { return BlowSucceeds(in, roll) })
 		case "blowDamage":
 			r.wantFloat(BlowDamage(BlowInput{
@@ -203,7 +220,7 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 				Shield: shield(r.b(0)), MDef: r.f(1), SkillPower: r.f(2), MagicCrit: r.b(3), Failure: MagicFailure(r.n(4)), ElementalMul: r.f(5),
 			}))
 		case "cubicMAtkModifier":
-			r.wantFloat(CubicMAtkModifier(r.f(0), r.f(1), r.b(2)))
+			r.wantFloat(MAtkModifier(r.f(0), r.f(1), r.b(2)))
 		case "manaDamage":
 			r.wantFloat(ManaDamage(ManaDamageInput{
 				MAtk: r.f(0), MDef: r.f(1), TargetMaxMp: r.f(2), SkillPower: r.f(3), SoulShot: r.b(4), BlessedSoulShot: r.b(5), VulnMul: r.f(6),
@@ -310,7 +327,7 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 	if err := sc.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(seen) != 49 {
-		t.Fatalf("golden covers %d formulas, want 49", len(seen))
+	if len(seen) != 53 {
+		t.Fatalf("golden covers %d formulas, want 53", len(seen))
 	}
 }
