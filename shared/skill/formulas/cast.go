@@ -29,3 +29,48 @@ func CastBreaks(rate float64, roll int) bool {
 	}
 	return rate > float64(roll)
 }
+
+const (
+	// spiritshotCastRate scales a charged magic cast's hit and cool time.
+	spiritshotCastRate = 0.70
+	// minScaledHitTime floors the scaled hit time of a skill whose
+	// template hit time is at least that long.
+	minScaledHitTime = 500
+)
+
+// CastTime returns the hit time and cool time, in milliseconds, of a cast
+// whose template times are hitTime and coolTime and whose timing scales with
+// the caster; a skill with a static hit time keeps its template times
+// instead. Both scale by the cast speed mAtkSpd when magic is true and by
+// the attack speed pAtkSpd otherwise, and the selected one must be positive.
+// charged says a spiritshot or blessed spiritshot charge is active, which
+// shortens a magic cast. A template hit time of 500 ms or more never drops
+// below 500ms; the cool time has no floor.
+func CastTime(magic, charged bool, mAtkSpd, pAtkSpd, hitTime, coolTime int) (hit, cool int) {
+	hit = AtkSpd(magic, mAtkSpd, pAtkSpd, float64(hitTime))
+	cool = coolTime
+	if cool > 0 {
+		cool = AtkSpd(magic, mAtkSpd, pAtkSpd, float64(cool))
+	}
+	if magic && charged {
+		hit = int(spiritshotCastRate * float64(hit))
+		cool = int(spiritshotCastRate * float64(cool))
+	}
+	if hitTime >= minScaledHitTime && hit < minScaledHitTime {
+		hit = minScaledHitTime
+	}
+	return hit, cool
+}
+
+// SkillReuse returns the reuse delay, in milliseconds, of a skill whose
+// template reuse delay is reuseDelay; a skill with a static reuse keeps the
+// template delay instead. reuseRate is the caster's resolved reuse-rate
+// modifier (1 when nothing modifies it) and speed the already-computed
+// attack-speed stat that times the skill: cast speed for a magic skill,
+// attack speed otherwise. speed must be positive.
+func SkillReuse(reuseDelay int, reuseRate float64, speed int) int {
+	// Cut to whole milliseconds after each step, and divide the speed ratio
+	// out before applying it: either order change shifts shipped delays.
+	rated := int(float64(reuseDelay) * reuseRate)
+	return int(float64(rated) * (AttackSpeedBase / float64(speed)))
+}
