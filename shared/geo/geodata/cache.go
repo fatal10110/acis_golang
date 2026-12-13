@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"log/slog"
 	"os"
 	"path/filepath"
 
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
-	"github.com/rs/zerolog"
 )
 
 // A geodata cache file holds the stored form of every listed region:
@@ -41,6 +41,54 @@ type sourceFile struct {
 	modTime int64
 }
 
+// Cache is an open geodata cache: the engine serving its regions, which are
+// views over the read-only file.
+type Cache struct {
+	Engine  *engine.Engine
+	mapping []byte
+	crc     uint32
+}
+
+// CRC returns the CRC-32C the cache file records (header bytes 20:24) over
+// its region data and region table. It identifies these geodata, for data a
+// caller derives from them.
+func (c *Cache) CRC() uint32 { return c.crc }
+
+// Close unmaps the cache. Engine reads the mapping, so no query may be
+// running or follow. Closing again does nothing.
+func (c *Cache) Close() {
+	if c.mapping != nil {
+		unmapFile(c.mapping)
+		c.mapping = nil
+	}
+}
+
+// OpenCache opens the geodata cache file at cachePath, written by WriteCache
+// from the listed region files in dir, and never writes or decodes anything:
+// the region files are only stat'ed, to check the cache was built from them
+// as they are now. A missing listed region file, or a missing, stale, or
+// corrupt cache, is an error. The file is mapped read-only on Linux, macOS,
+// FreeBSD and Windows, and read into memory elsewhere.
+func OpenCache(dir string, geoType GeoType, regions []Region, cachePath string, options ...engine.Options) (*Cache, error) {
+	if !geoType.Valid() {
+		return nil, fmt.Errorf("geodata: unknown geodata type %q", geoType)
+	}
+	sources, err := statSources(dir, geoType, regions)
+	if err != nil {
+		return nil, fmt.Errorf("geodata: listed region file: %w", err)
+	}
+	stored, mapping, err := openCache(cachePath, geoType, sources)
+	if err != nil {
+		return nil, err
+	}
+	e, err := cachedEngine(regions, stored, options)
+	if err != nil {
+		unmapFile(mapping)
+		return nil, err
+	}
+	return &Cache{Engine: e, mapping: mapping, crc: binary.LittleEndian.Uint32(mapping[20:])}, nil
+}
+
 // LoadRegionsCached is LoadRegions served from the geodata cache file at
 // cachePath. A missing, stale, or corrupt cache is rebuilt from the region
 // files first (written to a temporary file, synced, then renamed over
@@ -48,8 +96,10 @@ type sourceFile struct {
 // The cache is mapped read-only where the platform allows, and the mapping
 // stays for the rest of the process. When a listed region file is missing,
 // or the cache cannot be built or opened, it falls back to LoadRegions,
-// which reports every failed region and fails the same way.
-func LoadRegionsCached(dir string, geoType GeoType, regions []Region, cachePath string, log zerolog.Logger, options ...engine.Options) (*engine.Engine, error) {
+// which reports every failed region and fails the same way. A nil log logs
+// nothing.
+func LoadRegionsCached(dir string, geoType GeoType, regions []Region, cachePath string, log *slog.Logger, options ...engine.Options) (*engine.Engine, error) {
+	log = orDiscard(log)
 	if !geoType.Valid() {
 		return nil, fmt.Errorf("geodata: unknown geodata type %q", geoType)
 	}
@@ -58,33 +108,46 @@ func LoadRegionsCached(dir string, geoType GeoType, regions []Region, cachePath 
 		return LoadRegions(dir, geoType, regions, log, options...)
 	}
 
-	stored, err := openCache(cachePath, geoType, sources)
+	stored, _, err := openCache(cachePath, geoType, sources)
 	if err != nil {
-		log.Info().Err(err).Str("geodata_cache", cachePath).Msg("geodata cache unusable; rebuilding it")
+		log.Info("geodata cache unusable; rebuilding it", "error", err, "geodata_cache", cachePath)
 		if _, err := writeCache(cachePath, dir, geoType, sources, log); err != nil {
-			log.Warn().Err(err).Str("geodata_cache", cachePath).Msg("geodata cache build failed; loading region files instead")
+			log.Warn("geodata cache build failed; loading region files instead", "error", err, "geodata_cache", cachePath)
 			return LoadRegions(dir, geoType, regions, log, options...)
 		}
-		if stored, err = openCache(cachePath, geoType, sources); err != nil {
-			log.Warn().Err(err).Str("geodata_cache", cachePath).Msg("geodata cache open failed; loading region files instead")
+		if stored, _, err = openCache(cachePath, geoType, sources); err != nil {
+			log.Warn("geodata cache open failed; loading region files instead", "error", err, "geodata_cache", cachePath)
 			return LoadRegions(dir, geoType, regions, log, options...)
 		}
 	}
 
+	e, err := cachedEngine(regions, stored, options)
+	if err != nil {
+		return nil, err
+	}
+	log.Info("geodata region files loaded", "region_files", len(regions), "geodata_type", string(geoType), "geodata_cache", cachePath)
+	return e, nil
+}
+
+// cachedEngine builds an engine over regions opened from a cache, stored in
+// the order of regions.
+func cachedEngine(regions []Region, stored []*block.Region, options []engine.Options) (*engine.Engine, error) {
 	e := engine.New(options...)
 	for i, r := range regions {
 		if err := e.SetRegion(r.X, r.Y, stored[i]); err != nil {
 			return nil, err
 		}
 	}
-	log.Info().Int("region_files", len(regions)).Str("geodata_type", string(geoType)).Str("geodata_cache", cachePath).Msg("geodata region files loaded")
 	return e, nil
 }
 
 // WriteCache decodes the listed region files in dir into a new geodata
 // cache file at cachePath, replacing any previous one atomically, and
-// returns the stored regions' summed statistics.
-func WriteCache(cachePath, dir string, geoType GeoType, regions []Region, log zerolog.Logger) (block.RegionStats, error) {
+// returns the stored regions' summed statistics. It warns through log, which
+// may be nil, about a region file with trailing bytes. On Windows the
+// replacement fails while a process has the previous cache mapped.
+func WriteCache(cachePath, dir string, geoType GeoType, regions []Region, log *slog.Logger) (block.RegionStats, error) {
+	log = orDiscard(log)
 	if !geoType.Valid() {
 		return block.RegionStats{}, fmt.Errorf("geodata: unknown geodata type %q", geoType)
 	}
@@ -114,7 +177,7 @@ func geoTypeCode(geoType GeoType) uint32 {
 	return 1
 }
 
-func writeCache(cachePath, dir string, geoType GeoType, sources []sourceFile, log zerolog.Logger) (stats block.RegionStats, err error) {
+func writeCache(cachePath, dir string, geoType GeoType, sources []sourceFile, log *slog.Logger) (stats block.RegionStats, err error) {
 	f, err := os.CreateTemp(filepath.Dir(cachePath), filepath.Base(cachePath)+".tmp*")
 	if err != nil {
 		return stats, fmt.Errorf("geodata: create geodata cache: %w", err)
@@ -140,7 +203,7 @@ func writeCache(cachePath, dir string, geoType GeoType, sources []sourceFile, lo
 			return stats, fmt.Errorf("geodata: load region %s: %w", path, err)
 		}
 		if trailing > 0 {
-			log.Warn().Int("region_x", src.region.X).Int("region_y", src.region.Y).Int("trailing_bytes", trailing).Msg("geodata region has trailing bytes")
+			log.Warn("geodata region has trailing bytes", "region_x", src.region.X, "region_y", src.region.Y, "trailing_bytes", trailing)
 		}
 		n, err := region.WriteTo(crcWriter{w: w, crc: &crc})
 		if err != nil {
@@ -200,35 +263,35 @@ func (c crcWriter) Write(p []byte) (int, error) {
 	return c.w.Write(p)
 }
 
-// openCache maps the cache file and returns its regions in sources order,
-// or an error when the file is missing, built for other sources, or
-// corrupt.
-func openCache(cachePath string, geoType GeoType, sources []sourceFile) ([]*block.Region, error) {
+// openCache maps the cache file and returns its regions in sources order
+// with the mapping they view, or an error when the file is missing, built for
+// other sources, or corrupt.
+func openCache(cachePath string, geoType GeoType, sources []sourceFile) ([]*block.Region, []byte, error) {
 	f, err := os.Open(cachePath)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	tableEnd := cacheHeaderSize + len(sources)*cacheEntrySize
 	if info.Size() < int64(tableEnd) {
-		return nil, fmt.Errorf("geodata: geodata cache %s is truncated", cachePath)
+		return nil, nil, fmt.Errorf("geodata: geodata cache %s is truncated", cachePath)
 	}
 
 	b, err := mapFile(f, int(info.Size()))
 	if err != nil {
-		return nil, fmt.Errorf("geodata: map geodata cache %s: %w", cachePath, err)
+		return nil, nil, fmt.Errorf("geodata: map geodata cache %s: %w", cachePath, err)
 	}
 	regions, err := parseCache(b, geoType, sources)
 	if err != nil {
 		unmapFile(b)
-		return nil, fmt.Errorf("geodata: geodata cache %s: %w", cachePath, err)
+		return nil, nil, fmt.Errorf("geodata: geodata cache %s: %w", cachePath, err)
 	}
 	adviseRandom(b)
-	return regions, nil
+	return regions, b, nil
 }
 
 func parseCache(b []byte, geoType GeoType, sources []sourceFile) ([]*block.Region, error) {

@@ -2,13 +2,13 @@ package geodata
 
 import (
 	"encoding/binary"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
-	"github.com/rs/zerolog"
 )
 
 func TestLoadEngine(t *testing.T) {
@@ -16,7 +16,7 @@ func TestLoadEngine(t *testing.T) {
 		dir := t.TempDir()
 		writeFlatL2OFF(t, dir, engine.TileXMin, engine.TileYMin, 80)
 
-		e, err := LoadEngine(dir, L2OFF, zerolog.Nop())
+		e, err := LoadEngine(dir, L2OFF, slog.New(slog.DiscardHandler))
 		if err != nil {
 			t.Fatalf("LoadEngine(): %v", err)
 		}
@@ -35,7 +35,7 @@ func TestLoadEngine(t *testing.T) {
 		dir := t.TempDir()
 		writeFlatL2J(t, dir, engine.TileXMin, engine.TileYMin, -40)
 
-		e, err := LoadEngine(dir, L2J, zerolog.Nop())
+		e, err := LoadEngine(dir, L2J, slog.New(slog.DiscardHandler))
 		if err != nil {
 			t.Fatalf("LoadEngine(): %v", err)
 		}
@@ -47,7 +47,7 @@ func TestLoadEngine(t *testing.T) {
 	})
 
 	t.Run("no region files loads an all-null engine", func(t *testing.T) {
-		e, err := LoadEngine(t.TempDir(), L2OFF, zerolog.Nop())
+		e, err := LoadEngine(t.TempDir(), L2OFF, slog.New(slog.DiscardHandler))
 		if err != nil {
 			t.Fatalf("LoadEngine(): %v", err)
 		}
@@ -57,7 +57,7 @@ func TestLoadEngine(t *testing.T) {
 	})
 
 	t.Run("unknown geo type errors", func(t *testing.T) {
-		if _, err := LoadEngine(t.TempDir(), "bogus", zerolog.Nop()); err == nil {
+		if _, err := LoadEngine(t.TempDir(), "bogus", slog.New(slog.DiscardHandler)); err == nil {
 			t.Fatal("LoadEngine() error = nil, want error")
 		}
 	})
@@ -68,7 +68,7 @@ func TestLoadEngine(t *testing.T) {
 		if err := os.WriteFile(path, []byte("too short"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := LoadEngine(dir, L2OFF, zerolog.Nop()); err == nil {
+		if _, err := LoadEngine(dir, L2OFF, slog.New(slog.DiscardHandler)); err == nil {
 			t.Fatal("LoadEngine() error = nil, want error")
 		}
 	})

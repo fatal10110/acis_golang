@@ -3,6 +3,7 @@ package geodata
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/reader"
-	"github.com/rs/zerolog"
 )
 
 // GeoType selects which geodata region-file format LoadEngine reads.
@@ -32,8 +32,9 @@ type Region struct {
 // even when its file is on disk. It logs the loaded count, then fails when
 // any listed region could not be read or decoded (missing, unreadable, or
 // malformed), naming each failed file plus dir and geoType, so the
-// caller stops the boot.
-func LoadRegions(dir string, geoType GeoType, regions []Region, log zerolog.Logger, options ...engine.Options) (*engine.Engine, error) {
+// caller stops the boot. A nil log logs nothing.
+func LoadRegions(dir string, geoType GeoType, regions []Region, log *slog.Logger, options ...engine.Options) (*engine.Engine, error) {
+	log = orDiscard(log)
 	if !geoType.Valid() {
 		return nil, fmt.Errorf("geodata: unknown geodata type %q", geoType)
 	}
@@ -44,13 +45,13 @@ func LoadRegions(dir string, geoType GeoType, regions []Region, log zerolog.Logg
 	for _, r := range regions {
 		path := RegionPath(dir, geoType, r.X, r.Y)
 		if err := loadRegion(e, path, geoType, r.X, r.Y, log); err != nil {
-			log.Error().Err(err).Str("region_file", path).Msg("error loading geodata region file")
+			log.Error("error loading geodata region file", "error", err, "region_file", path)
 			failures = append(failures, fmt.Sprintf("%d_%d (%s): %v", r.X, r.Y, path, err))
 			continue
 		}
 		loaded++
 	}
-	log.Info().Int("region_files", loaded).Str("geodata_type", string(geoType)).Msg("geodata region files loaded")
+	log.Info("geodata region files loaded", "region_files", loaded, "geodata_type", string(geoType))
 
 	if len(failures) > 0 {
 		return nil, fmt.Errorf("geodata: failed to load %d %s region files listed in geoengine.properties (GeoDataPath %s, GeoDataType %s); the server will not start until every listed region loads: %s",
@@ -64,8 +65,10 @@ func LoadRegions(dir string, geoType GeoType, regions []Region, log zerolog.Logg
 // A region tile with no file on disk is left unloaded, answered by the
 // engine's Null-block fallback, the same as any never-configured region.
 // It is geoprobe's "load whatever exists" mode; the gameserver boot loads the
-// geoengine.properties region list through LoadRegions instead.
-func LoadEngine(dir string, geoType GeoType, log zerolog.Logger, options ...engine.Options) (*engine.Engine, error) {
+// geoengine.properties region list through LoadRegions instead. A nil log
+// logs nothing.
+func LoadEngine(dir string, geoType GeoType, log *slog.Logger, options ...engine.Options) (*engine.Engine, error) {
+	log = orDiscard(log)
 	if !geoType.Valid() {
 		return nil, fmt.Errorf("geodata: unknown geodata type %q", geoType)
 	}
@@ -92,15 +95,23 @@ func (t GeoType) Valid() bool {
 
 // loadRegion reads one region file into e. A file with unread trailing bytes
 // still loads, with a warning.
-func loadRegion(e *engine.Engine, path string, geoType GeoType, x, y int, log zerolog.Logger) error {
+func loadRegion(e *engine.Engine, path string, geoType GeoType, x, y int, log *slog.Logger) error {
 	blocks, trailing, err := readRegion(path, geoType)
 	if err != nil {
 		return err
 	}
 	if trailing > 0 {
-		log.Warn().Int("region_x", x).Int("region_y", y).Int("trailing_bytes", trailing).Msg("geodata region has trailing bytes")
+		log.Warn("geodata region has trailing bytes", "region_x", x, "region_y", y, "trailing_bytes", trailing)
 	}
 	return e.SetRegion(x, y, blocks)
+}
+
+// orDiscard returns log, or a logger that discards everything when log is nil.
+func orDiscard(log *slog.Logger) *slog.Logger {
+	if log == nil {
+		return slog.New(slog.DiscardHandler)
+	}
+	return log
 }
 
 // RegionPath returns the file of region (x, y) in dir for geoType.
