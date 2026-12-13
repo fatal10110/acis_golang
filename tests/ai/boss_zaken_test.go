@@ -322,7 +322,12 @@ func TestZakenAppearsAndPlacesItsWaves(t *testing.T) {
 func TestZakenRestoresOutsideItsTerritory(t *testing.T) {
 	t.Parallel()
 	outside := location.Location{X: 50000, Y: 219168, Z: -3223}
-	w := bootZaken(t, zakenBoot{row: &spawn.State{Name: zakenRow, Status: spawn.StatusAlive, CurrentHP: 1000, CurrentMP: 1000, Location: outside}})
+	// Held, the day check cannot set the HP quarters before they are read. A
+	// wave timer armed by mistake still places its wave.
+	w := bootZaken(t, zakenBoot{
+		row:    &spawn.State{Name: zakenRow, Status: spawn.StatusAlive, CurrentHP: 1000, CurrentMP: 1000, Location: outside},
+		script: (&zakenHeld{waves: true}).script,
+	})
 	h := w.zaken(t)
 	if got := positionOf(h); got.X != outside.X || got.Y != outside.Y {
 		t.Fatalf("setup: Zaken at %v, want restored at %v", got, outside)
@@ -387,9 +392,10 @@ func (w *zakenWorld) playerAt(t *testing.T, c attackable.Combatant, at location.
 // a test does afterwards is sure to come before them. The first run of timer
 // 1001 only keeps the script and NPC it was given, so a test can run that
 // check itself, on Zaken's queue, after setting Zaken up (the next run is 30 s
-// later). Timer 1003 places no wave: each draws its privates' points, of 650
-// like a room point a hit picks.
+// later). Unless waves is set, timer 1003 places no wave: each draws its
+// privates' points, of 650 like a room point a hit picks.
 type zakenHeld struct {
+	waves bool
 	ran   atomic.Bool
 	s     *script.Script
 	n     *script.NPC
@@ -400,7 +406,7 @@ func (z *zakenHeld) script() script.Script {
 	held := zaken.Zaken()
 	z.hooks = held.Hooks
 	held.Hooks = held.Hooks.With(script.Hooks{OnTimer: func(s *script.Script, e script.Timer) string {
-		if strings.EqualFold(e.Name, "1003") {
+		if !z.waves && strings.EqualFold(e.Name, "1003") {
 			return ""
 		}
 		if strings.EqualFold(e.Name, "1001") && !z.ran.Load() {
