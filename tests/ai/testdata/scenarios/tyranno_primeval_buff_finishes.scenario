@@ -2,8 +2,10 @@
 # attack desires, remembers that target (c_ai1) and wants its second self buff on itself; the buff finishing in a
 # fight sets its chance multiplier (i_ai3) to ProbMultiplier2 (5) and forgets the target, wanting to attack it again
 # (100) on top of the 125 the second hit added. Its attack skill here is the slow cast 4100 rather than the shipped
-# 5120: that cast starts as the buff finishes and must still be running when the advance is read on a loaded wall
-# clock, and 5120 lands under a second after it.
+# 5120: that cast starts as the buff finishes and must still be running when the advance is read, and 5120 lands
+# under a second after it. Driven clock only: the buff finishes about half a second short of the advance, and the wall
+# clock also counts the run's own work and how late each stage of the cast fired.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
