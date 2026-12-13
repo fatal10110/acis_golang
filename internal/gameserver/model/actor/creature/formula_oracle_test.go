@@ -9,6 +9,7 @@ import (
 
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
@@ -79,7 +80,7 @@ func TestModifiersMatchReferenceProbe(t *testing.T) {
 				t.Fatalf("line %d arg %d: %v", line, i, err)
 			}
 			mul := map[stat.Stat]float64{}
-			if s, ok := ElementResistanceStat(el); ok {
+			if s, ok := formulas.ElementResistanceStat(el); ok {
 				mul[s] = num(i + 1)
 			}
 			return el, mul

@@ -1,18 +1,5 @@
 package formulas
 
-import "math"
-
-// CubicMAtkModifier is the magic-attack term of a cubic's landing roll for
-// a magic skill: the cubic's own fixed M.Atk, quadrupled under its owner's
-// blessed spiritshot, against the target's M.Def.
-func CubicMAtkModifier(mAtk, mDef float64, bss bool) float64 {
-	val := mAtk
-	if bss {
-		val = mAtk * 4
-	}
-	return math.Sqrt(val) / mDef * 11
-}
-
 // CubicMagicDamageInput is a cubic's magic strike's already-resolved
 // inputs. MDef already includes the target's shield bonus. Failure is the
 // owner's magic-success outcome; Shield is the block outcome against the

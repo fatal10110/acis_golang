@@ -1,6 +1,10 @@
 package formulas
 
-import "math"
+import (
+	"math"
+
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
+)
 
 // clampInt restricts n to [lo, hi].
 func clampInt(n, lo, hi int) int {
@@ -66,6 +70,16 @@ func PosMul(behind, inFront, crit bool) float64 {
 		return 1.05
 	}
 	return 1.
+}
+
+// SkillCritRate returns the per-mille chance a physical skill of base critical
+// rate baseCritRate crits for an attacker of strength str; CritSucceeds rolls
+// it. A skill without a base rate never crits and draws no roll.
+func SkillCritRate(baseCritRate, str int) float64 {
+	if baseCritRate <= 0 {
+		return 0
+	}
+	return float64(baseCritRate) * 10 * statbonus.STRBonus[str]
 }
 
 // CritSucceeds reports whether a critical-hit roll succeeds, given rate
