@@ -582,12 +582,14 @@ func TestRaidBossType5HoldsItsPartysAttackers(t *testing.T) {
 
 	w.hit(t, privates[0], 10)
 	w.wantCasts(t, "after a hit on a private on a draw of 1", boss, nil)
-	w.draws.set(1, 0)
+	// The queued 0 is the hold's draw of 150 only: the boss's own timer, armed
+	// for 1 s after it appeared, draws of 5 from the same source.
+	w.draws.setFor(150, 1, 0)
 	w.hit(t, privates[0], 10)
 	w.wantCasts(t, "after a hit on a private on a draw of 0", boss, hold)
 
 	w.clearDesires(t, boss)
-	w.draws.set(1, 0)
+	w.draws.setFor(150, 1, 0)
 	spell("after a spell seen on a draw of 0", hold)
 	w.clearDesires(t, boss)
 	w.draws.set(1)

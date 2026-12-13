@@ -2,7 +2,9 @@
 # its created hook arms timer "1010" for 1 s (a draw of 0, plus 1) and timer "1009" for 10 s (a
 # draw of 0, raised to 10), and runs no parent created hook. "1010" makes it walk, then every
 # 3 s (a draw of 0, raised to 3) run and walk in turn. "1009" makes it want its self range blast
-# (the shipped 5042-9) on itself, weight 1000000.
+# (the shipped 5042-9) on itself, weight 1000000. The check before it comes 1 s short of it, on
+# the driven clock only: the wall clock also counts the run's own work since the NPC appeared.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
