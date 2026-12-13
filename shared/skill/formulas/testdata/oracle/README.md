@@ -30,6 +30,12 @@ attributes are 0, as the record defaults them);
 (`skills/effects/`); and `Harvest.calcSuccess`
 (`handler/skillhandlers/Harvest.java`).
 
+It also copies the timing arithmetic outside `Formulas.java`: the hit time,
+cool time and reuse delay of `CreatureCast.doCast`
+(`model/actor/cast/CreatureCast.java`), and the swing steps and bow reuse of
+`model/actor/attack/CreatureAttack.java`. The cast rows cover a skill whose
+hit time and reuse are not static.
+
 The copies keep every arithmetic line, operand order, cast and clamp. The
 substitutions are:
 

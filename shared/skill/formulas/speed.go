@@ -27,3 +27,33 @@ func AtkSpd(magic bool, mAtkSpd, pAtkSpd int, skillTime float64) int {
 	}
 	return int(skillTime * AttackSpeedBase / float64(pAtkSpd))
 }
+
+// SwingTiming returns how a melee attack lasting attackMillis, its
+// TimeBetweenAttacks, is stepped. A single swing (pole included) lands after
+// one step and finishes one step later; a dual swing lands its hits after
+// one and two steps and finishes after the third. Each step is whole
+// milliseconds, rounded down, so finish can fall short of attackMillis. A
+// bow shot is not a swing: it lands and finishes at the attack time.
+func SwingTiming(attackMillis int, dual bool) (step, finish int) {
+	if dual {
+		step = attackMillis / 2 / 2
+		return step, 3 * step
+	}
+	step = attackMillis / 2
+	return step, 2 * step
+}
+
+// bowReuseSpeedBase is the attack speed at which a bow's reuse delay runs
+// unscaled; a faster attacker shortens it in proportion.
+const bowReuseSpeedBase = 345
+
+// BowReuse returns how long, in whole milliseconds, a bow stays unable to
+// fire after a shot lands, given reuseDelay, its template reuse delay in
+// milliseconds, and pAtkSpd, the already-computed P.Atk.Spd stat, which
+// must be positive. A bow without a reuse delay returns 0.
+func BowReuse(reuseDelay, pAtkSpd int) int {
+	if reuseDelay <= 0 {
+		return 0
+	}
+	return reuseDelay * bowReuseSpeedBase / pAtkSpd
+}

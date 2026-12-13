@@ -155,6 +155,16 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 			r.wantString(strconv.Itoa(TimeBetweenAttacks(r.n(0))))
 		case "atkSpd":
 			r.wantString(strconv.Itoa(AtkSpd(r.b(0), r.n(1), r.n(2), r.f(3))))
+		case "castTime":
+			hit, cool := CastTime(r.b(0), r.b(1), r.n(2), r.n(3), r.n(4), r.n(5))
+			r.wantString(strconv.Itoa(hit) + "/" + strconv.Itoa(cool))
+		case "skillReuse":
+			r.wantString(strconv.Itoa(SkillReuse(r.n(0), r.f(1), r.n(2))))
+		case "swingTiming":
+			step, finish := SwingTiming(r.n(0), r.b(1))
+			r.wantString(strconv.Itoa(step) + "/" + strconv.Itoa(finish))
+		case "bowReuse":
+			r.wantString(strconv.Itoa(BowReuse(r.n(0), r.n(1))))
 		case "hitRate":
 			rate := HitRate(r.n(0), r.n(1), r.n(2), r.b(3), r.b(4), r.b(5))
 			r.wantString(strconv.Itoa(rate))
@@ -317,7 +327,7 @@ func TestFormulasMatchReferenceProbe(t *testing.T) {
 	if err := sc.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(seen) != 49 {
-		t.Fatalf("golden covers %d formulas, want 49", len(seen))
+	if len(seen) != 53 {
+		t.Fatalf("golden covers %d formulas, want 53", len(seen))
 	}
 }
