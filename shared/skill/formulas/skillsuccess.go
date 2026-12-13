@@ -189,21 +189,18 @@ func SkillLevelModifier(targetLevel, casterLevel, magicLevel, levelDepend int) f
 
 // EffectRolls reports whether an effect of a landed skill makes its own
 // landing roll: only one whose data sets a non-negative effect power does, any
-// other lands with the skill.
-func EffectRolls(powerSet bool, power float64) bool {
-	return powerSet && power >= 0
+// other lands with the skill. A CANCEL effect always lands, so it draws
+// nothing whatever its power.
+func EffectRolls(powerSet bool, power float64, effectType string) bool {
+	return powerSet && power >= 0 && !strings.EqualFold(effectType, "CANCEL")
 }
 
 // EffectFixedChance returns the percent chance of a rolling effect that
-// nothing modifies: an effect without a type rolls its bare power and a CANCEL
-// always lands. ok is false for any other type, which resists as that type
-// through the modifiers above.
+// nothing modifies: an effect without a type rolls its bare power. ok is false
+// for a typed one, which resists as that type through the modifiers above.
 func EffectFixedChance(effectType string, power float64) (float64, bool) {
 	if effectType == "" {
 		return power, true
-	}
-	if strings.EqualFold(effectType, "CANCEL") {
-		return 100, true
 	}
 	return 0, false
 }

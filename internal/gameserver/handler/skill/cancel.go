@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
-	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
@@ -39,57 +38,34 @@ func (cancelHandler) Use(cast Cast) {
 
 // cancelOne rolls each eligible effect of target against the cast's rate; the
 // roll comes from the caster's combat random source (see landingRoll), so a
-// pinned caster decides every strip.
+// pinned caster decides every strip. A bane only takes the buffs of its own
+// stack types.
 func cancelOne(cast Cast, target effect.Actor, skillType modelskill.SkillType, minRate, maxRate int) {
 	vuln := target.CancelVulnerability(string(skillType))
-
 	diffLevel := cast.Skill.MagicLevel - target.Level()
-	count := cast.Skill.Extra().MaxNegatedEffects
 
-	list := target.EffectList()
-	effects := list.All()
-	shuffleEffects(effects)
-
-	for _, e := range effects {
-		if e.Skill.Toggle || e.Skill.Debuff {
-			continue
-		}
+	eligible := func(e *effect.Effect) bool {
 		if effect.NotCancellable(e.ClassTag()) {
-			continue
+			return false
 		}
-
 		switch skillType {
 		case modelskill.SkillTypeMageBane:
 			switch strings.ToLower(e.Template.StackType) {
 			case "casting_time_down", "ma_up":
-			default:
-				continue
+				return true
 			}
+			return false
 		case modelskill.SkillTypeWarriorBane:
 			switch strings.ToLower(e.Template.StackType) {
 			case "attack_time_down", "speed_up":
-			default:
-				continue
+				return true
 			}
+			return false
 		}
-
+		return true
+	}
+	effect.DispelBuffs(target.EffectList(), cast.Skill.Extra().MaxNegatedEffects, eligible, func(e *effect.Effect) bool {
 		rate := formulas.CancelSuccessRate(e.Period(), diffLevel, float64(cast.Skill.Power), vuln, minRate, maxRate)
-		if formulas.CancelSucceeds(rate, landingRoll(cast.Caster)) {
-			list.Remove(e)
-		}
-
-		if count > 0 {
-			count--
-			if count == 0 {
-				break
-			}
-		}
-	}
-}
-
-func shuffleEffects(effects []*effect.Effect) {
-	for i := len(effects) - 1; i > 0; i-- {
-		j := rnd.Get(i + 1)
-		effects[i], effects[j] = effects[j], effects[i]
-	}
+		return formulas.CancelSucceeds(rate, landingRoll(cast.Caster))
+	})
 }
