@@ -406,11 +406,8 @@ func ResolveSkillSuccessInput(attacker, target FormulaActor, def modelskill.Defi
 // of def: the template's own effect power and type. A template without a
 // type rolls its bare power; a CANCEL template always lands.
 func ResolveEffectSuccessInput(attacker, target FormulaActor, def modelskill.Definition, tmpl modelskill.EffectTemplate, bss bool, shield formulas.ShieldDefense) (formulas.SkillSuccessInput, bool) {
-	if tmpl.EffectType == "" {
-		return formulas.SkillSuccessInput{BaseChance: tmpl.EffectPower, IgnoreResists: true, Shield: shield}, true
-	}
-	if strings.EqualFold(tmpl.EffectType, "CANCEL") {
-		return formulas.SkillSuccessInput{BaseChance: 100, IgnoreResists: true, Shield: shield}, true
+	if chance, ok := formulas.EffectFixedChance(tmpl.EffectType, tmpl.EffectPower); ok {
+		return formulas.SkillSuccessInput{BaseChance: chance, IgnoreResists: true, Shield: shield}, true
 	}
 	return resolveLandingInput(attacker, target, def, tmpl.EffectPower, tmpl.EffectType, false, bss, shield)
 }
@@ -440,7 +437,7 @@ func PhysicalSkillCrit(attacker FormulaActor, def modelskill.Definition) bool {
 	if attacker == nil || def.BaseCritRate <= 0 {
 		return false
 	}
-	rate := float64(def.BaseCritRate) * 10 * statbonus.STRBonus[attacker.STR()]
+	rate := formulas.SkillCritRate(def.BaseCritRate, attacker.STR())
 	return formulas.CritSucceeds(rate, attacker.Roll(1000))
 }
 
@@ -535,15 +532,15 @@ func SkillStatModifier(target FormulaActor, typ string, magic bool) float64 {
 	if target == nil {
 		return 1
 	}
-	switch SkillTypeKey(typ) {
-	case "STUN", "BLEED", "POISON":
-		return math.Max(0, 2-math.Sqrt(statbonus.CONBonus[target.CON()]))
-	case "SLEEP", "DEBUFF", "WEAKNESS", "ERASE", "ROOT", "MUTE", "FEAR", "BETRAY", "CONFUSION", "AGGREDUCE_CHAR", "PARALYZE":
-		if magic {
-			return math.Max(0, 2-math.Sqrt(statbonus.MENBonus[target.MEN()]))
-		}
+	attr := formulas.SkillResistAttribute(typ, magic)
+	switch attr {
+	case formulas.ResistCON:
+		return formulas.SkillStatModifier(attr, target.CON())
+	case formulas.ResistMEN:
+		return formulas.SkillStatModifier(attr, target.MEN())
+	default:
+		return 1
 	}
-	return 1
 }
 
 // SkillVulnerability returns the target's skill-type vulnerability multiplier,
@@ -553,30 +550,12 @@ func SkillVulnerability(target FormulaActor, typ string, def modelskill.Definiti
 	if target == nil {
 		return 1
 	}
-	base := math.Sqrt(ElementalSkillModifier(target, def))
+	base := formulas.SkillVulnerabilityBase(ElementalSkillModifier(target, def))
 	self := target.Against(view(target), nil)
-	switch SkillTypeKey(typ) {
-	case "BLEED":
-		return self.CalcStat(stat.BleedVuln, base)
-	case "POISON":
-		return self.CalcStat(stat.PoisonVuln, base)
-	case "STUN":
-		return self.CalcStat(stat.StunVuln, base)
-	case "PARALYZE":
-		return self.CalcStat(stat.ParalyzeVuln, base)
-	case "ROOT":
-		return self.CalcStat(stat.RootVuln, base)
-	case "SLEEP":
-		return self.CalcStat(stat.SleepVuln, base)
-	case "MUTE", "FEAR", "BETRAY", "AGGDEBUFF", "AGGREDUCE_CHAR", "ERASE", "CONFUSION":
-		return self.CalcStat(stat.DerangementVuln, base)
-	case "DEBUFF", "WEAKNESS":
-		return self.CalcStat(stat.DebuffVuln, base)
-	case "CANCEL":
-		return self.CalcStat(stat.CancelVuln, base)
-	default:
-		return base
+	if vuln, ok := formulas.SkillVulnerabilityStat(typ); ok {
+		return self.CalcStat(vuln, base)
 	}
+	return base
 }
 
 // SkillMAtkModifier returns the magic-attack-vs-defence term used by effect
@@ -588,28 +567,13 @@ func SkillMAtkModifier(target, attacker FormulaActor, def modelskill.Definition,
 	sk := calcSkill(def)
 	mDef := target.Against(view(attacker), sk).MDef()
 	mAtk := attacker.Against(view(target), sk).MAtk()
-	if bss {
-		mAtk *= 4
-	}
-	return math.Sqrt(mAtk) / mDef * 11
+	return formulas.MAtkModifier(mAtk, mDef, bss)
 }
 
 // SkillLevelModifier returns the level-difference term used by effect landing
 // rates.
 func SkillLevelModifier(targetLevel, casterLevel int, def modelskill.Definition) float64 {
-	if def.LevelDepend == 0 {
-		return 1
-	}
-	level := casterLevel
-	if def.MagicLevel > 0 {
-		level = def.MagicLevel
-	}
-	delta := level + def.LevelDepend - targetLevel
-	scale := 0.005
-	if delta < 0 {
-		scale = 0.01
-	}
-	return 1 + float64(scale*float64(delta))
+	return formulas.SkillLevelModifier(targetLevel, casterLevel, def.MagicLevel, def.LevelDepend)
 }
 
 var physicalAttackElements = []struct {
@@ -646,33 +610,11 @@ func ElementalSkillModifier(target FormulaActor, def modelskill.Definition) floa
 	if target == nil {
 		return 1
 	}
-	s, ok := ElementResistanceStat(def.Element)
+	s, ok := formulas.ElementResistanceStat(def.Element)
 	if !ok {
 		return 1
 	}
 	return target.CalcStat(s, 1)
-}
-
-// ElementResistanceStat returns the stat used for element resistance.
-func ElementResistanceStat(element modelskill.Element) (stat.Stat, bool) {
-	switch element {
-	case modelskill.ElementWind:
-		return stat.WindRes, true
-	case modelskill.ElementFire:
-		return stat.FireRes, true
-	case modelskill.ElementWater:
-		return stat.WaterRes, true
-	case modelskill.ElementEarth:
-		return stat.EarthRes, true
-	case modelskill.ElementHoly:
-		return stat.HolyRes, true
-	case modelskill.ElementDark:
-		return stat.DarkRes, true
-	case modelskill.ElementValakas:
-		return stat.ValakasRes, true
-	default:
-		return 0, false
-	}
 }
 
 // WeaponVulnerability returns target's vulnerability multiplier for an
