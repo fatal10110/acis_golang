@@ -66,6 +66,10 @@ func (f *fakeStore) UpdateLevel(_ context.Context, clanID int32, level int) erro
 	return nil
 }
 
+func (f *fakeStore) UpdateLevelPaid(ctx context.Context, clanID int32, level int, _, _ int32, _ int) error {
+	return f.UpdateLevel(ctx, clanID, level)
+}
+
 func (f *fakeStore) UpdateReputation(_ context.Context, clanID int32, score int) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
