@@ -193,14 +193,16 @@ func TestRaidBossType1UsesItsSpecials(t *testing.T) {
 	me := w.player.ObjectID()
 	boss := w.spawn(t, 25019, 100, 0)
 
-	w.draws.set(9999, 0, 1)
+	// The queued draws are the specials' only: the boss's own timer draws of 5
+	// from the same source.
+	w.draws.setForBounds([]int{375, 750}, 9999, 0, 1)
 	w.hit(t, boss, 10)
 	w.wantCasts(t, "first hit", boss, map[modelskill.ID]ind1Cast{rbRange: {boss.ObjectID(), 1000000}})
 	if top := script.NPCOf(boss).TopDesireTarget(); !script.Same(top, script.NPCOf(boss)) {
 		t.Fatalf("top desire target after the first hit = %v, want the boss itself", top)
 	}
 	w.setTop(t, boss, script.PlayerOf(w.player))
-	w.draws.set(9999, 0, 0)
+	w.draws.setForBounds([]int{15, 750}, 9999, 0, 0)
 	w.hit(t, boss, 10)
 	w.wantCasts(t, "hit by its top desire target", boss, map[modelskill.ID]ind1Cast{rbPhysical: {me, 1000000}, rbCancel: {boss.ObjectID(), 1000000}})
 }
