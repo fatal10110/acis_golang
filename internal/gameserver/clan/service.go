@@ -10,8 +10,17 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// writeTimeout bounds one clan row write.
-const writeTimeout = 2 * time.Second
+// A clan change shows in memory before its row is written, so a row given up
+// on is lost at the next restart: a slow database has to delay the write, not
+// fail it, and a write that fails is run again in place, ahead of every later
+// write of its lane.
+const (
+	// writeTimeout bounds one attempt at a clan write.
+	writeTimeout = 10 * time.Second
+	// writeAttempts is how many times a failing clan write is run before it
+	// is given up.
+	writeAttempts = 3
+)
 
 // Config is the clans.properties knobs the clan core reads.
 type Config struct {
@@ -133,7 +142,8 @@ func (s *Service) writeRow(objectID int32, what string, fn func(context.Context,
 }
 
 // queue queues fn on ownerID's lane, after ahead writes ownerID's held row
-// save when ahead is not nil.
+// save when ahead is not nil. fn may run more than once, so running it again
+// after it failed, or after it landed unreported, must leave the same rows.
 func (s *Service) queue(ownerID int32, what string, ahead HeldSaves, fn func(context.Context, Store) error) {
 	if s.store == nil {
 		return
@@ -143,10 +153,20 @@ func (s *Service) queue(ownerID int32, what string, ahead HeldSaves, fn func(con
 		if ahead != nil {
 			ahead.WriteAhead(ownerID)
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("owner_id", ownerID).Msg("clan: " + what)
+		attempt := func() error {
+			ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+			defer cancel()
+			return fn(ctx, store)
+		}
+		for n := 1; ; n++ {
+			err := attempt()
+			if err == nil {
+				return
+			}
+			log.Error().Err(err).Int32("owner_id", ownerID).Int("attempt", n).Msg("clan: " + what)
+			if n == writeAttempts {
+				return
+			}
 		}
 	}
 	if s.writes == nil {

@@ -83,6 +83,9 @@ func selectAt(t *testing.T, c *testsupport.ScriptedClient, objectID int32, at lo
 func assertTargetCast(t *testing.T, c *testsupport.ScriptedClient, objID, targetID, skillID, hitTime int32) time.Duration {
 	t.Helper()
 	frame := c.Read()
+	if frame[0] == serverpackets.OpcodeSystemMessage {
+		t.Logf("answered by system message %d, frame % x", systemMessageID(t, frame), frame)
+	}
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "item skill MagicSkillUse")
 	caster, target, sid, level, gotHit, reuse := decodeMagicSkillUse(frame)
 	if caster != objID || target != targetID || sid != skillID || level != 1 || gotHit != hitTime {

@@ -154,7 +154,9 @@ func systemMessageAmong(t *testing.T, frames [][]byte, ids ...int) int {
 
 // maxSowTries bounds TestSeedSowsTargetedMonster's retries. Seed: Dark Coda
 // (level 10) on a level 20 Lesser Succubus by a level 20 sower lands at 65%,
-// so all tries fail in about 0.35^16 < 1e-7 of runs.
+// so all tries fail in about 0.35^16 < 1e-7 of runs. The harness starts no
+// regeneration, so each try refills the MP the last Sowing cost: the sower's
+// pool alone pays for only 7.
 const maxSowTries = 16
 
 // TestSeedSowsTargetedMonster uses Seed: Dark Coda on targeted Lesser
@@ -182,6 +184,7 @@ func TestSeedSowsTargetedMonster(t *testing.T) {
 			srv.Advance(t, reuse)
 		}
 		tries++
+		srv.AddPlayerMP(t, objID, float64(srv.PlayerMaxMP(t, objID)))
 		mob := spawnGludioSuccubus(t, srv, succubus)
 		selectAt(t, c, mob.ObjectID(), targetCastSpot)
 
