@@ -2,6 +2,7 @@ package clan
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"testing"
@@ -112,5 +113,29 @@ func TestRemoveSkills(t *testing.T) {
 	}
 	if _, ok := s.RemoveAllSkills(cl); ok {
 		t.Fatal("removing every skill of a clan with none reported a change")
+	}
+}
+
+// downSkillStore refuses every skill row write.
+type downSkillStore struct {
+	*fakeStore
+	saves *int
+}
+
+func (f downSkillStore) SaveSkill(context.Context, int32, Skill) error {
+	*f.saves++
+	return errors.New("db down")
+}
+
+// TestFailingSkillWriteIsGivenUpAfterItsAttempts bounds the rewrites of a row
+// that never lands, so it cannot hold its lane for good.
+func TestFailingSkillWriteIsGivenUpAfterItsAttempts(t *testing.T) {
+	saves := 0
+	s, cl, _ := crestedClanService(t, downSkillStore{fakeStore: &fakeStore{}, saves: &saves}, nil)
+	if !s.SetSkill(cl, Skill{ID: 370, Level: 1}) {
+		t.Fatal("SetSkill = false, want true")
+	}
+	if saves != writeAttempts {
+		t.Fatalf("SaveSkill ran %d times, want %d", saves, writeAttempts)
 	}
 }
