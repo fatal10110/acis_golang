@@ -6,9 +6,11 @@ import (
 	"database/sql"
 	"flag"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -38,11 +40,14 @@ type loginServerConfig struct {
 	ClientAddr          string
 	GameServerAddr      string
 	AllowNewGameServers bool
-	AutoCreateAccounts  bool
-	ShowLicence         bool
-	LoginTryBeforeBan   int
-	LoginBlockAfterBan  time.Duration
-	Flood               netutil.FloodGuardConfig
+	// TrustedGameServers are the server ids that may also change the access
+	// level of an offline account.
+	TrustedGameServers []int
+	AutoCreateAccounts bool
+	ShowLicence        bool
+	LoginTryBeforeBan  int
+	LoginBlockAfterBan time.Duration
+	Flood              netutil.FloodGuardConfig
 	// AcceptFilter guards the login-client port; Flood guards only the
 	// game-server link.
 	AcceptFilter netutil.AcceptFilterConfig
@@ -109,6 +114,24 @@ func loginServerConfigFromLoadedProperties(paths loginServerPaths, props *config
 	return loginServerConfigFromProperties(paths, props)
 }
 
+// trustedGameServerIDs reads the optional TrustedGameServerIDs list. Absent
+// or empty trusts no server; anything but server ids is a config error.
+func trustedGameServerIDs(props *config.Properties) ([]int, error) {
+	if value, _ := props.Lookup("TrustedGameServerIDs"); strings.TrimSpace(value) == "" {
+		return nil, nil
+	}
+	ids, err := props.Ints("TrustedGameServerIDs", nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if id < 1 || id > math.MaxUint8 {
+			return nil, fmt.Errorf("TrustedGameServerIDs: %d is not a server id (1-%d)", id, math.MaxUint8)
+		}
+	}
+	return ids, nil
+}
+
 func loginServerConfigFromProperties(_ loginServerPaths, props *config.Properties) (loginServerConfig, error) {
 	clientPort, err := props.Int("LoginserverPort", 2106)
 	if err != nil {
@@ -156,11 +179,16 @@ func loginServerConfigFromProperties(_ loginServerPaths, props *config.Propertie
 	if err != nil {
 		return loginServerConfig{}, err
 	}
+	trustedServers, err := trustedGameServerIDs(props)
+	if err != nil {
+		return loginServerConfig{}, err
+	}
 
 	return loginServerConfig{
 		ClientAddr:          netutil.ListenAddress(props.String("LoginserverHostname", "*"), clientPort),
 		GameServerAddr:      netutil.ListenAddress(props.String("LoginHostname", "127.0.0.1"), linkPort),
 		AllowNewGameServers: props.Bool("AcceptNewGameServer", false),
+		TrustedGameServers:  trustedServers,
 		AutoCreateAccounts:  props.Bool("AutoCreateAccounts", true),
 		ShowLicence:         props.Bool("ShowLicence", true),
 		LoginTryBeforeBan:   loginTryBeforeBan,
@@ -266,7 +294,12 @@ func provideGameServerLink(
 	roster *loginserver.LinkRoster,
 	log zerolog.Logger,
 ) *loginserver.GameServerLink {
-	return loginserver.NewGameServerLink(servers, names, keys, sessions, bans, accounts, registrations, cfg.AllowNewGameServers, flood, roster, log)
+	gsLink := loginserver.NewGameServerLink(servers, names, keys, sessions, bans, accounts, registrations, cfg.AllowNewGameServers, flood, roster, log)
+	if len(cfg.TrustedGameServers) > 0 {
+		gsLink.TrustGameServers(cfg.TrustedGameServers...)
+		log.Info().Ints("server_ids", cfg.TrustedGameServers).Msg("gameservers trusted to change offline accounts")
+	}
+	return gsLink
 }
 
 func provideClientLink(

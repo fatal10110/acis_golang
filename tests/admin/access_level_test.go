@@ -498,7 +498,8 @@ func TestAdminBanPlayer(t *testing.T) {
 // (AdminPunish.java:69-90, 213-224, Punishment.java:146-149) end to end: the
 // login server stores the level for an account playing on this server, and
 // its player is disconnected. A change for an account not playing here is
-// ignored by the login server (#4655; the GM answer is tracked by #5480).
+// ignored by the login server unless it trusts this game server (#4655,
+// #5480), and the GM is told so.
 func TestAdminBanAccount(t *testing.T) {
 	t.Parallel()
 	srv, _ := bootAdmin(t, adminLevel)
@@ -510,8 +511,8 @@ func TestAdminBanAccount(t *testing.T) {
 	seedAccount(t, srv, "offline")
 
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("ban account")), "Usage: //ban account [name].")
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("ban account offline")), "Ban request sent for account offline.")
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account offline")), "Unban request sent for account offline.")
+	assertTexts(t, exchange(t, gm, encodeBuildCmd("ban account offline")), "Ban request sent for account offline."+mayBeRefused)
+	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account offline")), "Unban request sent for account offline."+mayBeRefused)
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account Player")), "Player account isn't actually banned.")
 	frames := exchange(t, gm, encodeBuildCmd("unban account Admin"))
 	if len(frames) != 1 {
@@ -531,7 +532,7 @@ func TestAdminBanAccount(t *testing.T) {
 	leftWorld(t, srv, "Player")
 	drain(t, gm)
 
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account")), "Unban request sent for account null.")
+	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account")), "Unban request sent for account null."+mayBeRefused)
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban chat Player")), "Player's chat ban has been lifted.")
 }
 

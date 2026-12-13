@@ -201,7 +201,7 @@ func TestAdminHierarchyPunish(t *testing.T) {
 	expectKicked(t, lower)
 	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban player Peer"))), "Peer now has an access level of -1.")
 	storedAccessLevel(t, srv, peer.ID, -1)
-	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban account peeracct"))), "Ban request sent for account peeracct.")
+	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban account peeracct"))), "Ban request sent for account peeracct."+mayBeRefused)
 }
 
 // assertListedGM requires frames to be a /gmlist answer naming name: the
