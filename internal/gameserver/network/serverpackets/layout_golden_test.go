@@ -103,6 +103,7 @@ func TestSharedDecodersReadTheReferencePackets(t *testing.T) {
 
 		OpcodeCreatureSay:           rereads(layout.EncodeCreatureSay, layout.DecodeCreatureSay),
 		OpcodeSystemMessage:         rereads(layout.EncodeSystemMessage, layout.DecodeSystemMessage),
+		OpcodeConfirmDlg:            rereads(layout.EncodeConfirmDlg, layout.DecodeConfirmDlg),
 		OpcodeSkillList:             rereads(layout.EncodeSkillList, layout.DecodeSkillList),
 		OpcodeSkillCoolTime:         rereads(layout.EncodeSkillCoolTime, layout.DecodeSkillCoolTime),
 		OpcodeAcquireSkillList:      rereads(layout.EncodeAcquireSkillList, layout.DecodeAcquireSkillList),
