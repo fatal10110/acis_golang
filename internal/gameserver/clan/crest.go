@@ -50,15 +50,18 @@ type CrestUpload struct {
 // removed from files once the clan's column write has landed. The alliance
 // crest is not set here.
 func (s *Service) SetCrest(c *player.Character, typ datacache.CrestType, data []byte, files *datacache.Crests, now time.Time) (*Clan, CrestResult, CrestUpload) {
-	cl, result, ok := s.crestGate(c, typ, len(data) == 0, now)
+	cl, ok := s.crestClan(c, typ)
 	if !ok {
-		return cl, result, CrestUpload{}
+		return nil, CrestIgnored, CrestUpload{}
 	}
 	if len(data) == 0 {
-		if !s.changeCrest(cl, typ, 0, files) {
-			return cl, CrestIgnored, CrestUpload{}
-		}
-		return cl, CrestDeleted, CrestUpload{}
+		return cl, s.deleteCrest(cl, c.ID, typ, files, now), CrestUpload{}
+	}
+	cl.mu.RLock()
+	result := cl.crestRefusalLocked(c.ID, false, now)
+	cl.mu.RUnlock()
+	if result != CrestPending {
+		return cl, result, CrestUpload{}
 	}
 	if !typ.Fits(data) {
 		// Refused before an object id is drawn for it (#5148).
@@ -71,22 +74,41 @@ func (s *Service) SetCrest(c *player.Character, typ datacache.CrestType, data []
 	return cl, CrestPending, CrestUpload{Type: typ, ID: id, Data: data, clanID: cl.id}
 }
 
-// crestGate checks c's right to set or, deleting, clear its clan's typ
-// crest, reporting the refusal when it has none.
-func (s *Service) crestGate(c *player.Character, typ datacache.CrestType, deleting bool, now time.Time) (*Clan, CrestResult, bool) {
+// crestClan returns c's clan when typ is a crest a member may set there.
+func (s *Service) crestClan(c *player.Character, typ datacache.CrestType) (*Clan, bool) {
 	cl, ok := s.ClanOf(c)
 	if !ok || (typ != datacache.PledgeCrest && typ != datacache.LargePledgeCrest) {
-		return nil, CrestIgnored, false
+		return nil, false
 	}
+	return cl, true
+}
+
+// crestRefusalLocked judges objectID's right to set or, deleting, clear a
+// crest of cl, answering CrestPending when it has it. cl.mu is held.
+func (cl *Clan) crestRefusalLocked(objectID int32, deleting bool, now time.Time) CrestResult {
 	switch {
-	case cl.Info().DissolvingExpiry > now.UnixMilli():
-		return cl, CrestDissolving, false
-	case !cl.HasPrivilege(c.ID, PrivEditCrest):
-		return cl, CrestNotAuthorized, false
-	case !deleting && cl.Level() < minCrestLevel:
-		return cl, CrestLevelTooLow, false
+	case cl.dissolvingExpiry > now.UnixMilli():
+		return CrestDissolving
+	case !cl.hasPrivilegeLocked(objectID, PrivEditCrest):
+		return CrestNotAuthorized
+	case !deleting && cl.level < minCrestLevel:
+		return CrestLevelTooLow
 	}
-	return cl, CrestPending, true
+	return CrestPending
+}
+
+// deleteCrest clears cl's typ crest on the order of objectID, whose right is
+// judged under the lock of the change.
+func (s *Service) deleteCrest(cl *Clan, objectID int32, typ datacache.CrestType, files *datacache.Crests, now time.Time) CrestResult {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	if result := cl.crestRefusalLocked(objectID, true, now); result != CrestPending {
+		return result
+	}
+	if !s.changeCrestLocked(cl, typ, 0, files) {
+		return CrestIgnored
+	}
+	return CrestDeleted
 }
 
 // StoreCrest writes up's image to files. It takes no lock of the service,
@@ -105,16 +127,30 @@ func (s *Service) StoreCrest(up CrestUpload, files *datacache.Crests) bool {
 // refuses the upload as SetCrest would have, and a clan that is not the one
 // up was accepted for ignores it. A refused image is removed from files.
 func (s *Service) CommitCrest(c *player.Character, up CrestUpload, files *datacache.Crests, now time.Time) (*Clan, CrestResult) {
-	cl, result, ok := s.crestGate(c, up.Type, false, now)
-	if !ok || cl.id != up.clanID {
-		s.discardCrest(up, files)
-		if ok {
-			result = CrestIgnored
-		}
-		return cl, result
+	cl, ok := s.crestClan(c, up.Type)
+	result := CrestIgnored
+	if ok {
+		result = s.registerCrest(cl, c.ID, up, files, now)
 	}
-	s.changeCrest(cl, up.Type, up.ID, files)
-	return cl, CrestRegistered
+	if result != CrestRegistered {
+		s.discardCrest(up, files)
+	}
+	return cl, result
+}
+
+// registerCrest points cl at up on the order of objectID, whose right is
+// judged under the lock of the change.
+func (s *Service) registerCrest(cl *Clan, objectID int32, up CrestUpload, files *datacache.Crests, now time.Time) CrestResult {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	if result := cl.crestRefusalLocked(objectID, false, now); result != CrestPending {
+		return result
+	}
+	if cl.id != up.clanID {
+		return CrestIgnored
+	}
+	s.changeCrestLocked(cl, up.Type, up.ID, files)
+	return CrestRegistered
 }
 
 // discardCrest removes up's stored image, which no clan points at, on the
@@ -157,13 +193,11 @@ func (s *Service) newCrestID(typ datacache.CrestType, files *datacache.Crests) (
 	return 0, false
 }
 
-// changeCrest points cl's typ crest at id and queues the clan_data column;
-// the image it pointed at before is removed once that column write has
-// landed. Clearing a crest that is not set changes nothing and reports
-// false.
-func (s *Service) changeCrest(cl *Clan, typ datacache.CrestType, id int32, files *datacache.Crests) bool {
-	cl.mu.Lock()
-	defer cl.mu.Unlock()
+// changeCrestLocked points cl's typ crest at id and queues the clan_data
+// column; the image it pointed at before is removed once that column write
+// has landed. Clearing a crest that is not set changes nothing and reports
+// false. cl.mu is held.
+func (s *Service) changeCrestLocked(cl *Clan, typ datacache.CrestType, id int32, files *datacache.Crests) bool {
 	field := cl.crestFieldLocked(typ)
 	if field == nil || (id == 0 && *field == 0) {
 		return false

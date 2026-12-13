@@ -14,6 +14,11 @@ anything:
   for a key it does not know, and `config key has no effect on this server` for a key that changes
   nothing here (`Developer`, `PacketHandlerDebug`, `RequestServerID` and `SendMailTime` in
   `server.properties`). You can remove those keys to silence the warnings.
+- **Account bans from in game**: the Go loginserver applies `//ban account` and
+  `//unban account` to an offline account only for a gameserver listed in
+  `TrustedGameServerIDs` (`loginserver.properties`, not in the reference file). Add it with your
+  gameserver ids to keep the reference behavior; see
+  [Trusted Gameservers](../run-servers.md#trusted-gameservers-and-account-access-levels).
 - **Datapack**: the same `data/xml`, `data/html`, `data/crests` and `serverNames.xml`.
 - **Geodata**: the same `data/geodata` files, `GeoDataPath` and `GeoDataType`. Exactly the regions
   listed in `geoengine.properties` are loaded.

@@ -112,7 +112,7 @@ func TestEntryRemovalRacesEnter(t *testing.T) {
 		wg.Go(func() {
 			// A member already online is removed online, as the expulsion
 			// finds it in the world.
-			removed, _ = s.removeMember(cl, 11, join, func(int32) *player.Character { return c }, now)
+			removed, _, _ = s.removeMember(cl, 11, join, func(int32) *player.Character { return c }, now, nil)
 		})
 		_, entered := s.Enter(c)
 		wg.Wait()

@@ -191,8 +191,17 @@ type Notifier interface {
 	DespawnGuards(c *castle.Castle)
 }
 
-// writeTimeout bounds one siege write.
-const writeTimeout = 2 * time.Second
+// A siege change shows in memory before its row is written, so a row given up
+// on is lost at the next restart: a slow database has to delay the write, not
+// fail it, and a write that fails is run again in place, ahead of every later
+// write of its lane.
+const (
+	// writeTimeout bounds one attempt at a siege write.
+	writeTimeout = 10 * time.Second
+	// writeAttempts is how many times a failing siege write is run before it
+	// is given up.
+	writeAttempts = 3
+)
 
 // registration is one clan registered on a siege.
 type registration struct {
@@ -722,18 +731,27 @@ func (s *Siege) removeLocked(clanID int32) bool {
 	return false
 }
 
-// write queues fn on the castle's persistence lane.
+// write queues fn on the castle's persistence lane. fn may run more than once,
+// so running it again after it failed, or after it landed unreported, must
+// leave the same rows.
 func (s *Siege) write(what string, fn func(context.Context, Store) error) {
 	e := s.e
 	if e.store == nil {
 		return
 	}
 	store, log, id := e.store, e.log, int32(s.castle.ID)
-	job := func() {
+	attempt := func() error {
 		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
 		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("castle_id", id).Msg("siege: " + what)
+		return fn(ctx, store)
+	}
+	job := func() {
+		for n := 1; n <= writeAttempts; n++ {
+			err := attempt()
+			if err == nil {
+				return
+			}
+			log.Error().Err(err).Int32("castle_id", id).Int("attempt", n).Msg("siege: " + what)
 		}
 	}
 	if e.writes == nil {

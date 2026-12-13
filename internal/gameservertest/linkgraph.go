@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
+
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
@@ -62,6 +64,7 @@ type bootLink struct {
 
 	// Set as the graph builds.
 	loginLink    *network.LoginLink
+	handlers     network.LoginLinkHandlers
 	countdown    *shutdown.Countdown
 	cfg          network.GameClientLinkConfig
 	quests       *questBoot
@@ -348,6 +351,11 @@ func (b *bootLink) seams() fx.Option {
 	return fx.Options(opts...)
 }
 
+// loginServerAuth is the identity this game server registers with.
+func loginServerAuth() network.LoginServerAuth {
+	return network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+}
+
 // loginLinkSeam dials the login server this Boot started, as the game
 // server's login link does, and wires the shutdown and the login status over
 // it. The status is decorated first and builds the countdown with it; the
@@ -355,20 +363,19 @@ func (b *bootLink) seams() fx.Option {
 func (b *bootLink) loginLinkSeam() fx.Option {
 	return fx.Decorate(
 		func(validator *network.SessionValidator, exec app.Executor, state *world.State) (*network.LoginStatus, error) {
-			loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr,
-				network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300},
-				network.LoginLinkHandlers{
-					PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.Load, zerolog.Nop())),
-					KickPlayer: func(account string) {
-						if gcl := b.kicks.Load(); gcl != nil {
-							gcl.KickPlayer(account)
-						}
-						select {
-						case b.shutdown.kicked <- account:
-						default:
-						}
-					},
-				}, zerolog.Nop())
+			b.handlers = network.LoginLinkHandlers{
+				PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.Load, zerolog.Nop())),
+				KickPlayer: func(account string) {
+					if gcl := b.kicks.Load(); gcl != nil {
+						gcl.KickPlayer(account)
+					}
+					select {
+					case b.shutdown.kicked <- account:
+					default:
+					}
+				},
+			}
+			loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
 			if err != nil {
 				return nil, fmt.Errorf("DialLoginLink: %w", err)
 			}
@@ -388,7 +395,33 @@ func (b *bootLink) loginLinkFunc() *network.LoginLink {
 	if b.loginLinkDown.Load() {
 		return nil
 	}
-	return b.loginLink
+	return b.linked.Load()
+}
+
+// relink is Server.RelinkLogin over the registry of the login server.
+func (b *bootLink) relink(tb testing.TB, servers *manager.ServerRegistry, inGame []string) {
+	tb.Helper()
+	_ = b.linked.Load().Close()
+	// The login server ends the old registration from its own goroutine,
+	// and refuses a second one until it has.
+	for deadline := time.Now().Add(loginLinkSyncWait); ; time.Sleep(time.Millisecond) {
+		if entry, ok := servers.Get(1); ok && !entry.Authed {
+			break
+		}
+		if time.Now().After(deadline) {
+			tb.Fatal("login server still holds the closed link")
+		}
+	}
+	loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
+	if err != nil {
+		tb.Fatalf("DialLoginLink: %v", err)
+	}
+	tb.Cleanup(func() { _ = loginLink.Close() })
+	if err := loginLink.SendPlayerInGame(inGame); err != nil {
+		tb.Fatalf("SendPlayerInGame: %v", err)
+	}
+	b.linked.Store(loginLink)
+	b.shutdown.relink(loginLink)
 }
 
 // journalSeam is the quest journal store with the faults a suite sets and a

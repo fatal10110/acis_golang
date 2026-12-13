@@ -66,7 +66,23 @@ go run ./cmd/loginserver \
 
 Add `-debug-addr 127.0.0.1:6061` to serve the debug endpoints described under [Debug Endpoints](#debug-endpoints).
 
-The loginserver binds the client listener from `LoginserverHostname/LoginserverPort` and the gameserver-link listener from `LoginHostname/LoginPort`. For either host, `*` binds every address and an empty value binds `127.0.0.1` only. When `LoginHostname` is missing, the gameserver-link listener binds `127.0.0.1` only (a deliberate change from the reference default of `*`, #4655): a linked game server can register, validate session keys and change access levels, so set `LoginHostname = *` (as the reference `loginserver.properties` does) or a specific address only when game servers connect from another host, and firewall `LoginPort`. A `LoginserverHostname` that does not resolve logs an error and binds every address; a `LoginHostname` that does not resolve fails boot.
+The loginserver binds the client listener from `LoginserverHostname/LoginserverPort` and the gameserver-link listener from `LoginHostname/LoginPort`. For either host, `*` binds every address and an empty value binds `127.0.0.1` only. When `LoginHostname` is missing, the gameserver-link listener binds `127.0.0.1` only (a deliberate change from the reference default of `*`, #4655): a linked game server can register, validate session keys and change account access levels (see [Trusted Gameservers](#trusted-gameservers-and-account-access-levels)), so set `LoginHostname = *` (as the reference `loginserver.properties` does) or a specific address only when game servers connect from another host, and firewall `LoginPort`. A `LoginserverHostname` that does not resolve logs an error and binds every address; a `LoginHostname` that does not resolve fails boot.
+
+### Trusted gameservers and account access levels
+
+`//ban account` and `//unban account` ask the loginserver to change an account's access level. A linked gameserver may always change an account it admitted: one that entered it through this loginserver and has not logged out. It may change any other account only when you mark it trusted in `loginserver.properties`, with the registered ids, separated by commas:
+
+```properties
+TrustedGameServerIDs = 1,2
+```
+
+With the key absent or empty (the default) no gameserver is trusted: an offline ban or unban from in game is refused, and so is a ban on a player who has been in game since before the loginserver restarted or the link dropped. The loginserver logs each refusal. The gameserver is not told the outcome, so when the loginserver may refuse, the GM's answer says it applies the request only if it lets this server change that account.
+
+A trusted gameserver still cannot change an account another gameserver admitted or reports in game.
+
+Trust follows the server id, which a gameserver proves with the hexid registered for it. List only ids you have registered yourself: with `AcceptNewGameServer = True`, whoever registers a listed, unused id first gets the trust.
+
+A linked gameserver is also trusted for the list of accounts it reports in game, which the loginserver does not check. An account on that list is treated as playing there: a new login for it is refused as already in use, that gameserver is asked to disconnect it, and no other gameserver can change its access level. Link only gameservers you control.
 
 ## Start Gameserver
 

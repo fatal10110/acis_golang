@@ -266,11 +266,12 @@ func (l *GameClientLink) adminBan(gm *livePlayer, line string) {
 			}
 			notSent := func() { sendText(gm, "Ban request for account "+name+" could not be sent.") }
 			l.adminOnAccount(gm, name, func() {
-				if l.sendAccountAccessLevel(name, accountBannedLevel) != nil {
+				admitted, err := l.sendAccountAccessLevel(name, accountBannedLevel)
+				if err != nil {
 					notSent()
 					return
 				}
-				sendText(gm, "Ban request sent for account "+name+".")
+				sendText(gm, accessRequestSent("Ban", name, admitted))
 			}, notSent)
 			return
 		}
@@ -283,11 +284,18 @@ func (l *GameClientLink) adminBan(gm *livePlayer, line string) {
 		account := target.AccountName()
 		notSent := func() { sendText(gm, "Ban request for account "+account+" could not be sent.") }
 		l.adminOnAccount(gm, account, func() {
-			if l.sendAccountAccessLevel(account, accountBannedLevel) != nil {
+			admitted, err := l.sendAccountAccessLevel(account, accountBannedLevel)
+			if err != nil {
 				notSent()
 				return
 			}
 			onPlayer(gm, target, target.kickClient)
+			// A player in the world since before this link is not admitted
+			// on it, and the login server may refuse the ban.
+			if !admitted {
+				sendText(gm, accessRequestSent("Ban", account, false))
+				return
+			}
 			sendText(gm, account+" account is banned.")
 		}, notSent)
 	case "chat":
@@ -334,11 +342,12 @@ func (l *GameClientLink) adminUnban(gm *livePlayer, line string) {
 			sendText(gm, target.CharacterName()+" account isn't actually banned.")
 			return
 		}
-		if l.sendAccountAccessLevel(name, accountUnbannedLevel) != nil {
+		admitted, err := l.sendAccountAccessLevel(name, accountUnbannedLevel)
+		if err != nil {
 			sendText(gm, "Unban request for account "+orNull(name)+" could not be sent.")
 			return
 		}
-		sendText(gm, "Unban request sent for account "+orNull(name)+".")
+		sendText(gm, accessRequestSent("Unban", orNull(name), admitted))
 	case "chat":
 		l.adminUnbanChat(gm, target, name)
 	case "player":

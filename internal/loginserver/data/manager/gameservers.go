@@ -236,6 +236,26 @@ func (r *ServerRegistry) AdmittedOn(id int, account string) bool {
 	return ok && admittedOn == id
 }
 
+// HeldElsewhere reports whether a server other than id holds account: it
+// has the account's latest admission, or it is linked and reports the
+// account online.
+func (r *ServerRegistry) HeldElsewhere(id int, account string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if admittedOn, ok := r.admitted[account]; ok && admittedOn != id {
+		return true
+	}
+	for other, e := range r.servers {
+		if other == id || !e.Authed {
+			continue
+		}
+		if _, online := r.online[other][account]; online {
+			return true
+		}
+	}
+	return false
+}
+
 // OnlineAccountCount returns how many accounts server id currently reports
 // online.
 func (r *ServerRegistry) OnlineAccountCount(id int) int {
