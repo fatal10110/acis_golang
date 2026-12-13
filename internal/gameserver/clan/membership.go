@@ -295,8 +295,15 @@ func (s *Service) Oust(c *player.Character, targetName string, online func(int32
 		return nil, Member{}, OustInCombat
 	}
 	joinExpiry := s.joinExpiry(now)
-	m, removed := s.removeMember(cl, target.ObjectID, joinExpiry, online, now)
-	if !removed {
+	// The right is judged again under the removal's lock: the leader may
+	// have revoked it since the check above.
+	m, removed, denied := s.removeMember(cl, target.ObjectID, joinExpiry, online, now, func() bool {
+		return cl.hasPrivilegeLocked(c.ID, PrivDismiss)
+	})
+	switch {
+	case denied:
+		return nil, Member{}, OustNotAuthorized
+	case !removed:
 		return nil, Member{}, OustUnknownTarget
 	}
 	cl.mu.Lock()
@@ -324,12 +331,14 @@ func (s *Service) remove(cl *Clan, objectID int32, joinExpiry int64, live *playe
 // or removed before it is marked online, its removal kept for its
 // selection; never removed as offline once online. A member listed online
 // that online finds out of the world is leaving it, not yet marked offline
-// (Leave): its removal is handed to it (handOffLocked).
-func (s *Service) removeMember(cl *Clan, objectID int32, joinExpiry int64, online func(int32) *player.Character, now time.Time) (Member, bool) {
+// (Leave): its removal is handed to it (handOffLocked). allowed, when not
+// nil, judges with cl.mu held whether a member still on the roster may be
+// removed; denied reports that it may not, the member kept.
+func (s *Service) removeMember(cl *Clan, objectID int32, joinExpiry int64, online func(int32) *player.Character, now time.Time, allowed func() bool) (out Member, removed, denied bool) {
 	for {
 		m, ok := cl.Member(objectID)
 		if !ok {
-			return Member{}, false
+			return Member{}, false, false
 		}
 		resolved := m.Online && online != nil
 		var live *player.Character
@@ -337,19 +346,22 @@ func (s *Service) removeMember(cl *Clan, objectID int32, joinExpiry int64, onlin
 			live = online(objectID)
 		}
 		cl.mu.Lock()
-		if cur, ok := cl.members[objectID]; ok && cur.Online != m.Online {
+		cur, onRoster := cl.members[objectID]
+		if onRoster && cur.Online != m.Online {
 			cl.mu.Unlock()
 			continue
 		}
-		var out Member
-		var removed bool
+		if onRoster && allowed != nil && !allowed() {
+			cl.mu.Unlock()
+			return Member{}, false, true
+		}
 		if resolved && live == nil {
 			out, removed = s.handOffLocked(cl, objectID, joinExpiry, now)
 		} else {
 			out, removed = s.removeLocked(cl, objectID, joinExpiry, live, now)
 		}
 		cl.mu.Unlock()
-		return out, removed
+		return out, removed, false
 	}
 }
 
