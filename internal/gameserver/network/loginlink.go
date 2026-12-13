@@ -8,6 +8,7 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"strings"
 	"sync"
 	"time"
 
@@ -103,6 +104,12 @@ type LoginLink struct {
 	handshaking bool
 
 	sendMu sync.Mutex
+
+	// admitted holds the accounts admitted on this link (see Admit) whose
+	// logout the login server has not been sent. It is the reader
+	// goroutine's and the senders'; admittedMu guards it.
+	admittedMu sync.Mutex
+	admitted   map[string]struct{}
 
 	// ServerID and ServerName are the identity the login server confirmed
 	// for this game server during the handshake.
@@ -337,6 +344,7 @@ func (l *LoginLink) SendPlayerAuthRequest(req link.PlayerAuthRequest) error {
 // SendPlayerLogout reports that account just logged out of this game
 // server.
 func (l *LoginLink) SendPlayerLogout(account string) error {
+	l.setAdmitted(account, false)
 	return l.send(link.EncodePlayerLogout(account))
 }
 
@@ -367,6 +375,39 @@ func (l *LoginLink) SendPlayerInGame(accounts []string) error {
 // level.
 func (l *LoginLink) SendAccessLevelChange(account string, level int32) error {
 	return l.send(link.EncodeChangeAccessLevel(link.ChangeAccessLevel{Level: level, Account: account}))
+}
+
+// Admit records that the login server's approval of account's session keys
+// on this link reached the client that asked for it. An approval no client
+// takes is not recorded: nothing reports such an account logged out, and the
+// login server may since have admitted it elsewhere.
+func (l *LoginLink) Admit(account string) {
+	l.setAdmitted(account, true)
+}
+
+// Admitted reports whether account was admitted on this link and the login
+// server has not been told it logged out since. The login server lets this
+// server change the access level of such an account; for any other it does
+// so only if it trusts this server. A new link admits no one.
+func (l *LoginLink) Admitted(account string) bool {
+	l.admittedMu.Lock()
+	defer l.admittedMu.Unlock()
+	_, ok := l.admitted[strings.ToLower(account)]
+	return ok
+}
+
+func (l *LoginLink) setAdmitted(account string, admitted bool) {
+	account = strings.ToLower(account)
+	l.admittedMu.Lock()
+	defer l.admittedMu.Unlock()
+	if !admitted {
+		delete(l.admitted, account)
+		return
+	}
+	if l.admitted == nil {
+		l.admitted = make(map[string]struct{})
+	}
+	l.admitted[account] = struct{}{}
 }
 
 // SendServerStatus pushes updated status attributes about this game

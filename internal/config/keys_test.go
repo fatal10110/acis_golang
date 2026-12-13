@@ -33,7 +33,8 @@ var acceptFilterKeys = []string{
 // defaults reproduce the reference behavior (the kill reward level
 // falloff, #5638).
 var ownKeys = map[string][]string{
-	"loginserver.properties": append(slices.Clone(acceptFilterKeys), "MaxConnections"),
+	"loginserver.properties": append(slices.Clone(acceptFilterKeys), "MaxConnections",
+		"TrustedGameServerIDs"),
 	"server.properties": append(slices.Clone(acceptFilterKeys), "MaxConnections",
 		"KillLevelPenaltyFactor", "KillLevelPenaltyLevelGap"),
 }

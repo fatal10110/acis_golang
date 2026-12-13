@@ -135,6 +135,9 @@ var HexID = []byte{0x01, 0x02, 0x03, 0x04}
 type Option func(*options)
 
 type options struct {
+	// trustGameServer makes the login server trust this game server
+	// (WithTrustedGameServer).
+	trustGameServer bool
 	// castles is the castle data (WithCastles); nil loads none.
 	castles *castledata.Table
 	// sieges is the castle siege configuration (WithSieges); nil runs no
@@ -1151,6 +1154,8 @@ type Server struct {
 	// loginLinkDown hides the login server link from the game server; see
 	// DropLoginLink.
 	loginLinkDown *atomic.Bool
+	// relinkLogin replaces the login link; see RelinkLogin.
+	relinkLogin func(tb testing.TB, inGame []string)
 	// effectRest is the part of a second AdvanceWithEffects has passed
 	// since its last effect sweep; only the test goroutine touches it.
 	effectRest time.Duration
@@ -2227,7 +2232,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	roots.HTML = HTMLCache(t, o.pages())
 	roots.Reloads = o.dataReloads
 	roots.Scripts, roots.EventRules, roots.QuestRates = o.scriptRoots()
-	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB))
+	loginAddr, login := startLoginServerAcceptor(t, loginsql.NewAccountStore(rowsDB), o.trustGameServer)
 	servers, sessions := login.servers, login.sessions
 	servers.Register(1, HexID)
 	shutdownState := newShutdownHarness(servers)
@@ -2562,6 +2567,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 
 	srv := &Server{
 		loginLinkDown:       loginLinkDown,
+		relinkLogin:         func(tb testing.TB, inGame []string) { bl.relink(tb, servers, inGame) },
 		idleReads:           idle,
 		shutdown:            shutdownState,
 		Client:              c,
@@ -2692,7 +2698,7 @@ var sharedRSAKeys = sync.OnceValues(manager.NewRSAKeyPool)
 // package's own tests use, so Boot completes a real login handshake.
 //
 // accounts takes the account access levels the game server sends.
-func startLoginServerAcceptor(t *testing.T, accounts *loginsql.AccountStore) (addr string, login *loginSide) {
+func startLoginServerAcceptor(t *testing.T, accounts *loginsql.AccountStore, trustGameServer bool) (addr string, login *loginSide) {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -2721,6 +2727,9 @@ func startLoginServerAcceptor(t *testing.T, accounts *loginsql.AccountStore) (ad
 	}
 
 	gsLink := loginserver.NewGameServerLink(login.servers, names, keys, login.sessions, login.bans, accounts, nil, false, nil, login.roster, zerolog.Nop())
+	if trustGameServer {
+		gsLink.TrustGameServers(1)
+	}
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -2772,6 +2781,19 @@ func serviceTimer[T interface{ Stop() bool }](queue *sim.Queue, hook func(time.D
 		}
 		return any(t).(T)
 	}
+}
+
+// WithTrustedGameServer makes the login server trust this game server, as
+// an operator naming its id in TrustedGameServerIDs does.
+func WithTrustedGameServer() Option { return func(o *options) { o.trustGameServer = true } }
+
+// RelinkLogin replaces the login link with a new one to the same login
+// server, reporting inGame over it, as after a login-server restart: the
+// login server admitted none of those accounts on the new link. The server
+// status is no longer pushed to the login server.
+func (s *Server) RelinkLogin(tb testing.TB, inGame ...string) {
+	tb.Helper()
+	s.relinkLogin(tb, inGame)
 }
 
 // DropLoginLink makes the game server see no login server link from now
