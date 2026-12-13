@@ -12,8 +12,17 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// writeTimeout bounds one castle write.
-const writeTimeout = 2 * time.Second
+// A castle change shows in memory before its row is written, so a row given up
+// on is lost at the next restart: a slow database has to delay the write, not
+// fail it, and a write that fails is run again in place, ahead of every later
+// write of its lane.
+const (
+	// writeTimeout bounds one attempt at a castle write.
+	writeTimeout = 10 * time.Second
+	// writeAttempts is how many times a failing castle write is run before it
+	// is given up.
+	writeAttempts = 3
+)
 
 // Finances is the castle row's money and tax columns, written together.
 type Finances struct {
@@ -295,17 +304,26 @@ func (c *Castle) writeOwnerLocked() {
 	})
 }
 
-// write runs fn against the store on ownerID's lane, logging a failure.
+// write runs fn against the store on ownerID's lane. fn may run more than
+// once, so running it again after it failed, or after it landed unreported,
+// must leave the same rows.
 func (m *Manager) write(ownerID int32, what string, fn func(context.Context, Store) error) {
 	if m.store == nil {
 		return
 	}
 	store, log := m.store, m.log
-	job := func() {
+	attempt := func() error {
 		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
 		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("owner_id", ownerID).Msg("castle: " + what)
+		return fn(ctx, store)
+	}
+	job := func() {
+		for n := 1; n <= writeAttempts; n++ {
+			err := attempt()
+			if err == nil {
+				return
+			}
+			log.Error().Err(err).Int32("owner_id", ownerID).Int("attempt", n).Msg("castle: " + what)
 		}
 	}
 	if m.writes == nil {
