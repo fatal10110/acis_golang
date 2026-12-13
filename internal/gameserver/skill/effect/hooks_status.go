@@ -5,42 +5,29 @@ import (
 
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
 
 // spoilStart marks the effected monster's spoil pool for the effector on a
-// successful roll. Only a player spoils: any other effector fails the start.
+// successful roll. Only a player spoils: any other effector fails the start,
+// as does a target that cannot take the mark. A resisted roll still starts.
 func spoilStart(e *Effect) bool {
 	player, ok := asPlayer(e.Effector)
 	if !ok {
 		return false
 	}
 	target, ok := asNPC(e.Effected)
-	if !ok || target.Dead() {
-		return false
-	}
-	pool := target.SpoilPool()
-	if pool == nil {
-		return false
-	}
-	if pool.IsSpoiled() {
-		player.NotifySpoilAlready()
+	if !ok {
 		return false
 	}
 
-	rate := formulas.MagicSuccessRate(target.Level(), player.Level(), e.Skill.MagicLevel, e.Skill.LevelDepend, player.WeaponGradePenalty())
-	if formulas.MagicSucceeds(rate, rnd.Get(spoilRoll)) {
-		// The target can die, or another spoiler can mark it, after the
-		// checks above. A corpse takes no mark and no message (#5086);
-		// losing the mark race is the already-spoiled branch.
-		alive, marked := target.MarkSpoil(player.ObjectID())
-		if !alive {
-			return false
-		}
-		if !marked {
-			player.NotifySpoilAlready()
-			return false
-		}
+	spoiler := Spoiler{ObjectID: player.ObjectID(), Level: player.Level(), GradePenalty: player.WeaponGradePenalty()}
+	switch Spoil(target, spoiler, e.Skill.MagicLevel, e.Skill.LevelDepend, rnd.Get) {
+	case SpoilRefused:
+		return false
+	case SpoilAlready:
+		player.NotifySpoilAlready()
+		return false
+	case SpoilMarked:
 		player.NotifySpoilSuccess()
 	}
 	return true

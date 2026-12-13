@@ -63,7 +63,7 @@ func landEffects(effector effect.Actor, effected Actor, def modelskill.Definitio
 	}
 	source, canRoll := asCreature(effected)
 	for _, tmpl := range templates {
-		if formulas.EffectRolls(tmpl.EffectPowerSet, tmpl.EffectPower) {
+		if formulas.EffectRolls(tmpl.EffectPowerSet, tmpl.EffectPower, tmpl.EffectType) {
 			if !canRoll {
 				if tmpl.Icon {
 					resisted++
@@ -71,7 +71,7 @@ func landEffects(effector effect.Actor, effected Actor, def modelskill.Definitio
 				continue
 			}
 			in, ok := source.EffectSuccessInput(formulaCasterOf(effector), def, tmpl, bss, shield)
-			if !ok || !formulas.SkillSucceeds(formulas.SkillSuccessRate(in), rnd.Get(100)) {
+			if !ok || !formulas.SkillSucceeds(formulas.SkillSuccessRate(in), effectLandingRoll(effector)) {
 				if tmpl.Icon {
 					resisted++
 				}
@@ -90,6 +90,15 @@ func landEffects(effector effect.Actor, effected Actor, def modelskill.Definitio
 		effect.Attach(e, effector, target)
 	}
 	return resisted
+}
+
+// effectLandingRoll draws one effect's landing roll in [0, 100) from the
+// effector's combat random source when it has one, else from the global one.
+func effectLandingRoll(effector effect.Actor) int {
+	if r, ok := effector.(interface{ Roll(n int) int }); ok {
+		return r.Roll(100)
+	}
+	return rnd.Get(100)
 }
 
 // stopEffectsBySkillID removes every active effect in list owned by the

@@ -24,8 +24,11 @@ func TestSkillCritRate(t *testing.T) {
 }
 
 func TestEffectOwnRoll(t *testing.T) {
-	if EffectRolls(false, 50) || EffectRolls(true, -1) || !EffectRolls(true, 0) {
+	if EffectRolls(false, 50, "") || EffectRolls(true, -1, "") || !EffectRolls(true, 0, "") {
 		t.Error("only an effect with a set, non-negative power rolls")
+	}
+	if EffectRolls(true, 50, "CANCEL") || EffectRolls(true, 50, "cancel") || !EffectRolls(true, 50, " CANCEL") {
+		t.Error("a CANCEL effect, and only that type, lands without rolling")
 	}
 	for _, tc := range []struct {
 		typ   string
@@ -33,9 +36,6 @@ func TestEffectOwnRoll(t *testing.T) {
 		fixed bool
 	}{
 		{"", 35, true},
-		{"CANCEL", 100, true},
-		{"cancel", 100, true},
-		{" CANCEL", 0, false},
 		{"STUN", 0, false},
 	} {
 		got, fixed := EffectFixedChance(tc.typ, 35)
@@ -56,7 +56,7 @@ func TestLandingRulesDoNotAllocate(t *testing.T) {
 		sink += float64(element) + float64(vuln) + SkillVulnerabilityBase(sink)
 		sink += MAtkModifier(500, 100, true) + SkillLevelModifier(40, 45, 0, 1)
 		sink += BlowLandRate(BlowRateInput{BaseRate: 100, DexMul: 1, BlowMul: 1}) + SkillCritRate(10, 30)
-		if EffectRolls(true, sink) {
+		if EffectRolls(true, sink, "STUN") {
 			chance, _ := EffectFixedChance("STUN", sink)
 			sink += chance
 		}

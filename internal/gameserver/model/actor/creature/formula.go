@@ -306,7 +306,8 @@ func ResolveBlowInput(attacker, target FormulaActor, def modelskill.Definition, 
 	attackerLocation := location.Location{X: ax, Y: ay, Z: az}
 	behind := facing.IsBehind(attackerLocation)
 	front := facing.IsInFrontOf(attackerLocation)
-	landed := formulas.BlowSucceeds(formulas.BlowRateInput{
+	// A blow with no base land rate fails without a draw.
+	landed := def.Extra().BaseLandRate != 0 && formulas.BlowSucceeds(formulas.BlowRateInput{
 		BaseRate: float64(def.Extra().BaseLandRate),
 		DexMul:   statbonus.DEXBonus[attacker.DEX()],
 		BlowMul:  attacker.Against(view(target), nil).CalcStat(stat.BlowRate, 1),
@@ -328,6 +329,11 @@ func ResolveBlowInput(attacker, target FormulaActor, def modelskill.Definition, 
 		defence += target.CalcStat(stat.ShieldDefence, 0)
 	}
 	versus := attacker.Against(view(target), sk)
+	// Only a landed blow deals damage, so only it draws the random spread.
+	randomMul := 0.0
+	if landed {
+		randomMul = float64(95+attacker.Roll(11)) / 100
+	}
 	return formulas.BlowInput{
 		AttackPower:       attacker.Against(view(target), nil).PAtk(),
 		SkillPower:        skillPower,
@@ -335,7 +341,7 @@ func ResolveBlowInput(attacker, target FormulaActor, def modelskill.Definition, 
 		Shield:            shield,
 		SoulShot:          soulshot,
 		IsPvP:             pvp,
-		RandomMul:         float64(95+attacker.Roll(11)) / 100,
+		RandomMul:         randomMul,
 		PosMul:            PositionMultiplierFrom(target, attacker, true),
 		PvPMul:            pvpMul,
 		CritDamageMul:     versus.CalcStat(stat.CriticalDamage, 1),
@@ -404,7 +410,7 @@ func ResolveSkillSuccessInput(attacker, target FormulaActor, def modelskill.Defi
 
 // ResolveEffectSuccessInput builds the landing input of one effect template
 // of def: the template's own effect power and type. A template without a
-// type rolls its bare power; a CANCEL template always lands.
+// type rolls its bare power.
 func ResolveEffectSuccessInput(attacker, target FormulaActor, def modelskill.Definition, tmpl modelskill.EffectTemplate, bss bool, shield formulas.ShieldDefense) (formulas.SkillSuccessInput, bool) {
 	if chance, ok := formulas.EffectFixedChance(tmpl.EffectType, tmpl.EffectPower); ok {
 		return formulas.SkillSuccessInput{BaseChance: chance, IgnoreResists: true, Shield: shield}, true

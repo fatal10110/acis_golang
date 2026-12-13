@@ -233,7 +233,7 @@ func TestSummonFormulaInputsResolveStatsAndResources(t *testing.T) {
 		t.Fatalf("MagicDamageInput ElementalMul = %v, want %v", got, want)
 	}
 
-	blow, ok := target.BlowInput(caster, modelskill.Definition{Power: 30, SkillType: "BLOW"})
+	blow, ok := target.BlowInput(caster, modelskill.Definition{Power: 30, SkillType: "BLOW"}.WithExtra(modelskill.Extra{BaseLandRate: 1000}))
 	if !ok {
 		t.Fatal("BlowInput() ok = false")
 	}
