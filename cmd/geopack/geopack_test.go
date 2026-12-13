@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +42,7 @@ func TestRunWritesCacheAndReport(t *testing.T) {
 	}
 
 	var logs bytes.Buffer
-	e, err := geodata.LoadRegionsCached(dir, geodata.L2OFF, []geodata.Region{{X: 16, Y: 10}}, out, zerolog.New(&logs))
+	e, err := geodata.LoadRegionsCached(dir, geodata.L2OFF, []geodata.Region{{X: 16, Y: 10}}, out, slog.New(zerolog.NewSlogHandler(zerolog.New(&logs))))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestRunResolvesGeoDataPathLikeTheServer(t *testing.T) {
 	}
 
 	var logs bytes.Buffer
-	e, err := geodata.LoadRegionsCached(geodata.ResolveDir(root, ""), geodata.L2OFF, []geodata.Region{{X: 16, Y: 10}}, out, zerolog.New(&logs))
+	e, err := geodata.LoadRegionsCached(geodata.ResolveDir(root, ""), geodata.L2OFF, []geodata.Region{{X: 16, Y: 10}}, out, slog.New(zerolog.NewSlogHandler(zerolog.New(&logs))))
 	if err != nil {
 		t.Fatal(err)
 	}

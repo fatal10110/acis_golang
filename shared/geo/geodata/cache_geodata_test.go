@@ -3,6 +3,7 @@ package geodata
 import (
 	"bytes"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,7 +11,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/internal/datapack"
-	"github.com/rs/zerolog"
 )
 
 // TestCacheMatchesLegacyDecoderOnRealGeodata is the equivalence oracle of
@@ -39,12 +39,12 @@ func TestCacheMatchesLegacyDecoderOnRealGeodata(t *testing.T) {
 	}
 
 	cachePath := filepath.Join(t.TempDir(), "geodata.cache")
-	stats, err := WriteCache(cachePath, dir, L2OFF, regions, zerolog.Nop())
+	stats, err := WriteCache(cachePath, dir, L2OFF, regions, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("WriteCache(): %v", err)
 	}
 	t.Logf("%d regions: %+v, %d stored bytes", len(regions), stats, stats.IndexBytes+stats.ComplexBytes+stats.MultilayerBytes)
-	mapped, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
+	mapped, _, err := openCache(cachePath, L2OFF, mustStat(t, dir, regions))
 	if err != nil {
 		t.Fatalf("openCache(): %v", err)
 	}

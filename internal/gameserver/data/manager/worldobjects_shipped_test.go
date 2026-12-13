@@ -51,7 +51,7 @@ func TestShippedDoorsSpawnWithoutDiagnostics(t *testing.T) {
 		t.Fatalf("no geodata region under %s holds a shipped door", geoDir)
 	}
 	t.Logf("%d doors, %d geodata regions", len(doors.All()), len(regions))
-	geo, err := geodata.LoadRegions(geoDir, geodata.L2OFF, regions, zerolog.Nop())
+	geo, err := geodata.LoadRegions(geoDir, geodata.L2OFF, regions, nil)
 	if err != nil {
 		t.Fatalf("LoadRegions: %v", err)
 	}
