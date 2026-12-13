@@ -38,6 +38,9 @@ type Store interface {
 	InsertClan(ctx context.Context, r Row) error
 	UpdateClan(ctx context.Context, r Row) error
 	UpdateLevel(ctx context.Context, clanID int32, level int) error
+	// UpdateLevelPaid stores a clan's level and the SP left to the class of
+	// charID that paid for it, both or neither.
+	UpdateLevelPaid(ctx context.Context, clanID int32, level int, charID, classIndex int32, sp int) error
 	UpdateReputation(ctx context.Context, clanID int32, score int) error
 	SetPrivileges(ctx context.Context, clanID int32, rank int, privs int32) error
 	SaveMembership(ctx context.Context, r MembershipRow) error

@@ -143,6 +143,33 @@ func (s *ClanStore) UpdateLevel(ctx context.Context, clanID int32, level int) er
 	return nil
 }
 
+// UpdateLevelPaid stores a clan's level together with the SP left to the class
+// that paid for it, as one transaction: the characters row for the base class
+// (class index 0), the class's character_subclasses row otherwise.
+func (s *ClanStore) UpdateLevelPaid(ctx context.Context, clanID int32, level int, charID, classIndex int32, sp int) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("update clan %d paid level: begin: %w", clanID, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `UPDATE clan_data SET clan_level = ? WHERE clan_id = ?`, level, clanID); err != nil {
+		return fmt.Errorf("update clan %d paid level: %w", clanID, err)
+	}
+	query := `UPDATE characters SET sp = ? WHERE obj_Id = ?`
+	args := []any{sp, charID}
+	if classIndex > 0 {
+		query = `UPDATE character_subclasses SET sp = ? WHERE char_obj_id = ? AND class_index = ?`
+		args = append(args, classIndex)
+	}
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("update clan %d paid level: sp of character %d class %d: %w", clanID, charID, classIndex, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("update clan %d paid level: commit: %w", clanID, err)
+	}
+	return nil
+}
+
 // UpdateReputation stores a clan's reputation score.
 func (s *ClanStore) UpdateReputation(ctx context.Context, clanID int32, score int) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE clan_data SET reputation_score=? WHERE clan_id=?`, score, clanID); err != nil {

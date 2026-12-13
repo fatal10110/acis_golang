@@ -1,0 +1,139 @@
+package clan
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/dbtest"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+)
+
+const (
+	storedKnightsAttack = `SELECT COUNT(*) FROM siege_clans WHERE castle_id = 1 AND type = 'ATTACKER' AND clan_id = ?`
+	storedGludioNextTax = `SELECT nextTaxPercent FROM castle WHERE id = 1`
+)
+
+// joinGludioAttack has the Knights' leader register on Gludio Castle's siege
+// as an attacker.
+func joinGludioAttack(t *testing.T, w *clanWorld) {
+	t.Helper()
+	w.leader.Send(encodeSiegeRequest(clientpackets.OpcodeRequestJoinSiege, 1, 1, 1))
+	drainFrames(t, w.leader)
+}
+
+// residenceTrigger creates the trigger name on the suite's database and
+// drops it when the test ends.
+func residenceTrigger(t *testing.T, w *clanWorld, name, body string) {
+	t.Helper()
+	if _, err := w.srv.DB.ExecContext(context.Background(), `CREATE TRIGGER `+name+` `+body); err != nil {
+		t.Fatalf("create trigger %s: %v", name, err)
+	}
+	t.Cleanup(func() {
+		if _, err := w.srv.DB.ExecContext(context.Background(), `DROP TRIGGER IF EXISTS `+name); err != nil {
+			t.Errorf("drop trigger %s: %v", name, err)
+		}
+	})
+}
+
+// TestSiegeRegistrationOutlastsAStalledRow pins that a registration a loaded
+// database holds for 2.5 s is stored by its first attempt: the siege already
+// lists the clan, so a row given up on would be lost at the next restart.
+func TestSiegeRegistrationOutlastsAStalledRow(t *testing.T) {
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithCapturedLog())
+	residenceTrigger(t, w, "siege_clan_stalled_row",
+		`BEFORE INSERT ON siege_clans FOR EACH ROW SET @slept = SLEEP(2.5)`)
+
+	joinGludioAttack(t, w)
+	if got := queryInt(t, w, storedKnightsAttack, knightsClanID); got != 1 {
+		t.Fatalf("stored registrations = %d, want 1", got)
+	}
+	if log := w.srv.LogText(); strings.Contains(log, "siege: save siege clan") {
+		t.Fatalf("the stalled write failed an attempt:\n%s", log)
+	}
+}
+
+// TestCastleWriteOutlastsAStalledRow pins the same for a castle row.
+func TestCastleWriteOutlastsAStalledRow(t *testing.T) {
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithCapturedLog())
+	residenceTrigger(t, w, "castle_stalled_row",
+		`BEFORE UPDATE ON castle FOR EACH ROW SET @slept = SLEEP(2.5)`)
+
+	gludioSiegeOf(t, w).Castle().SetNextTaxPercent(7, true)
+	if got := queryInt(t, w, storedGludioNextTax); got != 7 {
+		t.Fatalf("stored next tax = %d, want 7", got)
+	}
+	if log := w.srv.LogText(); strings.Contains(log, "castle: update next tax") {
+		t.Fatalf("the stalled write failed an attempt:\n%s", log)
+	}
+}
+
+// TestSiegeRegistrationRetriesAFailedRow pins that a registration the
+// database fails once is written again, not dropped.
+func TestSiegeRegistrationRetriesAFailedRow(t *testing.T) {
+	fault := &dbtest.Fault{}
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
+	fault.FailNth("INSERT INTO siege_clans", 1)
+
+	joinGludioAttack(t, w)
+	if got := queryInt(t, w, storedKnightsAttack, knightsClanID); got != 1 {
+		t.Fatalf("stored registrations = %d, want 1", got)
+	}
+	if log := w.srv.LogText(); !strings.Contains(log, "siege: save siege clan") {
+		t.Fatalf("server log lacks the failed write:\n%s", log)
+	}
+}
+
+// TestCastleOwnerWriteRetriesAFailedTransaction pins that an owner change
+// whose second statement the database fails once is run again as a whole.
+func TestCastleOwnerWriteRetriesAFailedTransaction(t *testing.T) {
+	fault := &dbtest.Fault{}
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
+	knights, ok := w.srv.Clans.Table().Get(knightsClanID)
+	if !ok {
+		t.Fatal("no Knights clan")
+	}
+	fault.FailNth("UPDATE clan_data SET hasCastle=?", 1)
+
+	if _, ok := w.srv.Castles.SetOwner(gludioSiegeOf(t, w).Castle(), knights); !ok {
+		t.Fatal("Knights did not take Gludio")
+	}
+	if got := queryInt(t, w, `SELECT hasCastle FROM clan_data WHERE clan_id = ?`, knightsClanID); got != 1 {
+		t.Fatalf("stored castle = %d, want 1", got)
+	}
+	if log := w.srv.LogText(); !strings.Contains(log, "castle: update owner") {
+		t.Fatalf("server log lacks the failed write:\n%s", log)
+	}
+}
+
+// TestFailingResidenceWritesAreGivenUp pins that a siege and a castle write
+// the database keeps failing are each run three times and logged, and that
+// their lane then carries the next write.
+func TestFailingResidenceWritesAreGivenUp(t *testing.T) {
+	fault := &dbtest.Fault{}
+	w := bootSiegeClanWorld(t, nil, []string{registerOnGludio(knightsClanID, "ATTACKER")},
+		gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
+	gludio := gludioSiegeOf(t, w)
+
+	fault.Arm()
+	gludio.ClearAll()
+	gludio.Castle().SetNextTaxPercent(7, true)
+	w.srv.FlushPersistence(t)
+	fault.Disarm()
+
+	log := w.srv.LogText()
+	for _, what := range []string{"siege: delete siege clans", "castle: update next tax"} {
+		if got := strings.Count(log, what); got != 3 {
+			t.Fatalf("%q logged %d times, want 3:\n%s", what, got, log)
+		}
+	}
+	if got := queryInt(t, w, storedKnightsAttack, knightsClanID); got != 1 {
+		t.Fatalf("stored registrations = %d, want the 1 never deleted", got)
+	}
+
+	gludio.Castle().SetNextTaxPercent(9, true)
+	if got := queryInt(t, w, storedGludioNextTax); got != 9 {
+		t.Fatalf("stored next tax = %d, want 9", got)
+	}
+}
