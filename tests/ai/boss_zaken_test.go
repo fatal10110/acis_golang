@@ -337,12 +337,6 @@ func TestZakenRestoresOutsideItsTerritory(t *testing.T) {
 	w.wantCounts(t, "1.7 s after Zaken appeared outside its territory", map[int32]int{})
 }
 
-// wantsOrCast reports whether h wants skill id, or cast it in frames.
-func wantsOrCast(frames [][]byte, h *npc.Hostile, id modelskill.ID) bool {
-	_, ok := castDesireOf(h, id)
-	return ok || len(castsOf(frames, h, id)) > 0
-}
-
 // settle lets every wave be placed and timer 1001's first check run, which
 // draw, so the draws a test queues next reach the hooks it drives (until
 // the next check, 30 s later). Each wave starts the timer for the next one
