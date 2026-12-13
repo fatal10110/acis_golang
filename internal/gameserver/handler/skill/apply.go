@@ -63,7 +63,7 @@ func landEffects(effector effect.Actor, effected Actor, def modelskill.Definitio
 	}
 	source, canRoll := asCreature(effected)
 	for _, tmpl := range templates {
-		if tmpl.EffectPowerSet && tmpl.EffectPower >= 0 {
+		if formulas.EffectRolls(tmpl.EffectPowerSet, tmpl.EffectPower) {
 			if !canRoll {
 				if tmpl.Icon {
 					resisted++

@@ -2,13 +2,13 @@ package geodata
 
 import (
 	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
-	"github.com/rs/zerolog"
 )
 
 func TestLoadRegions(t *testing.T) {
@@ -21,7 +21,7 @@ func TestLoadRegions(t *testing.T) {
 		writeFlatL2OFF(t, dir, listedX, listedY, 80)
 
 		var logs bytes.Buffer
-		e, err := LoadRegions(dir, L2OFF, listed, zerolog.New(&logs))
+		e, err := LoadRegions(dir, L2OFF, listed, slog.New(slog.NewJSONHandler(&logs, nil)))
 		if err != nil {
 			t.Fatalf("LoadRegions(): %v", err)
 		}
@@ -38,7 +38,7 @@ func TestLoadRegions(t *testing.T) {
 		dir := t.TempDir()
 		writeFlatL2OFF(t, dir, listedX, listedY, 80)
 
-		e, err := LoadRegions(dir, L2OFF, nil, zerolog.Nop())
+		e, err := LoadRegions(dir, L2OFF, nil, slog.New(slog.DiscardHandler))
 		if err != nil {
 			t.Fatalf("LoadRegions(): %v", err)
 		}
@@ -52,7 +52,7 @@ func TestLoadRegions(t *testing.T) {
 		dir := t.TempDir()
 		writeFlatL2J(t, dir, listedX, listedY, -40)
 
-		e, err := LoadRegions(dir, L2J, listed, zerolog.Nop())
+		e, err := LoadRegions(dir, L2J, listed, slog.New(slog.DiscardHandler))
 		if err != nil {
 			t.Fatalf("LoadRegions(): %v", err)
 		}
@@ -69,7 +69,7 @@ func TestLoadRegions(t *testing.T) {
 		regions = append(regions, Region{X: 17, Y: 25}, Region{X: 22, Y: 16})
 
 		var logs bytes.Buffer
-		_, err := LoadRegions(dir, L2OFF, regions, zerolog.New(&logs))
+		_, err := LoadRegions(dir, L2OFF, regions, slog.New(slog.NewJSONHandler(&logs, nil)))
 		if err == nil {
 			t.Fatal("LoadRegions() error = nil, want error for missing listed regions")
 		}
@@ -99,7 +99,7 @@ func TestLoadRegions(t *testing.T) {
 		if err := os.WriteFile(path, []byte("too short"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadRegions(dir, L2OFF, listed, zerolog.Nop())
+		_, err := LoadRegions(dir, L2OFF, listed, slog.New(slog.DiscardHandler))
 		if err == nil || !strings.Contains(err.Error(), path) {
 			t.Fatalf("LoadRegions() error = %v, want failure naming %s", err, path)
 		}
@@ -115,14 +115,14 @@ func TestLoadRegions(t *testing.T) {
 		if err := os.Chmod(path, 0); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadRegions(dir, L2OFF, listed, zerolog.Nop())
+		_, err := LoadRegions(dir, L2OFF, listed, slog.New(slog.DiscardHandler))
 		if err == nil || !strings.Contains(err.Error(), "permission denied") {
 			t.Fatalf("LoadRegions() error = %v, want permission failure", err)
 		}
 	})
 
 	t.Run("unknown geo type errors", func(t *testing.T) {
-		if _, err := LoadRegions(t.TempDir(), "bogus", listed, zerolog.Nop()); err == nil {
+		if _, err := LoadRegions(t.TempDir(), "bogus", listed, slog.New(slog.DiscardHandler)); err == nil {
 			t.Fatal("LoadRegions() error = nil, want error")
 		}
 	})

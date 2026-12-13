@@ -9,7 +9,7 @@ import "testing"
 // Formulas.calcMagicDam(Cubic, ...) (Formulas.java:644-694). None was
 // derived from the Go code.
 
-func TestCubicMAtkModifierMatchesReference(t *testing.T) {
+func TestMAtkModifierMatchesReference(t *testing.T) {
 	tests := []struct {
 		mAtk, mDef float64
 		bss        bool
@@ -23,8 +23,8 @@ func TestCubicMAtkModifierMatchesReference(t *testing.T) {
 		{820, 57, true, 11.052353101476484},
 	}
 	for _, tt := range tests {
-		if got := CubicMAtkModifier(tt.mAtk, tt.mDef, tt.bss); got != tt.want {
-			t.Errorf("CubicMAtkModifier(%v, %v, %v) = %v, want %v", tt.mAtk, tt.mDef, tt.bss, got, tt.want)
+		if got := MAtkModifier(tt.mAtk, tt.mDef, tt.bss); got != tt.want {
+			t.Errorf("MAtkModifier(%v, %v, %v) = %v, want %v", tt.mAtk, tt.mDef, tt.bss, got, tt.want)
 		}
 	}
 }
@@ -34,11 +34,11 @@ func TestCubicSkillSuccessRateMatchesReference(t *testing.T) {
 		base, stat, vuln, mAtk, lvl float64
 		want                        float64
 	}{
-		{80, 0.8, 1.0, CubicMAtkModifier(282, 100, false), 1.04, 99},
-		{80, 1.2, 1.3, CubicMAtkModifier(1975, 385, true), 1.0, 99},
-		{15, 0.5, 0.5, CubicMAtkModifier(282, 733, false), 0.9, 1},
+		{80, 0.8, 1.0, MAtkModifier(282, 100, false), 1.04, 99},
+		{80, 1.2, 1.3, MAtkModifier(1975, 385, true), 1.0, 99},
+		{15, 0.5, 0.5, MAtkModifier(282, 733, false), 0.9, 1},
 		{70, 1, 1, 1, 1, 70},
-		{20, 2, 2, CubicMAtkModifier(1975, 50, true), 1.2, 99},
+		{20, 2, 2, MAtkModifier(1975, 50, true), 1.2, 99},
 	}
 	for _, tt := range tests {
 		in := SkillSuccessInput{BaseChance: tt.base, StatModifier: tt.stat, VulnModifier: tt.vuln, MAtkModifier: tt.mAtk, LevelModifier: tt.lvl}

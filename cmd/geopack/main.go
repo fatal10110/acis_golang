@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -43,7 +44,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	geoType := geodata.GeoType(props.String("GeoDataType", string(geodata.L2OFF)))
 	regions := geoconfig.ListedRegions(props)
 
-	stats, err := geodata.WriteCache(*out, dir, geoType, regions, zerolog.New(stderr))
+	stats, err := geodata.WriteCache(*out, dir, geoType, regions, slog.New(zerolog.NewSlogHandler(zerolog.New(stderr))))
 	if err != nil {
 		fmt.Fprintf(stderr, "geopack: %v\n", err)
 		return 1

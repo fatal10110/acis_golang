@@ -192,13 +192,16 @@ type BlowRateInput struct {
 	Behind, Front, Backstab   bool
 }
 
-// BlowSucceeds matches calcBlowRate's per-mille roll and its Backstab caps.
-func BlowSucceeds(in BlowRateInput, roll int) bool {
+// BlowLandRate returns the per-mille chance a blow lands: twice the skill's
+// base rate scaled by the attacker's DEX, blow-rate and position multipliers,
+// capped at 800, or 1000 for Backstab. Backstab from the front is 30 whatever
+// the multipliers, and a skill with no base rate never lands.
+func BlowLandRate(in BlowRateInput) float64 {
 	if in.BaseRate == 0 {
-		return false
+		return 0
 	}
 	if in.Backstab && in.Front {
-		return 30 > roll
+		return 30
 	}
 	posMul := 1.1
 	if in.Behind {
@@ -211,7 +214,13 @@ func BlowSucceeds(in BlowRateInput, roll int) bool {
 	if in.Backstab {
 		cap = 1000
 	}
-	return math.Min(rate, cap) > float64(roll)
+	return math.Min(rate, cap)
+}
+
+// BlowSucceeds reports whether a blow lands, given roll, a uniform random draw
+// in [0, 1000).
+func BlowSucceeds(in BlowRateInput, roll int) bool {
+	return BlowLandRate(in) > float64(roll)
 }
 
 // BlowDamage computes a blow-type skill's damage. Unlike the other damage

@@ -23,7 +23,7 @@ func ResolveCubicSkillSuccessInput(owner, target FormulaActor, def modelskill.De
 	typ := def.LandingEffectType()
 	mAtkMod := 1.0
 	if def.Magic {
-		mAtkMod = formulas.CubicMAtkModifier(cubicMAtk, target.MDef(), bss)
+		mAtkMod = formulas.MAtkModifier(cubicMAtk, target.MDef(), bss)
 	}
 	return formulas.SkillSuccessInput{
 		BaseChance:    base,
