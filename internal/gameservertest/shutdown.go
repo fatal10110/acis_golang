@@ -59,6 +59,14 @@ func (h *shutdownHarness) authResponse(resolve func(string, bool)) func(string, 
 	}
 }
 
+// relink makes LoginEntry sync over loginLink, the link that replaced the
+// one wire was given.
+func (h *shutdownHarness) relink(loginLink *network.LoginLink) {
+	h.syncMu.Lock()
+	defer h.syncMu.Unlock()
+	h.loginLink = loginLink
+}
+
 // wire builds the listing pushed over loginLink, registered under its
 // name, and the countdown ticking on q.
 func (h *shutdownHarness) wire(loginLink *network.LoginLink, maxPlayers int32, q *queues, notices shutdown.Notifier, log zerolog.Logger) (*network.LoginStatus, *shutdown.Countdown) {

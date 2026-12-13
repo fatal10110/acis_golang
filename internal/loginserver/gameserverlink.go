@@ -32,9 +32,12 @@ type GameServerLink struct {
 	accounts        accessLevelStore
 	registrations   registrationStore
 	allowNewServers bool
-	flood           *netutil.FloodGuard
-	roster          *LinkRoster
-	log             zerolog.Logger
+	// trusted holds the ids TrustGameServers named; written only before
+	// Serve, so the link goroutines read it without a lock.
+	trusted map[int]bool
+	flood   *netutil.FloodGuard
+	roster  *LinkRoster
+	log     zerolog.Logger
 
 	// lookupHost resolves a registering server's advertised host name.
 	lookupHost func(string) ([]string, error)
@@ -79,6 +82,17 @@ func NewGameServerLink(
 		roster:          roster,
 		log:             log,
 		lookupHost:      net.LookupHost,
+	}
+}
+
+// TrustGameServers marks the registered server ids that may also change the
+// access level of an account no other server holds (see
+// onChangeAccessLevel). With none marked, no server may. Call it before
+// Serve.
+func (l *GameServerLink) TrustGameServers(ids ...int) {
+	l.trusted = make(map[int]bool, len(ids))
+	for _, id := range ids {
+		l.trusted[id] = true
 	}
 }
 
@@ -473,21 +487,28 @@ func (l *GameServerLink) onChangeAccessLevel(c *gameServerConn, payload []byte) 
 		l.log.Warn().Str("ip", c.remoteIP.String()).Err(err).Msg("gameserver link")
 		return
 	}
-	// Only an account this server admitted with valid session keys, and not
-	// since logged out or admitted elsewhere, may have its access level
-	// changed by it; a linked server cannot promote or ban any other account,
-	// whatever names it reports online (#4655).
-	if !l.servers.AdmittedOn(c.id, cal.Account) {
-		l.log.Warn().Int("server_id", c.id).Str("account", cal.Account).Int32("level", cal.Level).Msg("change access level: ignored, account not online on this server")
-		return
+	// A server may change the access level of an account it admitted with
+	// valid session keys, not since logged out or admitted elsewhere; the
+	// names it reports online give it nothing (#4655). A server the operator
+	// trusts, known by the id it authenticated as, may also change an account
+	// no other server holds (#5480). The name is folded to the stored login
+	// first: the database matches it regardless of case, so the holder checks
+	// must too.
+	account := model.NormalizeLogin(cal.Account)
+	if !l.servers.AdmittedOn(c.id, account) {
+		if !l.trusted[c.id] || l.servers.HeldElsewhere(c.id, account) {
+			l.log.Warn().Int("server_id", c.id).Str("account", account).Int32("level", cal.Level).Bool("trusted", l.trusted[c.id]).Msg("change access level: ignored, account not online on this server")
+			return
+		}
+		l.log.Info().Int("server_id", c.id).Str("account", account).Int32("level", cal.Level).Msg("change access level: account not admitted, applied for a trusted server")
 	}
 	if l.accounts == nil {
-		l.log.Error().Str("account", cal.Account).Msg("change access level: no account store")
+		l.log.Error().Str("account", account).Msg("change access level: no account store")
 		return
 	}
 	c.writes.enqueue(func(ctx context.Context) {
-		if err := l.accounts.SetAccessLevel(ctx, cal.Account, int(cal.Level)); err != nil {
-			l.log.Error().Str("account", cal.Account).Err(err).Msg("change access level")
+		if err := l.accounts.SetAccessLevel(ctx, account, int(cal.Level)); err != nil {
+			l.log.Error().Str("account", account).Err(err).Msg("change access level")
 		}
 	})
 }
