@@ -158,8 +158,8 @@ func SkillVulnerabilityStat(typ string) (stat.Stat, bool) {
 
 // MAtkModifier returns the magic-attack term of a magic skill's landing roll:
 // the caster's M.Atk, quadrupled under a blessed spiritshot, against the
-// target's M.Def. A cubic casts with its own M.Atk. The term of a skill that
-// is not magic is 1.
+// target's M.Def. A cubic casts with its own M.Atk. A caller uses 1 instead for
+// a skill that is not magic.
 func MAtkModifier(mAtk, mDef float64, bss bool) float64 {
 	if bss {
 		mAtk *= 4
