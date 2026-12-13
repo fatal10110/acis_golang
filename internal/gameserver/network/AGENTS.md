@@ -58,8 +58,7 @@ The `Frame<Name>` function stays in `serverpackets`: it turns server values into
 calls the encoder on a pooled writer from `newWriter`. Call the encoder directly, not through a
 function value, so a slice field does not escape to the heap. A packet that takes server model
 types keeps the model-to-fields step there, and so does every rule about what a viewer is shown;
-`serverpackets` writes no body of its own. The one exception is `ConfirmDlg`, whose layout does not
-say which of its optional trailing fields it carries.
+`serverpackets` writes no body of its own.
 
 Inbound frames dispatch through the registries in `client_dispatch.go`: `newGameInbound` keys the
 opcode byte, `newGameExInbound` the Extended sub-opcode. A new packet is one `register(...)` line

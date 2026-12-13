@@ -94,9 +94,35 @@ func (s *Service) RaiseLevel(c *player.Character, pay LevelPayer, now time.Time)
 		return []any{LevelFailed{}}
 	}
 	pay.TakeSP(price.sp)
+	level := info.Level + 1
 	cl.mu.Lock()
-	defer cl.mu.Unlock()
-	return []any{LevelRaised{Level: s.setLevelLocked(cl, info.Level+1)}}
+	cl.level = level
+	cl.mu.Unlock()
+	s.storePaidLevel(cl, c, level)
+	return []any{LevelRaised{Level: level}}
+}
+
+// storePaidLevel stores cl's new level together with the SP left to the class
+// of c that paid for it, as one transaction, so neither lands without the
+// other and the SP does not wait for the next character save (parity exception
+// #5615). Call it on c's queue, after the payment, without cl.mu held.
+//
+// The write is queued on c's lane, not the clan's: every save of c is queued
+// there from c's own queue, so a save taken after this payment lands after it,
+// however long the write is retried. The changes of a clan's level are ordered
+// on the clan's lane, and one may have landed while this write waited, so once
+// it lands the level the clan has by then is queued there.
+func (s *Service) storePaidLevel(cl *Clan, c *player.Character, level int) {
+	charID, classIndex, sp := c.ID, c.SkillSaveClassIndex(), c.ProgressionValues().SP
+	s.writeRow(charID, "update paid clan level", func(ctx context.Context, st Store) error {
+		if err := st.UpdateLevelPaid(ctx, cl.id, level, charID, classIndex, sp); err != nil {
+			return err
+		}
+		cl.mu.Lock()
+		defer cl.mu.Unlock()
+		s.setLevelLocked(cl, cl.level)
+		return nil
+	})
 }
 
 // raiseLevelForReputation raises cl from level, which costs reputation.

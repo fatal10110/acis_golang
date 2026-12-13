@@ -27,13 +27,6 @@ func newWriter() *wire.Writer {
 	return w
 }
 
-// newFrameWriter returns a pooled frame writer that starts with opcode.
-func newFrameWriter(opcode byte) *wire.Writer {
-	w := newWriter()
-	w.WriteUint8(opcode)
-	return w
-}
-
 func poolable(w *wire.Writer) bool {
 	return w.Cap() <= maxPacketWriterCapacity
 }
