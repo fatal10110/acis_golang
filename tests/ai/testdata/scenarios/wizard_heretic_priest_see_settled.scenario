@@ -1,0 +1,27 @@
+# WizardHereticPriestAggressive (22143) as in wizard_heretic_priest_see, but settled (nine AI
+# cycles) in its territory: free to start a cast the moment it has a desire. It sees the cleric,
+# wants both magics on it and sends it away in the same hook; the cycle then no longer knows the
+# cleric, so it drops both desires and starts no cast on it.
+trace internal/gameserver/script/testdata/oracle/scenarios/wizard_heretic_priest_see_settled.golden
+character Hunter 20
+class 15
+random always 0
+script script.ai.individual.DefaultNpc
+script script.ai.individual.Monster.MonsterAI
+script script.ai.individual.Monster.WizardBase.WizardBase
+script script.ai.individual.Monster.WizardBase.Wizard.Wizard
+script script.ai.individual.Monster.WizardBase.Wizard.WizardHereticPriestAggressive
+npc priest 22143 Monster 1000 0 0 skill HOLD_MAGIC 4047 9 skill DEBUFF 4466 3 skill W_SHORT_RANGE_DD_MAGIC 4629 9 skill W_LONG_RANGE_DD_MAGIC 4668 9 ai party_members=0
+member Mate 20 -1500 0 0
+
+tick x9
+approach priest
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S ActionFailed
+  S TeleportToLocation obj=player loc=0,0,0 fast=0
+  S DeleteObject obj=priest
+  desires priest -
+  at player -10 -20 -30

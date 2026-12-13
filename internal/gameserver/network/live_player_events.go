@@ -569,16 +569,23 @@ func (p *livePlayer) emitRequestEvent(ev event.Event) bool {
 	case event.TeleportRequested:
 		at := location.Location{X: e.X, Y: e.Y, Z: e.Z}
 		radius := e.Radius
+		arrive := func() {}
 		if !e.OwnQueue {
-			l.dropThreatAhead(live)
+			arrive = l.leaveAhead(live)
 		}
 		if !e.Forced {
-			onOwnQueue(live, e.OwnQueue, func() { l.teleportLivePlayer(live, at, radius) })
+			onOwnQueue(live, e.OwnQueue, func() {
+				defer arrive()
+				l.teleportLivePlayer(live, at, radius)
+			})
 			break
 		}
 		// A forced move waiting for live's own landing yields to a jail
 		// term or an Olympiad match begun meanwhile.
-		onOwnQueue(live, e.OwnQueue, func() { l.forceTeleportLivePlayer(live, at, radius, atLarge(live)) })
+		onOwnQueue(live, e.OwnQueue, func() {
+			defer arrive()
+			l.forceTeleportLivePlayer(live, at, radius, atLarge(live))
+		})
 	case event.InstantTeleportRequested:
 		// A script asks it from any queue (a swap moves two players from
 		// an NPC hook): the jump runs on live's own queue, inside the call
@@ -587,10 +594,14 @@ func (p *livePlayer) emitRequestEvent(ev event.Event) bool {
 		onOwnQueue(live, e.OwnQueue, func() { l.instantTeleportLivePlayer(live, j) })
 	case event.RecallRequested:
 		dest := e.Destination
+		arrive := func() {}
 		if !e.OwnQueue {
-			l.dropThreatAhead(live)
+			arrive = l.leaveAhead(live)
 		}
-		onOwnQueue(live, e.OwnQueue, func() { l.recallLivePlayer(live, dest) })
+		onOwnQueue(live, e.OwnQueue, func() {
+			defer arrive()
+			l.recallLivePlayer(live, dest)
+		})
 	case event.Relocated:
 		reason := revalidateStep
 		if e.Placed {

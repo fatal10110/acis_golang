@@ -258,11 +258,12 @@ func (f *Folk) MovementDisabled() bool {
 // SilentMoving reports whether an effect lets the NPC move unseen.
 func (f *Folk) SilentMoving() bool { return f.effects.IsAffected(effect.FlagSilentMove) }
 
-// Knows reports whether other is in the NPC's known list. An invisible
-// player or its summon is never known.
+// Knows reports whether other is in the NPC's known list. A player a
+// teleport is taking away, or an invisible player or its summon, is never
+// known.
 func (f *Folk) Knows(other attackable.Combatant) bool {
 	tracked, ok := other.(world.Tracked)
-	return ok && world.Knows(f, tracked) && !attackable.HiddenActingPlayer(other)
+	return ok && world.Knows(f, tracked) && !departing(other) && !attackable.HiddenActingPlayer(other)
 }
 
 // inWorld reports whether target is still registered in f's world. With no

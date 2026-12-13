@@ -1175,11 +1175,18 @@ func (h *Hostile) OutOfControl() bool {
 
 // Knows reports whether target is currently visible to this NPC.
 // attackable stays a leaf, so a Combatant is not statically a world object;
-// one that is not on the grid is never known, nor is an invisible player
-// or its summon.
+// one that is not on the grid is never known, nor is a player a teleport is
+// taking away, nor an invisible player or its summon.
 func (h *Hostile) Knows(target attackable.Combatant) bool {
 	tracked, ok := target.(world.Tracked)
-	return ok && world.Knows(h, tracked) && !attackable.HiddenActingPlayer(target)
+	return ok && world.Knows(h, tracked) && !departing(target) && !attackable.HiddenActingPlayer(target)
+}
+
+// departing reports whether c is a player that a teleport asked from another
+// queue has yet to move: it is gone for every NPC already.
+func departing(c attackable.Combatant) bool {
+	d, ok := c.(interface{ Departing() bool })
+	return ok && d.Departing()
 }
 
 // InWorld reports whether target is still registered in h's world. With no

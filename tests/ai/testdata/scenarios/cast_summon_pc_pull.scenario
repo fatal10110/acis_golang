@@ -3,8 +3,9 @@
 # selection casts. The cast finishing well pulls the character onto the NPC (its aborts, a
 # TeleportToLocation, not fast, and its view emptied) and clears i_ai1. The pull takes the character
 # out of the NPC's surroundings inside the hook, so the NPC hates it no more: the hook finds it is not
-# the one it hates most, draws nothing and wants no physical special skill (4073) on it. Its attack
-# desire stays. Neither before nor after the character lands (Appearing) does the NPC strike.
+# the one it hates most, draws nothing and wants no physical special skill (4073) on it. The cast's
+# end re-runs the NPC's desire selection, which no longer knows the character and drops its attack
+# desire. Neither before nor after the character lands (Appearing) does the NPC strike.
 driven
 trace internal/gameserver/script/testdata/oracle/scenarios/cast_summon_pc_pull.golden
 character Hunter 20
@@ -28,7 +29,7 @@ advance 3s
   S DeleteObject obj=summoner
   mem summoner i_ai0=1 i_ai1=0
   hate summoner 0
-  desires summoner attack(player)=275
+  desires summoner -
 tick x2
 appear
 tick x2
