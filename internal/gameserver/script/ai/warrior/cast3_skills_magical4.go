@@ -35,15 +35,15 @@ func Cast3SkillsMagical4Hooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			hpRatio := n.HPRatio()
 			if s.Rnd(100) < 33 && hpRatio < 0.7 {
-				castByType(n, n, npc.SkillTypeMagicHeal)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			if attacker.Playable() {
 				if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && hpRatio > 0.5 {
-					castByType(n, n, npc.SkillTypeBuff)
+					n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				} else if s.Rnd(200) < 1 && n.Int(script.SlotIntAI2) == 0 && hpRatio > 0.6 {
 					if mostHated := n.MostHated(); mostHated != nil {
 						if unmarked(s, n, attacker, npc.SkillTypeCheckMagic, npc.SkillTypeCheckMagic1, npc.SkillTypeCheckMagic2) {
-							castByType(n, attacker, npc.SkillTypeCancelMagic)
+							n.CastByType(attacker, npc.SkillTypeCancelMagic, 1000000)
 							n.SetInt(script.SlotIntAI2, 1)
 						}
 					}
@@ -55,7 +55,7 @@ func Cast3SkillsMagical4Hooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if s.Rnd(100) < 33 && called.Intention() != script.IntentionAttack {
-				castByType(called, e.Caller, npc.SkillTypeMagicHeal)
+				called.CastByType(e.Caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

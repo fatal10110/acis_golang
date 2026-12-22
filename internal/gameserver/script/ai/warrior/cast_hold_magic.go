@@ -26,7 +26,7 @@ func CastHoldMagic() script.Script {
 // castHold makes n want to cast its hold magic on target, weight 1000000,
 // and marks IntAI0 that it did.
 func castHold(n *script.NPC, target script.Creature) {
-	addCastByType(n, target, npc.SkillTypeHoldMagic, 1000000)
+	n.CastByType(target, npc.SkillTypeHoldMagic, 1000000)
 	n.SetInt(script.SlotIntAI0, 1)
 }
 

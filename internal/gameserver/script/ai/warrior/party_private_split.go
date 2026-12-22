@@ -30,9 +30,9 @@ func PartyPrivateSplit() script.Script {
 			n, c := e.NPC, e.Creature
 			if script.Same(c, n.TopDesireTarget()) {
 				if s.Rnd(100) < 50 {
-					castByType(n, c, npc.SkillTypePhysicalSpecial1)
+					n.CastByType(c, npc.SkillTypePhysicalSpecial1, 1000000)
 				} else {
-					castByType(n, c, npc.SkillTypePhysicalSpecial2)
+					n.CastByType(c, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 				if !c.Playable() {
 					return

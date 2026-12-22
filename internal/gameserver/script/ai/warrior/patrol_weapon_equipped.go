@@ -33,7 +33,7 @@ func PatrolWeaponEquipped() script.Script {
 			n := e.NPC
 			if p, ok := e.Creature.(*script.Player); ok {
 				if p.RightHandItemID() != 0 {
-					addCastByType(n, p, npc.SkillTypeDebuff, 1000000)
+					n.CastByType(p, npc.SkillTypeDebuff, 1000000)
 					n.SetSlot(script.SlotCreature0, p)
 				}
 			}
@@ -45,10 +45,10 @@ func PatrolWeaponEquipped() script.Script {
 				if top := n.TopDesireTarget(); top != nil {
 					if script.Same(top, attacker) {
 						if s.Rnd(100) < 33 {
-							addCastByType(n, attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+							n.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 						}
 						if s.Rnd(100) < 33 {
-							addCastByType(n, attacker, npc.SkillTypeDebuff2, 1000000)
+							n.CastByType(attacker, npc.SkillTypeDebuff2, 1000000)
 						}
 					}
 					// A hit of no damage counts as 1, for the parent too.

@@ -24,7 +24,7 @@ func healerHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(_ *script.Script, e script.Created) {
 			n := e.NPC
-			castByType(n, n, npc.SkillTypeBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeBuff, 1000000)
 			n.SetInt(script.SlotIntAI1, 0)
 			n.SetInt(script.SlotIntAI2, 0)
 		},
@@ -49,11 +49,11 @@ func healerHooks() script.Hooks {
 			i0 := s.Rnd(100)
 			if caller.HPRatio() > 0.5 {
 				if i0 < 33 {
-					castByType(called, caller, npc.SkillTypeBuff, 1000000)
-					castByType(called, e.Attacker, npc.SkillTypeDebuff, 1000000)
+					called.CastByType(caller, npc.SkillTypeBuff, 1000000)
+					called.CastByType(e.Attacker, npc.SkillTypeDebuff, 1000000)
 				}
 			} else if i0 < 50 {
-				castByType(called, caller, npc.SkillTypeHeal, 1000000)
+				called.CastByType(caller, npc.SkillTypeHeal, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

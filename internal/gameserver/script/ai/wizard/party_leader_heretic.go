@@ -42,8 +42,8 @@ func PartyLeaderHereticAggressive() script.Script {
 			n, c := e.NPC, e.Creature
 			// An NPC is never playable: this branch never runs.
 			if c.Playable() && script.Same(c, n) {
-				castByType(n, c, npc.SkillTypeSpecialAttack, 1000000)
-				castByType(n, n, npc.SkillTypeSelfMagicHeal, 1000000)
+				n.CastByType(c, npc.SkillTypeSpecialAttack, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfMagicHeal, 1000000)
 			}
 			if n.LifeTime() > 7 && n.InMyTerritory() && n.HateList().Size() == 0 && !fighting(n.Intention()) {
 				s.BroadcastScriptEventEx(n, eventHelpCall, c.ObjectID(), n.ObjectID(), int(n.IntParamOr("HelpCastRange", 500)))

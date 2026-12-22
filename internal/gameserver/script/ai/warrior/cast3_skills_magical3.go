@@ -43,13 +43,13 @@ func Cast3SkillsMagical3Hooks() script.Hooks {
 				if topDesireTarget != nil && script.Same(topDesireTarget, attacker) {
 					debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-						castByType(n, attacker, npc.SkillTypeDebuff)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 				}
 				dist := n.Distance2D(attacker)
 				if dist > 100 {
 					if topDesireTarget != nil && script.Same(topDesireTarget, attacker) && s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
 				s.StartTimer("2001", n, nil, 12000*time.Millisecond)
@@ -76,10 +76,10 @@ func Cast3SkillsMagical3Hooks() script.Hooks {
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				debuff, _ := called.SkillByType(npc.SkillTypeDebuff)
 				if s.Rnd(100) < 33 && s.AbnormalLevel(called, debuff) <= 0 {
-					castByType(called, attacker, npc.SkillTypeDebuff)
+					called.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 				}
 				if called.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypeDDMagic)
+					called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -112,10 +112,10 @@ func Cast3SkillsMagical3Aggressive() script.Script {
 			if n.LifeTime() > 7 && n.Intention() == script.IntentionWander && n.InMyTerritory() {
 				debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 				if s.Rnd(100) < 33 && s.AbnormalLevel(c, debuff) <= 0 {
-					castByType(n, c, npc.SkillTypeDebuff)
+					n.CastByType(c, npc.SkillTypeDebuff, 1000000)
 				}
 				if n.Distance2D(c) > 100 && s.Rnd(100) < 33 {
-					castByType(n, c, npc.SkillTypeDDMagic)
+					n.CastByType(c, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)

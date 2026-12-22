@@ -24,7 +24,7 @@ func PrimevalPlant() script.Script {
 			n := e.NPC
 			if strings.EqualFold(e.Name, "5001") {
 				if int32(s.Rnd(100)) <= n.IntParam("ProbSelfRangeDeBuff1") {
-					addCastByType(n, n, npc.SkillTypeSelfRangeDebuff1, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfRangeDebuff1, 1000000)
 				}
 			}
 			return base.Timer(s, e)

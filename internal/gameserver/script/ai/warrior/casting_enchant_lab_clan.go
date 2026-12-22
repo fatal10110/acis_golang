@@ -26,7 +26,7 @@ func castingEnchantLabClan1Hooks() script.Hooks {
 			// Its four buffs all read BUFF1, and its first two level tests
 			// (at most 0, at least 0) between them pass at any level the
 			// member holds it at, so the member always gets BUFF1.
-			addCastByType(e.Called, e.Caller, npc.SkillTypeBuff1, 1000000)
+			e.Called.CastByType(e.Caller, npc.SkillTypeBuff1, 1000000)
 			base.ClanAttacked(s, e)
 		},
 	}).Named("WarriorCastingEnchantLabClan1")
@@ -81,7 +81,7 @@ func PhysicalSpecialLabAggressive() script.Script {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			if s.Rnd(100) < 33 {
-				addCastByType(e.NPC, e.Attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+				e.NPC.CastByType(e.Attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -106,7 +106,7 @@ func PhysicalSpecialLabRunAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.HPRatio() < 0.4 {
-				addCastByType(n, e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				n.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				if !n.InMyTerritory() {
 					n.AddMoveToDesire(n.SpawnLocation(), 1000000)
 				}

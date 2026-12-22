@@ -25,11 +25,11 @@ func CorpseNecroLongAggressive() script.Script {
 			if n.Intention() != script.IntentionAttack {
 				dist := n.Distance2D(c)
 				if n.LifeTime() > 7 && dist > 100 && s.Rnd(100) < 33 && n.InMyTerritory() {
-					addCastByType(n, c, npc.SkillTypePhysicalSpecial, 1000000)
+					n.CastByType(c, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				if c.Dead() && dist < 100 && s.Rnd(100) < 33 {
 					if n.MostHated() != nil {
-						addCastByType(n, c, npc.SkillTypeDDMagic2, 1000000)
+						n.CastByType(c, npc.SkillTypeDDMagic2, 1000000)
 					}
 				}
 			}
@@ -40,10 +40,10 @@ func CorpseNecroLongAggressive() script.Script {
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) {
 					if n.Distance2D(attacker) > 100 {
-						addCastByType(n, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 					if s.Rnd(100) < 33 && n.HPRatio() < 0.4 {
-						addCastByType(n, attacker, npc.SkillTypeDDMagic1, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 				}
 			}
@@ -52,7 +52,7 @@ func CorpseNecroLongAggressive() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && called.Distance2D(attacker) > 100 {
-				addCastByType(called, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

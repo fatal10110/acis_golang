@@ -29,11 +29,11 @@ func corpseNecroHooks() script.Hooks {
 				if top := n.TopDesireTarget(); top != nil {
 					hpRatio := n.HPRatio()
 					if hpRatio > 0.9 && n.Intention() != script.IntentionAttack {
-						castByType(n, attacker, npc.SkillTypeDebuff, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 						n.SetSlot(script.SlotCreature0, attacker)
 					}
 					if script.Same(top, attacker) && hpRatio < 0.4 && s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
 			}

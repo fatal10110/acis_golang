@@ -22,7 +22,7 @@ func royalRushBombHooks() script.Hooks {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if int32(s.Rnd(100)) < n.IntParamOr("SelfRangeDDMagicRate", 33) && n.HPRatio()*100 < float64(n.IntParamOr("DDMagicUseHpRate", 30)) {
-				castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+				n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 			}
 			base.Attacked(s, e)
 		},

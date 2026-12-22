@@ -26,14 +26,14 @@ func CorpseVampireHooks() script.Hooks {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
-			addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			if strings.EqualFold(e.Name, "2001") {
 				if n := e.NPC; n.Intention() != script.IntentionAttack {
-					addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 				}
 			}
 			return base.Timer(s, e)
@@ -47,7 +47,7 @@ func CorpseVampireHooks() script.Hooks {
 						n.AddCastDesire(attacker, debuff, 1000000)
 					}
 					if s.Rnd(100) < 33 && n.HPRatio() < 0.5 && n.Int(script.SlotIntAI0) == 0 {
-						addCastByType(n, attacker, npc.SkillTypeDDMagic1, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 				}
 			}
@@ -91,7 +91,7 @@ func CorpseVampireMobHate() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() == script.IntentionAttack {
 				if called.Distance2D(attacker) < 100 && s.Rnd(100) < 33 {
-					addCastByType(called, attacker, npc.SkillTypeDDMagic2, 1000000)
+					called.CastByType(attacker, npc.SkillTypeDDMagic2, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

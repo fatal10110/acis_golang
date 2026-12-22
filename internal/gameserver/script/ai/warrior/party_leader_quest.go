@@ -37,7 +37,7 @@ func RoyalRushPartyLeader() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial1)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 					if s.Rnd(100) < 33 && n.Int(script.SlotIntAI0) == 0 {
 						at := script.LocOf(attacker)

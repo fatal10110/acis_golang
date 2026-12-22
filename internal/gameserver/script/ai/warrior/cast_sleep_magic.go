@@ -67,7 +67,7 @@ func castSleepMagicHooks() script.Hooks {
 				if n.Int(script.SlotIntAI0) == 0 {
 					n.SetInt(script.SlotIntAI0, 1)
 				} else if n.Int(script.SlotIntAI0) == 1 && !script.Same(mostHated, attacker) && s.Rnd(100) < 30 && n.HPRatio() > 0.1 {
-					addCastByType(n, attacker, npc.SkillTypeSleepMagic, 1000000)
+					n.CastByType(attacker, npc.SkillTypeSleepMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)

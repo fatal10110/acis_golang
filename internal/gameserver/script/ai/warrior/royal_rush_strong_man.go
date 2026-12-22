@@ -24,7 +24,7 @@ func RoyalRushStrongMan1() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.LookNeighbor()
-			addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 
 			s.StartTimerAtFixedRate("6001", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 
@@ -40,7 +40,7 @@ func RoyalRushStrongMan1() script.Script {
 			if n.LifeTime() > 7 && n.InMyTerritory() && n.Intention() != script.IntentionAttack {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, c) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 				}
 			}
@@ -54,11 +54,11 @@ func RoyalRushStrongMan1() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 
 					if s.Rnd(100) < 33 && !script.Same(topDesireTarget, attacker) {
-						addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 					}
 				}
 			}
@@ -69,7 +69,7 @@ func RoyalRushStrongMan1() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if (called.LifeTime() > 7 && attacker.Playable()) && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					addCastByType(called, attacker, npc.SkillTypePhysicalSpecial1, 1000000)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -102,7 +102,7 @@ func RoyalRushStrongMan2() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.LookNeighbor()
-			addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 
 			s.StartTimerAtFixedRate("6001", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 
@@ -118,7 +118,7 @@ func RoyalRushStrongMan2() script.Script {
 			if n.LifeTime() > 7 && n.InMyTerritory() && n.Intention() != script.IntentionAttack {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, c) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 				}
 			}
@@ -132,11 +132,11 @@ func RoyalRushStrongMan2() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 
 					if s.Rnd(100) < 33 && !script.Same(topDesireTarget, attacker) {
-						addCastByType(n, topDesireTarget, npc.SkillTypeDDMagic1, 1000000)
+						n.CastByType(topDesireTarget, npc.SkillTypeDDMagic1, 1000000)
 					}
 				}
 			}
@@ -147,7 +147,7 @@ func RoyalRushStrongMan2() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if (called.LifeTime() > 7 && attacker.Playable()) && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					addCastByType(called, attacker, npc.SkillTypePhysicalSpecial1, 1000000)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

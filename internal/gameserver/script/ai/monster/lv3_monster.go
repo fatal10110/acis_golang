@@ -103,23 +103,15 @@ func lv3Strike(s *script.Script, n *script.NPC, attacker script.Creature, damage
 		if script.Same(n.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
 			switch s.Rnd(3) {
 			case 0:
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial1, weight)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, weight)
 			case 1:
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial2, weight)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, weight)
 			case 2:
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial3, weight)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial3, weight)
 			}
 		}
 	}
 	return damage
-}
-
-// castByType makes n want to cast at target, with weight, the skill its
-// template lists under t; a template that lists none casts nothing.
-func castByType(n *script.NPC, target script.Creature, t npc.SkillType, weight float64) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, weight)
-	}
 }
 
 // LV3Dagger is an LV3Monster that buffs the creature its first spawn
@@ -134,7 +126,7 @@ func LV3Dagger() script.Script {
 			if n.Int(script.SlotParam1) != 0 {
 				n.SetSlot(script.SlotCreature0, s.Object(n.Int(script.SlotParam1)))
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil {
-					castByType(n, c0, npc.SkillTypeBuff, 1000000)
+					n.CastByType(c0, npc.SkillTypeBuff, 1000000)
 				}
 			}
 			base.Created(s, e)
@@ -148,9 +140,9 @@ func LV3Dagger() script.Script {
 			if strings.EqualFold(e.Name, "4000") {
 				if s.Rnd(100) < 33 {
 					if s.Rnd(100) < 60 {
-						castByType(n, n, npc.SkillTypeWeakModeFalse, 1000000)
+						n.CastByType(n, npc.SkillTypeWeakModeFalse, 1000000)
 					} else {
-						castByType(n, n, npc.SkillTypeWeakModeTrue, 1000000)
+						n.CastByType(n, npc.SkillTypeWeakModeTrue, 1000000)
 					}
 				}
 			}
@@ -170,21 +162,21 @@ func LV3Knight() script.Script {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
 			n.SetInt(script.SlotIntAI1, 0)
-			castByType(n, n, npc.SkillTypeDefenceMode, 1000000)
+			n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if (e.Skill.ID == 28 || e.Skill.ID == 18) && n.Int(script.SlotIntAI0) == 0 {
 				n.SetInt(script.SlotIntAI0, 1)
-				castByType(n, n, npc.SkillTypeDefenceMode, 1000000)
+				n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
 				s.StartTimer("4000", n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
 			}
 			e.Damage = lv3Strike(s, n, e.Attacker, e.Damage, 1000)
 			if n.Int(script.SlotIntAI0) == 1 && n.Int(script.SlotIntAI1) == 0 && n.HPRatio() < 0.5 && s.Rnd(100) < 80 {
 				n.SetInt(script.SlotIntAI0, 2)
 				n.SetInt(script.SlotIntAI1, 1)
-				castByType(n, n, npc.SkillTypeCrazyMode, 1000000)
+				n.CastByType(n, npc.SkillTypeCrazyMode, 1000000)
 				s.StartTimer("4001", n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
 			}
 			base.Attacked(s, e)
@@ -194,13 +186,13 @@ func LV3Knight() script.Script {
 			if strings.EqualFold(e.Name, "4000") {
 				if n.Int(script.SlotIntAI0) == 1 {
 					n.SetInt(script.SlotIntAI0, 0)
-					castByType(n, n, npc.SkillTypeDefenceMode, 1000000)
+					n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
 				}
 			} else if strings.EqualFold(e.Name, "4001") {
 				if n.Int(script.SlotIntAI0) == 2 {
 					n.SetInt(script.SlotIntAI0, 0)
-					castByType(n, n, npc.SkillTypeDefenceMode, 1000000)
-					castByType(n, n, npc.SkillTypeCrazyMode, 1000000)
+					n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
+					n.CastByType(n, npc.SkillTypeCrazyMode, 1000000)
 				}
 			}
 			return base.Timer(s, e)
@@ -221,7 +213,7 @@ func LV3Orc() script.Script {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
 			n.SetEnchantEffect(10)
-			castByType(n, n, npc.SkillTypeBigBodySkill, 1000000)
+			n.CastByType(n, npc.SkillTypeBigBodySkill, 1000000)
 			s.StartTimerAtFixedRate("4000", n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
 			base.Created(s, e)
 		},
@@ -232,18 +224,18 @@ func LV3Orc() script.Script {
 					switch n.Int(script.SlotIntAI0) {
 					case 1:
 						n.RemoveAllDesire()
-						castByType(n, n, npc.SkillTypeDebuff1, 1000000)
+						n.CastByType(n, npc.SkillTypeDebuff1, 1000000)
 						n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
 						n.AddAttackDesire(n.Slot(script.SlotCreature0), 200)
 					case 3:
 						n.RemoveAllDesire()
-						castByType(n, n, npc.SkillTypeDebuff2, 1000000)
-						castByType(n, n, npc.SkillTypeNormalBodySkill, 1000000)
+						n.CastByType(n, npc.SkillTypeDebuff2, 1000000)
+						n.CastByType(n, npc.SkillTypeNormalBodySkill, 1000000)
 						n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
 						n.AddAttackDesire(n.Slot(script.SlotCreature0), 200)
 					case 5:
 						n.RemoveAllDesire()
-						castByType(n, n, npc.SkillTypeDebuff3, 1000000)
+						n.CastByType(n, npc.SkillTypeDebuff3, 1000000)
 						n.SetInt(script.SlotIntAI0, n.Int(script.SlotIntAI0)+1)
 						n.AddAttackDesireDamage(n.Slot(script.SlotCreature0), 1, 200)
 					}

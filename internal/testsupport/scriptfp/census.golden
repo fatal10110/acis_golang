@@ -217,7 +217,7 @@ call MemoSet.getBool classes 5 sites 11 go script.QuestState.GetBool
 call MemoSet.getInteger classes 28 sites 77 go inline
 call MemoSet.getOrDefault classes 5 sites 14 go inline
 call MemoSet.remove classes 6 sites 7 go script.GlobalMemo.Remove
-call MemoSet.set classes 81 sites 589 go script.QuestState.Set
+call MemoSet.set classes 81 sites 589 go script.QuestState.Set,script.QuestState.SetInt
 call MemoSet.unset classes 23 sites 77 go script.QuestState.Unset
 call Monster.addAbsorber classes 1 sites 1 go script.NPC.AddAbsorber
 call Monster.getAbsorbInfo classes 1 sites 2 go script.NPC.Absorber
@@ -497,7 +497,7 @@ call Residence.getOwnerId classes 4 sites 54 go script.Hall.OwnerID
 call Residence.getRndSpawn classes 1 sites 2 go script.Hall.RandomSpawn
 call Residence.isFree classes 2 sites 2 go script.Hall.Unowned
 call Residence.openDoor classes 1 sites 2 go script.Hall.OpenDoor
-call Rnd.get classes 403 sites 2046 go script.Script.Rnd
+call Rnd.get classes 403 sites 2046 go script.Script.Rnd,script.Script.RndBetween
 call Rnd.nextBoolean classes 26 sites 130 go script.Script.RndBool
 call RoomInfo.clear classes 1 sites 7 go script.RoomCell.Clear
 call RoomInfo.getIndex classes 1 sites 3 go script.RoomCell.Index

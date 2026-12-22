@@ -48,7 +48,7 @@ func MimicMagical() script.Script {
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{35594}, Hooks: base.With(script.Hooks{
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			if s.Rnd(9) < 1 {
-				castSkill(e.NPC, e.Attacker, npc.SkillTypeDDMagic)
+				e.NPC.CastByType(e.Attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 		},
 		OnUseSkillFinished: func(_ *script.Script, e script.UseSkillFinished) {

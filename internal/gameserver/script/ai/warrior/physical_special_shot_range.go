@@ -14,7 +14,7 @@ const shotRangeDir = "ai/individual/Monster/WarriorBase/Warrior/WarriorPhysicalS
 // shootFromAfar makes n want its long range physical special skill on
 // target.
 func shootFromAfar(n *script.NPC, target script.Creature) {
-	castByType(n, target, npc.SkillTypeLongRangePhysicalSpecial)
+	n.CastByType(target, npc.SkillTypeLongRangePhysicalSpecial, 1000000)
 }
 
 // PhysicalSpecialShotRange is WarriorPhysicalSpecialShotRange: a Warrior
@@ -47,10 +47,10 @@ func shotRangeHooks() script.Hooks {
 				shootFromAfar(n, attacker)
 			}
 			if s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			if s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeSelfRangePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -122,17 +122,17 @@ func PhysicalSpecialShotRangeDebuffAggressive() script.Script {
 			if n.HPRatio() < 0.33 {
 				switch {
 				case s.Rnd(100) < 60:
-					castByType(n, attacker, npc.SkillTypeDebuff1)
+					n.CastByType(attacker, npc.SkillTypeDebuff1, 1000000)
 				case s.Rnd(100) < 50:
 					if s.Rnd(100) < 50 {
-						castByType(n, attacker, npc.SkillTypeDebuff2)
+						n.CastByType(attacker, npc.SkillTypeDebuff2, 1000000)
 					} else {
-						castByType(n, attacker, npc.SkillTypeDebuff3)
+						n.CastByType(attacker, npc.SkillTypeDebuff3, 1000000)
 					}
 				case s.Rnd(100) < 50:
-					castByType(n, attacker, npc.SkillTypeDebuff4)
+					n.CastByType(attacker, npc.SkillTypeDebuff4, 1000000)
 				default:
-					castByType(n, attacker, npc.SkillTypeDebuff5)
+					n.CastByType(attacker, npc.SkillTypeDebuff5, 1000000)
 				}
 			}
 			base.Attacked(s, e)

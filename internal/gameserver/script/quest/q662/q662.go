@@ -5,7 +5,6 @@
 package q662
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
@@ -264,8 +263,8 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
-		setInt(st, "state", 0)
-		setInt(st, "stateEx", 0)
+		st.SetInt("state", 0)
+		st.SetInt("stateEx", 0)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "30845-04.htm"):
 		state := st.GetInt("state")
@@ -285,8 +284,8 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			i3 := deal(s)
 			i4 := deal(s)
 			i5 := deal(s)
-			setInt(st, "state", i4*1000000+i3*10000+i2*100+i1)
-			setInt(st, "stateEx", i5)
+			st.SetInt("state", i4*1000000+i3*10000+i2*100+i1)
+			st.SetInt("stateEx", i5)
 			s.TakeItems(p, redGem, 50)
 		}
 	case e.Name == "First", e.Name == "Second", e.Name == "Third", e.Name == "Fourth", e.Name == "Fifth":
@@ -304,7 +303,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			h = h.turn(32)
 		}
 		if h.turned%32 < 31 {
-			setInt(st, "stateEx", h.turned*100+h.cards[4])
+			st.SetInt("stateEx", h.turned*100+h.cards[4])
 			htmltext = s.HTMLText("30845-12.htm")
 		} else if h.turned%32 == 31 {
 			switch h.score() {
@@ -334,8 +333,8 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			case 0:
 				htmltext = s.HTMLText("30845-19.htm")
 			}
-			setInt(st, "state", 0)
-			setInt(st, "stateEx", 0)
+			st.SetInt("state", 0)
+			st.SetInt("stateEx", 0)
 		}
 		htmltext = h.fill(htmltext)
 	case strings.EqualFold(e.Name, "30845-20.htm"):
@@ -426,9 +425,4 @@ func giveReward(s *script.Script, p *script.Player, item, count int32) {
 	for range count {
 		s.GiveItems(p, item, 1)
 	}
-}
-
-// setInt sets the quest variable key to the number n.
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
 }

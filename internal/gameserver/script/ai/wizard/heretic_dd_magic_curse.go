@@ -42,7 +42,7 @@ func HereticDDMagicCurse() script.Script {
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
 			if s.Rnd(100) < 33 {
-				castByType(e.NPC, e.Creature, npc.SkillTypeDebuff1, 1000000)
+				e.NPC.CastByType(e.Creature, npc.SkillTypeDebuff1, 1000000)
 			}
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {

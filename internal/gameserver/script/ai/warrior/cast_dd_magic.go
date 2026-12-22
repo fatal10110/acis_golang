@@ -51,7 +51,7 @@ func CastDDMagicHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 && called.Distance2D(attacker) > 100 {
-					addCastByType(called, attacker, npc.SkillTypeDDMagic, 1000000)
+					called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -133,7 +133,7 @@ func CastDDMagicAggressiveHooks() script.Hooks {
 			}
 			if n.LifeTime() > 7 && n.Intention() != script.IntentionAttack && n.InMyTerritory() {
 				if s.Rnd(100) < 33 && n.Distance2D(c) > 100 {
-					addCastByType(n, c, npc.SkillTypeDDMagic, 1000000)
+					n.CastByType(c, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)
@@ -155,7 +155,7 @@ func CastDDMagicSelfBuffHooks() script.Hooks {
 	base := CastDDMagicHooks()
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			addCastByType(e.NPC, e.NPC, npc.SkillTypeSelfBuff, 1000000)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {

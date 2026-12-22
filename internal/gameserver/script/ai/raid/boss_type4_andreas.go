@@ -81,7 +81,7 @@ func andreasReset(n *script.NPC) {
 func andreasTeleportStep(n *script.NPC, step int32) {
 	if n.Int(script.SlotIntAI4) == step {
 		n.RemoveAllAttackDesire()
-		castByType(n, n, npc.SkillTypeTeleportEffect)
+		n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 	}
 }
 

@@ -16,7 +16,7 @@ func PartyPrivateCoupleFollowerBabyAggressive() script.Script {
 	base := PartyPrivateCoupleFollowerHooks()
 	return script.Script{Dir: partyPrivateCoupleFollowerDir, Behavior: true, NPCs: []int32{22120}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			castByType(e.NPC, e.NPC, npc.SkillTypeBuff)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -30,7 +30,7 @@ func PartyPrivateCoupleFollowerBabyAggressive() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && script.Same(topDesireTarget, attacker) && s.Rnd(100) < 33 {
-					castByType(n, n, npc.SkillTypeSelfRangePhysicalSpecial)
+					n.CastByType(n, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -38,7 +38,7 @@ func PartyPrivateCoupleFollowerBabyAggressive() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if called.LifeTime() > 7 && e.Attacker.Playable() && called.Intention() != script.IntentionAttack && s.Rnd(100) < 33 {
-				castByType(called, called, npc.SkillTypeSelfRangePhysicalSpecial)
+				called.CastByType(called, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -66,7 +66,7 @@ func PartyPrivateCoupleFollowerFemaleAggressive() script.Script {
 	base := PartyPrivateCoupleFollowerHooks()
 	return script.Script{Dir: partyPrivateCoupleFollowerDir, Behavior: true, NPCs: []int32{22108}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			castByType(e.NPC, e.NPC, npc.SkillTypeBuff)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -82,7 +82,7 @@ func PartyPrivateCoupleFollowerFemaleAggressive() script.Script {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && script.Same(topDesireTarget, attacker) {
 					maybeDebuff(s, n, attacker, npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 					coupleFollowerFemaleBuff(s, n, attacker)
 				}
@@ -93,7 +93,7 @@ func PartyPrivateCoupleFollowerFemaleAggressive() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				maybeDebuff(s, called, attacker, npc.SkillTypeDebuff)
 			}
@@ -103,7 +103,7 @@ func PartyPrivateCoupleFollowerFemaleAggressive() script.Script {
 			called, target := e.Called, e.Target
 			if called.LifeTime() > 7 && target.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, target, npc.SkillTypePhysicalSpecial)
+					called.CastByType(target, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				maybeDebuff(s, called, target, npc.SkillTypeDebuff)
 				coupleFollowerFemaleBuff(s, called, target)

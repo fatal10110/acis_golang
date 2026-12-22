@@ -45,7 +45,7 @@ func FreyaBear() script.Script {
 				}
 			case eventHealMaster:
 				if master := n.Master(); master != nil {
-					castByType(n, master, npc.SkillTypeMagicHeal)
+					n.CastByType(master, npc.SkillTypeMagicHeal, 1000000)
 				}
 			case 11039:
 				n.DeleteMe()
@@ -130,10 +130,10 @@ func PartyPrivateCannibaliAggressive() script.Script {
 				n.AddMoveToDesire(script.LocOf(master), 1000)
 			}
 			if s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial1)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 			}
 			if s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial2)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 			}
 			base.Attacked(s, e)
 		},

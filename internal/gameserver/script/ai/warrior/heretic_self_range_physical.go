@@ -39,7 +39,7 @@ func HereticSelfRangePhysicalHooks() script.Hooks {
 			}
 			if attacker.Playable() {
 				if top := n.TopDesireTarget(); top != nil && s.Rnd(100) < 33 && script.Same(top, attacker) {
-					addCastByType(n, attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+					n.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -51,7 +51,7 @@ func HereticSelfRangePhysicalHooks() script.Hooks {
 			}
 			if called.LifeTime() > 7 && attacker.Playable() {
 				if top := called.TopDesireTarget(); top != nil && s.Rnd(100) < 33 && script.Same(top, attacker) {
-					addCastByType(called, attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+					called.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

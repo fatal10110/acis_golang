@@ -16,14 +16,6 @@ const (
 	giselleID = 35631
 )
 
-// castSkill makes n want to cast the skill its template lists under t at
-// target; a template listing none casts nothing.
-func castSkill(n *script.NPC, target script.Creature, t npc.SkillType) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, 1000000)
-	}
-}
-
 // vonHellmannAttacked is the attacked hook Alfred and Giselle share: each
 // hit makes the NPC want to attack its playable attacker by the damage, and
 // on a draw under 1 of 750 it casts its DD magic at an attacker more than
@@ -34,7 +26,7 @@ func vonHellmannAttacked(s *script.Script, e script.Attacked) {
 		n.AddAttackDesire(attacker, damageWeight(n, e.Damage, 1000))
 	}
 	if n.Distance2D(attacker) > 300 && s.Rnd(25*30) < 1 {
-		castSkill(n, attacker, npc.SkillTypeDDMagic)
+		n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 	}
 }
 
@@ -69,7 +61,7 @@ func Giselle() script.Script {
 		OnAttacked: vonHellmannAttacked,
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			if strings.EqualFold(e.Name, "1003") {
-				castSkill(e.NPC, e.NPC, npc.SkillTypeSelfRangeBuffA)
+				e.NPC.CastByType(e.NPC, npc.SkillTypeSelfRangeBuffA, 1000000)
 				s.StartTimer("1003", e.NPC, e.Player, 300000*time.Millisecond)
 			}
 			return ""
@@ -95,7 +87,7 @@ func Lidia() script.Script {
 			for _, p := range lidiaPrivates() {
 				s.Spawner().CreateOnePrivateEx(n, p.id, script.Loc{X: p.x, Y: p.y, Z: p.z, Heading: p.heading}, 0, script.Params{})
 			}
-			castSkill(n, n, npc.SkillTypeSelfBuff)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			s.StartTimer("1001", n, nil, 30000*time.Millisecond)
 			n.SetInt(script.SlotIntAI1, 0)
 			base.Created(s, e)
@@ -106,10 +98,10 @@ func Lidia() script.Script {
 				n.AddAttackDesire(attacker, damageWeight(n, e.Damage, 1000))
 			}
 			if s.Rnd(15*30) < 1 || (n.HPRatio() < 0.2 && s.Rnd(15*30) < 1) {
-				castSkill(n, attacker, npc.SkillTypeSelfRangeDDMagic)
+				n.CastByType(attacker, npc.SkillTypeSelfRangeDDMagic, 1000000)
 			}
 			if n.Distance2D(attacker) > 300 && s.Rnd(25*30) < 1 {
-				castSkill(n, attacker, npc.SkillTypeDDMagic)
+				n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 			if !n.InMyTerritory() {
 				n.RemoveAllAttackDesire()
@@ -131,7 +123,7 @@ func Lidia() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			if strings.EqualFold(e.Name, "1001") {
-				castSkill(e.NPC, e.NPC, npc.SkillTypeSelfBuff)
+				e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff, 1000000)
 				if e.NPC.Int(script.SlotIntAI1) < 2 {
 					s.StartTimer("1001", e.NPC, e.Player, 30000*time.Millisecond)
 				}

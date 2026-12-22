@@ -134,7 +134,7 @@ func HereticPriestAggressive() script.Script {
 // 33% chance with c within 40, and its second one with c under 500; held
 // in place when hold is set.
 func priestStrike(s *script.Script, n *script.NPC, c script.Creature, hold bool) {
-	cast := addCastByType
+	cast := (*script.NPC).CastByType
 	if hold {
 		cast = addCastHoldByType
 	}

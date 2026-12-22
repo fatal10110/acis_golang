@@ -117,7 +117,7 @@ func LV3WizardPrivate() script.Script {
 			n.SetSlot(script.SlotCreature0, s.Object(n.Int(script.SlotParam1)))
 			if c0 := n.Slot(script.SlotCreature0); c0 != nil {
 				if n.Distance2D(c0) < 100 && n.LifeTime() > 3 {
-					castByType(n, n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 				} else {
 					n.AddAttackDesire(c0, 300)
 				}
@@ -135,7 +135,7 @@ func LV3WizardPrivate() script.Script {
 			if strings.EqualFold(e.Name, "4000") {
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil {
 					if n.Distance2D(c0) < 100 {
-						castByType(n, n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 					}
 					n.AddAttackDesire(c0, 50)
 				}
@@ -147,9 +147,9 @@ func LV3WizardPrivate() script.Script {
 			if skillIs(n, e.Skill, npc.SkillTypeSelfRangeDDMagic1) {
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil {
 					if s.Rnd(100) < 50 && n.Distance2D(c0) < 200 {
-						castByType(n, c0, npc.SkillTypeSelfRangeDDMagic2, 3000)
+						n.CastByType(c0, npc.SkillTypeSelfRangeDDMagic2, 3000)
 					} else {
-						castByType(n, c0, npc.SkillTypeSelfRangeDDMagic3, 3000)
+						n.CastByType(c0, npc.SkillTypeSelfRangeDDMagic3, 3000)
 					}
 				}
 				n.RemoveAllAttackDesire()

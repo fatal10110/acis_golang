@@ -76,8 +76,8 @@ func PartyLeaderCastRangeCurseStoneAggressive() script.Script {
 // while above half of its HP, want to cast both of its buffs on itself.
 func selfBuffOnce(n *script.NPC) {
 	if n.Int(script.SlotIntAI3) == 0 && n.HPRatio() > 0.5 {
-		castByType(n, n, npc.SkillTypeBuff1, 9999999)
-		castByType(n, n, npc.SkillTypeBuff2, 9999999)
+		n.CastByType(n, npc.SkillTypeBuff1, 9999999)
+		n.CastByType(n, npc.SkillTypeBuff2, 9999999)
 		n.SetInt(script.SlotIntAI3, 1)
 	}
 }

@@ -65,14 +65,6 @@ func BerserkerPhysicalSpecial() script.Script {
 	return script.Script{Dir: "ai/individual/Monster/WarriorBase/Warrior", Behavior: true, NPCs: []int32{21410}, Hooks: berserkerPhysicalSpecialHooks()}
 }
 
-// castByType makes n want to cast at target the skill its template lists
-// under t; a template that lists none casts nothing.
-func castByType(n *script.NPC, target script.Creature, t npc.SkillType) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, 1000000)
-	}
-}
-
 // berserkerPhysicalSpecialHooks are WarriorBerserkerPhysicalSpecial's
 // hooks, which its children derive theirs from.
 func berserkerPhysicalSpecialHooks() script.Hooks {
@@ -86,11 +78,11 @@ func berserkerPhysicalSpecialHooks() script.Hooks {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && script.Same(topDesireTarget, attacker) {
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 					debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-						castByType(n, attacker, npc.SkillTypeDebuff)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 				}
 			}
@@ -100,10 +92,10 @@ func berserkerPhysicalSpecialHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				if s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypeDebuff)
+					called.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -113,7 +105,7 @@ func berserkerPhysicalSpecialHooks() script.Hooks {
 				if fury, ok := roar(called); ok {
 					called.AddCastDesire(called, fury, 1000000)
 					if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil {
-						castByType(called, called, npc.SkillTypeSelfRangePhysicalSpecial)
+						called.CastByType(called, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 					}
 				}
 			}

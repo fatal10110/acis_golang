@@ -152,15 +152,6 @@ func (q quest) flag(jewel int32) *script.BoolCell {
 // dropKey is the quest variable of the stage n.
 func dropKey(n int32) string { return "drop" + strconv.Itoa(int(n)) }
 
-// rndBetween returns a random number of [lo, hi].
-func rndBetween(s *script.Script, lo, hi int) int {
-	return lo + s.Rnd(hi-lo+1)
-}
-
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
-}
-
 func onAdvEvent(s *script.Script, e script.Event) string {
 	htmltext := e.Name
 	st := s.QuestState(e.Player, questName)
@@ -177,17 +168,17 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
-		setInt(st, "drop1", 1)
-		setInt(st, "drop2", 1)
-		setInt(st, "drop3", 1)
-		setInt(st, "drop4", 1)
+		st.SetInt("drop1", 1)
+		st.SetInt("drop2", 1)
+		st.SetInt("drop3", 1)
+		st.SetInt("drop4", 1)
 		s.PlaySound(p, script.SoundAccept)
 		s.GiveItems(p, featherOfGabrielle, 1)
 	case strings.EqualFold(e.Name, "30753-09.htm"):
 		if p.ItemCount(markOfWatchman) >= 4 {
 			st.SetCond(2)
-			setInt(st, "drop5", 2)
-			setInt(st, "drop6", 2)
+			st.SetInt("drop5", 2)
+			st.SetInt("drop6", 2)
 			s.PlaySound(p, script.SoundMiddle)
 			s.TakeItems(p, markOfWatchman, 4)
 		} else {
@@ -280,7 +271,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 			case 3:
 				htmltext = "30754-02.htm"
 				st.SetCond(4)
-				setInt(st, "drop7", 1)
+				st.SetInt("drop7", 1)
 				s.PlaySound(p, script.SoundMiddle)
 			case 4:
 				if !p.HasItem(thirdFragmentOfAbyssJewel) {
@@ -337,7 +328,7 @@ func watchman(s *script.Script, p *script.Player, st *script.QuestState, asked, 
 func jewelWatchman(s *script.Script, p *script.Player, st *script.QuestState, told, asked, done, short, enough string, variable int32, holds bool, items ...int32) string {
 	switch st.GetInt(dropKey(variable)) {
 	case 2:
-		setInt(st, dropKey(variable), 1)
+		st.SetInt(dropKey(variable), 1)
 		return told
 	case 1:
 		if !holds {
@@ -392,8 +383,8 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 				if flag.CompareAndSwap(true, false) {
 					at := script.LocOf(e.NPC)
 					for range d.count {
-						x := at.X + rndBetween(s, -150, 150)
-						y := at.Y + rndBetween(s, -150, 150)
+						x := at.X + s.RndBetween(-150, 150)
+						y := at.Y + s.RndBetween(-150, 150)
 						mob := s.Spawner().AddSpawn(d.guardian, script.Loc{X: x, Y: y, Z: at.Z, Heading: at.Heading}, true, despawn)
 						if mob == nil {
 							continue
@@ -421,8 +412,8 @@ func onMyDying(s *script.Script, e script.MyDying) {
 	// spawn calls a monster of id within spread of the dying one.
 	spawn := func(id int32, spread int) {
 		at := script.LocOf(e.NPC)
-		x := at.X + rndBetween(s, -spread, spread)
-		y := at.Y + rndBetween(s, -spread, spread)
+		x := at.X + s.RndBetween(-spread, spread)
+		y := at.Y + s.RndBetween(-spread, spread)
 		s.Spawner().AddSpawn(id, script.Loc{X: x, Y: y, Z: at.Z, Heading: at.Heading}, true, despawn)
 	}
 	switch npcID {

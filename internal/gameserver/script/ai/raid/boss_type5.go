@@ -30,14 +30,14 @@ func bossType5Hooks() script.Hooks {
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			hold, _ := e.Called.SkillByType(npc.SkillTypeRangeHoldA)
 			if (e.Target.Playable() && s.AbnormalLevel(e.Target, hold) == -1) && s.Rnd(10*15) < 1 {
-				castByType(e.Called, e.Target, npc.SkillTypeRangeHoldA)
+				e.Called.CastByType(e.Target, npc.SkillTypeRangeHoldA, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			hold, _ := e.NPC.SkillByType(npc.SkillTypeRangeHoldA)
 			if s.AbnormalLevel(e.Caster, hold) == -1 && s.Rnd(10*15) < 1 {
-				castByType(e.NPC, e.Caster, npc.SkillTypeRangeHoldA)
+				e.NPC.CastByType(e.Caster, npc.SkillTypeRangeHoldA, 1000000)
 			}
 			base.SeeSpell(s, e)
 		},
