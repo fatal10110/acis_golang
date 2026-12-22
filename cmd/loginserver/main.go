@@ -28,12 +28,13 @@ import (
 )
 
 type loginServerPaths struct {
-	ConfigPath      string
-	LoggingPath     string
-	ServerNamesPath string
-	BannedIPsPath   string
-	LogRoot         string
-	DebugAddr       string
+	ConfigPath            string
+	LoggingPath           string
+	ServerNamesPath       string
+	BannedIPsPath         string
+	LogRoot               string
+	DebugAddr             string
+	DebugAllowNonLoopback bool
 }
 
 type loginServerConfig struct {
@@ -66,7 +67,8 @@ func parseLoginServerFlags() loginServerPaths {
 	flag.StringVar(&paths.ServerNamesPath, "server-names", "serverNames.xml", "server id/name list file")
 	flag.StringVar(&paths.BannedIPsPath, "banned-ips", "config/banned_ips.properties", "banned IP list file")
 	flag.StringVar(&paths.LogRoot, "log-root", ".", "root directory for log files")
-	flag.StringVar(&paths.DebugAddr, "debug-addr", "", "optional host:port serving pprof and expvar")
+	flag.StringVar(&paths.DebugAddr, "debug-addr", "", "optional loopback host:port serving pprof and expvar")
+	flag.BoolVar(&paths.DebugAllowNonLoopback, debughttp.AllowNonLoopbackFlag, false, "let -debug-addr bind beyond loopback; pprof and expvar have no authentication")
 	flag.Parse()
 	return paths
 }
@@ -165,6 +167,25 @@ func loginServerConfigFromProperties(_ loginServerPaths, props *config.Propertie
 	maxConnectionsPerIP, err := props.Int("MaxConnectionPerIP", 50)
 	if err != nil {
 		return loginServerConfig{}, err
+	}
+	for _, r := range []struct {
+		key             string
+		value, min, max int
+	}{
+		// Port 0 listens on any free port.
+		{"LoginserverPort", clientPort, 0, math.MaxUint16},
+		{"LoginPort", linkPort, 0, math.MaxUint16},
+		{"LoginTryBeforeBan", loginTryBeforeBan, 1, math.MaxInt32},
+		// 0 bans for good.
+		{"LoginBlockAfterBan", loginBlockAfterBan, 0, math.MaxInt32},
+		{"FastConnectionLimit", fastConnectionLimit, 0, math.MaxInt32},
+		{"NormalConnectionTime", normalConnectionTime, 0, math.MaxInt32},
+		{"FastConnectionTime", fastConnectionTime, 0, math.MaxInt32},
+		{"MaxConnectionPerIP", maxConnectionsPerIP, 0, math.MaxInt32},
+	} {
+		if r.value < r.min || r.value > r.max {
+			return loginServerConfig{}, fmt.Errorf("%s %d outside range %d to %d", r.key, r.value, r.min, r.max)
+		}
 	}
 	maxConnections, set, err := props.OptionalInt("MaxConnections")
 	if err != nil {
@@ -332,7 +353,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths loginServerPaths, bans *manager.IPBan
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
 			var err error
-			srv, err = debughttp.Listen(paths.DebugAddr, debughttp.Route{Path: debughttp.BansPath, Handler: api})
+			srv, err = debughttp.Listen(paths.DebugAddr, paths.DebugAllowNonLoopback, debughttp.Route{Path: debughttp.BansPath, Handler: api})
 			if err != nil {
 				return fmt.Errorf("listen for debug http on %s: %w", paths.DebugAddr, err)
 			}

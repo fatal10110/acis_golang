@@ -343,9 +343,8 @@ func loadStorageSlots(paths app.Paths, log zerolog.Logger) (player.StorageSlots,
 		PrivateStoreDwarf:   fields.Int("MaxPvtStoreSlotsDwarf", def.PrivateStoreDwarf),
 		DwarfRecipe:         fields.Int("DwarfRecipeLimit", def.DwarfRecipe),
 		CommonRecipe:        fields.Int("CommonRecipeLimit", def.CommonRecipe),
-		// The shipped file sets 200; a file without the key gets 150.
-		ClanWarehouse: fields.Int("MaximumWarehouseSlotsForClan", 150),
-		Configured:    true,
+		ClanWarehouse:       fields.Int("MaximumWarehouseSlotsForClan", def.ClanWarehouse),
+		Configured:          true,
 	}
 	if err := fields.Err(); err != nil {
 		return player.StorageSlots{}, err
@@ -817,6 +816,9 @@ func gameServerConfigFromProperties(paths app.Paths, serverProps, hexProps *conf
 	loginPort, err := serverProps.Int("LoginPort", 9014)
 	if err != nil {
 		return app.ServerConfig{}, err
+	}
+	if loginPort < 1 || loginPort > math.MaxUint16 {
+		return app.ServerConfig{}, fmt.Errorf("LoginPort %d outside range 1 to %d", loginPort, math.MaxUint16)
 	}
 	maxPlayers, err := serverProps.Int64("MaximumOnlineUsers", 100)
 	if err != nil {

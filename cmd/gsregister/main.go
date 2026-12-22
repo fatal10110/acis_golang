@@ -77,7 +77,8 @@ func main() {
 // run drives the interactive command loop, reading whitespace-separated
 // tokens from in. Registered servers are loaded from the store once at
 // start and kept in step with the store as commands mutate it. Hexid files
-// are written into dir.
+// are written into dir. A registration that cannot be saved or removed ends
+// the session with that error, with no success line and no hexid file.
 func run(ctx context.Context, in io.Reader, out io.Writer, names *manager.ServerNames, store *sql.GameServerStore, dir string) error {
 	registered, err := store.GameServers(ctx)
 	if err != nil {
@@ -151,7 +152,7 @@ func run(ctx context.Context, in io.Reader, out io.Writer, names *manager.Server
 				continue
 			}
 			if err := store.DeleteGameServer(ctx, id); err != nil {
-				fmt.Fprintln(out, "SQL error while cleaning registered server:", err)
+				return err
 			}
 			delete(registered, id)
 			fmt.Fprintf(out, "You successfully dropped gameserver #%d.\n", id)
@@ -167,7 +168,7 @@ func run(ctx context.Context, in io.Reader, out io.Writer, names *manager.Server
 				continue
 			}
 			if err := store.DeleteAllGameServers(ctx); err != nil {
-				fmt.Fprintln(out, "SQL error while cleaning registered servers:", err)
+				return err
 			}
 			clear(registered)
 			fmt.Fprintln(out, "You successfully dropped all registered gameservers.")
@@ -200,10 +201,10 @@ func run(ctx context.Context, in io.Reader, out io.Writer, names *manager.Server
 				return fmt.Errorf("generate auth key: %w", err)
 			}
 			server := model.NewGameServer(id, key, "")
-			registered[id] = server
 			if err := store.CreateGameServer(ctx, server); err != nil {
-				fmt.Fprintln(out, "SQL error while saving gameserver data:", err)
+				return err
 			}
+			registered[id] = server
 
 			filename := fmt.Sprintf("hexid(server %d).txt", id)
 			// A hexid file that could not be written is reported in place of

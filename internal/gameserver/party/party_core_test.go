@@ -78,7 +78,7 @@ func TestChannelFormsJoinsAndDisbands(t *testing.T) {
 	if forms, ok := r.ChannelAnswerForms(ms[0].id, ms[2].id); !forms || !ok {
 		t.Fatalf("ChannelAnswerForms = %v %v, want a new channel", forms, ok)
 	}
-	formed := r.JoinChannel(ms[0], ms[2])
+	formed := r.JoinChannel(ms[0], ms[2], nil)
 	if !hasMessage(formed, MsgChannelFormed, ms[1].id) || !hasMessage(formed, MsgJoinedChannel, ms[3].id) {
 		t.Fatalf("formation messages = %v", messages(formed))
 	}
@@ -95,7 +95,7 @@ func TestChannelFormsJoinsAndDisbands(t *testing.T) {
 		t.Fatalf("invitation of a channel party = %v, want target in channel", status)
 	}
 
-	joined := r.JoinChannel(ms[0], ms[4])
+	joined := r.JoinChannel(ms[0], ms[4], nil)
 	var update ChannelPartyUpdate[*member]
 	for _, n := range joined {
 		if u, ok := n.(ChannelPartyUpdate[*member]); ok {
@@ -139,7 +139,7 @@ func TestChannelLeaderFollowsPartyLeader(t *testing.T) {
 	ms := newMembers(5)
 	formParty(t, r, ms[0], ms[1], ms[2])
 	formParty(t, r, ms[3], ms[4])
-	r.JoinChannel(ms[0], ms[3])
+	r.JoinChannel(ms[0], ms[3], nil)
 
 	// A disconnecting channel leader hands both its party and the channel
 	// to the next member.

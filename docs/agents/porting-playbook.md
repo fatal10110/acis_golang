@@ -504,6 +504,24 @@ on a layer keeps the closed step. Pinned by `TestSwimmerRisenUnderADeckWalksOnTh
 `TestSwimmerRisenUnderADeckStaysBlockedByWalls` (`tests/character`) and
 `TestOffLayerReachedStepEndsOnTheFloor` (`internal/gameserver/model/actor/move`).
 
+**Parity exception: config values are range-checked and missing keys take the shipped values** (#4705,
+owner decision). The reference takes any number for the login server's ports, limits and times and
+for the game server's `LoginPort`; Go fails boot with an error naming the key when one is out of
+range. For a missing `PlayerRateDrop`, `PlayerRateDropItem`, `PlayerRateDropEquip`,
+`PlayerRateDropEquipWeapon`, `PlayerDropLimit`, `KarmaRateDrop`, `MaximumWarehouseSlotsForClan` or
+`DaysBeforeJoinAClan`, the reference falls back to a value other than the shipped file's; Go takes the
+shipped one (0, 0, 0, 0, 0, 40, 200, 1) and still warns. A bool value that is neither `true` nor
+`false` still reads false, as in the reference, and is now logged. Pinned by
+`TestLoginServerConfigRangeChecksNumericKeys` (`cmd/loginserver`),
+`TestGameServerConfigRangeChecksLoginPort`, `TestMissingKeysTakeShippedValues` (`cmd/gameserver`) and
+`TestBoolWarnsOnValuesOtherThanTrueOrFalse` (`internal/config`).
+
+**Parity exception: `gsregister` stops on a failed SQL write or delete** (#4705, owner decision). The
+reference logs the error and carries on: a registration still writes the hexid file and prints
+success, and `clean` and `cleanall` still report the servers dropped. Go ends the session with the
+error and a non-zero exit, and prints no success line and writes no hexid file after it. Pinned by
+`TestSQLFailureStopsWithError` (`cmd/gsregister`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package

@@ -20,19 +20,20 @@ import (
 // Paths are the files and directories the server reads its config and data
 // from, set by the command-line flags.
 type Paths struct {
-	ConfigPath        string
-	LoggingPath       string
-	PlayersConfigPath string
-	HexIDPath         string
-	GeoConfigPath     string
-	GeoCachePath      string
-	NpcsConfigPath    string
-	ClansConfigPath   string
-	EventsConfigPath  string
-	SiegeConfigPath   string
-	DataRoot          string
-	LogRoot           string
-	DebugAddr         string
+	ConfigPath            string
+	LoggingPath           string
+	PlayersConfigPath     string
+	HexIDPath             string
+	GeoConfigPath         string
+	GeoCachePath          string
+	NpcsConfigPath        string
+	ClansConfigPath       string
+	EventsConfigPath      string
+	SiegeConfigPath       string
+	DataRoot              string
+	LogRoot               string
+	DebugAddr             string
+	DebugAllowNonLoopback bool
 }
 
 // ServerConfig is the server.properties part that sets up the server itself:

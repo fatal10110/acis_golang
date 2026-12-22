@@ -141,10 +141,23 @@ func (p *Properties) String(key, def string) string {
 	return def
 }
 
-// Bool returns a bool property or def when key is missing.
+// parseBool reports whether value is true, in any letter case. Any value
+// other than true or false reads false and is reported under key.
+func (p *Properties) parseBool(key, value string) bool {
+	if strings.EqualFold(value, "true") {
+		return true
+	}
+	if !strings.EqualFold(value, "false") {
+		p.logger().Warn().Str("key", key).Str("value", value).Msg("config value is neither true nor false; reading it as false")
+	}
+	return false
+}
+
+// Bool returns a bool property or def when key is missing. A present value
+// other than true or false reads false, with a warning.
 func (p *Properties) Bool(key string, def bool) bool {
 	if value, ok := p.Lookup(key); ok {
-		return strings.EqualFold(value, "true")
+		return p.parseBool(key, value)
 	}
 	p.warnMissing(key, def)
 	return def
@@ -223,13 +236,14 @@ func (p *Properties) Strings(key string, def []string) []string {
 	return def
 }
 
-// Bools returns a bool slice split with DefaultDelimiters, or def when key is missing.
+// Bools returns a bool slice split with DefaultDelimiters, or def when key is
+// missing. Each entry is read as Bool reads a value.
 func (p *Properties) Bools(key string, def []bool) []bool {
 	if value, ok := p.Lookup(key); ok {
 		parts := splitTrimTrailingEmpty(defaultDelimitersRE, value)
 		out := make([]bool, len(parts))
 		for i, part := range parts {
-			out[i] = strings.EqualFold(part, "true")
+			out[i] = p.parseBool(key, part)
 		}
 		return out
 	}

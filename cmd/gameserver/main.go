@@ -7,6 +7,7 @@ import (
 
 	"go.uber.org/fx"
 
+	"github.com/fatal10110/acis_golang/internal/commons/debughttp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
@@ -90,7 +91,8 @@ func parseGameServerFlags() app.Paths {
 	flag.StringVar(&paths.SiegeConfigPath, "siege-config", "config/siege.properties", "siege properties file")
 	flag.StringVar(&paths.DataRoot, "data-root", ".", "datapack root containing data/xml")
 	flag.StringVar(&paths.LogRoot, "log-root", ".", "root directory for log files")
-	flag.StringVar(&paths.DebugAddr, "debug-addr", "", "optional host:port serving pprof and expvar")
+	flag.StringVar(&paths.DebugAddr, "debug-addr", "", "optional loopback host:port serving pprof and expvar")
+	flag.BoolVar(&paths.DebugAllowNonLoopback, debughttp.AllowNonLoopbackFlag, false, "let -debug-addr bind beyond loopback; pprof and expvar have no authentication")
 	flag.Parse()
 	return paths
 }

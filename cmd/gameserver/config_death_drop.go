@@ -33,14 +33,14 @@ func loadDeathDropRules(paths app.Paths, log zerolog.Logger) (player.DeathDropRu
 	sf := config.NewFields(server, "death drop rates")
 	rules := player.DeathDropRules{
 		Monster: player.DeathDropRates{
-			Chance:      sf.Int("PlayerRateDrop", 5),
-			Item:        sf.Int("PlayerRateDropItem", 70),
-			Equip:       sf.Int("PlayerRateDropEquip", 25),
-			EquipWeapon: sf.Int("PlayerRateDropEquipWeapon", 5),
-			Limit:       sf.Int("PlayerDropLimit", 3),
+			Chance:      sf.Int("PlayerRateDrop", 0),
+			Item:        sf.Int("PlayerRateDropItem", 0),
+			Equip:       sf.Int("PlayerRateDropEquip", 0),
+			EquipWeapon: sf.Int("PlayerRateDropEquipWeapon", 0),
+			Limit:       sf.Int("PlayerDropLimit", 0),
 		},
 		Karma: player.DeathDropRates{
-			Chance:      sf.Int("KarmaRateDrop", 70),
+			Chance:      sf.Int("KarmaRateDrop", 40),
 			Item:        sf.Int("KarmaRateDropItem", 50),
 			Equip:       sf.Int("KarmaRateDropEquip", 40),
 			EquipWeapon: sf.Int("KarmaRateDropEquipWeapon", 10),
