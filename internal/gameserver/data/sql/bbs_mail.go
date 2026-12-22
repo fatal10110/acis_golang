@@ -66,6 +66,16 @@ func (s *MailStore) Load(ctx context.Context) ([]bbs.Mail, int, error) {
 	return mails, skipped, nil
 }
 
+// refusedRow marks err with refused when the statement would fail the same
+// way however often it is run: its key is stored already, or its columns
+// cannot take its data.
+func refusedRow(err, refused error) error {
+	if duplicateKey(err) || refusedData(err) {
+		return fmt.Errorf("%w: %w", refused, err)
+	}
+	return err
+}
+
 // InsertMail stores a new mail.
 func (s *MailStore) InsertMail(ctx context.Context, m bbs.Mail) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO bbs_mail (id,receiver_id,sender_id,location,recipients,subject,message,sent_date,is_unread)
@@ -73,7 +83,7 @@ func (s *MailStore) InsertMail(ctx context.Context, m bbs.Mail) error {
 		m.ID, m.ReceiverID, m.SenderID, m.Folder.Column(), m.Recipients, m.Subject, m.Message,
 		m.Sent.Local().Format(mailDateLayout), boolInt(m.Unread))
 	if err != nil {
-		return fmt.Errorf("insert mail %d: %w", m.ID, err)
+		return fmt.Errorf("insert mail %d: %w", m.ID, refusedRow(err, bbs.ErrRowRefused))
 	}
 	return nil
 }

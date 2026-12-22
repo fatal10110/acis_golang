@@ -98,7 +98,7 @@ func (s *ClanHallStore) UpdateHall(ctx context.Context, r clanhall.HallRow) erro
 		"UPDATE clanhall SET ownerId = ?, paidUntil = ?, paid = ?, sellerBid = ?, sellerName = ?, sellerClanName = ?, endDate = ? WHERE id = ?",
 		r.OwnerID, r.PaidUntil, paid, r.SellerBid, r.SellerName, r.SellerClanName, r.EndDate, r.ID,
 	); err != nil {
-		return fmt.Errorf("store clan hall %d: %w", r.ID, err)
+		return fmt.Errorf("store clan hall %d: %w", r.ID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }
@@ -117,7 +117,7 @@ func (s *ClanHallStore) UpdateSale(ctx context.Context, hallID int32, seller cla
 		"UPDATE clanhall SET sellerBid = ?, sellerName = ?, sellerClanName = ?, endDate = ? WHERE id = ?",
 		seller.Bid, seller.Name, seller.ClanName, endDate, hallID,
 	); err != nil {
-		return fmt.Errorf("store clan hall %d sale: %w", hallID, err)
+		return fmt.Errorf("store clan hall %d sale: %w", hallID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }
@@ -130,7 +130,7 @@ func (s *ClanHallStore) SaveBid(ctx context.Context, r clanhall.BidRow) error {
 		ON DUPLICATE KEY UPDATE bidder_name = VALUES(bidder_name), max_bid = VALUES(max_bid), time_bid = VALUES(time_bid)`,
 		r.HallID, r.Name, r.ClanID, r.ClanName, r.Bid, r.Time,
 	); err != nil {
-		return fmt.Errorf("store clan %d bid on clan hall %d: %w", r.ClanID, r.HallID, err)
+		return fmt.Errorf("store clan %d bid on clan hall %d: %w", r.ClanID, r.HallID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }

@@ -90,7 +90,7 @@ func (s *ClanHallStore) LoadRainbowDecrees(ctx context.Context) ([]clanhall.Decr
 // AddRainbowDecree inserts r.
 func (s *ClanHallStore) AddRainbowDecree(ctx context.Context, r clanhall.DecreeRow) error {
 	if _, err := s.db.ExecContext(ctx, "INSERT INTO rainbowsprings_attacker_list VALUES (?, ?)", r.ClanID, r.Count); err != nil {
-		return fmt.Errorf("store rainbow springs decree of clan %d: %w", r.ClanID, err)
+		return fmt.Errorf("store rainbow springs decree of clan %d: %w", r.ClanID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }
@@ -169,7 +169,7 @@ func (s *ClanHallStore) scanRows(ctx context.Context, query string, row func(sca
 // InsertFlagWarClan inserts r, with no NPC picked.
 func (s *ClanHallStore) InsertFlagWarClan(ctx context.Context, r clanhall.FlagWarClanRow) error {
 	if _, err := s.db.ExecContext(ctx, "INSERT INTO clanhall_flagwar_attackers VALUES (?, ?, ?, ?)", r.HallID, r.Flag, r.NPC, r.ClanID); err != nil {
-		return fmt.Errorf("store flag war clan %d: %w", r.ClanID, err)
+		return fmt.Errorf("store flag war clan %d: %w", r.ClanID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }
@@ -182,9 +182,12 @@ func (s *ClanHallStore) UpdateFlagWarNPC(ctx context.Context, clanID, npcID int3
 	return nil
 }
 
-// InsertFlagWarMember inserts r.
+// InsertFlagWarMember inserts r unless it is stored already: the table has no
+// unique key, so running the insert again must not add a second row.
 func (s *ClanHallStore) InsertFlagWarMember(ctx context.Context, r clanhall.FlagWarMemberRow) error {
-	if _, err := s.db.ExecContext(ctx, "INSERT INTO clanhall_flagwar_members VALUES (?, ?, ?)", r.HallID, r.ClanID, r.ObjectID); err != nil {
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO clanhall_flagwar_members SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS
+		(SELECT 1 FROM clanhall_flagwar_members WHERE clanhall_id = ? AND clan_id = ? AND object_id = ?)`,
+		r.HallID, r.ClanID, r.ObjectID, r.HallID, r.ClanID, r.ObjectID); err != nil {
 		return fmt.Errorf("store flag war member %d of clan %d: %w", r.ObjectID, r.ClanID, err)
 	}
 	return nil
@@ -194,7 +197,7 @@ func (s *ClanHallStore) InsertFlagWarMember(ctx context.Context, r clanhall.Flag
 // for the same hall fails.
 func (s *ClanHallStore) InsertFlagWarOwnerNPC(ctx context.Context, r clanhall.FlagWarOwnerNPCRow) error {
 	if _, err := s.db.ExecContext(ctx, "INSERT INTO clanhall_flagwar_owner_npcs VALUES (?, ?, ?)", r.HallID, r.NPCID, r.ClanID); err != nil {
-		return fmt.Errorf("store flag war owner npc of hall %d: %w", r.HallID, err)
+		return fmt.Errorf("store flag war owner npc of hall %d: %w", r.HallID, refusedRow(err, clanhall.ErrRowRefused))
 	}
 	return nil
 }

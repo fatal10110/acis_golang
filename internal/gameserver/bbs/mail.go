@@ -8,6 +8,7 @@ package bbs
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
@@ -98,8 +100,6 @@ const (
 	inboxCapacity = 100
 	// subjectLength is the longest subject kept, in UTF-16 code units.
 	subjectLength = 128
-	// mailWriteTimeout bounds one bbs_mail write.
-	mailWriteTimeout = 2 * time.Second
 )
 
 // The widths of the bbs_mail text columns, in characters. A mail whose
@@ -109,6 +109,10 @@ const (
 	subjectColumnWidth    = 128
 	messageColumnWidth    = 3000
 )
+
+// ErrRowRefused reports a row the database refuses however often it is
+// written: its key is stored already, or its columns cannot take its data.
+var ErrRowRefused = errors.New("bbs row refused")
 
 // noSubject stands in for an empty subject.
 const noSubject = "(no subject)"
@@ -199,7 +203,7 @@ func (m *Mailbox) MarkRead(ownerID, id int32) {
 	if mail := m.findLocked(ownerID, id); mail != nil {
 		mail.Unread = false
 	}
-	m.write(id, "mark mail read", func(ctx context.Context, st MailStore) error { return st.MarkMailRead(ctx, id) })
+	m.write(ownerID, id, "mark mail read", func(ctx context.Context, st MailStore) error { return st.MarkMailRead(ctx, id) })
 }
 
 // Move files the mail id of ownerID's box in f.
@@ -209,7 +213,7 @@ func (m *Mailbox) Move(ownerID, id int32, f Folder) {
 	if mail := m.findLocked(ownerID, id); mail != nil {
 		mail.Folder = f
 	}
-	m.write(id, "move mail", func(ctx context.Context, st MailStore) error { return st.MoveMail(ctx, id, f) })
+	m.write(ownerID, id, "move mail", func(ctx context.Context, st MailStore) error { return st.MoveMail(ctx, id, f) })
 }
 
 // Delete takes the mail id out of ownerID's box.
@@ -217,7 +221,7 @@ func (m *Mailbox) Delete(ownerID, id int32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.boxes[ownerID] = slices.DeleteFunc(m.boxes[ownerID], func(mail *Mail) bool { return mail.ID == id })
-	m.write(id, "delete mail", func(ctx context.Context, st MailStore) error { return st.DeleteMail(ctx, id) })
+	m.write(ownerID, id, "delete mail", func(ctx context.Context, st MailStore) error { return st.DeleteMail(ctx, id) })
 }
 
 // countLocked is how many of ownerID's mails are filed in f.
@@ -231,28 +235,29 @@ func (m *Mailbox) countLocked(ownerID int32, f Folder) int {
 	return n
 }
 
-// write queues fn on the lane of the mail id, so the writes of one row
-// land in the order they were made. Every caller holds mu; Enqueue only
-// appends to the lane.
-func (m *Mailbox) write(id int32, what string, fn func(context.Context, MailStore) error) {
+// write queues fn under ownerID, the receiver of the mail id: every write of
+// a row is queued under it, so they land in the order they were made. A
+// write that fails is held and run again until it lands (persist.QueueWrite);
+// a refused row is given up. Every caller holds mu; queueing only appends to
+// the lane.
+func (m *Mailbox) write(ownerID, id int32, what string, fn func(context.Context, MailStore) error) {
 	if m.store == nil {
 		return
 	}
-	store, log := m.store, m.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), mailWriteTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("mail_id", id).Msg("bbs: " + what)
-		}
+	store, log, msg := m.store, m.log.With().Int32("mail_id", id).Logger(), "bbs: "+what
+	persist.RetryWrite(m.writes, ownerID, log, msg, func(ctx context.Context) error {
+		return dropRefused(log, msg, fn(ctx, store))
+	})
+}
+
+// dropRefused logs and drops a refused row's error: held, the write would be
+// refused again every time and keep its owner's later writes behind it.
+func dropRefused(log zerolog.Logger, msg string, err error) error {
+	if errors.Is(err, ErrRowRefused) {
+		log.Error().Err(err).Msg(msg + ": row given up")
+		return nil
 	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(id, job) {
-		log.Error().Int32("mail_id", id).Msg("bbs: " + what + ": write dropped")
-	}
+	return err
 }
 
 // RecipientNames returns the names a recipient list addresses: the list,
@@ -420,7 +425,7 @@ func (m *Mailbox) fileLocked(mail Mail, stored bool) {
 	m.boxes[mail.ReceiverID] = append(m.boxes[mail.ReceiverID], &mail)
 	if stored {
 		row := mail
-		m.write(row.ID, "insert mail", func(ctx context.Context, st MailStore) error { return st.InsertMail(ctx, row) })
+		m.write(row.ReceiverID, row.ID, "insert mail", func(ctx context.Context, st MailStore) error { return st.InsertMail(ctx, row) })
 	}
 }
 

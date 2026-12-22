@@ -12,6 +12,7 @@ import (
 	"time"
 
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/rs/zerolog"
 )
@@ -356,24 +357,13 @@ func (f *Functions) payFee(hallID int32, fn *rented, gen uint64) {
 }
 
 // write queues fn on hallID's persistence lane, or runs it at once
-// without a writer. Each write gets taskTimeout.
+// without a writer. A write that fails is held and run again until it lands
+// (persist.QueueWrite).
 func (f *Functions) write(what string, hallID int32, fn func(context.Context, Store) error) {
-	store, log := f.store, f.log
+	store := f.store
 	if store == nil {
 		return
 	}
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), taskTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("hall_id", hallID).Msg("clanhall: " + what)
-		}
-	}
-	if f.writes == nil {
-		job()
-		return
-	}
-	if !f.writes.Enqueue(hallID, job) {
-		log.Error().Int32("hall_id", hallID).Msg("clanhall: " + what + ": write dropped")
-	}
+	log := f.log.With().Int32("hall_id", hallID).Logger()
+	persist.RetryWrite(f.writes, hallID, log, "clanhall: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }

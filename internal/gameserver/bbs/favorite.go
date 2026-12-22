@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+
 	"github.com/rs/zerolog"
 )
 
@@ -114,26 +116,17 @@ func (f *Favorites) Delete(playerID, id int32) {
 	f.write(playerID, "delete favorite", func(ctx context.Context, st FavoriteStore) error { return st.DeleteFavorite(ctx, id) })
 }
 
-// write runs fn against the store on playerID's lane; f.mu is held.
+// write queues fn under playerID; f.mu is held. A write that fails is held
+// and run again until it lands (persist.QueueWrite); a refused row is given
+// up.
 func (f *Favorites) write(playerID int32, what string, fn func(context.Context, FavoriteStore) error) {
 	if f.store == nil {
 		return
 	}
-	store, log := f.store, f.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), forumWriteTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("player_id", playerID).Msg("bbs: " + what)
-		}
-	}
-	if f.writes == nil {
-		job()
-		return
-	}
-	if !f.writes.Enqueue(playerID, job) {
-		log.Error().Int32("player_id", playerID).Msg("bbs: " + what + ": write dropped")
-	}
+	store, log, msg := f.store, f.log.With().Int32("player_id", playerID).Logger(), "bbs: "+what
+	persist.RetryWrite(f.writes, playerID, log, msg, func(ctx context.Context) error {
+		return dropRefused(log, msg, fn(ctx, store))
+	})
 }
 
 // RenderFavorites fills page, the favorites board, with favs, each shown
