@@ -25,7 +25,8 @@ leave a privileged port open on every interface for anyone who forgets one confi
   only. To accept game servers from other hosts, set `LoginHostname = *` (as the reference
   `loginserver.properties` and the Docker config bundle do) or a specific address, and firewall
   the port.
-- The debug listener is off unless `-debug-addr` is given. The docs require a loopback address.
+- The debug listener is off unless `-debug-addr` is given. Both servers refuse to start on an
+  address that is not loopback only, unless `-debug-allow-non-loopback` is also given.
 - The IP ban API answers only loopback clients (`403` otherwise), even when the debug listener is
   bound more widely.
 

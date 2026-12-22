@@ -35,7 +35,8 @@ Fixes go to the `main` branch and ship in the next release. Older releases do no
 
 - Keep the GS-LS link port (`LoginPort`, 9014 by default) closed to the internet. Open it only to
   your game servers ([decision 0010](docs/decisions/0010-secure-defaults.md)).
-- Bind `-debug-addr` to `127.0.0.1` only. It serves heap dumps, goroutine stacks and admin APIs
-  without authentication ([docs/run-servers.md](docs/run-servers.md#debug-endpoints)).
+- Bind `-debug-addr` to `127.0.0.1` only, and do not pass `-debug-allow-non-loopback`. It serves
+  heap dumps, goroutine stacks and admin APIs without authentication
+  ([docs/run-servers.md](docs/run-servers.md#debug-endpoints)).
 - Change the default database password (`ACIS_DB_ROOT_PASSWORD` in the Docker setup).
 - Keep `hexid.txt` secret. It holds the key a game server uses to link to the login server.

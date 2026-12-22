@@ -508,6 +508,12 @@ shipped one (0, 0, 0, 0, 0, 40, 200, 1) and still warns. A bool value that is ne
 `TestGameServerConfigRangeChecksLoginPort`, `TestMissingKeysTakeShippedValues` (`cmd/gameserver`) and
 `TestBoolWarnsOnValuesOtherThanTrueOrFalse` (`internal/config`).
 
+**Parity exception: `gsregister` stops on a failed SQL write or delete** (#4705, owner decision). The
+reference logs the error and carries on: a registration still writes the hexid file and prints
+success, and `clean` and `cleanall` still report the servers dropped. Go ends the session with the
+error and a non-zero exit, and prints no success line and writes no hexid file after it. Pinned by
+`TestSQLFailureStopsWithError` (`cmd/gsregister`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
