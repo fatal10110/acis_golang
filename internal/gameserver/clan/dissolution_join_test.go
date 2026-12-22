@@ -4,8 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
 // Ids of the dissolving-join world: a clan whose member sorts ahead of its
@@ -56,7 +58,7 @@ func TestJoinDuringDestroyIsRefused(t *testing.T) {
 			if !cl.IsMember(djLeader) {
 				t.Fatal("leader removed before the member; the join would not land mid-destroy")
 			}
-			got = s.Join(cl, djLeader, recruit, false, SubunitMain, now)
+			got = s.Join(cl, djLeader, recruit, relation.NotBlocked, SubunitMain, now)
 		}
 		return nil
 	}
@@ -81,10 +83,10 @@ func TestJoinAfterDestroyIsRefused(t *testing.T) {
 		t.Fatal("Destroy refused a live clan")
 	}
 
-	if got := s.CheckJoin(cl, djLeader, recruit, false, SubunitMain, now); got != JoinNotAuthorized {
+	if got := s.CheckJoin(cl, djLeader, recruit, relation.NotBlocked, SubunitMain, now); got != JoinNotAuthorized {
 		t.Fatalf("CheckJoin on a destroyed clan = %d, want %d (JoinNotAuthorized)", got, JoinNotAuthorized)
 	}
-	if got := s.Join(cl, djLeader, recruit, false, SubunitMain, now); got != JoinNotAuthorized {
+	if got := s.Join(cl, djLeader, recruit, relation.NotBlocked, SubunitMain, now); got != JoinNotAuthorized {
 		t.Fatalf("Join on a destroyed clan = %d, want %d (JoinNotAuthorized)", got, JoinNotAuthorized)
 	}
 	assertRecruitOutside(t, cl, recruit, writes)

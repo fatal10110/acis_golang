@@ -113,11 +113,18 @@ type graduationWorld struct {
 // seeded clan last.
 func bootGraduation(t *testing.T, classID, level, clanLevel int, extra ...string) *graduationWorld {
 	t.Helper()
+	return bootGraduationWith(t, nil, classID, level, clanLevel, extra...)
+}
+
+// bootGraduationWith is bootGraduation with boot options applied after its
+// own.
+func bootGraduationWith(t *testing.T, opts []gameservertest.Option, classID, level, clanLevel int, extra ...string) *graduationWorld {
+	t.Helper()
 	jobs, err := classmaster.ParseJobs("1;[];[];2;[];[]")
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := gameservertest.Boot(t,
+	srv := gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Founder", 10, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithReuseDelays(0, 0),
@@ -132,7 +139,7 @@ func bootGraduation(t *testing.T, classID, level, clanLevel int, extra ...string
 			`UPDATE characters SET clanid = ` + itoa(subunitClanID) + `, subpledge = -1, power_grade = 9, lvl_joined_academy = ` +
 				strconv.Itoa(graduateJoinedAt) + ` WHERE obj_Id = ` + itoa(graduateID),
 		}, extra...)...),
-	)
+	}, opts...)...)
 	w := &graduationWorld{srv: srv, leader: srv.Client, graduate: srv.DialClient(t, "player2", 1)}
 	startInWorld(t, w.leader)
 	startInWorld(t, w.graduate)

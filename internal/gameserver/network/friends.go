@@ -164,7 +164,7 @@ func (l *GameClientLink) handleRequestFriendInvite(live *livePlayer, req clientp
 	if online {
 		parties.TargetID = target.ObjectID()
 		parties.TargetGM = target.accessLevel().IsGM
-		parties.TargetBlocked = target.BlockingAll()
+		parties.TargetBlocksEverything = target.BlockingAll()
 	}
 	refusal := l.relations.CheckInvite(parties)
 	// The invitation takes the target's request slot, shared with every

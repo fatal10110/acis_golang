@@ -7,7 +7,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -126,8 +125,8 @@ func (l *GameClientLink) requestJoinPledge(live *livePlayer, req clientpackets.R
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageYouHaveInvitedTheWrongTarget))
 		return
 	}
-	blocksInviter := l.relations.IsBlocked(target.ObjectID(), c.ID)
-	if refusal := l.clanService().CheckJoin(cl, c.ID, target.Character, blocksInviter, int(req.PledgeType), time.Now()); refusal != clan.JoinAllowed {
+	block := l.relations.BlockCause(target.ObjectID(), c.ID, target.BlockingAll())
+	if refusal := l.clanService().CheckJoin(cl, c.ID, target.Character, block, int(req.PledgeType), time.Now()); refusal != clan.JoinAllowed {
 		sendJoinRefusal(live, cl, target.CharacterName(), refusal)
 		return
 	}
@@ -216,8 +215,8 @@ func (l *GameClientLink) requestAnswerJoinPledge(live *livePlayer, req clientpac
 	// joined: they are granted before the rank is recomputed;
 	// no SkillList follows.
 	rank := c.PledgeClass()
-	blocksInviter := l.relations.IsBlocked(c.ID, invite.RequesterID)
-	if refusal := l.clanService().Join(cl, invite.RequesterID, c, blocksInviter, sent.PledgeType, time.Now()); refusal != clan.JoinAllowed {
+	block := l.relations.BlockCause(c.ID, invite.RequesterID, c.BlockingAll())
+	if refusal := l.clanService().Join(cl, invite.RequesterID, c, block, sent.PledgeType, time.Now()); refusal != clan.JoinAllowed {
 		sendJoinRefusal(requester, cl, c.CharacterName(), refusal)
 	} else {
 		l.giveClanSkills(live, cl, rank)
@@ -249,21 +248,8 @@ func (l *GameClientLink) sendJoinedClan(live *livePlayer, cl *clan.Clan) {
 	l.refreshWarTags(live, cl)
 }
 
-// sendLeftClan shows live, on its own queue, that it is out of cl: the
-// clan's skills taken, its skill list, its status, and its clan window
-// closed.
-func (l *GameClientLink) sendLeftClan(live *livePlayer, cl *clan.Clan) {
-	sim.AssertOwner(live.Queue())
-	// Leaving closes whatever warehouse live had open, its own included.
-	live.storage.active = activeStore{}
-	l.takeClanSkills(live, cl)
-	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
-	l.broadcastCharacterInfo(live)
-	live.SendFrame(serverpackets.FramePledgeShowMemberListDeleteAll())
-}
-
 // requestWithdrawPledge takes live out of its clan. Leaving a castle's
-// clan first checks what live wears (checkLeaverItems).
+// clan first checks what live wears (leaveClan).
 func (l *GameClientLink) requestWithdrawPledge(live *livePlayer) {
 	c := live.Character
 	now := time.Now()
@@ -279,9 +265,7 @@ func (l *GameClientLink) requestWithdrawPledge(live *livePlayer) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCannotLeaveDuringCombat))
 		return
 	}
-	l.checkLeaverItems(live, cl)
-	l.clanService().ApplyLeft(c, m, now)
-	l.sendLeftClan(live, cl)
+	l.leaveClan(live, cl, checkWorn, func() { l.clanService().ApplyLeft(c, m, now) })
 	l.broadcastToClan(cl, 0,
 		func() wire.Frame {
 			return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1HasWithdrawnFromTheClan, c.CharacterName())
@@ -303,12 +287,10 @@ func (l *GameClientLink) onlineCharacter(id int32) *player.Character {
 
 // requestOustPledgeMember expels the member live names from live's clan.
 // An expelled member online learns it on its own queue, where a castle's
-// clan first checks what it wears (checkLeaverItems); an offline one's
-// circlets go back to its inventory, unless its selection is under way and
-// already loaded them. One lingering after its connection dropped leaves as
-// an online one does, its client told nothing. One still listed online but
-// already out of the world is logging out: it keeps what it wears, as its
-// last saves stored it, and takes the leave as its clan marks it offline.
+// clan first checks what it wears (leaveClan). One lingering after its
+// connection dropped leaves as an online one does, its client told nothing.
+// One not in the world keeps or returns what it wears as
+// unequipAbsentLeaver says.
 func (l *GameClientLink) requestOustPledgeMember(live *livePlayer, req clientpackets.RequestOustPledgeMember) {
 	now := time.Now()
 	cl, m, refusal := l.clanService().Oust(live.Character, req.Name, l.onlineCharacter, l.clanMemberConnected, now)
@@ -332,23 +314,11 @@ func (l *GameClientLink) requestOustPledgeMember(live *livePlayer, req clientpac
 	if m.Online {
 		target, _ = l.livePlayerByID(m.ObjectID)
 	}
-	switch {
-	case target == nil && m.Online:
-		// Out of the world on its way out, it keeps what it wears, as a
-		// member online does: its last inventory save, already queued,
-		// stored it worn. Its removal row is written already, when it was
-		// removed online before leaving the world, or else by
-		// clan.Service.Leave, the leave having been handed to it.
-	case target == nil && !m.Entering:
-		l.unequipLeaverCirclets(cl, m.ObjectID)
-	case target == nil:
-		// Its selection already loaded what it wears, which it keeps, as a
-		// member online does; it takes the leave as it enters the world.
-	default:
+	if target == nil {
+		l.unequipAbsentLeaver(cl, m)
+	} else {
 		postLive(target, func() {
-			l.checkLeaverItems(target, cl)
-			l.clanService().ApplyLeft(target.Character, m, now)
-			l.sendLeftClan(target, cl)
+			l.leaveClan(target, cl, checkWorn, func() { l.clanService().ApplyLeft(target.Character, m, now) })
 			target.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanMembershipTerminated))
 		})
 	}

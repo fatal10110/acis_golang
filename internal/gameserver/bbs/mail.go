@@ -15,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
 // Folder is the box of a mailbox a mail is filed in.
@@ -310,11 +312,10 @@ type Recipient struct {
 	// ID is the character's object id, 0 when no character has the name.
 	ID          int32
 	AccessLevel int
-	// Online reports whether the character is in the world; BlockingAll and
-	// BlocksSender are only known then.
-	Online       bool
-	BlockingAll  bool
-	BlocksSender bool
+	// Online reports whether the character is in the world; Block is only
+	// known then.
+	Online bool
+	Block  relation.BlockCause
 }
 
 // DeliveryResult is what happened to the mail for one recipient.
@@ -401,9 +402,9 @@ func (m *Mailbox) deliveryLocked(sender Sender, r Recipient) DeliveryResult {
 		return Delivered
 	case r.AccessLevel > 0:
 		return DeliveryToGM
-	case r.Online && r.BlockingAll:
+	case r.Online && r.Block == relation.BlocksEverything:
 		return DeliveryBlockingAll
-	case r.Online && r.BlocksSender:
+	case r.Online && r.Block == relation.BlocksSender:
 		return DeliveryBlocked
 	case m.countLocked(r.ID, Inbox) >= inboxCapacity:
 		return DeliveryInboxFull
