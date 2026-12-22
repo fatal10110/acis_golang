@@ -77,16 +77,10 @@ func (l *GameClientLink) adminSet(gm *livePlayer, line string) {
 		})
 	case "tcolor":
 		edit(func() {
-			// The color is read from the 17th character of the command on,
-			// the space before the value included, which no hexadecimal
-			// number parses: the usage answers every time.
-			color, ok := int32(0), false
-			if len(line) >= len("admin_set tcolor") {
-				var err error
-				color, err = textfmt.DecodeInt32("0x" + line[len("admin_set tcolor"):])
-				ok = err == nil
-			}
-			if !ok {
+			// The value is read as //set color reads it (parity exception,
+			// #4714).
+			color, err := textfmt.DecodeInt32("0x" + value)
+			if !hasValue || err != nil {
 				sendText(gm, "Usage: //set tcolor <number>")
 				return
 			}

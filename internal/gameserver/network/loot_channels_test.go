@@ -31,7 +31,7 @@ func TestLootChannelCommandChannel(t *testing.T) {
 	if _, ok := link.LootChannel(ps[1].ObjectID()); ok {
 		t.Fatal("a party outside any channel has a loot channel")
 	}
-	link.parties.JoinChannel(ps[0], ps[2])
+	link.parties.JoinChannel(ps[0], ps[2], nil)
 	a, ok := link.LootChannel(ps[1].ObjectID())
 	if !ok {
 		t.Fatal("a channel member has no loot channel")

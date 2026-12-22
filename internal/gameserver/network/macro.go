@@ -103,7 +103,7 @@ func (l *GameClientLink) makeMacro(live *livePlayer, req clientpackets.RequestMa
 
 func macroRefusalMessage(r macro.Refusal) (int, bool) {
 	switch r {
-	case macro.CommandsTooLong:
+	case macro.CommandsTooLong, macro.LabelTooLong:
 		return systemMessageInvalidMacro, true
 	case macro.TooMany:
 		return systemMessageMacroLimit, true

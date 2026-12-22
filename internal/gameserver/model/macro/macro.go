@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
@@ -29,6 +30,11 @@ const (
 	maxMacros = 24
 	// maxDescription is the most UTF-16 code units a description may hold.
 	maxDescription = 32
+	// maxName and maxAcronym are the most characters the name and acronym
+	// columns hold, counted as the database counts them: a character is one
+	// whatever its UTF-16 length.
+	maxName    = 40
+	maxAcronym = 4
 	// maxStoredCommands is the most UTF-16 code units the persisted command
 	// column receives; a longer serialization is cut there.
 	maxStoredCommands = 255
@@ -78,6 +84,10 @@ const (
 	NameTaken
 	// DescriptionTooLong: the description is longer than 32 code units.
 	DescriptionTooLong
+	// LabelTooLong: the name is longer than 40 characters or the acronym
+	// longer than 4, so the macro could not be stored (parity exception,
+	// #4671).
+	LabelTooLong
 )
 
 // Row is one character_macroses row as read back.
@@ -172,6 +182,8 @@ func (l *List) Check(m Macro, commandText int) Refusal {
 		return NameTaken
 	case utf16.Len(m.Description) > maxDescription:
 		return DescriptionTooLong
+	case utf8.RuneCountInString(m.Name) > maxName, utf8.RuneCountInString(m.Acronym) > maxAcronym:
+		return LabelTooLong
 	}
 	return Accepted
 }

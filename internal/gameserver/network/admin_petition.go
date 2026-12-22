@@ -185,11 +185,10 @@ func (l *GameClientLink) showPetitions(gm *livePlayer, page int) {
 
 // showPetition opens petition id on gm and marks it read. A closed
 // petition shows the petitioner's rating, an active one the join and
-// reject buttons.
+// reject buttons. The command's access level is the only gate: a level
+// granted //petition opens it, game master or not (parity exception,
+// #4714).
 func (l *GameClientLink) showPetition(gm *livePlayer, id int32) {
-	if !gm.accessLevel().IsGM {
-		return
-	}
 	d, ok := l.petitions.Read(id)
 	if !ok {
 		return
