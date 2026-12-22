@@ -69,7 +69,7 @@ const resistanceSpawnlist = `<?xml version="1.0" encoding="utf-8"?>
 	</npcmaker>
 	<npcmaker name="partisan_agit_2121_03" territory="partisan_field" maximumNpcs="1">
 		<ai type="default_maker"/>
-		<npc id="35382" pos="30;0;0;0" total="1" respawn="60"/>
+		<npc id="35382" pos="30;0;0;0" total="1" respawn="0sec"/>
 	</npcmaker>
 </list>`
 
