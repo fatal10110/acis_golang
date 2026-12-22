@@ -43,6 +43,8 @@ func (e *Engine) toggleObject(obj dynamic.Object, add bool) {
 
 	e.dynamicBlocksMu.Lock()
 	defer e.dynamicBlocksMu.Unlock()
+	e.generation.Add(1)
+	defer e.generation.Add(1)
 
 	if !add {
 		// A block whose last object leaves stays in the map, so the next
