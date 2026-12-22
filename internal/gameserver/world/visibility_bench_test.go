@@ -191,3 +191,45 @@ func BenchmarkParallelMoveAndAppendKnown(b *testing.B) {
 		}
 	})
 }
+
+// setupItemPile drops n non-observing objects, standing in for ground items,
+// on one spot with a player in sight of it.
+func setupItemPile(n int) (s *State, x, y int) {
+	s = New()
+	x, y = regionCenter(10, 10)
+	for i := range n {
+		s.Spawn(&regionTestObject{id: int32(i + 100)}, x, y, 0, 0)
+	}
+	s.Spawn(&relocateBenchPlayer{id: 2}, x, y, 0, 0)
+	return s, x, y
+}
+
+// An item observes nothing, so dropping one beside a pile and picking it up
+// again allocates what it does on bare ground: no notification buffer sized
+// by the pile.
+func TestItemPlacementBesidePileAllocatesNothingForThePile(t *testing.T) {
+	allocs := func(pile int) float64 {
+		s, x, y := setupItemPile(pile)
+		item := &regionTestObject{id: 1}
+		return testing.AllocsPerRun(100, func() {
+			s.Spawn(item, x, y, 0, 0)
+			s.Despawn(item)
+		})
+	}
+	if bare, piled := allocs(0), allocs(1000); piled > bare {
+		t.Fatalf("allocations per item spawn and despawn = %v beside 1000 items, %v on bare ground", piled, bare)
+	}
+}
+
+// BenchmarkSpawnItemBesidePile spawns and despawns one item beside 16,000
+// items and one player.
+func BenchmarkSpawnItemBesidePile(b *testing.B) {
+	s, x, y := setupItemPile(16000)
+	item := &regionTestObject{id: 1}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		s.Spawn(item, x, y, 0, 0)
+		s.Despawn(item)
+	}
+}

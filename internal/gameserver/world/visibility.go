@@ -402,17 +402,18 @@ func (s *State) relocateAndUnlock(t Tracked, next *Region, rejoin bool, after fu
 			scratch = owner.relocateScratch()
 		}
 	}
-	// An upper bound with the same unshared-region skip as appendCrossing:
-	// two notifications per object, and the region's own crossing.
+	// Room for what appendCrossing will produce, over the same unshared
+	// regions.
+	_, tObserves := t.(Observer)
 	n := 0
 	for _, r := range oldAreas {
 		if !containsRegion(oldShared, r) {
-			n += 2*len(r.objects) + 1
+			n += crossingCapacity(r, tIsPlayer, tObserves)
 		}
 	}
 	for _, r := range newAreas {
 		if !containsRegion(newShared, r) {
-			n += 2*len(r.objects) + 1
+			n += crossingCapacity(r, tIsPlayer, tObserves)
 		}
 	}
 	// The scratch and stack-buffer paths keep separate slice variables so
@@ -492,6 +493,24 @@ func (s *State) relocateAndUnlock(t Tracked, next *Region, rejoin bool, after fu
 	if after != nil {
 		after()
 	}
+}
+
+// crossingCapacity is how many notifications to make room for when r leaves
+// or enters the surroundings of a moving object; observes tells whether that
+// object is an Observer. A player takes the worst case, two per object and
+// r's own crossing, which its scratch keeps as headroom for the next one.
+// Anything else counts the players, the observers of a live world, so a pile
+// of ground items adds nothing; any other Observer only makes the buffer
+// grow. The caller holds State.mu.
+func crossingCapacity(r *Region, player, observes bool) int {
+	if player {
+		return 2*len(r.objects) + 1
+	}
+	n := len(r.players)
+	if observes {
+		n += len(r.objects)
+	}
+	return n
 }
 
 // appendCrossing appends the notifications t's move produces: Forget for
