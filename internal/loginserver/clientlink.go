@@ -88,14 +88,6 @@ type ClientLink struct {
 	purgeMu   sync.Mutex
 	purgeable map[*clientConn]struct{}
 
-	// liveMu guards live, the number of open connections per remote
-	// address (ip.String()). A connection is counted from before its ban
-	// check until its handler returns, so the ban sweep keeps an expired ban
-	// that a still-open connection could otherwise observe through Ban.
-	// Lock order: the ban list's lock, then liveMu.
-	liveMu sync.Mutex
-	live   map[string]int
-
 	// authMu guards the authenticated-account mapping: every session this
 	// link issues or drops, plus holders and unclaimed. A second
 	// authentication for a mapped account closes both the old holder and
@@ -121,6 +113,13 @@ type ClientLink struct {
 	// overridden in tests with a cheaper cost, which the race detector
 	// otherwise slows past the fake client's read deadline.
 	hashPassword func(string) (string, error)
+
+	// checkPassword verifies a submitted password against a stored hash,
+	// and decoyHash stands in for the stored hash of an account that does
+	// not exist; overridden in tests to observe the work done and to make
+	// it cheap.
+	checkPassword func(hash, password string) (bool, error)
+	decoyHash     string
 }
 
 // ClientConfig is the login policy a ClientLink enforces.
@@ -169,13 +168,14 @@ func NewClientLink(
 		loginTimeout:       LoginTimeout,
 		handshakeTimeout:   connectionHandshakeTimeout,
 		purgeable:          make(map[*clientConn]struct{}),
-		live:               make(map[string]int),
 		holders:            make(map[string]*clientConn),
 		unclaimed:          make(map[string]unclaimedSession),
 		keys:               keys,
 		newSessionKey:      logincrypt.NewSessionKey,
 		newSessionID:       randomInt32,
 		hashPassword:       model.HashPassword,
+		checkPassword:      model.CheckPassword,
+		decoyHash:          model.DecoyPasswordHash,
 	}
 }
 
@@ -194,10 +194,9 @@ func (l *ClientLink) Serve(ctx context.Context, ln net.Listener) error {
 
 // purgeLoop sweeps the authenticated connections every half login timeout,
 // dropping those whose connection outlived it. The same tick drops expired
-// failed-attempt counts and expired
-// temporary IP bans no open connection could still observe (see
-// IPBanList.SweepExpired); with purging disabled (zero loginTimeout) it
-// still ticks at half LoginTimeout for those sweeps alone.
+// failed-attempt counts and expired temporary IP bans; with purging disabled
+// (zero loginTimeout) it still ticks at half LoginTimeout for those sweeps
+// alone.
 func (l *ClientLink) purgeLoop(ctx context.Context) {
 	interval := l.loginTimeout / 2
 	if interval <= 0 {
@@ -222,7 +221,7 @@ func (l *ClientLink) sweep(now time.Time) {
 		l.expireUnclaimed(now)
 	}
 	l.sweepFailedAttempts(now)
-	l.bans.SweepExpired(now, l.hasLiveConnection)
+	l.bans.SweepExpired(now)
 }
 
 // purgeStale asks every registered connection that connected more than
@@ -249,33 +248,6 @@ func (l *ClientLink) registerPurgeable(c *clientConn) {
 	l.purgeMu.Lock()
 	l.purgeable[c] = struct{}{}
 	l.purgeMu.Unlock()
-}
-
-// trackConnection counts an open connection from ip.
-func (l *ClientLink) trackConnection(ip net.IP) {
-	l.liveMu.Lock()
-	l.live[ip.String()]++
-	l.liveMu.Unlock()
-}
-
-// untrackConnection reverses one trackConnection for ip.
-func (l *ClientLink) untrackConnection(ip net.IP) {
-	key := ip.String()
-	l.liveMu.Lock()
-	if l.live[key] <= 1 {
-		delete(l.live, key)
-	} else {
-		l.live[key]--
-	}
-	l.liveMu.Unlock()
-}
-
-// hasLiveConnection reports whether a connection from addr (an ip.String()
-// key) is open.
-func (l *ClientLink) hasLiveConnection(addr string) bool {
-	l.liveMu.Lock()
-	defer l.liveMu.Unlock()
-	return l.live[addr] > 0
 }
 
 // unregisterPurgeable removes c from the purge set.
@@ -480,10 +452,6 @@ func (l *ClientLink) handleConnection(ctx context.Context, conn net.Conn) {
 	}()
 
 	ip := remoteIP(conn)
-	// Counted before the ban check, so the ban sweep never drops an expired
-	// ban that a later failed attempt on this connection could observe.
-	l.trackConnection(ip)
-	defer l.untrackConnection(ip)
 	if l.bans.IsBanned(ip) {
 		l.log.Info().Str("ip", ip.String()).Msg("banned login client tried to connect")
 		return
@@ -726,8 +694,7 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 			l.log.Error().Str("account", req.Username).Err(err).Msg("look up account")
 		}
 		if !l.autoCreateAccounts {
-			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
-			c.closeWith(loginFail(serverpackets.LoginFailUserOrPassWrong))
+			l.refuseUnknownAccount(c, req)
 			return model.Account{}, false
 		}
 		hashed, herr := l.hashPassword(req.Password)
@@ -751,14 +718,19 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 			// The table's collation matched a differently spelled name (for
 			// instance an accented one) to this account. The game server
 			// keys the session by the typed name, so such a login could
-			// never enter the game: refuse it here like an unknown account,
-			// before the password is checked so the reply says nothing
-			// about it (#5464).
+			// never enter the game: refuse it here, before the stored
+			// password is checked so the reply says nothing about it
+			// (#5464). With auto-creation off it is refused as an unknown
+			// account is.
+			if !l.autoCreateAccounts {
+				l.refuseUnknownAccount(c, req)
+				return model.Account{}, false
+			}
 			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
 			c.closeWith(loginFail(serverpackets.LoginFailUserOrPassWrong))
 			return model.Account{}, false
 		}
-		match, cerr := model.CheckPassword(account.Password, req.Password)
+		match, cerr := l.checkPassword(account.Password, req.Password)
 		if cerr != nil {
 			// A stored hash that cannot be checked is the server's fault, not
 			// the client's: refuse without counting toward the IP ban.
@@ -767,8 +739,7 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 			return model.Account{}, false
 		}
 		if !match {
-			l.recordFailedAttempt(c.remoteIP, req.Username, time.Now())
-			c.closeWith(loginFail(serverpackets.LoginFailPasswordWrong))
+			l.refuseWrongPassword(c, req.Username)
 			return model.Account{}, false
 		}
 		l.clearFailedAttempts(c.remoteIP, req.Username)
@@ -781,6 +752,23 @@ func (l *ClientLink) authenticate(ctx context.Context, c *clientConn, req client
 		}
 		return account, true
 	}
+}
+
+// refuseWrongPassword counts a failed credential attempt naming account and
+// answers c that the password is wrong.
+func (l *ClientLink) refuseWrongPassword(c *clientConn, account string) {
+	l.recordFailedAttempt(c.remoteIP, account, time.Now())
+	c.closeWith(loginFail(serverpackets.LoginFailPasswordWrong))
+}
+
+// refuseUnknownAccount refuses a login that resolves to no account while
+// auto-creation is off exactly as a wrong password is refused: one password
+// check at the same cost, the same count and the same reply, so neither the
+// reply nor its timing says whether the account exists.
+func (l *ClientLink) refuseUnknownAccount(c *clientConn, req clientpackets.RequestAuthLogin) {
+	// Only the work matters: no account is behind decoyHash.
+	_, _ = l.checkPassword(l.decoyHash, req.Password)
+	l.refuseWrongPassword(c, req.Username)
 }
 
 // failedAttempt is one IP's running count of failed credential attempts,

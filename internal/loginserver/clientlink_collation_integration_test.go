@@ -36,14 +36,14 @@ func withAccounts(store accountStore) func(*ClientLink) {
 }
 
 // sendCollationVariantLogin opens a new client and logs in as
-// accentedPlayer1 with password, expecting the UserOrPassWrong refusal and
-// the connection closing.
-func sendCollationVariantLogin(t *testing.T, addr string, l *ClientLink, password string) {
+// accentedPlayer1 with password, expecting the reason refusal and the
+// connection closing.
+func sendCollationVariantLogin(t *testing.T, addr string, l *ClientLink, password string, reason serverpackets.LoginFailReason) {
 	t.Helper()
 	c := dialLoginClient(t, addr)
 	c.gameGuard()
 	c.send(encodeRequestAuthLogin(&l.loginKeyPair().Private.PublicKey, accentedPlayer1, password))
-	c.expectLoginFail(serverpackets.LoginFailUserOrPassWrong)
+	c.expectLoginFail(reason)
 }
 
 // holds reports whether l holds a login session for account.
@@ -63,25 +63,27 @@ func failedAttemptsFor(l *ClientLink, ip, account string) int {
 
 // TestClientLinkCollationEqualSpellingRefused logs in with a spelling the
 // database matches to player1, with the right and a wrong password, with
-// auto-creation off and on: every attempt is refused alike with
-// UserOrPassWrong, counts as a failed attempt under the typed spelling, and
-// leaves no session or holder behind.
+// auto-creation off and on: the right and the wrong password are refused
+// alike (with auto-creation off as a wrong password, with it on as
+// UserOrPassWrong), count as a failed attempt under the typed spelling, and
+// leave no session or holder behind.
 func TestClientLinkCollationEqualSpellingRefused(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		password   string
 		autoCreate bool
+		reason     serverpackets.LoginFailReason
 	}{
-		{"right password", "s3cret", false},
-		{"wrong password", "wrong", false},
-		{"right password, auto-create", "s3cret", true},
-		{"wrong password, auto-create", "wrong", true},
+		{"right password", "s3cret", false, serverpackets.LoginFailPasswordWrong},
+		{"wrong password", "wrong", false, serverpackets.LoginFailPasswordWrong},
+		{"right password, auto-create", "s3cret", true, serverpackets.LoginFailUserOrPassWrong},
+		{"wrong password, auto-create", "wrong", true, serverpackets.LoginFailUserOrPassWrong},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := newCollationStore(t)
 			addr, l, _, sessions, _ := newTestClientLink(t, nil, tc.autoCreate, withAccounts(store))
 
-			sendCollationVariantLogin(t, addr, l, tc.password)
+			sendCollationVariantLogin(t, addr, l, tc.password, tc.reason)
 
 			for _, account := range []string{"player1", accentedPlayer1} {
 				if _, ok := sessions.Get(account); ok {
@@ -116,7 +118,7 @@ func TestClientLinkCollationEqualSpellingFailuresReachBan(t *testing.T) {
 		if bans.IsBanned(ip) {
 			t.Fatalf("IP banned before failure %d", i)
 		}
-		sendCollationVariantLogin(t, addr, l, "s3cret")
+		sendCollationVariantLogin(t, addr, l, "s3cret", serverpackets.LoginFailPasswordWrong)
 	}
 	if !bans.IsBanned(ip) {
 		t.Fatal("refused spellings did not reach the IP ban")
@@ -137,7 +139,7 @@ func TestClientLinkCollationEqualSpellingLeavesCanonicalHeld(t *testing.T) {
 		t.Fatal("no session for player1 after its login")
 	}
 
-	sendCollationVariantLogin(t, addr, l, "s3cret")
+	sendCollationVariantLogin(t, addr, l, "s3cret", serverpackets.LoginFailPasswordWrong)
 
 	after, ok := sessions.Get("player1")
 	if !ok || after != before {
@@ -179,7 +181,7 @@ func TestClientLinkCollationEqualSpellingLeavesCanonicalInGame(t *testing.T) {
 		return online
 	})
 
-	sendCollationVariantLogin(t, clientAddr, l, "s3cret")
+	sendCollationVariantLogin(t, clientAddr, l, "s3cret", serverpackets.LoginFailPasswordWrong)
 
 	if serverID, online := servers.AccountServerID("player1"); !online || serverID != 1 {
 		t.Fatalf("player1 online = %v on server %d after the refused spelling, want online on 1", online, serverID)

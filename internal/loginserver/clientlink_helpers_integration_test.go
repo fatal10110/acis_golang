@@ -337,6 +337,7 @@ func newTestClientLinkOn(t *testing.T, wrap func(net.Listener) net.Listener, acc
 	l.newSessionKey = func() ([]byte, error) { return testSessionKey, nil }
 	l.newSessionID = func() int32 { return testInitSessionID }
 	l.hashPassword = minCostHashPassword
+	l.decoyHash = mustHashPassword(t, "decoy")
 	for _, opt := range opts {
 		opt(l)
 	}
