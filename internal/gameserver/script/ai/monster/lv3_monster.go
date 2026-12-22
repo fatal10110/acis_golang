@@ -39,7 +39,7 @@ func lv3MonsterHooks() script.Hooks {
 			if n.Int(script.SlotParam3) != 0 && n.HasMaster() {
 				n.SetSlot(script.SlotCreature1, n.Master())
 			}
-			s.StartTimer("3000", n, nil, 12*60*1000*time.Millisecond)
+			s.StartTimer(timer3000, n, nil, 12*60*1000*time.Millisecond)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
@@ -56,7 +56,7 @@ func lv3MonsterHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "3000") {
+			if strings.EqualFold(e.Name, timer3000) {
 				clearQuestSlot(s, n)
 				n.DeleteMe()
 			}
@@ -122,7 +122,7 @@ func LV3Dagger() script.Script {
 	return script.Script{Dir: lv3Dir, Behavior: true, NPCs: []int32{27299, 27300, 27301}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("4000", n, nil, 15000*time.Millisecond, 15000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer4000, n, nil, 15000*time.Millisecond, 15000*time.Millisecond)
 			if n.Int(script.SlotParam1) != 0 {
 				n.SetSlot(script.SlotCreature0, s.Object(n.Int(script.SlotParam1)))
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil {
@@ -137,7 +137,7 @@ func LV3Dagger() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "4000") {
+			if strings.EqualFold(e.Name, timer4000) {
 				if s.Rnd(100) < 33 {
 					if s.Rnd(100) < 60 {
 						n.CastByType(n, npc.SkillTypeWeakModeFalse, 1000000)
@@ -170,25 +170,25 @@ func LV3Knight() script.Script {
 			if (e.Skill.ID == 28 || e.Skill.ID == 18) && n.Int(script.SlotIntAI0) == 0 {
 				n.SetInt(script.SlotIntAI0, 1)
 				n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
-				s.StartTimer("4000", n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
+				s.StartTimer(timer4000, n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
 			}
 			e.Damage = lv3Strike(s, n, e.Attacker, e.Damage, 1000)
 			if n.Int(script.SlotIntAI0) == 1 && n.Int(script.SlotIntAI1) == 0 && n.HPRatio() < 0.5 && s.Rnd(100) < 80 {
 				n.SetInt(script.SlotIntAI0, 2)
 				n.SetInt(script.SlotIntAI1, 1)
 				n.CastByType(n, npc.SkillTypeCrazyMode, 1000000)
-				s.StartTimer("4001", n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
+				s.StartTimer(timer4001, n, nil, time.Duration(5000+(1000*s.Rnd(6)))*time.Millisecond)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "4000") {
+			if strings.EqualFold(e.Name, timer4000) {
 				if n.Int(script.SlotIntAI0) == 1 {
 					n.SetInt(script.SlotIntAI0, 0)
 					n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
 				}
-			} else if strings.EqualFold(e.Name, "4001") {
+			} else if strings.EqualFold(e.Name, timer4001) {
 				if n.Int(script.SlotIntAI0) == 2 {
 					n.SetInt(script.SlotIntAI0, 0)
 					n.CastByType(n, npc.SkillTypeDefenceMode, 1000000)
@@ -214,12 +214,12 @@ func LV3Orc() script.Script {
 			n.SetInt(script.SlotIntAI0, 0)
 			n.SetEnchantEffect(10)
 			n.CastByType(n, npc.SkillTypeBigBodySkill, 1000000)
-			s.StartTimerAtFixedRate("4000", n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer4000, n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "4000") {
+			if strings.EqualFold(e.Name, timer4000) {
 				if !n.Stunned() {
 					switch n.Int(script.SlotIntAI0) {
 					case 1:

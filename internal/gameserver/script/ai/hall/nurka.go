@@ -82,12 +82,12 @@ func Nurka2() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			s.TeleportPlayersInTerritory(n, script.Loc{X: 51952, Y: 111060, Z: -1970}, 200)
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			n.SetInt(script.SlotFlag, 0)
 			defaultnpc.CreatePrivates(s, n)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				h := s.HallOf(n)
 				if h == nil {

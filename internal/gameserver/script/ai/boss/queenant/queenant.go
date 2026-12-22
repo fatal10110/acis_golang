@@ -44,11 +44,11 @@ func QueenAnt() script.Script {
 
 			s.Spawner().CreateOnePrivateEx(n, 29002, script.Loc{X: -21600, Y: 179482, Z: -5846, Heading: s.Rnd(360)}, 0, script.Params{})
 
-			s.StartTimerAtFixedRate("1001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(socialTimer, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, socialTimer) {
 				if n.Intention() == script.IntentionWander && s.Rnd(100) < 30 {
 					social := 4
 					if s.RndBool() {

@@ -31,7 +31,7 @@ func lv3PartyPrivateHooks() script.Hooks {
 			n.SetInt(script.SlotParam1, n.Master().Int(script.SlotParam1))
 			n.SetInt(script.SlotParam2, n.Master().Int(script.SlotParam2))
 			n.SetInt(script.SlotParam3, n.Master().Int(script.SlotParam3))
-			s.StartTimer("3007", n, nil, 5000*time.Millisecond)
+			s.StartTimer(timer3007, n, nil, 5000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnPartyAttacked: func(_ *script.Script, e script.PartyAttacked) {
@@ -83,18 +83,18 @@ func lv3PartyPrivateHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1005") {
+			if strings.EqualFold(e.Name, timer1005) {
 				if !n.InMyTerritory() && n.HasMaster() && !n.InCombat() {
 					n.TeleportTo(n.SpawnLocation())
 					n.RemoveAllAttackDesire()
 				}
-				s.StartTimer("1005", n, e.Player, 120000*time.Millisecond)
+				s.StartTimer(timer1005, n, e.Player, 120000*time.Millisecond)
 			}
-			if strings.EqualFold(e.Name, "3007") {
+			if strings.EqualFold(e.Name, timer3007) {
 				if !n.HasMaster() || n.Master().Dead() {
 					n.DeleteMe()
 				} else {
-					s.StartTimer("3007", n, e.Player, 5000*time.Millisecond)
+					s.StartTimer(timer3007, n, e.Player, 5000*time.Millisecond)
 				}
 			}
 			return base.Timer(s, e)
@@ -127,12 +127,12 @@ func LV3WizardPrivate() script.Script {
 				panic("monster: an LV3 wizard private has no master to tell")
 			}
 			s.SendScriptEvent(master, 1000, n.ObjectID(), 0)
-			s.StartTimerAtFixedRate("4000", n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer4000, n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "4000") {
+			if strings.EqualFold(e.Name, timer4000) {
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil {
 					if n.Distance2D(c0) < 100 {
 						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic1, 1000000)

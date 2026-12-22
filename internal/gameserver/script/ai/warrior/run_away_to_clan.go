@@ -66,7 +66,7 @@ func runAwayToClanHooks() script.Hooks {
 					n.AddMoveToDesire(fleeLoc, 100000000)
 					return
 				}
-				s.StartTimer("2001", n, nil, 15000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 15000*time.Millisecond)
 				// The finished walk is the current desire, dropped once the
 				// hooks return; no other walk is matched here.
 				n.AddWanderDesire(5, 50)
@@ -83,7 +83,7 @@ func runAwayToClanHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") && n.Intention() != script.IntentionAttack {
+			if strings.EqualFold(e.Name, timer2001) && n.Intention() != script.IntentionAttack {
 				if n.HPRatio() < 0.7 && n.Int(script.SlotIntAI0) == 2 {
 					n.RemoveDesires(script.IntentionWander)
 					n.AddMoveToDesire(n.SpawnLocation(), 1000000)

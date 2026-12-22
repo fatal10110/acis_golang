@@ -8,6 +8,15 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 )
 
+// Timer names started and handled here.
+const (
+	walkTimer        = "1001" // sends it to the machine
+	doorTimer        = "1002" // sends it to the door
+	speechTimer      = "2001" // speaks to the talker at the machine
+	machineShotTimer = "2002" // the camera shot on the machine
+	transformTimer   = "3001" // spawns the raid boss
+)
+
 // summonRaid is the Gigantic Golem Doctor Chaos raises.
 const summonRaid = 25512
 
@@ -63,30 +72,30 @@ func DoctorChaosNpc() script.Script {
 			n := e.NPC
 			n.SetSlot(slotTalker, e.Player)
 			n.Say(script.NpcString(1010578))
-			s.StartTimer("1001", n, e.Player, 2000*time.Millisecond)
+			s.StartTimer(walkTimer, n, e.Player, 2000*time.Millisecond)
 
 			return ""
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n, name := e.NPC, e.Name
 			switch {
-			case strings.EqualFold(name, "1001"):
+			case strings.EqualFold(name, walkTimer):
 				n.LookNeighbor()
 				n.AddMoveToDesire(posMachine(), 1000)
-			case strings.EqualFold(name, "1002"):
+			case strings.EqualFold(name, doorTimer):
 				n.SpecialCamera(script.CameraShot{Distance: 1, Yaw: -150, Pitch: 10, Time: 3000, Duration: 20000, Turn: 0, Rise: 0, Widescreen: 0, Unknown: 0})
 				n.AddMoveToDesire(posDoor(), 1000)
-			case strings.EqualFold(name, "2001"):
+			case strings.EqualFold(name, speechTimer):
 				if talker, ok := n.Slot(slotTalker).(*script.Player); ok && n.Distance3D(talker) < 600 {
 					n.SetInt(slotStarted, 1)
 					n.Say(script.NpcString(1010579))
-					s.StartTimer("2002", n, nil, 2000*time.Millisecond)
-					s.StartTimer("1002", n, nil, 11000*time.Millisecond)
+					s.StartTimer(machineShotTimer, n, nil, 2000*time.Millisecond)
+					s.StartTimer(doorTimer, n, nil, 11000*time.Millisecond)
 				} else {
 					n.AddMoveToDesire(n.SpawnLocation(), 1000)
 					n.SetSlot(slotTalker, nil)
 				}
-			case strings.EqualFold(name, "2002"):
+			case strings.EqualFold(name, machineShotTimer):
 				if n.Slot(slotMachine) == nil {
 					n.SetSlot(slotMachine, n)
 				}
@@ -95,7 +104,7 @@ func DoctorChaosNpc() script.Script {
 					machine.SpecialCamera(script.CameraShot{Distance: 1, Yaw: -200, Pitch: 15, Time: 10000, Duration: 20000, Turn: 0, Rise: 0, Widescreen: 0, Unknown: 0})
 				}
 				n.AddSocialDesire(3, 5000, 1000000)
-			case strings.EqualFold(name, "3001"):
+			case strings.EqualFold(name, transformTimer):
 				s.Spawner().CreateOnePrivateEx(n, summonRaid, posRaid(), 0, script.Params{P1: 1000, P2: n.Slot(slotTalker).ObjectID(), P3: 0})
 			}
 
@@ -115,7 +124,7 @@ func DoctorChaosNpc() script.Script {
 				n.RemoveAllDesire()
 			case x == posMachine().X && y == posMachine().Y:
 				n.AddAttackDesire(n.Slot(slotMachine), 10)
-				s.StartTimer("2001", n, nil, 3000*time.Millisecond)
+				s.StartTimer(speechTimer, n, nil, 3000*time.Millisecond)
 			case x == posDoor().X && y == posDoor().Y && n.Slot(slotTalker) != nil:
 				n.Say(script.NpcString(1010580))
 
@@ -128,7 +137,7 @@ func DoctorChaosNpc() script.Script {
 					}
 				}
 
-				s.StartTimer("3001", n, nil, 3000*time.Millisecond)
+				s.StartTimer(transformTimer, n, nil, 3000*time.Millisecond)
 
 				n.TeleportTo(script.Loc{X: -113091, Y: -243942, Z: -15536})
 			}

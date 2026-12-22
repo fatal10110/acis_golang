@@ -108,13 +108,13 @@ func PartisanHealer2() script.Script {
 			n := e.NPC
 			first.SetIfEmpty(n)
 			n.SetInt(script.SlotIntAI0, 0)
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 		},
 		OnMyDying: func(_ *script.Script, e script.MyDying) {
 			first.ClearIf(e.NPC)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if n.HasMaster() {
 					right := func(r, l int) int {

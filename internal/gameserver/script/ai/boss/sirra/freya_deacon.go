@@ -10,6 +10,13 @@ import (
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
 
+// Timer names started and handled here.
+const (
+	closeGardenTimer = "1005" // shuts the barriers behind the party
+	noticeTimer      = "1006" // the screen message to the entrant
+	moveInTimer      = "2002" // moves the party in, or frees the deacon
+)
+
 // dir is the script directory of the Sirra and Freya behaviors.
 const dir = "ai/boss/sirra"
 
@@ -88,7 +95,7 @@ func FreyaDeacon() script.Script {
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
 				switch {
-				case strings.EqualFold(e.Name, "2002"):
+				case strings.EqualFold(e.Name, moveInTimer):
 					entrant := entrantOf(n)
 					// A visit whose leader is gone or no longer in a party
 					// frees the deacon and reopens the garden; the payment
@@ -115,18 +122,18 @@ func FreyaDeacon() script.Script {
 						n.Shout(script.NpcString(1121007))
 						freeDeacon(s, n)
 					}
-				case strings.EqualFold(e.Name, "1005"):
+				case strings.EqualFold(e.Name, closeGardenTimer):
 					if c0 := s.GlobalMemo().Creature(bossmemo.SculptureGarden); c0 != nil {
 						s.SendScriptEvent(c0.(*script.NPC), 10027, 0, 0)
 					}
 
 					closeBarriers(s)
 
-					s.StartTimer("1006", n, nil, 5000*time.Millisecond)
-					s.StartTimer("2002", n, nil, 5000*time.Millisecond)
+					s.StartTimer(noticeTimer, n, nil, 5000*time.Millisecond)
+					s.StartTimer(moveInTimer, n, nil, 5000*time.Millisecond)
 
 					n.SetInt(script.SlotIntAI3, 0)
-				case strings.EqualFold(e.Name, "1006"):
+				case strings.EqualFold(e.Name, noticeTimer):
 					entrant := entrantOf(n)
 					if entrant == nil {
 						return ""
@@ -201,7 +208,7 @@ func deaconEvent(s *script.Script, e script.Event) string {
 
 			// The gate timer belongs to the visit, not to the leader:
 			// it runs on if the leader leaves the world (#5130).
-			s.StartTimer("1005", n, nil, 120000*time.Millisecond)
+			s.StartTimer(closeGardenTimer, n, nil, 120000*time.Millisecond)
 
 			n.SetInt(slotLeader, leader.ObjectID())
 			n.SetSlot(slotEntrant, player)

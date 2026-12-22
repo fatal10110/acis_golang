@@ -46,9 +46,9 @@ func LV3Ranger() script.Script {
 			n := e.NPC
 			if skillIs(n, e.Skill, npc.SkillTypeArrowDefenceMode) && n.Int(script.SlotIntAI0) == 0 {
 				if n.Int(script.SlotIntAI1) != 0 {
-					s.StartTimer("4004", n, nil, time.Duration(n.Int(script.SlotIntAI1))*1000*time.Millisecond)
+					s.StartTimer(timer4004, n, nil, time.Duration(n.Int(script.SlotIntAI1))*1000*time.Millisecond)
 				} else {
-					s.StartTimer("4004", n, nil, 3000*time.Millisecond)
+					s.StartTimer(timer4004, n, nil, 3000*time.Millisecond)
 				}
 			}
 			base.UseSkillFinished(s, e)
@@ -56,8 +56,8 @@ func LV3Ranger() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "4000"), strings.EqualFold(e.Name, "4001"), strings.EqualFold(e.Name, "4002"),
-				strings.EqualFold(e.Name, "4003"), strings.EqualFold(e.Name, "4004"):
+			case strings.EqualFold(e.Name, timer4000), strings.EqualFold(e.Name, timer4001), strings.EqualFold(e.Name, "4002"),
+				strings.EqualFold(e.Name, "4003"), strings.EqualFold(e.Name, timer4004):
 				if n.Int(script.SlotIntAI0) == 0 {
 					n.SetInt(script.SlotIntAI0, 1)
 					n.CastByType(n, npc.SkillTypeArrowDefenceMode, 1000000)
@@ -152,8 +152,8 @@ func LV3Summoner() script.Script {
 	return script.Script{Dir: lv3Dir, Behavior: true, NPCs: []int32{27313, 27314, 27315}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("4000", n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
-			s.StartTimerAtFixedRate("4001", n, nil, 3000*time.Millisecond, 3000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer4000, n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer4001, n, nil, 3000*time.Millisecond, 3000*time.Millisecond)
 			n.SetInt(script.SlotIntAI0, 0)
 			base.Created(s, e)
 		},
@@ -163,14 +163,14 @@ func LV3Summoner() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "4000") {
+			if strings.EqualFold(e.Name, timer4000) {
 				buff1, _ := n.SkillByType(npc.SkillTypeBuff1)
 				if s.AbnormalLevel(n, buff1) > 0 {
 					n.SetInt(script.SlotIntAI0, 1)
 				} else {
 					n.SetInt(script.SlotIntAI0, 0)
 				}
-			} else if strings.EqualFold(e.Name, "4001") {
+			} else if strings.EqualFold(e.Name, timer4001) {
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 50 {
 					n.RemoveAllDesire()
 					n.CastByType(n, npc.SkillTypeBuff1, 1000000)

@@ -57,7 +57,7 @@ func CastDDMagicHooks() script.Hooks {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if !fighting(n.Intention()) {
 					n.SetInt(script.SlotIntAI1, 0)
@@ -81,7 +81,7 @@ func armFightTimer(s *script.Script, n *script.NPC, attacker, mostHated script.C
 		}
 		return
 	}
-	s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+	s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 	n.SetInt(script.SlotIntAI1, 1)
 }
 
@@ -99,7 +99,7 @@ func fightTick(s *script.Script, n *script.NPC, t npc.SkillType) {
 			}
 		}
 	}
-	s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+	s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 	n.SetInt(script.SlotIntAI2, 0)
 }
 

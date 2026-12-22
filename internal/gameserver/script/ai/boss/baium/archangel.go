@@ -38,15 +38,15 @@ func Archangel() script.Script {
 			n.SetInt(slotLastDamage, 100)
 			n.SetInt(slotIdleChecks, 0)
 
-			s.StartTimer("2001", n, nil, 5000*time.Millisecond)
-			s.StartTimer("2002", n, nil, 5000*time.Millisecond)
+			s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
+			s.StartTimer(timer2002, n, nil, 5000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch e.Name {
-			case "2001":
-				s.StartTimer("2002", n, nil, 5000*time.Millisecond)
-				s.StartTimer("2001", n, nil, time.Duration(5000+(s.Rnd(5)*1000))*time.Millisecond)
+			case timer2001:
+				s.StartTimer(timer2002, n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, time.Duration(5000+(s.Rnd(5)*1000))*time.Millisecond)
 
 				master := n.Master()
 				if master == nil {
@@ -97,12 +97,12 @@ func Archangel() script.Script {
 
 					n.AddAttackDesire(master, 10000)
 				}
-			case "2002":
+			case timer2002:
 				master := n.Master()
 				if master == nil || master.Dead() || master.Int(script.SlotFlag) == 6 {
 					n.DeleteMe()
 				} else {
-					s.StartTimer("2002", n, nil, 5000*time.Millisecond)
+					s.StartTimer(timer2002, n, nil, 5000*time.Millisecond)
 
 					switch {
 					case n.Int(slotOnMaster) == 1:

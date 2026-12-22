@@ -50,7 +50,7 @@ func BossStandardHooks() script.Hooks {
 	base := monster.Hooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				if !n.InMyTerritory() && s.RndBool() && n.Intention() != script.IntentionAttack {
 					// The teleport also clears its target.
@@ -114,7 +114,7 @@ func BossStandardHooks() script.Hooks {
 				music = "Rm01_A"
 			}
 			n.PlayMusic(music)
-			s.StartTimerAtFixedRate("1001", n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1001, n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			n, caster := e.NPC, e.Caster

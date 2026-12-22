@@ -110,7 +110,7 @@ func useSkill(s *script.Script, n *script.NPC, c script.Creature, k skill.Ref, p
 				} else {
 					n.SetInt(script.SlotIntAI4, 1)
 					n.AddAttackDesire(c, 1000)
-					s.StartTimer("5001", n, nil, 10000*time.Millisecond)
+					s.StartTimer(timer5001, n, nil, 10000*time.Millisecond)
 				}
 			} else {
 				n.AddCastDesire(c, k, desire)
@@ -121,7 +121,7 @@ func useSkill(s *script.Script, n *script.NPC, c script.Creature, k skill.Ref, p
 			} else {
 				n.SetInt(script.SlotIntAI4, 1)
 				n.AddAttackDesireHold(c, 1000)
-				s.StartTimer("5001", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer5001, n, nil, 10000*time.Millisecond)
 			}
 		}
 	case (p.skillType == 1 || p.skillType == 2) && s.AbnormalLevel(c, k) <= 0, p.skillType == 3:

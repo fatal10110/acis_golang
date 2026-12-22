@@ -35,7 +35,7 @@ func PartyLeaderHooks() script.Hooks {
 	base := WarriorHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1007") {
+			if strings.EqualFold(e.Name, timer1007) {
 				n := e.NPC
 				if n.Intention() != script.IntentionAttack && !n.InMyTerritory() {
 					n.InstantTeleportTo(n.SpawnLocation())
@@ -73,7 +73,7 @@ func PartyLeaderHooks() script.Hooks {
 				n.SetInt(script.SlotIntAI2, 0)
 			}
 			n.SetInt(script.SlotWeightPoint, 10)
-			s.StartTimerAtFixedRate("1007", n, nil, 120000*time.Millisecond, 120000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1007, n, nil, 120000*time.Millisecond, 120000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnPartyAttacked: func(_ *script.Script, e script.PartyAttacked) {

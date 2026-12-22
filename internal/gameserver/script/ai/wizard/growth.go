@@ -42,7 +42,7 @@ func growthFed(s *script.Script, e script.Attacked, firstLine, chance int32) {
 	n.SetInt(script.SlotIntAI2, n.Int(script.SlotIntAI2)+1)
 	if n.Int(script.SlotIntAI4) == 1 {
 		if int32(s.Rnd(100)) <= n.Int(script.SlotIntAI2)*chance {
-			s.StartTimer("2001", n, nil, growthSocialDelay(n))
+			s.StartTimer(timer2001, n, nil, growthSocialDelay(n))
 			n.SetInt(script.SlotIntAI4, 3)
 		}
 		return
@@ -190,7 +190,7 @@ func GrowthStep2() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") && (n.Int(script.SlotIntAI4) == 1 || n.Int(script.SlotIntAI4) == 3) && !n.Dead() {
+			if strings.EqualFold(e.Name, timer2001) && (n.Int(script.SlotIntAI4) == 1 || n.Int(script.SlotIntAI4) == 3) && !n.Dead() {
 				silhouette1 := n.IntParam("silhouette1")
 				silhouette2 := n.IntParam("silhouette2")
 				id := silhouette2
@@ -240,7 +240,7 @@ func GrowthStep3Aggressive() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") && (n.Int(script.SlotIntAI4) == 1 || n.Int(script.SlotIntAI4) == 3) && !n.Dead() {
+			if strings.EqualFold(e.Name, timer2001) && (n.Int(script.SlotIntAI4) == 1 || n.Int(script.SlotIntAI4) == 3) && !n.Dead() {
 				if !growIntoByOccupation(s, n) {
 					return ""
 				}
@@ -292,14 +292,14 @@ func GrowthStep4Aggressive() script.Script {
 			if script.Same(n.TopDesireTarget(), attacker) && n.Int(script.SlotIntAI1) == 1 {
 				n.SetInt(script.SlotIntAI2, 1)
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			growthBlast(n, attacker)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				if !fighting(n.Intention()) {
 					n.SetInt(script.SlotIntAI1, 0)
 					n.SetInt(script.SlotIntAI2, 0)
@@ -310,7 +310,7 @@ func GrowthStep4Aggressive() script.Script {
 						}
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 0)
 			}
 			return base.Timer(s, e)

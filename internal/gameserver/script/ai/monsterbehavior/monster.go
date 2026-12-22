@@ -70,8 +70,8 @@ func MonsterHooks() script.Hooks {
 			if n.IntParam("Party_Type") == 2 {
 				defaultnpc.CreatePrivates(s, n)
 			} else if followsBoss(n) && liveMaster(n) != nil {
-				s.StartTimer("1005", n, nil, 120000*time.Millisecond)
-				s.StartTimer("1006", n, nil, 20000*time.Millisecond)
+				s.StartTimer(timer1005, n, nil, 120000*time.Millisecond)
+				s.StartTimer(timer1006, n, nil, 20000*time.Millisecond)
 			}
 			if n.IntParam("AttackRange") == 1 {
 				n.SetSlot(script.SlotCreature4, nil)
@@ -83,7 +83,7 @@ func MonsterHooks() script.Hooks {
 			if n.IntParam("AttackRange") == 1 && n.Distance2D(attacker) < 100 && n.Int(script.SlotIntAI4) == 0 {
 				n.SetInt(script.SlotIntAI4, 1)
 				n.SetSlot(script.SlotCreature4, attacker)
-				s.StartTimer("5001", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer5001, n, nil, 10000*time.Millisecond)
 			}
 			if !n.Stunned() && !n.Paralyzed() {
 				if n.IntParam("SoulShot") != 0 && int32(s.Rnd(100)) < n.IntParam("SoulShotRate") {
@@ -98,7 +98,7 @@ func MonsterHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1005"):
+			case strings.EqualFold(e.Name, timer1005):
 				if followsBoss(n) {
 					if liveMaster(n) == nil && !n.InCombat() && !n.CastingNow() {
 						n.DeleteMe()
@@ -109,14 +109,14 @@ func MonsterHooks() script.Hooks {
 						n.RemoveAllAttackDesire()
 					}
 				}
-				s.StartTimer("1005", n, e.Player, 120000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1006"):
+				s.StartTimer(timer1005, n, e.Player, 120000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1006):
 				if followsBoss(n) && liveMaster(n) == nil && !n.InCombat() && !n.CastingNow() {
 					n.DeleteMe()
 					return ""
 				}
 			}
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				if fled := n.Slot(script.SlotCreature4); n.Int(script.SlotIntAI4) == 1 && fled != nil {
 					n.AddFleeDesire(fled, n.MaxDriftRange(), 10000000)
 					n.SetInt(script.SlotIntAI4, 0)
@@ -130,7 +130,7 @@ func MonsterHooks() script.Hooks {
 			switch partyType := called.IntParam("Party_Type"); {
 			case partyType == 1:
 				if called.IntParamOr("PrivateFollowBoss", 1) == 1 && called.HasMaster() && script.Same(caller, called.Master()) {
-					s.StartTimer("1006", called, nil, 20000*time.Millisecond)
+					s.StartTimer(timer1006, called, nil, 20000*time.Millisecond)
 				}
 			case partyType == 2 && called.IsMaster() && !called.Dead():
 				s.Spawner().ScheduleRespawn(caller, time.Duration(s.Spawner().RespawnDelay(caller))*1000*time.Millisecond)

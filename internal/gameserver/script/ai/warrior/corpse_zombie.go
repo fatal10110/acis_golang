@@ -41,7 +41,7 @@ func corpseZombieHooks() script.Hooks {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
 			if n.IntParam("IsPrivate") == 1 {
-				s.StartTimerAtFixedRate("1004", n, nil, 20000*time.Millisecond, 20000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer1004, n, nil, 20000*time.Millisecond, 20000*time.Millisecond)
 			}
 			base.Created(s, e)
 		},
@@ -52,7 +52,7 @@ func corpseZombieHooks() script.Hooks {
 			}
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1004") {
+			if strings.EqualFold(e.Name, timer1004) {
 				n := e.NPC
 				if deadMaster(n) && n.IntParam("IsPrivate") == 1 && !fighting(n.Intention()) {
 					s.Spawner().DecayMe(n)

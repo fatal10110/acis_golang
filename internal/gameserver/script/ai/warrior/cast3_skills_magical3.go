@@ -52,7 +52,7 @@ func Cast3SkillsMagical3Hooks() script.Hooks {
 						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
-				s.StartTimer("2001", n, nil, 12000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 12000*time.Millisecond)
 				if n.Int(script.SlotIntAI0) == 0 {
 					i6 := s.Rnd(100)
 					if dist > 300 {
@@ -85,7 +85,7 @@ func Cast3SkillsMagical3Hooks() script.Hooks {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if c0 := n.LastAttacker(); c0 != nil && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 80 {
 					castHold(n, c0)

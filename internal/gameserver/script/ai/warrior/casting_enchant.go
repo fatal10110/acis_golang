@@ -126,15 +126,15 @@ func OrfenPrivateRaikel() script.Script {
 	base := CastingEnchantClanHooks()
 	return script.Script{Dir: castingEnchantDir, Behavior: true, NPCs: []int32{29015}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("5001", e.NPC, nil, coreShuffleDelay(s))
+			s.StartTimer(timer5001, e.NPC, nil, coreShuffleDelay(s))
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				if s.Rnd(100) < 66 {
 					e.NPC.RandomizeAttack()
 				}
-				s.StartTimer("5001", e.NPC, nil, coreShuffleDelay(s))
+				s.StartTimer(timer5001, e.NPC, nil, coreShuffleDelay(s))
 			}
 			// The parent runs the timer with no player.
 			return base.Timer(s, script.Timer{Name: e.Name, NPC: e.NPC})

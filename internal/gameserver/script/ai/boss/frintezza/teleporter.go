@@ -107,7 +107,7 @@ func FrintezzaTeleporter() script.Script {
 				n.SetInt(npc.IntQuest3, 0)
 				n.SetInt(npc.IntQuest4, 0)
 
-				s.StartTimer("5000", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer5000, n, nil, 60000*time.Millisecond)
 
 				base.Created(s, e)
 			},
@@ -118,7 +118,7 @@ func FrintezzaTeleporter() script.Script {
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
 				switch {
-				case strings.EqualFold(e.Name, "2006"):
+				case strings.EqualFold(e.Name, timer2006):
 					c0 := memoNPC(s, bossmemo.Frintezza)
 					c2 := memoNPC(s, bossmemo.FrintezzaFollower)
 					if c0 != nil && c2 != nil && c0.DBValue() >= stageEntered && c2.DBValue() >= stageEntered {
@@ -128,7 +128,7 @@ func FrintezzaTeleporter() script.Script {
 					resetTomb(s)
 
 					s.TeleportPlayersInTerritory(n, script.Loc{X: 150037, Y: -57255, Z: -2976}, 150)
-				case strings.EqualFold(e.Name, "2001"):
+				case strings.EqualFold(e.Name, timer2001):
 					c0 := memoNPC(s, bossmemo.Frintezza)
 					if c0 != nil && c0.DBValue() < stageEntered {
 						n.SetInt(script.SlotIntAI0, 0)
@@ -142,9 +142,9 @@ func FrintezzaTeleporter() script.Script {
 							s.SendScriptEvent(c1, n.ObjectID(), 0, 0)
 						}
 
-						s.StartTimer("5000", n, nil, 30*60*1000*time.Millisecond)
+						s.StartTimer(timer5000, n, nil, 30*60*1000*time.Millisecond)
 					}
-				case strings.EqualFold(e.Name, "5000"):
+				case strings.EqualFold(e.Name, timer5000):
 					c0 := memoNPC(s, bossmemo.Frintezza)
 					c2 := memoNPC(s, bossmemo.FrintezzaFollower)
 					if c0 != nil && c2 != nil {
@@ -156,77 +156,77 @@ func FrintezzaTeleporter() script.Script {
 							s.TeleportPlayersInTerritory(n, script.Loc{X: 150037, Y: -57255, Z: -2976}, 150)
 						}
 					}
-					s.StartTimer("5000", n, nil, 60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4030"):
+					s.StartTimer(timer5000, n, nil, 60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4030):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(30)
-					s.StartTimer("4025", n, nil, 5*60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4025"):
+					s.StartTimer(timer4025, n, nil, 5*60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4025):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(25)
-					s.StartTimer("4020", n, nil, 5*60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4020"):
+					s.StartTimer(timer4020, n, nil, 5*60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4020):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(20)
-					s.StartTimer("4015", n, nil, 5*60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4015"):
+					s.StartTimer(timer4015, n, nil, 5*60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4015):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(15)
-					s.StartTimer("4010", n, nil, 5*60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4010"):
+					s.StartTimer(timer4010, n, nil, 5*60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4010):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(10)
-					s.StartTimer("4005", n, nil, 5*60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4005"):
+					s.StartTimer(timer4005, n, nil, 5*60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4005):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(5)
-					s.StartTimer("4004", n, nil, 60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4004"):
+					s.StartTimer(timer4004, n, nil, 60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4004):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(4)
-					s.StartTimer("4003", n, nil, 60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4003"):
+					s.StartTimer(timer4003, n, nil, 60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4003):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(3)
-					s.StartTimer("4002", n, nil, 60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4002"):
+					s.StartTimer(timer4002, n, nil, 60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4002):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(2)
-					s.StartTimer("4001", n, nil, 60*1000*time.Millisecond)
-				case strings.EqualFold(e.Name, "4001"):
+					s.StartTimer(timer4001, n, nil, 60*1000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer4001):
 					if tombAwake(s) {
 						return base.Timer(s, e)
 					}
 
 					t.notifyRemainingTime(1)
-					s.StartTimer("2001", n, nil, 60*1000*time.Millisecond)
+					s.StartTimer(timer2001, n, nil, 60*1000*time.Millisecond)
 				}
 				return base.Timer(s, e)
 			},
@@ -360,7 +360,7 @@ func (t *teleporter) admit(s *script.Script, n *script.NPC, player *script.Playe
 
 	player.ShowChannelScreenMessage(10000, script.NpcString(1010643, 35))
 
-	s.StartTimer("4030", n, nil, 300000*time.Millisecond)
+	s.StartTimer(timer4030, n, nil, 300000*time.Millisecond)
 }
 
 // tombAwake reports whether Frintezza and his follower are both named and

@@ -8,6 +8,11 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// Timer names started and handled here.
+const (
+	endFleeTimer = "3001" // ends a flight
+)
+
 // WarriorFlee is AgitWarriorFlee: an AgitWarrior that breaks off once worn
 // down. Its second int slot is 1 while it flees: then each hit makes it
 // want to run its drift range from the attacker, weight 10000, and it
@@ -22,7 +27,7 @@ func WarriorFleeHooks() script.Hooks {
 	base := WarriorHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, endFleeTimer) {
 				e.NPC.SetInt(script.SlotIntAI1, 0)
 			}
 			return base.Timer(s, e)
@@ -117,7 +122,7 @@ func fightOrBreak(s *script.Script, e script.Attacked) {
 			n.SetInt(script.SlotIntAI1, 1)
 			n.RemoveAllAttackDesire()
 
-			s.StartTimer("3001", n, p, 5000*time.Millisecond)
+			s.StartTimer(endFleeTimer, n, p, 5000*time.Millisecond)
 		}
 	default:
 		n.SetInt(script.SlotIntAI1, 1)

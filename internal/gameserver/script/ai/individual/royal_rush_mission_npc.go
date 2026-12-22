@@ -24,8 +24,8 @@ func RoyalRushMissionNpc() script.Script {
 		Hooks: base.With(script.Hooks{
 			OnCreated: func(s *script.Script, e script.Created) {
 				n := e.NPC
-				s.StartTimer("3000", n, nil, 300000*time.Millisecond)
-				s.StartTimerAtFixedRate("3001", n, nil, 5000*time.Millisecond, 5000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 300000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer3001, n, nil, 5000*time.Millisecond, 5000*time.Millisecond)
 
 				n.LookNeighbor()
 				n.SetInt(script.SlotIntAI0, 0)
@@ -66,7 +66,7 @@ func RoyalRushMissionNpc() script.Script {
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
 				switch {
-				case strings.EqualFold(e.Name, "3000"):
+				case strings.EqualFold(e.Name, timer3000):
 					if !n.Dead() {
 						s.Spawner().CreateOnePrivateEx(n, n.IntParam("KeyBox"), here(n), 0, script.Params{})
 
@@ -74,7 +74,7 @@ func RoyalRushMissionNpc() script.Script {
 						n.Say(script.NpcString(1000503))
 						n.LookNeighbor()
 					}
-				case strings.EqualFold(e.Name, "3001"):
+				case strings.EqualFold(e.Name, timer3001):
 					n.LookNeighbor()
 
 					if n.Int(script.SlotIntAI0) == 0 {

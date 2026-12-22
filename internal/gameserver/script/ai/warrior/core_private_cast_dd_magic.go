@@ -41,15 +41,15 @@ func CorePrivatePerum() script.Script {
 	base := CorePrivateCastDDMagicAggressiveHooks()
 	return script.Script{Dir: corePrivateCastDDMagicDir, Behavior: true, NPCs: []int32{29012}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("4001", e.NPC, nil, coreShuffleDelay(s))
+			s.StartTimer(timer4001, e.NPC, nil, coreShuffleDelay(s))
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "4001") {
+			if strings.EqualFold(e.Name, timer4001) {
 				if s.Rnd(100) < 66 {
 					e.NPC.RandomizeAttack()
 				}
-				s.StartTimer("4001", e.NPC, nil, coreShuffleDelay(s))
+				s.StartTimer(timer4001, e.NPC, nil, coreShuffleDelay(s))
 			}
 			return base.Timer(s, e)
 		},

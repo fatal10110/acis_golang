@@ -33,7 +33,7 @@ func castSleepMagicHooks() script.Hooks {
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if !fighting(n.Intention()) {
 					n.SetInt(script.SlotIntAI1, 0)
@@ -47,7 +47,7 @@ func castSleepMagicHooks() script.Hooks {
 						}
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 0)
 			}
 			return base.Timer(s, e)
@@ -60,7 +60,7 @@ func castSleepMagicHooks() script.Hooks {
 					n.SetInt(script.SlotIntAI2, 1)
 				}
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if attacker.Playable() {

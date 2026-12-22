@@ -64,12 +64,12 @@ func WarriorHooks() script.Hooks {
 				n.Shout(script.NpcString(shoutMsg1))
 			}
 			if n.IntParam("MoveAroundSocial") > 0 || n.IntParam("ShoutMsg2") > 0 || n.IntParam("ShoutMsg3") > 0 {
-				s.StartTimerAtFixedRate("1001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer1001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			}
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				switch n.Intention() {
 				case script.IntentionWander, script.IntentionIdle, script.IntentionMoveTo:

@@ -49,17 +49,17 @@ func drChaosGiganticGolemHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimer("1001", n, nil, 1000*time.Millisecond)
+			s.StartTimer(timer1001, n, nil, 1000*time.Millisecond)
 			n.SetInt(script.SlotIntAI1, s.CurrentTick())
 			n.SetInt(script.SlotIntAI2, 0)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n.SpecialCamera(script.CameraShot{Distance: 30, Yaw: -200, Pitch: 20, Time: 6000, Duration: 8000, Turn: 0, Rise: 0, Widescreen: 0, Unknown: 0})
-				s.StartTimer("1002", n, nil, 10000*time.Millisecond)
-			} else if strings.EqualFold(e.Name, "1002") {
+				s.StartTimer(timer1002, n, nil, 10000*time.Millisecond)
+			} else if strings.EqualFold(e.Name, timer1002) {
 				n.SetInt(script.SlotIntAI2, 1)
 			}
 			return base.Timer(s, e)

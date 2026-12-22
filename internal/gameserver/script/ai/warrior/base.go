@@ -37,11 +37,11 @@ func BaseHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1") {
+			if strings.EqualFold(e.Name, timer1) {
 				if n.IntParam("AttackLowLevel") == 1 {
 					n.LookNeighbor()
 				}
-			} else if strings.EqualFold(e.Name, "2") {
+			} else if strings.EqualFold(e.Name, timer2) {
 				if n.IntParam("IsVs") == 1 {
 					n.SetSlot(script.SlotCreature0, n)
 				}
@@ -75,7 +75,7 @@ func BaseHooks() script.Hooks {
 				}
 			}
 			if called.IntParam("AttackLowLevel") == 1 && !fighting(called.Intention()) {
-				s.StartTimer("1", called, nil, 7000*time.Millisecond)
+				s.StartTimer(timer1, called, nil, 7000*time.Millisecond)
 			}
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -148,7 +148,7 @@ func attacked(s *script.Script, e script.Attacked) {
 	attackerHPRatio := attacker.HPRatio()
 
 	if n.IntParam("AttackLowLevel") == 1 && !fighting(intention) {
-		s.StartTimer("1", n, nil, 7000*time.Millisecond)
+		s.StartTimer(timer1, n, nil, 7000*time.Millisecond)
 	}
 
 	if mostHated != nil && !script.Same(mostHated, attacker) {
@@ -181,7 +181,7 @@ func attacked(s *script.Script, e script.Attacked) {
 				n.Say(script.NpcString(1000391))
 			}
 			n.SetSlot(script.SlotCreature0, attacker)
-			s.StartTimer("2", n, nil, 20000*time.Millisecond)
+			s.StartTimer(timer2, n, nil, 20000*time.Millisecond)
 			s.BroadcastScriptEvent(n, eventHelp, attacker.ObjectID(), 600)
 		}
 	}
@@ -291,7 +291,7 @@ func seeCreature(s *script.Script, e script.SeeCreature) bool {
 			n.RemoveAllAttackDesire()
 			n.AddAttackDesire(c, 7*100)
 		}
-		s.StartTimer("1", n, nil, 7000*time.Millisecond)
+		s.StartTimer(timer1, n, nil, 7000*time.Millisecond)
 	}
 
 	if isPlayer(c) && !fighting(intention) {

@@ -28,14 +28,14 @@ func SummonPrivateAtDyingAggressive() script.Script {
 			if int32(s.Rnd(100)) < n.IntParam("SummonPrivateRate") {
 				defaultnpc.CreatePrivates(s, n)
 				s.BroadcastScriptEvent(n, eventTarget, n.Int(script.SlotIntAI3), 500)
-				s.StartTimer("5001", n, nil, 1500*time.Millisecond)
+				s.StartTimer(timer5001, n, nil, 1500*time.Millisecond)
 			}
 			base.MyDying(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				s.BroadcastScriptEvent(e.NPC, eventTarget, e.NPC.Int(script.SlotIntAI3), 500)
-				s.StartTimer("5001", e.NPC, nil, 1500*time.Millisecond)
+				s.StartTimer(timer5001, e.NPC, nil, 1500*time.Millisecond)
 				return base.Timer(s, e)
 			}
 			return ""

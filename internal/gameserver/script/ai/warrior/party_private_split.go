@@ -44,17 +44,17 @@ func PartyPrivateSplit() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1006"):
+			case strings.EqualFold(e.Name, timer1006):
 				if masterGone(n) {
 					if i := n.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 						n.DeleteMe()
 						return ""
 					}
-					s.StartTimer("1006", n, e.Player, 180000*time.Millisecond)
+					s.StartTimer(timer1006, n, e.Player, 180000*time.Millisecond)
 				}
-			case strings.EqualFold(e.Name, "1004"):
-				s.StartTimer("1006", n, e.Player, 180000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, timer1004):
+				s.StartTimer(timer1006, n, e.Player, 180000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1001):
 				// A split walks no route: it is a silhouette its leader puts
 				// down and nothing in its chain gives it one, so idling and
 				// wandering are all the peaceful intentions it can hold.
@@ -80,12 +80,12 @@ func PartyPrivateSplit() script.Script {
 						shoutOrSay(n, shoutMsg3)
 					}
 				}
-				s.StartTimer("1001", n, e.Player, 10000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1"):
+				s.StartTimer(timer1001, n, e.Player, 10000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1):
 				if n.IntParam("AttackLowLevel") == 1 {
 					n.LookNeighbor()
 				}
-			case strings.EqualFold(e.Name, "2"):
+			case strings.EqualFold(e.Name, timer2):
 				if n.IntParam("IsVs") == 1 {
 					n.SetSlot(script.SlotCreature0, n)
 				}
@@ -95,7 +95,7 @@ func PartyPrivateSplit() script.Script {
 		OnPartyDied: func(s *script.Script, e script.PartyDied) {
 			caller, called := e.Caller, e.Called
 			if !script.Same(caller, called) && script.Same(caller, called.Master()) {
-				s.StartTimer("1004", called, nil, 180000*time.Millisecond)
+				s.StartTimer(timer1004, called, nil, 180000*time.Millisecond)
 			}
 		},
 	})}

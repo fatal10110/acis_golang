@@ -25,7 +25,7 @@ func priestHooks() script.Hooks {
 	base := WarriorHooks()
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("5001", e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer5001, e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -38,7 +38,7 @@ func priestHooks() script.Hooks {
 			base.SeeCreature(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, e)

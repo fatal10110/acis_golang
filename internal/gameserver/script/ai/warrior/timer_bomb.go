@@ -25,9 +25,9 @@ func TimerBomb() script.Script {
 			if i0 < 10 {
 				i0 += 10
 			}
-			s.StartTimer("1009", n, nil, time.Duration(i0)*time.Second)
+			s.StartTimer(timer1009, n, nil, time.Duration(i0)*time.Second)
 			i1 := s.Rnd(9) + 1
-			s.StartTimer("1010", n, nil, time.Duration(i1)*time.Second)
+			s.StartTimer(timer1010, n, nil, time.Duration(i1)*time.Second)
 		},
 		OnAttacked: func(_ *script.Script, e script.Attacked) {
 			if e.NPC.Distance2D(e.Attacker) < 200 {
@@ -36,10 +36,10 @@ func TimerBomb() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1009") {
+			if strings.EqualFold(e.Name, timer1009) {
 				blast(n)
 			}
-			if strings.EqualFold(e.Name, "1010") {
+			if strings.EqualFold(e.Name, timer1010) {
 				if n.Int(script.SlotIntAI0) == 0 {
 					n.SetRunning(false)
 					n.SetInt(script.SlotIntAI0, 1)
@@ -51,7 +51,7 @@ func TimerBomb() script.Script {
 				if i1 <= 2 {
 					i1 += 3
 				}
-				s.StartTimer("1010", n, nil, time.Duration(i1)*time.Second)
+				s.StartTimer(timer1010, n, nil, time.Duration(i1)*time.Second)
 			}
 			return base.Timer(s, e)
 		},

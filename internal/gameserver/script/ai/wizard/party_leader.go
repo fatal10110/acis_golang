@@ -29,7 +29,7 @@ func partyLeaderHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("1002", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1002, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			n.SetInt(script.SlotWeightPoint, 10)
 			n.SetInt(script.SlotIntAI0, 0)
 			if n.IntParam("SummonPrivateRate") == 0 {
@@ -43,9 +43,9 @@ func partyLeaderHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			hateList := n.HateList()
-			if strings.EqualFold(e.Name, "1002") {
+			if strings.EqualFold(e.Name, timer1002) {
 				refreshHate(hateList)
-			} else if strings.EqualFold(e.Name, "1003") {
+			} else if strings.EqualFold(e.Name, timer1003) {
 				silenceRetry(s, n, nil, hateList)
 			}
 			return base.Timer(s, e)

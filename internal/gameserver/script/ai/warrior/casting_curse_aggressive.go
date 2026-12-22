@@ -54,15 +54,15 @@ func CorePrivateDicor() script.Script {
 	base := CastingCurseAggressiveHooks()
 	return script.Script{Dir: castingCurseAggressiveDir, Behavior: true, NPCs: []int32{29009}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("3001", e.NPC, nil, coreShuffleDelay(s))
+			s.StartTimer(timer3001, e.NPC, nil, coreShuffleDelay(s))
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				if s.Rnd(100) < 66 {
 					e.NPC.RandomizeAttack()
 				}
-				s.StartTimer("3001", e.NPC, nil, coreShuffleDelay(s))
+				s.StartTimer(timer3001, e.NPC, nil, coreShuffleDelay(s))
 			}
 			return base.Timer(s, e)
 		},

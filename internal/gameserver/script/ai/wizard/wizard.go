@@ -31,9 +31,9 @@ func WizardHooks() script.Hooks {
 				n.Shout(script.NpcString(shoutMsg1))
 			}
 			if n.IntParam("MoveAroundSocial") > 0 || n.IntParam("ShoutMsg2") > 0 || n.IntParam("ShoutMsg3") > 0 {
-				s.StartTimerAtFixedRate("1001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer1001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			}
-			s.StartTimerAtFixedRate("1002", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1002, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			n.SetInt(script.SlotIntAI0, 0)
 			base.Created(s, e)
 		},
@@ -41,7 +41,7 @@ func WizardHooks() script.Hooks {
 			n := e.NPC
 			hateList := n.HateList()
 			switch {
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, timer1001):
 				switch n.Intention() {
 				case script.IntentionIdle, script.IntentionWander:
 					moveAroundSocial2 := n.IntParam("MoveAroundSocial2")
@@ -59,9 +59,9 @@ func WizardHooks() script.Hooks {
 						n.Shout(script.NpcString(shoutMsg3))
 					}
 				}
-			case strings.EqualFold(e.Name, "1002"):
+			case strings.EqualFold(e.Name, timer1002):
 				refreshHate(hateList)
-			case strings.EqualFold(e.Name, "1003"):
+			case strings.EqualFold(e.Name, timer1003):
 				silenceRetry(s, n, nil, hateList)
 			}
 			return base.Timer(s, e)

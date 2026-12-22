@@ -110,10 +110,10 @@ func Stand2() script.Script {
 				bowGuards.ReplaceFirst(0, n.ObjectID())
 			}
 			n.SetInt(script.SlotIntAI0, 0)
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if n.HasMaster() {
 					isSwordGuard := n.NpcID() == guardBowID

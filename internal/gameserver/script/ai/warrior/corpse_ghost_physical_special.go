@@ -25,7 +25,7 @@ func corpseGhostPhysicalSpecialHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
@@ -48,7 +48,7 @@ func corpseGhostPhysicalSpecialHooks() script.Hooks {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if n.Intention() != script.IntentionAttack {
 					selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff)

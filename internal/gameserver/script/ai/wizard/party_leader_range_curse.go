@@ -42,7 +42,7 @@ func PartyLeaderRangeCurseAggressive() script.Script {
 			if n.Int(script.SlotIntAI4) == 0 {
 				if n.Int(script.SlotIntAI3) == 0 {
 					n.SetInt(script.SlotIntAI3, 1)
-					s.StartTimer("5001", n, nil, 5000*time.Millisecond)
+					s.StartTimer(timer5001, n, nil, 5000*time.Millisecond)
 				} else if n.Int(script.SlotIntAI3) == 1 {
 					n.SetInt(script.SlotIntAI4, 1)
 				}
@@ -62,10 +62,10 @@ func PartyLeaderRangeCurseAggressive() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "5001") && n.Int(script.SlotIntAI3) == 1 {
+			if strings.EqualFold(e.Name, timer5001) && n.Int(script.SlotIntAI3) == 1 {
 				switch n.Int(script.SlotIntAI4) {
 				case 1:
-					s.StartTimer("5001", n, nil, 5000*time.Millisecond)
+					s.StartTimer(timer5001, n, nil, 5000*time.Millisecond)
 					n.SetInt(script.SlotIntAI4, 0)
 				case 0:
 					if top := n.TopDesireTarget(); top != nil {

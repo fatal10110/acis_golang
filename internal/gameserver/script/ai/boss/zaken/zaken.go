@@ -11,6 +11,13 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// Timer names started and handled here.
+const (
+	checkTimer = "1001" // the periodic check
+	callTimer  = "1002" // handles a called player
+	waveTimer  = "1003" // places a wave
+)
+
 // Zaken's script memory.
 const (
 	// slotHeld gates the night moves; nothing sets it to anything but 0.
@@ -150,21 +157,21 @@ func Zaken() script.Script {
 			if n.InMyTerritory() {
 				n.SetInt(slotWave, 1)
 
-				s.StartTimer("1003", n, nil, 1700*time.Millisecond)
+				s.StartTimer(waveTimer, n, nil, 1700*time.Millisecond)
 			}
 
-			s.StartTimerAtFixedRate("1001", n, nil, 1000*time.Millisecond, 30000*time.Millisecond)
+			s.StartTimerAtFixedRate(checkTimer, n, nil, 1000*time.Millisecond, 30000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, checkTimer):
 				check(s, n)
-			case strings.EqualFold(e.Name, "1002"):
+			case strings.EqualFold(e.Name, callTimer):
 				n.SetInt(slotMarks, 0)
 				n.AddCastDesire(n, skill.Ref{ID: 4222, Level: 1}, 10000000)
 				n.SetInt(slotHeld, 0)
-			case strings.EqualFold(e.Name, "1003"):
+			case strings.EqualFold(e.Name, waveTimer):
 				placeWave(s, n, e.Player)
 			}
 			return ""
@@ -217,7 +224,7 @@ func Zaken() script.Script {
 					called.SetInt(slotHeld, 0)
 					setDest(called, script.LocOf(caller))
 
-					s.StartTimer("1002", called, nil, 300*time.Millisecond)
+					s.StartTimer(callTimer, called, nil, 300*time.Millisecond)
 				}
 			}
 		},
@@ -400,6 +407,6 @@ func placeWave(s *script.Script, n *script.NPC, p *script.Player) {
 
 	n.SetInt(slotWave, wave+1)
 	if wave < 7 {
-		s.StartTimer("1003", n, p, 1700*time.Millisecond)
+		s.StartTimer(waveTimer, n, p, 1700*time.Millisecond)
 	}
 }

@@ -32,13 +32,13 @@ func AfflictHooks() script.Hooks {
 			switch s.Rnd(3) {
 			case 0:
 				n.SetInt(script.SlotIntAI0, 0)
-				s.StartTimer("3001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer3001, n, nil, 5000*time.Millisecond)
 			case 1:
 				n.SetInt(script.SlotIntAI0, 1)
-				s.StartTimer("3002", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer3002, n, nil, 5000*time.Millisecond)
 			case 2:
 				n.SetInt(script.SlotIntAI0, 2)
-				s.StartTimer("3002", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer3002, n, nil, 5000*time.Millisecond)
 			}
 
 			n.LookNeighbor()
@@ -60,10 +60,10 @@ func AfflictHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				castOnSelf(n, npc.SkillTypeAfflictSkill1)
 			}
-			if strings.EqualFold(e.Name, "3002") {
+			if strings.EqualFold(e.Name, timer3002) {
 				switch n.Int(script.SlotIntAI0) {
 				case 1:
 					castOnSelf(n, npc.SkillTypeAfflictSkill2)
@@ -71,9 +71,9 @@ func AfflictHooks() script.Hooks {
 					castOnSelf(n, npc.SkillTypeAfflictSkill3)
 				}
 
-				s.StartTimer("3003", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer3003, n, nil, 5000*time.Millisecond)
 			}
-			if strings.EqualFold(e.Name, "3003") {
+			if strings.EqualFold(e.Name, timer3003) {
 				n.LookNeighbor()
 			}
 

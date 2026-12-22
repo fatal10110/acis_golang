@@ -31,7 +31,7 @@ func CastingCurseHooks() script.Hooks {
 	base := WarriorHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if !fighting(n.Intention()) {
 					n.SetInt(script.SlotIntAI1, 0)

@@ -27,7 +27,7 @@ func refreshHate(hateList script.HateList) {
 func waitOutSilence(s *script.Script, n *script.NPC) {
 	if n.Muted() {
 		n.SetInt(script.SlotIntAI0, 1)
-		s.StartTimer("1003", n, nil, 10000*time.Millisecond)
+		s.StartTimer(timer1003, n, nil, 10000*time.Millisecond)
 	}
 }
 
@@ -36,7 +36,7 @@ func waitOutSilence(s *script.Script, n *script.NPC) {
 // the creature it hates most as a hit of 100.
 func silenceRetry(s *script.Script, n *script.NPC, player *script.Player, hateList script.HateList) {
 	if n.Muted() {
-		s.StartTimer("1003", n, player, 10000*time.Millisecond)
+		s.StartTimer(timer1003, n, player, 10000*time.Millisecond)
 		return
 	}
 	n.RemoveAllAttackDesire()

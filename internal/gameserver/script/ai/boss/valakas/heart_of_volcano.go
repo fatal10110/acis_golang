@@ -37,7 +37,7 @@ func HeartOfVolcano() script.Script {
 					n.SetInt(slotEntrants, int32(n.DBValue()))
 				}
 
-				s.StartTimerAtFixedRate("2002", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer2002, n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 			},
 			OnFirstTalk: func(*script.Script, script.FirstTalk) string {
 				return "heart_of_volcano001.htm"
@@ -45,7 +45,7 @@ func HeartOfVolcano() script.Script {
 			OnEvent: heartEvent,
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
-				if strings.EqualFold(e.Name, "2002") {
+				if strings.EqualFold(e.Name, timer2002) {
 					npcDBValue := n.DBValue()
 					if npcDBValue != 0 {
 						if c0, ok := s.GlobalMemo().Creature(bossmemo.Valakas).(*script.NPC); ok && !c0.Dead() {

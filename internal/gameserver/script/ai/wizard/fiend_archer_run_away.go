@@ -65,7 +65,7 @@ func FiendArcherRunAway() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "2001"):
+			case strings.EqualFold(e.Name, timer2001):
 				if n.Int(script.SlotIntAI3) == 2 && n.Intention() != script.IntentionAttack {
 					if c := n.Slot(script.SlotCreature0); c != nil {
 						n.AddAttackDesire(c, 1000)
@@ -73,12 +73,12 @@ func FiendArcherRunAway() script.Script {
 					}
 					n.SetInt(script.SlotIntAI3, 3)
 				}
-			case strings.EqualFold(e.Name, "2002"):
+			case strings.EqualFold(e.Name, timer2002):
 				if n.Int(script.SlotIntAI0) == 2 {
 					if float64(n.MaxHP()) == n.HP() {
 						n.AddMoveToDesire(n.SpawnLocation(), 5000)
 					} else {
-						s.StartTimer("2002", n, nil, 1000*time.Millisecond)
+						s.StartTimer(timer2002, n, nil, 1000*time.Millisecond)
 					}
 				}
 			}
@@ -102,9 +102,9 @@ func FiendArcherRunAway() script.Script {
 					n.AddWanderDesire(5, 50)
 					n.SetInt(script.SlotIntAI3, 2)
 					if s.Rnd(100) < 50 {
-						s.StartTimer("2001", n, nil, 1000*time.Millisecond)
+						s.StartTimer(timer2001, n, nil, 1000*time.Millisecond)
 					} else {
-						s.StartTimer("2002", n, nil, 1000*time.Millisecond)
+						s.StartTimer(timer2002, n, nil, 1000*time.Millisecond)
 					}
 				}
 			case 3:

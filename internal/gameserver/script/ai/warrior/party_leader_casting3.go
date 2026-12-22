@@ -125,13 +125,13 @@ func AntharasPrivateBehemothDragon() script.Script {
 				createBombers(s, n, behemothBomberID, 7)
 			}
 			if n.IntParam("MoveAroundSocial") > 0 || n.IntParam("ShoutMsg2") > 0 || n.IntParam("ShoutMsg3") > 0 {
-				s.StartTimer("1001", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 10000*time.Millisecond)
 			}
-			s.StartTimer("1007", n, nil, 120000*time.Millisecond)
-			s.StartTimer("1155", n, nil, 240*60*1000*time.Millisecond)
+			s.StartTimer(timer1007, n, nil, 120000*time.Millisecond)
+			s.StartTimer(timer1155, n, nil, 240*60*1000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1155") {
+			if strings.EqualFold(e.Name, timer1155) {
 				e.NPC.DeleteMe()
 			}
 			return base.Timer(s, e)

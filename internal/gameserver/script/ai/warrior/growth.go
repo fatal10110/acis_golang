@@ -96,7 +96,7 @@ func growthFed(s *script.Script, e script.Attacked, firstLine, chance int32) {
 	spoiled := false
 	if n.Int(script.SlotIntAI4) == 1 {
 		if int32(s.Rnd(100)) <= n.Int(script.SlotIntAI2)*chance {
-			s.StartTimer("2001", n, nil, growthSocialDelay(n))
+			s.StartTimer(timer2001, n, nil, growthSocialDelay(n))
 			n.SetInt(script.SlotIntAI4, 3)
 		}
 	} else if n.Int(script.SlotIntAI4) != 3 {
@@ -167,7 +167,7 @@ func FarmGrowthStep() script.Script {
 			if fedWith(n, e, "FeedID1") {
 				n.SetInt(script.SlotIntAI3, int32(e.Skill.ID))
 				if n.Int(script.SlotIntAI4) == 0 {
-					s.StartTimer("2001", n, nil, growthSocialDelay(n))
+					s.StartTimer(timer2001, n, nil, growthSocialDelay(n))
 					n.SetInt(script.SlotIntAI4, 1)
 					n.SetSlot(script.SlotCreature0, attacker)
 					growthEat(n)
@@ -191,7 +191,7 @@ func FarmGrowthStep() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") && fedOnce(e.NPC) {
+			if strings.EqualFold(e.Name, timer2001) && fedOnce(e.NPC) {
 				if !growIntoByOccupation(s, e.NPC) {
 					return ""
 				}
@@ -218,7 +218,7 @@ func WarriorGrowthStep1() script.Script {
 			if fedWith(n, e, "FeedID1") || fedWith(n, e, "FeedID2") {
 				n.SetInt(script.SlotIntAI3, int32(e.Skill.ID))
 				if n.Int(script.SlotIntAI4) == 0 {
-					s.StartTimer("2001", n, nil, growthSocialDelay(n))
+					s.StartTimer(timer2001, n, nil, growthSocialDelay(n))
 					n.SetInt(script.SlotIntAI4, 1)
 					n.SetSlot(script.SlotCreature0, attacker)
 					growthEat(n)
@@ -235,7 +235,7 @@ func WarriorGrowthStep1() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") && n.Int(script.SlotIntAI4) == 1 && !n.Dead() {
+			if strings.EqualFold(e.Name, timer2001) && n.Int(script.SlotIntAI4) == 1 && !n.Dead() {
 				feed1, ok := n.SkillParam("FeedID1")
 				if !ok {
 					return ""
@@ -298,7 +298,7 @@ func WarriorGrowthStep2() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") && fedOnce(n) {
+			if strings.EqualFold(e.Name, timer2001) && fedOnce(n) {
 				silhouette1 := n.IntParam("silhouette1")
 				silhouette2 := n.IntParam("silhouette2")
 				if s.Rnd(100) < 50 {
@@ -362,7 +362,7 @@ func WarriorGrowthStep3Aggressive() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") && fedOnce(e.NPC) {
+			if strings.EqualFold(e.Name, timer2001) && fedOnce(e.NPC) {
 				if !growIntoByOccupation(s, e.NPC) {
 					return ""
 				}
@@ -413,7 +413,7 @@ func WarriorGrowthStep4Aggressive() script.Script {
 			if n.Int(script.SlotIntAI1) == 1 && script.Same(top, attacker) {
 				n.SetInt(script.SlotIntAI2, 1)
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if attacker.Playable() && script.Same(top, attacker) && s.Rnd(100) < 33 {
@@ -430,7 +430,7 @@ func WarriorGrowthStep4Aggressive() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				if i := n.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 					n.SetInt(script.SlotIntAI1, 0)
 					n.SetInt(script.SlotIntAI2, 0)
@@ -441,7 +441,7 @@ func WarriorGrowthStep4Aggressive() script.Script {
 						}
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 0)
 			}
 			return base.Timer(s, e)

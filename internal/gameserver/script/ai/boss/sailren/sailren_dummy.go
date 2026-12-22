@@ -36,55 +36,55 @@ func SailrenDummy() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n, name := e.NPC, e.Name
 			switch {
-			case strings.EqualFold(name, "1001"), strings.EqualFold(name, "1002"), strings.EqualFold(name, "1003"), strings.EqualFold(name, "1004"):
+			case strings.EqualFold(name, timer1001), strings.EqualFold(name, timer1002), strings.EqualFold(name, timer1003), strings.EqualFold(name, timer1004):
 				n.ClearDesires()
 
 				n.AddCastDesire(n, skill.Ref{ID: 5090, Level: 1}, 1000000)
-			case strings.EqualFold(name, "1005"), strings.EqualFold(name, "1006"):
+			case strings.EqualFold(name, timer1005), strings.EqualFold(name, timer1006):
 				n.ClearDesires()
 
 				n.AddCastDesire(n, skill.Ref{ID: 5091, Level: 1}, 1000000)
-			case strings.EqualFold(name, "2000"):
+			case strings.EqualFold(name, timer2000):
 				n.SpecialCamera(script.CameraShot{Distance: 100, Yaw: 180, Pitch: 30, Time: 3000, Duration: 20000, Turn: 0, Rise: 50, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2001", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(name, "2001"):
+				s.StartTimer(timer2001, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(name, timer2001):
 				n.SpecialCamera(script.CameraShot{Distance: 150, Yaw: 270, Pitch: 25, Time: 3000, Duration: 20000, Turn: 0, Rise: 30, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2002", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(name, "2002"):
+				s.StartTimer(timer2002, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(name, timer2002):
 				n.SpecialCamera(script.CameraShot{Distance: 160, Yaw: 360, Pitch: 20, Time: 3000, Duration: 20000, Turn: 10, Rise: 15, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2003", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(name, "2003"):
+				s.StartTimer(timer2003, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(name, timer2003):
 				n.SpecialCamera(script.CameraShot{Distance: 160, Yaw: 450, Pitch: 10, Time: 3000, Duration: 20000, Turn: 0, Rise: 10, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2004", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(name, "2004"):
+				s.StartTimer(timer2004, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(name, timer2004):
 				n.SpecialCamera(script.CameraShot{Distance: 160, Yaw: 560, Pitch: 0, Time: 3000, Duration: 20000, Turn: 0, Rise: 10, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2005", n, nil, 7000*time.Millisecond)
-			case strings.EqualFold(name, "2005"):
+				s.StartTimer(timer2005, n, nil, 7000*time.Millisecond)
+			case strings.EqualFold(name, timer2005):
 				n.SpecialCamera(script.CameraShot{Distance: 70, Yaw: 560, Pitch: 0, Time: 500, Duration: 7000, Turn: -15, Rise: 20, Widescreen: 1, Unknown: 0})
 
-				s.StartTimer("2006", n, nil, 15000*time.Millisecond)
-			case strings.EqualFold(name, "2006"):
+				s.StartTimer(timer2006, n, nil, 15000*time.Millisecond)
+			case strings.EqualFold(name, timer2006):
 				s.BroadcastScriptEventEx(n, 11055, n.Int(slotLeader), 0, 1000)
-			case strings.EqualFold(name, "3001"):
+			case strings.EqualFold(name, timer3001):
 				n.SpecialCamera(script.CameraShot{Distance: 60, Yaw: 110, Pitch: 30, Time: 4000, Duration: 20000, Turn: 0, Rise: 65, Widescreen: 1, Unknown: 0})
 				n.AddCastDesire(n, skill.Ref{ID: 5090, Level: 1}, 1000000)
-				s.StartTimer("1001", n, nil, 3400*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 3400*time.Millisecond)
 				n.AddCastDesire(n, skill.Ref{ID: 5090, Level: 1}, 1000000)
-				s.StartTimer("1002", n, nil, 6800*time.Millisecond)
+				s.StartTimer(timer1002, n, nil, 6800*time.Millisecond)
 				n.AddCastDesire(n, skill.Ref{ID: 5090, Level: 1}, 1000000)
-				s.StartTimer("1003", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer1003, n, nil, 10000*time.Millisecond)
 				n.AddCastDesire(n, skill.Ref{ID: 5090, Level: 1}, 1000000)
-				s.StartTimer("1004", n, nil, 13200*time.Millisecond)
+				s.StartTimer(timer1004, n, nil, 13200*time.Millisecond)
 				n.AddCastDesire(n, skill.Ref{ID: 5091, Level: 1}, 1000000)
-				s.StartTimer("1005", n, nil, 16500*time.Millisecond)
+				s.StartTimer(timer1005, n, nil, 16500*time.Millisecond)
 				n.AddCastDesire(n, skill.Ref{ID: 5091, Level: 1}, 1000000)
-				s.StartTimer("1006", n, nil, 23500*time.Millisecond)
-				s.StartTimer("2000", n, nil, 4100*time.Millisecond)
+				s.StartTimer(timer1006, n, nil, 23500*time.Millisecond)
+				s.StartTimer(timer2000, n, nil, 4100*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},
@@ -99,7 +99,7 @@ func SailrenDummy() script.Script {
 			n := e.NPC
 			switch e.EventID {
 			case 11044:
-				s.StartTimer("3001", n, nil, 180006*time.Millisecond)
+				s.StartTimer(timer3001, n, nil, 180006*time.Millisecond)
 			case 11046, 11048:
 				oustPlayers(s, n)
 			case 11051:

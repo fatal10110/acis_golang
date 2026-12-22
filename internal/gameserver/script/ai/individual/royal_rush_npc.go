@@ -31,7 +31,7 @@ func RoyalRushNpc() script.Script {
 		Hooks: base.With(script.Hooks{
 			OnCreated: func(s *script.Script, e script.Created) {
 				n := e.NPC
-				s.StartTimerAtFixedRate("3000", n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer3000, n, nil, 1000*time.Millisecond, 1000*time.Millisecond)
 				// A manager that appears within a step's minute leaves that
 				// step to the next hour.
 				n.SetInt(script.SlotIntAI0, epochMinute(s.Now()))
@@ -54,14 +54,14 @@ func RoyalRushNpc() script.Script {
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
 				switch {
-				case strings.EqualFold(e.Name, "3001"):
+				case strings.EqualFold(e.Name, timer3001):
 					if n.Int(script.SlotIntAI1) == 1 {
 						room, _ := n.StringParam("room_trigger_1")
 						s.Spawner().SendMakerEvent(room, "1001", 0, 0)
 
 						n.SetInt(script.SlotIntAI1, 0)
 					}
-				case strings.EqualFold(e.Name, "3000"):
+				case strings.EqualFold(e.Name, timer3000):
 					now := s.Now()
 					i0, i1 := now.Minute(), now.Second()
 					shoutMsg := n.IntParam("ShoutMsg")
@@ -72,7 +72,7 @@ func RoyalRushNpc() script.Script {
 							s.Spawner().SendMakerEvent(room, "1000", 0, 0)
 
 							n.SetInt(script.SlotIntAI1, 1)
-							s.StartTimer("3001", n, nil, 5000*time.Millisecond)
+							s.StartTimer(timer3001, n, nil, 5000*time.Millisecond)
 						}
 					case i0 == 54 && i1 >= 0 && i1 <= 30:
 						n.SetInt(npc.IntAVQuest0, 0)

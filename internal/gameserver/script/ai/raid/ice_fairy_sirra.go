@@ -58,23 +58,23 @@ func iceFairySirraHooks() script.Hooks {
 		},
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimer("1005", n, nil, (34*60*1000+30000)*time.Millisecond)
+			s.StartTimer(timer1005, n, nil, (34*60*1000+30000)*time.Millisecond)
 			n.SetSlot(script.SlotCreature0, nil)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1005"):
+			case strings.EqualFold(e.Name, timer1005):
 				s.Spawner().SendMakerEvent("schuttgart13_npc2314_1m1", "10005", 0, 0)
 				n.DeleteMe()
-			case strings.EqualFold(e.Name, "2003"):
+			case strings.EqualFold(e.Name, timer2003):
 				sirraCountdown(n, script.NpcString(1010643, "30"))
-				s.StartTimer("2004", n, nil, 600000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2004"):
+				s.StartTimer(timer2004, n, nil, 600000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2004):
 				sirraCountdown(n, script.NpcString(1010643, "20"))
-				s.StartTimer("1012", n, nil, 15*60000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1012"):
+				s.StartTimer(timer1012, n, nil, 15*60000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1012):
 				sirraCountdown(n, script.NpcString(1121002))
 			}
 			return ""
@@ -110,7 +110,7 @@ func iceFairySirraHooks() script.Hooks {
 				}
 			case 11040:
 				n.SetSlot(script.SlotCreature0, s.Object(e.Arg1))
-				s.StartTimer("2003", n, nil, 300000*time.Millisecond)
+				s.StartTimer(timer2003, n, nil, 300000*time.Millisecond)
 			}
 		},
 		OnMyDying: func(s *script.Script, _ script.MyDying) {

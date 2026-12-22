@@ -33,7 +33,7 @@ func FishingBlockHooks() script.Hooks {
 	base := PhysicalSpecialHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(_ *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3000") {
+			if strings.EqualFold(e.Name, timer3000) {
 				if i := e.NPC.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 					e.NPC.DeleteMe()
 				}
@@ -53,7 +53,7 @@ func FishingBlockHooks() script.Hooks {
 			} else {
 				n.AddAttackDesire(summoner, 2000)
 				n.Say(fishingLine(s, n, 0, summoner.Name()))
-				s.StartTimerAtFixedRate("3000", n, nil, 50000*time.Millisecond, 50000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer3000, n, nil, 50000*time.Millisecond, 50000*time.Millisecond)
 			}
 			base.Created(s, e)
 		},

@@ -69,8 +69,8 @@ func RecycleCan() script.Script {
 	base := defaultnpc.New().Hooks
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{35600}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("1011", e.NPC, nil, 5*60*1000*time.Millisecond)
-			s.StartTimerAtFixedRate("1002", e.NPC, nil, 30000*time.Millisecond, 30000*time.Millisecond)
+			s.StartTimer(timer1011, e.NPC, nil, 5*60*1000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1002, e.NPC, nil, 30000*time.Millisecond, 30000*time.Millisecond)
 			e.NPC.LookItem(450, 20)
 		},
 		OnFirstTalk: func(_ *script.Script, e script.FirstTalk) string {
@@ -79,9 +79,9 @@ func RecycleCan() script.Script {
 		},
 		OnTimer: func(_ *script.Script, e script.Timer) string {
 			switch e.Name {
-			case "1002":
+			case timer1002:
 				e.NPC.LookItem(450, 20)
-			case "1011":
+			case timer1011:
 				e.NPC.DeleteMe()
 			}
 			return ""

@@ -49,7 +49,7 @@ func Cast2SkillsApproachAggressive() script.Script {
 			n.SetInt(script.SlotIntAI1, 0)
 			n.SetInt(script.SlotIntAI3, 0)
 			n.SetInt(script.SlotIntAI4, 0)
-			s.StartTimer("1009", n, nil, 40000*time.Millisecond)
+			s.StartTimer(timer1009, n, nil, 40000*time.Millisecond)
 		},
 		OnNoDesire: func(*script.Script, script.NoDesire) {},
 		OnSeeCreature: func(_ *script.Script, e script.SeeCreature) {
@@ -88,15 +88,15 @@ func Cast2SkillsApproachAggressive() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1008") {
+			if strings.EqualFold(e.Name, timer1008) {
 				if c1 := n.Slot(script.SlotCreature1); c1 != nil {
 					s.BroadcastScriptEventEx(n, 0, argFoughtLater, c1.ObjectID(), 8000)
 				}
-			} else if strings.EqualFold(e.Name, "1009") {
+			} else if strings.EqualFold(e.Name, timer1009) {
 				if c1 := n.Slot(script.SlotCreature1); c1 != nil {
 					s.BroadcastScriptEventEx(n, 0, argFoughtFirst, c1.ObjectID(), 8000)
 				}
-				s.StartTimer("1008", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer1008, n, nil, 60000*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},

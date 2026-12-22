@@ -41,14 +41,14 @@ func slowTypeHooks() script.Hooks {
 					n.SetInt(script.SlotIntAI1, 1)
 				}
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI0, 1)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				if i := n.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 					n.SetInt(script.SlotIntAI0, 0)
 					n.SetInt(script.SlotIntAI1, 0)
@@ -59,7 +59,7 @@ func slowTypeHooks() script.Hooks {
 						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 0)
 			}
 			return base.Timer(s, e)

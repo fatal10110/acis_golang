@@ -62,14 +62,14 @@ func PartyPrivateHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1005"):
+			case strings.EqualFold(e.Name, timer1005):
 				master := n.Master()
 				if master != nil && !master.Dead() && n.Intention() != script.IntentionAttack && !n.InMyTerritory() {
 					n.AbortAll()
 					n.InstantTeleportTo(n.Master())
 					n.RemoveAllAttackDesire()
 				}
-			case strings.EqualFold(e.Name, "1006"):
+			case strings.EqualFold(e.Name, timer1006):
 				if masterGone(n) {
 					if i := n.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 						s.Spawner().DecayMe(n)
@@ -83,8 +83,8 @@ func PartyPrivateHooks() script.Hooks {
 			followMaster(e.NPC)
 		},
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("1005", e.NPC, nil, 120000*time.Millisecond, 120000*time.Millisecond)
-			s.StartTimerAtFixedRate("1006", e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1005, e.NPC, nil, 120000*time.Millisecond, 120000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1006, e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnPartyAttacked: func(_ *script.Script, e script.PartyAttacked) {

@@ -50,7 +50,7 @@ func corpseNecroSummonHooks() script.Hooks {
 	base := corpseNecroHooks()
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3456", e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3456, e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -81,7 +81,7 @@ func corpseNecroSummonHooks() script.Hooks {
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3456") {
+			if strings.EqualFold(e.Name, timer3456) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, e)

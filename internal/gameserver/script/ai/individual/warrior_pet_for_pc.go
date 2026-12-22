@@ -62,7 +62,7 @@ func WarriorPetForPC() script.Script {
 					n.Say(script.NpcString(int32(i0), owner.Name()))
 				}
 
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 
 				st := s.QuestState(owner, bringUpWithLove)
 				if st != nil && s.Rnd(100) < 5 && !owner.HasItem(jewelOfInnocence) {
@@ -74,14 +74,14 @@ func WarriorPetForPC() script.Script {
 
 				n.SetInt(script.SlotIntAI1, s.CurrentTick())
 				s.BroadcastScriptEventEx(n, 10022, owner.ObjectID(), n.Int(script.SlotIntAI1), 1500)
-				s.StartTimer("2002", n, nil, 15000*time.Millisecond)
-				s.StartTimer("2003", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer2002, n, nil, 15000*time.Millisecond)
+				s.StartTimer(timer2003, n, nil, 60000*time.Millisecond)
 			},
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
 				owner := n.Slot(script.SlotCreature0)
 				switch {
-				case strings.EqualFold(e.Name, "2001"):
+				case strings.EqualFold(e.Name, timer2001):
 					if !n.Dead() {
 						i0 := 5
 						if abnormalLevelOf(s, owner, n, npc.SkillTypeBuff1) <= 0 {
@@ -127,14 +127,14 @@ func WarriorPetForPC() script.Script {
 						n.DeleteMe()
 					}
 
-					s.StartTimer("2001", n, e.Player, 5000*time.Millisecond)
-				case strings.EqualFold(e.Name, "2002"):
+					s.StartTimer(timer2001, n, e.Player, 5000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer2002):
 					if owner != nil {
 						s.BroadcastScriptEventEx(n, 10022, owner.ObjectID(), n.Int(script.SlotIntAI1), 500)
 					}
 
-					s.StartTimer("2002", n, e.Player, 15000*time.Millisecond)
-				case strings.EqualFold(e.Name, "2003"):
+					s.StartTimer(timer2002, n, e.Player, 15000*time.Millisecond)
+				case strings.EqualFold(e.Name, timer2003):
 					if owner != nil {
 						p := owner.(*script.Player)
 						if p.ItemCount(n.Int(script.SlotIntAI3)) >= n.IntParamOr("ConsumeFeedNum", 1) && !owner.Dead() {
@@ -151,7 +151,7 @@ func WarriorPetForPC() script.Script {
 						}
 					}
 
-					s.StartTimer("2003", n, e.Player, 60000*time.Millisecond)
+					s.StartTimer(timer2003, n, e.Player, 60000*time.Millisecond)
 				}
 				return ""
 			},

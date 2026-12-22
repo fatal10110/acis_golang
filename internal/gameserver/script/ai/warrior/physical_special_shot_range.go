@@ -55,14 +55,14 @@ func shotRangeHooks() script.Hooks {
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1002") {
+			if strings.EqualFold(e.Name, timer1002) {
 				n := e.NPC
 				if c0 := s.Object(n.Int(script.SlotIntAI3)); c0 != nil && n.Distance2D(c0) > 200 {
 					shootFromAfar(n, c0)
 				} else {
 					n.SetInt(script.SlotIntAI3, 0)
 				}
-				s.StartTimer("1002", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer1002, n, nil, 5000*time.Millisecond)
 			}
 			return ""
 		},
@@ -103,7 +103,7 @@ func shotRangeAggressiveHooks() script.Hooks {
 			if n.Distance2D(c) > 200 {
 				shootFromAfar(n, c)
 			}
-			s.StartTimer("1002", n, nil, 5000*time.Millisecond)
+			s.StartTimer(timer1002, n, nil, 5000*time.Millisecond)
 			base.SeeCreature(s, e)
 		},
 	}).Named("WarriorPhysicalSpecialShotRangeAggressive")

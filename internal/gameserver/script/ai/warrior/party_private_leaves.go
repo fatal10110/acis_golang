@@ -64,14 +64,14 @@ func OrfenPrivateRaikelLeos() script.Script {
 	return script.Script{Dir: partyPrivateDir, Behavior: true, NPCs: []int32{29016}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			if master := n.Master(); master != nil {
 				n.SetInt(script.SlotIntAI0, master.Int(script.SlotFlag))
 			}
 			n.SetInt(script.SlotIntAI1, 1)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if master := n.Master(); master != nil && !master.Dead() && n.Int(script.SlotIntAI1) == 1 {
 					orfenFlag := master.Int(script.SlotFlag)
