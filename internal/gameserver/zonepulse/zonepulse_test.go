@@ -274,8 +274,8 @@ func TestPulseRestartsForAnEntryRacingItsStop(t *testing.T) {
 // (EffectZone.java:258-283): each pulse rolls the chance per living
 // occupant and lands each listed skill whose conditions hold and none of
 // whose effects it holds; an occupant outside the target scope is never in
-// the zone; a disabled zone skips its pulses without stopping; and the pulse
-// that finds the zone empty stops the task.
+// the zone; an occupied disabled zone skips its pulses without stopping; and
+// the pulse that finds the zone empty stops the task.
 func TestEffectPulseLandsSkillsOnTheTargetScope(t *testing.T) {
 	z := zone.NewEffect(1, box(t))
 	z.Target, z.Chance, z.InitialDelay, z.ReuseDelay = zone.ScopeNPC, 70, time.Second, 6*time.Second
