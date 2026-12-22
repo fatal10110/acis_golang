@@ -214,15 +214,15 @@ func damageTick(cfg *Config, z *zone.Damage) bool {
 }
 
 // effectTick lands z's skills on every living occupant of z that wins the
-// chance roll, and reports whether the task goes on: not once z is empty.
-// A disabled zone does nothing and goes on, whether or not anyone is in it.
+// chance roll, and reports whether the task goes on: not once z is empty,
+// enabled or not. A disabled zone with occupants goes on and lands nothing.
 func effectTick(cfg *Config, z *zone.Effect) bool {
-	if !z.Enabled() {
-		return true
-	}
 	occupants := z.Core().Occupants()
 	if len(occupants) == 0 {
 		return false
+	}
+	if !z.Enabled() {
+		return true
 	}
 	for _, a := range occupants {
 		obj, ok := cfg.Objects.Object(a.ObjectID())
