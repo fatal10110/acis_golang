@@ -424,20 +424,22 @@ type Activation struct {
 // Activate makes h the holder of itemID's weapon, which it just obtained.
 // One already holding a weapon cannot take a second: the held one goes up
 // a stage and the new one ends. ok is false for an item that is no cursed
-// weapon.
+// weapon, unless it is one a game master ended while this pickup held it
+// (Dead), which a reload may have dropped from the list since.
 func (m *Manager) Activate(itemID int32, h Holder, roll Roll) (Activation, bool) {
 	if m == nil {
 		return Activation{}, false
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	w := m.byID[itemID]
-	if w == nil {
-		return Activation{}, false
-	}
+	// Dead comes first: a reload may have dropped the weapon from the list.
 	if _, dead := m.dead[h.ItemObjectID]; dead && h.ItemObjectID != 0 {
 		delete(m.dead, h.ItemObjectID)
 		return Activation{Dead: true}, true
+	}
+	w := m.byID[itemID]
+	if w == nil {
+		return Activation{}, false
 	}
 	if held := m.byID[h.HeldItemID]; held != nil && h.HeldItemID != 0 {
 		ranked := held.rankUp()

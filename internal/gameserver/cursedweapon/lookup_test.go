@@ -85,3 +85,19 @@ func TestTakeDeadOfARemovedWeapon(t *testing.T) {
 		t.Fatal("the dead item was taken twice")
 	}
 }
+
+// TestActivateOfARemovedWeapon: the pickup that obtained the item of a
+// weapon a reload has since dropped from the list is told it is dead, once.
+func TestActivateOfARemovedWeapon(t *testing.T) {
+	m, _ := newManager(t, &fakeStore{}, time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC))
+	id, ground := droppedHeld(t, m)
+	m.Reload(onlyTable(t, id))
+	h := Holder{ObjectID: 1, ItemObjectID: ground.id}
+	res, ok := m.Activate(id, h, always(0))
+	if !ok || !res.Dead {
+		t.Fatalf("Activate = %+v, %v, want dead", res, ok)
+	}
+	if res, ok := m.Activate(id, h, always(0)); ok {
+		t.Fatalf("second Activate = %+v, want no cursed weapon", res)
+	}
+}

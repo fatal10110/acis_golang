@@ -143,14 +143,6 @@ func (l *GameClientLink) obtainCursedWeapon(live *livePlayer, itemID int32) {
 	if inv == nil || l.inventory == nil {
 		return
 	}
-	if !l.cursed.IsCursed(itemID) {
-		// A reload that dropped the weapon from the list ended it while
-		// live's pickup held it: the item ends with it.
-		if inst := inv.ItemByTemplateID(itemID); inst != nil && l.cursed.TakeDead(inst.ObjectID) {
-			inv.DestroyByTemplateID(itemID, 1)
-		}
-		return
-	}
 	h := cursedweapon.Holder{
 		ObjectID:   live.ObjectID(),
 		Karma:      int32(live.Karma()),
