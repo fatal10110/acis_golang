@@ -24,8 +24,8 @@ func ownFrames(frames [][]byte) [][]byte {
 
 // TestDispersalSendOrderAndKeptItems has a clan owning Gludio Castle
 // disperse: each member is told, then gets its skill list, its status and
-// its cleared clan window. Nothing is checked against the clan that has
-// already left the table, so the member keeps its castle circlet on.
+// its cleared clan window. Each is judged as still in the clan, so the
+// member passes its castle circlet's conditions and keeps it on.
 func TestDispersalSendOrderAndKeptItems(t *testing.T) {
 	t.Parallel()
 	w, circlet := bootCastleLeaver(t, 1, circletOfGludio, knightsSeed(t, 5, 1, dissolutionRanOut()))

@@ -47,6 +47,6 @@ func (l *GameClientLink) graduateFromAcademy(live *livePlayer, classID int) {
 		func() wire.Frame {
 			return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1HasWithdrawnFromTheClan, name)
 		})
-	l.leaveClan(live, cl, checkWorn, func() { l.clanService().ApplyGraduated(live.Character, g.Member) })
+	l.leaveClan(live, cl, live.ConditionActor(), func() { l.clanService().ApplyGraduated(live.Character, g.Member) })
 	clan.GiveGraduateCirclet(live.Character, l.nextObjectID)
 }
