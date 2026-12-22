@@ -64,6 +64,30 @@ func (e *UnresolvedSkillValueError) Error() string {
 
 func (e *UnresolvedSkillValueError) Unwrap() error { return e.Err }
 
+// ReplacedRecipeError is the Err of the RejectedRow LoadRecipes reports for a
+// recipe row whose id a later row takes.
+type ReplacedRecipeError struct {
+	// ID is the recipe id both rows have.
+	ID int
+}
+
+func (e *ReplacedRecipeError) Error() string {
+	return fmt.Sprintf("recipe %d: replaced by a later row of the same id", e.ID)
+}
+
+// ReplacedMultiSellListError is the Err of the RejectedRow LoadMultiSellLists
+// reports for a list whose hash a later file's list takes.
+type ReplacedMultiSellListError struct {
+	// ID is the hash both file names have.
+	ID int32
+	// By is the path of the file whose list replaced it.
+	By string
+}
+
+func (e *ReplacedMultiSellListError) Error() string {
+	return fmt.Sprintf("multisell list %d: replaced by %s", e.ID, e.By)
+}
+
 // UnknownTerritoryError is the Err of the UnresolvedValue LoadSpawnlist
 // reports for a maker naming a territory that is not there.
 type UnknownTerritoryError struct {
