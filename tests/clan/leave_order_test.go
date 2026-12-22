@@ -24,11 +24,11 @@ func ownFrames(frames [][]byte) [][]byte {
 
 // TestDispersalSendOrderAndKeptItems has a clan owning Gludio Castle
 // disperse: each member is told, then gets its skill list, its status and
-// its cleared clan window. Nothing is checked, so the member keeps on even
-// the Lord's Crown a withdrawal would take off.
+// its cleared clan window. Nothing is checked against the clan that has
+// already left the table, so the member keeps its castle circlet on.
 func TestDispersalSendOrderAndKeptItems(t *testing.T) {
 	t.Parallel()
-	w, crown := bootCastleLeaver(t, 1, lordsCrown, knightsSeed(t, 5, 1, dissolutionRanOut()))
+	w, circlet := bootCastleLeaver(t, 1, circletOfGludio, knightsSeed(t, 5, 1, dissolutionRanOut()))
 	if !w.srv.DrivesClock() {
 		t.Skip("the minute after boot is waited out on the test clock")
 	}
@@ -49,8 +49,8 @@ func TestDispersalSendOrderAndKeptItems(t *testing.T) {
 			t.Fatalf("%s messages = %v, want CLAN_HAS_DISPERSED", tc.who, ids)
 		}
 	}
-	if loc := itemLoc(t, w, crown); loc != "PAPERDOLL" {
-		t.Fatalf("crown after the dispersal = %s, want PAPERDOLL", loc)
+	if loc := itemLoc(t, w, circlet); loc != "PAPERDOLL" {
+		t.Fatalf("circlet after the dispersal = %s, want PAPERDOLL", loc)
 	}
 }
 

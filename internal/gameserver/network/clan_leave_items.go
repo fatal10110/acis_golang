@@ -36,7 +36,7 @@ type leaveCheck bool
 const (
 	checkWorn leaveCheck = true
 	// keepWorn is for a clan that has already left the table: a check against
-	// it would wrongly take the castle's items off.
+	// it would wrongly take the castle's circlet off.
 	keepWorn leaveCheck = false
 )
 
