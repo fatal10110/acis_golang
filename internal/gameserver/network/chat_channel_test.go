@@ -36,8 +36,8 @@ func TestChatCommandChannelDelivery(t *testing.T) {
 		}
 		l.parties.Answer(players[pair[0]], players[pair[1]], true)
 	}
-	l.parties.JoinChannel(players[1], players[3])
-	l.parties.JoinChannel(players[1], players[5])
+	l.parties.JoinChannel(players[1], players[3], nil)
+	l.parties.JoinChannel(players[1], players[5], nil)
 	l.relations.Block(4, 1)
 	l.relations.Block(6, 3)
 

@@ -197,7 +197,8 @@ type groupNotice struct {
 // so that two changes racing on different queues never reach a member in
 // the opposite order (#5144, #5489), and a room change decided after a
 // party change reaches clients after it. decide must only call the party
-// and room registries; the notices may be sent by another goroutine
+// and room registries, but for what forming a command channel costs
+// (requestAcceptJoinChannel); the notices may be sent by another goroutine
 // delivering earlier ones, after changeGroups has returned.
 func (l *GameClientLink) changeGroups(decide func() []groupNotice) {
 	l.groupNotices.Change(decide, l.applyGroupNotices)

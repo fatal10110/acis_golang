@@ -34,7 +34,7 @@ func TestRewardPartyCommandChannel(t *testing.T) {
 		t.Fatalf("party group = %+v %v, want Leader and Member outside a channel", g, ok)
 	}
 
-	link.parties.JoinChannel(ps[0], ps[2])
+	link.parties.JoinChannel(ps[0], ps[2], nil)
 	g, ok = link.RewardParty(ps[1].ObjectID())
 	if !ok || !g.InChannel || g.ChannelLevel != 52 || len(g.Members) != 4 {
 		t.Fatalf("channel group = %+v %v, want four members at level 52", g, ok)

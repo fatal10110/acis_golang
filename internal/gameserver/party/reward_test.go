@@ -23,7 +23,7 @@ func TestRewardGroup(t *testing.T) {
 
 	// In a channel, every party's members, party by party, at the channel's
 	// level: its highest party's, here set by a member of the other party.
-	r.JoinChannel(ms[0], ms[2])
+	r.JoinChannel(ms[0], ms[2], nil)
 	for _, m := range ms[:4] {
 		g, ok := r.RewardGroup(m.id)
 		if !ok || !g.InChannel || g.ChannelLevel != 52 || !sameMembers(g.Members, ms[:4]...) {

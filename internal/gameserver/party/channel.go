@@ -75,8 +75,15 @@ func leadersStand[M Member](rp, tp *group[M], requesterID, targetID int32) bool 
 // forming one when there is none. A target party already in a channel, the
 // requester's own, or an invitation ChannelAnswerForms no longer finds
 // standing, joins nothing.
-func (r *Registry[M]) JoinChannel(requester, target M) []Notice {
-	return r.joinChannel(requester, target, true)
+//
+// pay takes what forming a channel costs. It is asked only as one is about
+// to form, every other condition holding, and when it reports false nothing
+// forms; joining a standing channel asks nothing. The registry stays locked
+// from those conditions through pay to the formation, so a party that broke
+// up meanwhile costs nothing and of two answers racing to form one, one
+// pays. pay must not call back into the registry. A nil pay forms free.
+func (r *Registry[M]) JoinChannel(requester, target M, pay func() bool) []Notice {
+	return r.joinChannel(requester, target, true, pay)
 }
 
 // JoinFormedChannel puts target's party into requester's party's channel
@@ -84,10 +91,10 @@ func (r *Registry[M]) JoinChannel(requester, target M) []Notice {
 // found joining an existing channel was not authorized to form one should
 // that channel disband before it lands.
 func (r *Registry[M]) JoinFormedChannel(requester, target M) []Notice {
-	return r.joinChannel(requester, target, false)
+	return r.joinChannel(requester, target, false, nil)
 }
 
-func (r *Registry[M]) joinChannel(requester, target M, mayForm bool) []Notice {
+func (r *Registry[M]) joinChannel(requester, target M, mayForm bool, pay func() bool) []Notice {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rp, tp := r.byMember[requester.ObjectID()], r.byMember[target.ObjectID()]
@@ -95,10 +102,11 @@ func (r *Registry[M]) joinChannel(requester, target M, mayForm bool) []Notice {
 		return nil
 	}
 	var out notices
-	if rp.channel == nil {
-		formChannel(&out, rp, tp)
-	} else {
+	switch {
+	case rp.channel != nil:
 		rp.channel.add(&out, tp)
+	case pay == nil || pay():
+		formChannel(&out, rp, tp)
 	}
 	return out
 }

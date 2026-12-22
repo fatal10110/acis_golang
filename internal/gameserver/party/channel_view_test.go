@@ -18,8 +18,8 @@ func TestChannelView(t *testing.T) {
 	if _, ok := r.Channel(ms[0].id); ok {
 		t.Fatal("Channel before any channel formed = ok")
 	}
-	r.JoinChannel(ms[2], ms[0])
-	r.JoinChannel(ms[2], ms[4])
+	r.JoinChannel(ms[2], ms[0], nil)
+	r.JoinChannel(ms[2], ms[4], nil)
 
 	for _, m := range ms {
 		view, ok := r.Channel(m.id)
