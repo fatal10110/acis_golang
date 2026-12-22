@@ -60,6 +60,11 @@ const (
 // with atomic word operations. A bit is set only after its block is
 // published in dynamicBlocks, so a reader that sees the bit finds the entry.
 type Engine struct {
+	// generation counts geodata changes: every change adds one before it
+	// touches the geodata and one after, so it is odd while one is being
+	// applied. See Generation.
+	generation atomic.Uint64
+
 	regionsMu sync.Mutex
 	regions   [regionTilesX][regionTilesY]*block.Region
 
@@ -114,8 +119,18 @@ func (e *Engine) SetRegion(regionX, regionY int, region *block.Region) error {
 	}
 	e.regionsMu.Lock()
 	defer e.regionsMu.Unlock()
+	e.generation.Add(1)
+	defer e.generation.Add(1)
 	e.regions[regionX-TileXMin][regionY-TileYMin] = region
 	return nil
+}
+
+// Generation returns the number of the geodata's current state, safe to call
+// while it changes. A query run after an even Generation answers for the
+// state that number names, unless a later call returns another number. An odd
+// number means a change is being applied, and a query may see part of it.
+func (e *Engine) Generation() uint64 {
+	return e.generation.Load()
 }
 
 // AddObject applies obj's geodata changes to every loaded block it touches.
