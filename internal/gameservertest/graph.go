@@ -294,7 +294,7 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 		// the production id allocator, which would scan the database.
 		func() app.ObjectIDs { return ids },
 		func(store *gamesql.CharacterStore) gamemanager.CharacterStore {
-			return holdingCharacterStore{CharacterStore: store, hold: o.selectionHold, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}
+			return holdingCharacterStore{CharacterStore: store, hold: o.selectionHold, holding: &o.selectionHolds, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}
 		},
 		func(shared *skillstate.Persistence, db *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, held *gamemanager.CharacterSaves, log zerolog.Logger) (*skillstate.Persistence, error) {
 			skills := o.skills

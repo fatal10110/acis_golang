@@ -240,14 +240,14 @@ const loginStepTimeout = 30 * time.Second
 // login runs on an actor queue only the clock moves, so this wait is for the
 // wall clock alone. It also returns once the connection closed or the handler
 // waits on a persistence lane the test holds, at once while the test locks a
-// table (LockTable) it may read, and gives up quietly after
-// loginStepTimeout, leaving the reads to report.
+// table (LockTable) it may read or a selection hold (WithSelectionHold) runs,
+// and gives up quietly after loginStepTimeout, leaving the reads to report.
 func (s *Server) awaitLoginStep(c *testsupport.ScriptedClient) {
 	deadline := time.Now().Add(loginStepTimeout)
 	for time.Now().Before(deadline) {
 		ct := s.traffic.conn(c.LocalAddr())
 		if ct != nil && (ct.done.Load() || ct.waits.Load()-1 >= c.Sent() || s.parkedOnHeldLane(ct)) ||
-			s.lockedTables.Load() > 0 {
+			s.lockedTables.Load() > 0 || s.selectionHolds.Load() > 0 {
 			return
 		}
 		time.Sleep(50 * time.Microsecond)
