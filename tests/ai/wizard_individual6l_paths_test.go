@@ -32,7 +32,8 @@ func (w *individual6World) i6lWalkTo(t *testing.T, id int32, dx, dy int, first f
 }
 
 // i6lCastEnds runs AI cycles until h casts, then runs then on its queue
-// with its desires emptied and lets the cast end.
+// with its desires emptied and waits for the desire the end of the cast
+// brings.
 func (w *individual6World) i6lCastEnds(t *testing.T, h *npc.Hostile, then func()) {
 	t.Helper()
 	for i := 0; h.AI().CurrentIntention() != actorai.IntentionCast; i++ {
@@ -42,8 +43,11 @@ func (w *individual6World) i6lCastEnds(t *testing.T, h *npc.Hostile, then func()
 		w.ticks(t, 1)
 	}
 	w.onQueue(t, h, func() { h.AI().Desires().Clear(); then() })
-	w.srv.Advance(t, time.Second)
-	w.srv.Settle(t)
+	w.srv.AdvanceUntil(t, "a desire from the end of the cast", func() bool {
+		_, ok := h.AI().Desires().Peek()
+		return ok
+	})
+	w.srv.Settle(t) // the hook that queued it has returned
 }
 
 // TestWizardSaintSelfRangeDDMagicStrikesNearAtWalkEnd runs
@@ -81,13 +85,18 @@ func TestWizardSaintSelfRangeDDMagicStrikesNearAtWalkEnd(t *testing.T) {
 // WizardSaintSelfRangeDDMagic's skill-finished hook with the character it
 // hates 300 away, on a draw of 0: the end of its cast wants its debuff and
 // its middle range DD magic on the character, weight 1000000, and no run.
+// The debuff takes a minute to cast, so no second end adds to them.
 func TestWizardSaintSelfRangeDDMagicDebuffsFarAfterCast(t *testing.T) {
 	t.Parallel()
 	w := bootIndividual6l(t, i6lTemplate(i6lSelfID))
 	me := w.player.ObjectID()
 
 	w.draw.Store(80)
-	h := w.i6lArmed(t, i6lSelfID, 300, 0)
+	slow := harmlessSkill(i6gDebuff)
+	slow.HitTime = int(time.Minute / time.Millisecond)
+	h := w.spawn(t, i6lSelfID, 300, 0)
+	w.srv.InstallNPCCastSeam(t, h, modelskill.NewTable([]modelskill.Definition{slow, harmlessSkill(wShortDDID), harmlessSkill(i6lMiddle)}))
+	w.i6eSettled(t, h)
 	w.hit(t, h, 10)
 	w.i6lCastEnds(t, h, func() { w.draw.Store(0) })
 	i6fWantCasts(t, "after the cast", h, map[modelskill.ID]i6fCast{
