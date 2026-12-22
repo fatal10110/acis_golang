@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -77,10 +78,10 @@ func (l *GameClientLink) DissolveDue(cl *clan.Clan) {
 // its siege state cleared and its clan tab cleared, the leader losing its
 // siege skills; the clan warehouse's items are destroyed. An offline
 // member of a clan holding a castle has its circlets put back in its
-// inventory (unequipAbsentLeaver). A member in the world is not checked
-// (keepWorn): its circlet would pass a check made while it still holds the
-// clan, but here the clan has already left the table, so a check would
-// wrongly take it off. actor is the player whose queue the caller
+// inventory (unequipAbsentLeaver). A member in the world is judged as still
+// in the clan, which has already left the table (ConditionActorIn): it keeps
+// its castle's circlet, and only a non-leader's Lord's Crown or a siegable
+// hall's item comes off. actor is the player whose queue the caller
 // runs on, nil for none; its own leave runs inline, every other member's
 // on its own queue.
 func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool) {
@@ -95,6 +96,7 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	cl.DropHeadquarters()
 	l.releaseDestroyedCastle(cl)
 	l.halls.ForgetClan(cl)
+	standing := player.ClanStanding{CastleID: cl.CastleID(), HallID: l.hallStillOwned(cl)}
 	l.destroyClanWarehouse(cl.ID())
 	type leaver struct {
 		live *livePlayer
@@ -120,7 +122,9 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	for _, lv := range leavers {
 		onMemberQueue(actor, lv.live, func() {
 			leader := lv.m.ObjectID == out.LeaderID
-			l.leaveClan(lv.live, cl, keepWorn, func() {
+			as := standing
+			as.Leader = leader
+			l.leaveClan(lv.live, cl, lv.live.ConditionActorIn(as), func() {
 				l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
 				if leader {
 					l.takeSiegeSkills(lv.live)
@@ -128,6 +132,17 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 			})
 		})
 	}
+}
+
+// hallStillOwned returns the clan hall cl, a destroyed clan the halls have
+// forgotten, still counts as its own, 0 for none: a siegable hall it owned
+// was freed, which the clan, off the table, was not told.
+func (l *GameClientLink) hallStillOwned(cl *clan.Clan) int32 {
+	id := cl.HallID()
+	if v, ok := l.halls.View(id); !ok || v.OwnerID != cl.ID() {
+		return 0
+	}
+	return id
 }
 
 // destroyClanWarehouse destroys every item in the warehouse of the

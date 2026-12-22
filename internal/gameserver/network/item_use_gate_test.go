@@ -15,7 +15,7 @@ func TestUnreadableBoolConditionReadsFalse(t *testing.T) {
 	live := newTestLivePlayer(t, 1, &testsupport.FrameCapture{})
 	holds := func(attr, raw string) bool {
 		tmpl := item.Template{ID: 7818, UseConditions: []item.UseCondition{{Root: item.Condition{Kind: "player", Attrs: map[string]string{attr: raw}}}}}
-		got, _ := itemRestrictionHolds(live, &tmpl)
+		got, _ := itemRestrictionHolds(live, live.ConditionActor(), &tmpl)
 		return got
 	}
 	for _, attr := range []string{"moving", "riding"} {

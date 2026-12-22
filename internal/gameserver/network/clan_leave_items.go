@@ -5,6 +5,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 )
 
 // leaverCastle returns the castle cl owns, whose items a member leaving cl
@@ -20,39 +21,27 @@ func (l *GameClientLink) leaverCastle(cl *clan.Clan) (*castle.Castle, bool) {
 
 // checkLeaverItems has live, leaving cl, take off what it may no longer wear
 // when cl owns a castle; it runs on live's queue, before live's clan state is
-// cleared. The check therefore still sees live in cl, so the castle's circlet
-// and the rank items stay on and only an item already failing its conditions
-// comes off.
-func (l *GameClientLink) checkLeaverItems(live *livePlayer, cl *clan.Clan) {
+// cleared. as is live as a member of cl, so the check still sees it there: the
+// castle's circlet and the rank items stay on and only an item already
+// failing its conditions comes off.
+func (l *GameClientLink) checkLeaverItems(live *livePlayer, cl *clan.Clan, as conditions.Actor) {
 	if _, ok := l.leaverCastle(cl); ok {
-		l.unequipRestrictedItems(live)
+		l.unequipRestrictedItemsAs(live, as)
 	}
 }
 
-// leaveCheck says whether a member leaving its clan in the world is first
-// checked for what it may no longer wear.
-type leaveCheck bool
-
-const (
-	checkWorn leaveCheck = true
-	// keepWorn is for a clan that has already left the table: a check against
-	// it would wrongly take the castle's circlet off.
-	keepWorn leaveCheck = false
-)
-
 // leaveClan takes live, a member in the world, out of cl; it runs on live's
-// queue and is the one sequence every way out of a clan goes through. With
-// checkWorn, what live may no longer wear comes off first, while it is still
-// in cl (checkLeaverItems). apply then clears live's clan state, along with
-// whatever else its way out takes. Last, live sees itself out: its open
-// warehouse closed, cl's skills taken, its skill list, its status and its
-// clan window closed. unequipAbsentLeaver is the counterpart for a member not
-// in the world.
-func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, check leaveCheck, apply func()) {
+// queue and is the one sequence every way out of a clan goes through. What
+// live may no longer wear comes off first, judged as, live still in cl
+// (checkLeaverItems): its ConditionActor while the clan registry holds cl,
+// ConditionActorIn for a dispersed one. apply then clears live's clan state,
+// along with whatever else its way out takes. Last, live sees itself out: its
+// open warehouse closed, cl's skills taken, its skill list, its status and
+// its clan window closed. unequipAbsentLeaver is the counterpart for a member
+// not in the world.
+func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, as conditions.Actor, apply func()) {
 	sim.AssertOwner(live.Queue())
-	if check == checkWorn {
-		l.checkLeaverItems(live, cl)
-	}
+	l.checkLeaverItems(live, cl, as)
 	apply()
 	// Leaving closes whatever warehouse live had open, its own included.
 	live.storage.active = activeStore{}

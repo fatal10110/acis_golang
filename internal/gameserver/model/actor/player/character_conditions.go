@@ -28,6 +28,33 @@ func (c *Character) ConditionActor() conditions.Actor {
 	return characterStatActor{c: c}
 }
 
+// ClanStanding is what a member's clan gives its use conditions: whether it
+// leads the clan, and the castle and clan hall the clan owns (0 for none).
+type ClanStanding struct {
+	Leader   bool
+	CastleID int32
+	HallID   int32
+}
+
+// ConditionActorIn is ConditionActor with c's clan standing read from
+// standing instead of the clan registry, for a member judged as in a clan the
+// registry no longer holds.
+func (c *Character) ConditionActorIn(standing ClanStanding) conditions.Actor {
+	return standingActor{characterStatActor: characterStatActor{c: c}, standing: standing}
+}
+
+// standingActor is a characterStatActor whose clan answers are fixed.
+type standingActor struct {
+	characterStatActor
+	standing ClanStanding
+}
+
+func (a standingActor) IsClanLeader() bool       { return a.standing.Leader }
+func (a standingActor) ClanCastleID() int        { return int(a.standing.CastleID) }
+func (a standingActor) ClanHasAnyCastle() bool   { return a.standing.CastleID > 0 }
+func (a standingActor) ClanHallID() int          { return int(a.standing.HallID) }
+func (a standingActor) ClanHasAnyClanHall() bool { return a.standing.HallID > 0 }
+
 // SeedPower satisfies conditions.SeedActor.
 func (a characterStatActor) SeedPower(effectID int) int { return a.c.SeedPower(effectID) }
 

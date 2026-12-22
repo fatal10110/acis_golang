@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -257,13 +258,19 @@ func (l *GameClientLink) startPvPFlag(live *livePlayer, useFlaggedDuration bool)
 	l.combat.pvpFlags.AddNormal(live.Character)
 }
 
-// unequipRestrictedItems takes off, through the UseItem equip toggle, every
-// paperdoll item whose use conditions live fails or that its Olympiad match
+// unequipRestrictedItems is unequipRestrictedItemsAs with live judged as it
+// stands.
+func (l *GameClientLink) unequipRestrictedItems(live *livePlayer) {
+	l.unequipRestrictedItemsAs(live, live.ConditionActor())
+}
+
+// unequipRestrictedItemsAs takes off, through the UseItem equip toggle, every
+// paperdoll item whose use conditions live, seen as actor, fails or that its Olympiad match
 // bars; a barred item is announced just before it comes off. Taking off a weapon also
 // aborts the attack in progress. An item an earlier removal in the same
 // pass already took off is not toggled back on. A use condition test that
 // aborts ends the pass, leaving that item and the rest worn.
-func (l *GameClientLink) unequipRestrictedItems(live *livePlayer) {
+func (l *GameClientLink) unequipRestrictedItemsAs(live *livePlayer, actor conditions.Actor) {
 	inv := live.Inventory()
 	if inv == nil || l.inventory == nil {
 		return
@@ -273,7 +280,7 @@ func (l *GameClientLink) unequipRestrictedItems(live *livePlayer) {
 		if !ok || !inst.Equipped() {
 			continue
 		}
-		holds, aborted := itemRestrictionHolds(live, tmpl)
+		holds, aborted := itemRestrictionHolds(live, actor, tmpl)
 		if aborted {
 			return
 		}
