@@ -33,10 +33,14 @@ type ResidenceTalk struct {
 	// standing.
 	LifeTowers int
 	// ClanID is the talker's clan, 0 for none; ClanLeader is set when the
-	// talker leads it, and Privileges are the clan privileges it holds.
+	// talker leads it.
 	ClanID     int32
 	ClanLeader bool
-	Privileges clan.Privilege
+	// HasPrivilege asks whether the talker holds a privilege in its clan.
+	// It reads the clan each time it is called, so that a gate judges the
+	// right as it stands at the moment of the action; nil for a talker of
+	// no clan.
+	HasPrivilege func(clan.Privilege) bool
 	// StrifeOwner is the cabal owning the Seal of Strife, and
 	// SealValidation is set during the seal validation period.
 	StrifeOwner    sevensigns.Cabal
@@ -48,8 +52,10 @@ type ResidenceTalk struct {
 // owns reports whether the talker's clan owns the residence.
 func (r ResidenceTalk) owns() bool { return r.ClanID != 0 && r.ClanID == r.OwnerID }
 
-// holds reports whether the talker holds privilege p in its clan.
-func (r ResidenceTalk) holds(p clan.Privilege) bool { return r.Privileges&p != 0 }
+// Holds reports whether the talker holds privilege p in its clan now.
+func (r ResidenceTalk) Holds(p clan.Privilege) bool {
+	return r.HasPrivilege != nil && r.HasPrivilege(p)
+}
 
 // castleTalk is how a castle NPC answers the talker: as a stranger, while
 // its castle's siege runs, or as a member of the clan owning it.
@@ -72,7 +78,7 @@ func (r ResidenceTalk) castleTalkCond(busy bool, need clan.Privilege) castleTalk
 	if busy {
 		return talkUnderSiege
 	}
-	if r.owns() && (need == clan.PrivNone || r.holds(need)) {
+	if r.owns() && (need == clan.PrivNone || r.Holds(need)) {
 		return talkOwner
 	}
 	return talkStranger

@@ -58,14 +58,11 @@ func (r ResidenceTalk) ChamberlainRefusal(kind InstanceKind, need clan.Privilege
 		return dir + "noprivs.htm"
 	case StandingMember, StandingLord:
 	}
-	if need != clan.PrivNone && !r.holds(need) {
+	if need != clan.PrivNone && !r.Holds(need) {
 		return dir + "noprivs.htm"
 	}
 	return ""
 }
-
-// Holds reports whether the talker holds privilege p in its clan.
-func (r ResidenceTalk) Holds(p clan.Privilege) bool { return r.holds(p) }
 
 // chamberlainCommands are the chamberlain dialog's own commands, by their
 // first space-separated word matched in any case; caseSensitiveCommands
