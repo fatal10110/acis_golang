@@ -74,7 +74,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
 			var err error
-			srv, err = debughttp.Listen(paths.DebugAddr,
+			srv, err = debughttp.Listen(paths.DebugAddr, paths.DebugAllowNonLoopback,
 				debughttp.Route{Path: debughttp.BansPath, Handler: api},
 				debughttp.Route{Path: itemapi.Path, Handler: itemapi.Handler(link)})
 			if err != nil {
