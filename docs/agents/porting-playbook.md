@@ -579,11 +579,11 @@ usage and the command cannot work. Go parses the value as `//set color` does. Pi
 `TestAdminSetPlayerFields` (`tests/admin`).
 
 **Parity exception: a bad game duration fails the load** (#4687, owner decision). The reference
-reads a spawn or private respawn duration with a missing or unknown unit as 0, "never respawns",
-keeps a negative one, and silently wraps a minute or hour count whose seconds overflow 32 bits. Go
-reports each as a data error: a missing or unknown unit, a negative value, and a duration above
-`math.MaxInt32` seconds (`textfmt.ParseGameDuration`). `no` still means never, and an absent or
-empty value is still 0. The shipped datapack has none of the rejected values. Pinned by
+reads a spawn or private respawn duration with a missing or unknown unit as 0 and clamps a negative
+one to 0, so both mean "never respawns", and silently wraps a minute or hour count whose seconds
+overflow 32 bits. Go reports each as a data error: a missing or unknown unit, a negative value, and
+a duration above `math.MaxInt32` seconds (`textfmt.ParseGameDuration`). `no` still means never, and
+an absent or empty value is still 0. The shipped datapack has none of the rejected values. Pinned by
 `TestParseGameDuration` (`shared/commons/textfmt`), `TestLoadSpawnlistReportsBadRespawn` and
 `TestBuildNPCPrivateReportsBadRespawn` (`shared/data/xml`).
 
