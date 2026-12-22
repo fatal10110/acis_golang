@@ -360,11 +360,13 @@ func (cl *Clan) privilegesAtLocked(objectID int32, rank int) int32 {
 // memberPrivilegesLocked is privilegesAtLocked at the rank the roster holds
 // for objectID; none for a non-member.
 func (cl *Clan) memberPrivilegesLocked(objectID int32) int32 {
-	m, ok := cl.members[objectID]
-	if !ok && objectID != cl.leaderID {
+	rank := 0 // unread for the leader, whom the roster may no longer list
+	if m, ok := cl.members[objectID]; ok {
+		rank = m.PowerGrade
+	} else if objectID != cl.leaderID {
 		return int32(PrivNone)
 	}
-	return cl.privilegesAtLocked(objectID, m.PowerGrade)
+	return cl.privilegesAtLocked(objectID, rank)
 }
 
 // HasPrivilege reports whether objectID holds p. It takes cl.mu for
