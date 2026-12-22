@@ -522,6 +522,77 @@ success, and `clean` and `cleanall` still report the servers dropped. Go ends th
 error and a non-zero exit, and prints no success line and writes no hexid file after it. Pinned by
 `TestSQLFailureStopsWithError` (`cmd/gsregister`).
 
+**Parity exception: a second `GameServerAuth` on a registered link drops it** (#4671, owner
+decision). The reference handles it again: one for another id registers a second server on the same
+connection and leaves the first marked online until the login server restarts, so its real owner is
+told it is already logged in. Go closes the link without an answer, for the same id or another: the
+registered server goes offline and nothing new is registered or stored
+(`GameServerLink.onGameServerAuth`). Pinned by `TestGameServerLinkDropsSecondAuth`
+(`internal/loginserver`).
+
+**Parity exception: with auto-create off, an unknown account answers like a wrong password** (#4671,
+owner decision). The reference counts the attempt and answers `REASON_USER_OR_PASS_WRONG` without a
+password check, so the reply and its timing say which accounts exist. Go answers
+`REASON_PASS_WRONG`, counts the attempt the same way and checks the password against a fixed hash of
+the same bcrypt cost (`ClientLink.refuseUnknownAccount`). A failed account lookup and a
+collation-equal spelling of another account's name take the same path. This exception does not apply
+with auto-create on. Pinned by `TestClientLinkUnknownAccountAnswersAsWrongPassword`,
+`TestNewClientLinkDecoyHashAtPasswordCost` and `TestClientLinkCollationEqualSpellingRefused`
+(`internal/loginserver`).
+
+**Parity exception: a macro name or acronym longer than its column is refused** (#4671, owner
+decision). The reference checks neither length, so a macro with a name over 40 characters or an
+acronym over 4 is listed and then fails to save. Go answers "Invalid macro" before the list holds
+it, counting characters as the columns do, not UTF-16 units (`macro.List.Check`). Pinned by
+`TestMacroNameAndAcronymFitTheirColumns` (`tests/character`).
+
+**Parity exception: a transfer that would overflow a stack is refused** (#4704, owner decision). The
+reference clamps the receiving stack at the 32-bit limit and destroys the excess on private store
+deals, warehouse deposits and withdrawals, freight packages and multisell exchanges. Go judges every
+row and the adena paid before the first change, rows landing on one stack summed, and refuses the
+whole transfer, so nothing moves and nothing is paid (`itemcontainer.Incoming`): silently on private
+store, warehouse and freight, with the quantity-exceeded message on multisell. NPC shop sales,
+rewards and pickups still stop at the limit. Pinned by
+`TestPrivateSellStoreBuyRefusedPastStackLimit`, `TestPrivateBuyStoreSaleRefusedPastStackLimit`
+(`tests/trade`), `TestWarehouseDepositRefusedPastStackLimit`,
+`TestWarehouseWithdrawRefusedPastStackLimit`, `TestPackageSendRefusedPastStackLimit`,
+`TestMultisellRefusedPastStackLimit` and `TestMultisellStackLimitJudgedUnderItemHold`
+(`tests/npcs`).
+
+**Parity exception: the Strategy Guide is taken only for a command channel that forms** (#4713,
+owner decision). The reference destroys the guide and then forms the channel. Go takes it as the
+channel forms, under the party registry's lock and after every other condition holds: a party that
+breaks up in between costs nothing, no channel forms unpaid, and of two answers racing to form one
+channel only one pays (`party.Registry.JoinChannel`). Pinned by
+`TestJoinChannelPaysOnlyAsTheChannelForms`, `TestJoinChannelRacingAnswersPayOnce`
+(`internal/gameserver/party`) and `TestChannelGuideDroppedAsTheAnswerLands` (`tests/party`).
+
+**Parity exception: `//petition view` needs only the command's access level** (#4714, owner
+decision). The reference also returns without a word unless the viewer is a game master. Go drops
+that second gate: the command's access level already decides who may run it, so any level granted
+the command opens the petition. Pinned by `TestAdminPetitionViewNeedsOnlyTheCommandRights`
+(`tests/petition`).
+
+**Parity exception: `//set tcolor` sets the title color** (#4714, owner decision). The reference
+reads the value from the space before it, which never parses, so every call on a player answers the
+usage and the command cannot work. Go parses the value as `//set color` does. Pinned by
+`TestAdminSetPlayerFields` (`tests/admin`).
+
+**Parity exception: a bad game duration fails the load** (#4687, owner decision). The reference
+reads a spawn or private respawn duration with a missing or unknown unit as 0 and clamps a negative
+one to 0, so both mean "never respawns", and silently wraps a minute or hour count whose seconds
+overflow 32 bits. Go reports each as a data error: a missing or unknown unit, a negative value, and
+a duration above `math.MaxInt32` seconds (`textfmt.ParseGameDuration`). `no` still means never, and
+an absent or empty value is still 0. The shipped datapack has none of the rejected values. Pinned by
+`TestParseGameDuration` (`shared/commons/textfmt`), `TestLoadSpawnlistReportsBadRespawn` and
+`TestBuildNPCPrivateReportsBadRespawn` (`shared/data/xml`).
+
+**Parity exception: a new IP ban replaces an expired entry** (#4705, owner decision). The reference
+adds a ban only when the address has no entry, so an expired entry still in the list swallows the
+new ban. Go replaces it; a ban in force keeps its expiry (`manager.IPBanList.Ban`). Pinned by
+`TestIPBanListBanReplacesOnlyExpiredEntry` (`internal/loginserver/data/manager`) and
+`TestClientLinkBanReplacesExpiredBanOnOpenConnections` (`internal/loginserver`).
+
 ## 4. Design the native Go shape
 
 Search the Go repository for existing domain types, helpers, constructors, fixtures, and package
