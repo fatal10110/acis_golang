@@ -48,7 +48,8 @@ func (l *GameClientLink) npcResidence(inst *npc.Instance) (*castle.Castle, *hall
 }
 
 // residenceTalk is what live sees of the residence f serves, as its chat
-// window reads it.
+// window and its gates read it. The clan privileges are not copied into it:
+// each gate asks the clan when it judges.
 func (l *GameClientLink) residenceTalk(live *livePlayer, f *npc.Folk) npc.ResidenceTalk {
 	var r npc.ResidenceTalk
 	c, h := l.npcResidence(f.Instance)
@@ -76,8 +77,9 @@ func (l *GameClientLink) residenceTalk(live *livePlayer, f *npc.Folk) npc.Reside
 		}
 	}
 	if cl, ok := l.clanService().ClanOf(live.Character); ok {
-		r.ClanID, r.ClanLeader = cl.ID(), cl.IsLeader(live.ObjectID())
-		r.Privileges = clan.Privilege(cl.MemberPrivileges(live.ObjectID()))
+		objectID := live.ObjectID()
+		r.ClanID, r.ClanLeader = cl.ID(), cl.IsLeader(objectID)
+		r.HasPrivilege = func(p clan.Privilege) bool { return cl.HasPrivilege(objectID, p) }
 	}
 	if l.sevenSigns != nil {
 		r.StrifeOwner = l.sevenSigns.SealOwners()[sevensigns.Strife-sevensigns.Avarice]

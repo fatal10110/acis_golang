@@ -346,11 +346,16 @@ func (l *GameServerLink) onBlowFishKey(c *gameServerConn, payload []byte) bool {
 	return true
 }
 
-// onGameServerAuth handles a registration/re-authentication request: reuse
-// a matching entry, allocate an alternate id when the desired one is taken
-// by a different key and that is permitted, or create a fresh entry.
-// Returns false if the connection must close.
+// onGameServerAuth handles a registration request: reuse a matching entry,
+// allocate an alternate id when the desired one is taken by a different key
+// and that is permitted, or create a fresh entry. A link registers once: a
+// request on a registered link drops it, so one connection never holds two
+// server ids. Returns false if the connection must close.
 func (l *GameServerLink) onGameServerAuth(ctx context.Context, c *gameServerConn, payload []byte) bool {
+	if c.authed {
+		l.log.Warn().Str("ip", c.remoteIP.String()).Int("server_id", c.id).Msg("gameserver link: drop connection on registration after registration")
+		return false
+	}
 	auth, err := link.DecodeGameServerAuth(payload)
 	if err != nil {
 		l.log.Warn().Str("ip", c.remoteIP.String()).Err(err).Msg("gameserver link")

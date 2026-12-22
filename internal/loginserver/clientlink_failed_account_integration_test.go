@@ -74,7 +74,7 @@ func TestClientLinkSuccessDoesNotClearUnknownAccountFailures(t *testing.T) {
 		if bans.IsBanned(ip) {
 			t.Fatalf("IP banned before failure %d", i)
 		}
-		failLogin(t, addr, l, "ghost", "any", serverpackets.LoginFailUserOrPassWrong)
+		failLogin(t, addr, l, "ghost", "any", serverpackets.LoginFailPasswordWrong)
 	}
 	if !bans.IsBanned(ip) {
 		t.Fatal("successful logins cleared the unknown account's failures")

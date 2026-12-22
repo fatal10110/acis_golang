@@ -205,9 +205,9 @@ func doormanOwner(kind InstanceKind, r ResidenceTalk) bool {
 		case r.ClanID == 0:
 			return false
 		case r.HallID != 0 && r.Siegable:
-			return r.owns() && r.holds(clan.PrivHallEntryExit)
+			return r.owns() && r.Holds(clan.PrivHallEntryExit)
 		case r.CastleID != 0:
-			return r.owns() && r.holds(clan.PrivCastleEntryExit)
+			return r.owns() && r.Holds(clan.PrivCastleEntryExit)
 		}
 		return false
 	case KindClanHallDoorman:
