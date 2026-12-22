@@ -70,10 +70,13 @@ func (l *GameClientLink) requestAcceptJoinChannel(live *livePlayer, req clientpa
 	}
 	// Forming a channel is authorized, and its Strategy Guide paid, on the
 	// requester; the answer runs on live's queue, the answering client's.
-	if !l.commandChannelAuthority(requester, true) {
-		return
-	}
-	l.changeParty(func() []party.Notice { return l.parties.JoinChannel(requester, live) })
+	// Authority is judged as the channel forms, so the guide is destroyed
+	// only for a channel that forms and none forms without it (parity
+	// exception, #4713). Its messages lead the formation's: they are sent
+	// while the change is still being decided.
+	l.changeParty(func() []party.Notice {
+		return l.parties.JoinChannel(requester, live, func() bool { return l.commandChannelAuthority(requester, true) })
+	})
 }
 
 // requestOustFromChannel dismisses the named player's party from the
@@ -125,7 +128,8 @@ func (l *GameClientLink) requestChannelPartyMembers(live *livePlayer, req client
 // commandChannelAuthority reports whether live may form a command channel
 // (party.FormAuthority), telling it why not. With pay set, the Strategy
 // Guide is destroyed as the channel forms; otherwise holding one is
-// enough.
+// enough. It runs under the party registry's lock when the channel forms,
+// so it must not call into the registry.
 func (l *GameClientLink) commandChannelAuthority(live *livePlayer, pay bool) bool {
 	var ledClanLevel int
 	if cl, ok := l.clanService().ClanOf(live.Character); ok && cl.IsLeader(live.ObjectID()) {

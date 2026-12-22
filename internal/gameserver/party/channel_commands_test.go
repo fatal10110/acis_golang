@@ -14,8 +14,8 @@ func threeChannelParties(t *testing.T) (*Registry[*member], []*member) {
 	formParty(t, r, ms[0], ms[1])
 	formParty(t, r, ms[2], ms[3])
 	formParty(t, r, ms[4], ms[5])
-	r.JoinChannel(ms[0], ms[2])
-	r.JoinChannel(ms[0], ms[4])
+	r.JoinChannel(ms[0], ms[2], nil)
+	r.JoinChannel(ms[0], ms[4], nil)
 	return r, ms
 }
 

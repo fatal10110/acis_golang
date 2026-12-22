@@ -17,8 +17,8 @@ func TestChannelRef(t *testing.T) {
 	if _, ok := r.ChannelRef(ms[0].id); ok {
 		t.Fatal("ChannelRef of a party outside any channel = ok")
 	}
-	r.JoinChannel(ms[0], ms[2])
-	r.JoinChannel(ms[5], ms[7])
+	r.JoinChannel(ms[0], ms[2], nil)
+	r.JoinChannel(ms[5], ms[7], nil)
 
 	first, ok := r.ChannelRef(ms[1].id)
 	if !ok {
