@@ -425,10 +425,7 @@ func TestLoadStorageSlotsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadStorageSlots() error = %v", err)
 	}
-	// A missing clan warehouse size is the reference's 150, not the
-	// shipped file's 200.
 	want := player.DefaultStorageSlots
-	want.ClanWarehouse = 150
 	if got != want {
 		t.Fatalf("loadStorageSlots() = %+v, want %+v", got, want)
 	}

@@ -28,7 +28,7 @@ func loadClanConfig(paths app.Paths, log zerolog.Logger) (clan.Config, error) {
 	}
 	f := config.NewFields(props, "clans")
 	cfg := clan.Config{
-		JoinDays:                        f.Int("DaysBeforeJoinAClan", 5),
+		JoinDays:                        f.Int("DaysBeforeJoinAClan", 1),
 		CreateDays:                      f.Int("DaysBeforeCreateAClan", 10),
 		MembersForWar:                   f.Int("ClanMembersForWar", 15),
 		WarPenaltyDays:                  f.Int("ClanWarPenaltyWhenEnded", 5),

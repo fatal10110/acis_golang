@@ -166,6 +166,25 @@ func loginServerConfigFromProperties(_ loginServerPaths, props *config.Propertie
 	if err != nil {
 		return loginServerConfig{}, err
 	}
+	for _, r := range []struct {
+		key             string
+		value, min, max int
+	}{
+		// Port 0 listens on any free port.
+		{"LoginserverPort", clientPort, 0, math.MaxUint16},
+		{"LoginPort", linkPort, 0, math.MaxUint16},
+		{"LoginTryBeforeBan", loginTryBeforeBan, 1, math.MaxInt32},
+		// 0 bans for good.
+		{"LoginBlockAfterBan", loginBlockAfterBan, 0, math.MaxInt32},
+		{"FastConnectionLimit", fastConnectionLimit, 0, math.MaxInt32},
+		{"NormalConnectionTime", normalConnectionTime, 0, math.MaxInt32},
+		{"FastConnectionTime", fastConnectionTime, 0, math.MaxInt32},
+		{"MaxConnectionPerIP", maxConnectionsPerIP, 0, math.MaxInt32},
+	} {
+		if r.value < r.min || r.value > r.max {
+			return loginServerConfig{}, fmt.Errorf("%s %d outside range %d to %d", r.key, r.value, r.min, r.max)
+		}
+	}
 	maxConnections, set, err := props.OptionalInt("MaxConnections")
 	if err != nil {
 		return loginServerConfig{}, err
