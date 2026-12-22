@@ -112,7 +112,7 @@ func dataMakers(t *testing.T) *spawn.Table {
 		<npc id="20120" total="1" pos="300;300;30;0" respawn="no" respawnRand="30sec"/>
 	</npcmaker>
 	<npcmaker name="grocer_row" territory="den" maximumNpcs="1">
-		<npc id="30001" total="1" respawn="0"><ai>` + sets.String() + `</ai></npc>
+		<npc id="30001" total="1" respawn="0sec"><ai>` + sets.String() + `</ai></npc>
 	</npcmaker>
 </list>`
 	dir := t.TempDir()

@@ -2,6 +2,7 @@ package textfmt
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -11,11 +12,14 @@ import (
 // immediately followed by one unit suffix "hour", "min", or "sec", or the
 // literal "no" (case-insensitive) meaning the timed event never fires,
 // returned as a negative duration so callers can keep treating it as a
-// single ordered value rather than a separate sentinel. A string with none
-// of those suffixes parses to zero rather than an error, matching the
-// data format's own tolerance for a malformed or empty value; a recognized
-// suffix with a non-numeric prefix is still an error.
+// single ordered value rather than a separate sentinel. The empty string
+// parses to zero. Anything else is an error: a missing or unknown suffix, a
+// non-numeric or negative number, or a duration above math.MaxInt32 seconds,
+// which keeps a delay plus its random spread inside time.Duration.
 func ParseGameDuration(s string) (time.Duration, error) {
+	if s == "" {
+		return 0, nil
+	}
 	if strings.EqualFold(s, "no") {
 		return -time.Second, nil
 	}
@@ -37,7 +41,10 @@ func ParseGameDuration(s string) (time.Duration, error) {
 		if err != nil {
 			return 0, fmt.Errorf("commons: game duration %q: %w", s, err)
 		}
+		if v < 0 || int64(v) > math.MaxInt32/int64(u.unit/time.Second) {
+			return 0, fmt.Errorf("commons: game duration %q: out of range", s)
+		}
 		return time.Duration(v) * u.unit, nil
 	}
-	return 0, nil
+	return 0, fmt.Errorf("commons: game duration %q: unknown unit", s)
 }
