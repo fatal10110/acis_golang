@@ -87,9 +87,14 @@ type Writer interface {
 	Enqueue(ownerID int32, job func()) bool
 }
 
-// HeldSaves writes a character's row save its last session's end could not
-// land ahead of an edit of the stored row, so a later retry of that older
-// copy cannot undo the edit.
+// HeldSaves is the character-row saves a session's end could not land. Its
+// methods are called from jobs on the character's lane.
 type HeldSaves interface {
-	WriteAhead(objectID int32)
+	// WriteFirst writes objectID's held save, if any, ahead of an edit of
+	// the stored row, so a later retry of that older copy cannot undo the
+	// edit. The save stays held when it fails.
+	WriteFirst(objectID int32) error
+	// Landed counts the writes of objectID's row that carried its live
+	// state and landed.
+	Landed(objectID int32) uint64
 }

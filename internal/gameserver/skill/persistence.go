@@ -56,6 +56,9 @@ type Persistence struct {
 	worker             *persist.Worker
 	log                zerolog.Logger
 	storeSkillCooltime atomic.Bool
+	// paid learns of every paid skill write that landed; nil tells no one.
+	// Set once at boot, before any character is in the world.
+	paid func(charID int32)
 	// augments resolves an augmented weapon's stat bonuses; nil grants
 	// none. Set once at boot, before any character is in the world.
 	augments *augmentation.Table
@@ -100,6 +103,12 @@ func (p *Persistence) SetPersistWorker(w *persist.Worker, log zerolog.Logger) {
 		p.worker, p.log = w, log
 	}
 }
+
+// SetPaidWritten has fn learn of every paid skill write that landed: it
+// stored the level, exp and sp of the character's row. fn runs on the
+// character's lane. Call it once at boot, before any character enters the
+// world.
+func (p *Persistence) SetPaidWritten(fn func(charID int32)) { p.paid = fn }
 
 // SetAugmentations makes the bonuses of t's augmentations apply while an
 // augmented weapon is worn. Call it once at boot, before any character
@@ -575,6 +584,9 @@ func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int,
 		write = func(ctx context.Context) error {
 			if err := paidWriter.SetKnownSkillPaid(ctx, charID, classIndex, skillID, level, progression); err != nil {
 				return fmt.Errorf("set paid skill for character %d: %w", charID, err)
+			}
+			if p.paid != nil {
+				p.paid(charID)
 			}
 			return nil
 		}

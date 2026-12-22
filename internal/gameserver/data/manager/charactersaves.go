@@ -38,7 +38,7 @@ type characterSaver interface {
 // kept rather than dropped, as a failed item write is (parity exception
 // #4674).
 //
-// mu guards held. Every write of a held save, and every Keep and Written,
+// mu guards held and landed. Every write of a held save, and every Keep and Written,
 // runs as a job on the character's persistence lane, so the jobs of one
 // character never interleave and a held save is written after whatever its
 // lane already held, never ahead of a newer save.
@@ -49,12 +49,14 @@ type CharacterSaves struct {
 
 	mu   sync.Mutex
 	held map[int32]player.SaveState
+	// landed counts, per character, the writes of its live state that landed.
+	landed map[int32]uint64
 }
 
 // NewCharacterSaves returns an empty CharacterSaves writing through saver on
 // lanes.
 func NewCharacterSaves(saver characterSaver, lanes *persist.Worker, log zerolog.Logger) *CharacterSaves {
-	return &CharacterSaves{saver: saver, lanes: lanes, log: log, held: make(map[int32]player.SaveState)}
+	return &CharacterSaves{saver: saver, lanes: lanes, log: log, held: make(map[int32]player.SaveState), landed: make(map[int32]uint64)}
 }
 
 // Keep holds st, whose save failed as its session ended, for a later write.
@@ -69,8 +71,9 @@ func (s *CharacterSaves) Keep(st player.SaveState) {
 	s.held[st.ID] = st
 }
 
-// Written drops objectID's held save once a newer save of the character
-// landed. Call it from a job on the character's lane.
+// Written counts a write of the character's live state that landed, and drops
+// objectID's held save, which it is newer than. Call it from a job on the
+// character's lane.
 func (s *CharacterSaves) Written(objectID int32) {
 	if s == nil {
 		return
@@ -78,6 +81,36 @@ func (s *CharacterSaves) Written(objectID int32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.held, objectID)
+	s.landed[objectID]++
+}
+
+// Landed reports how many writes of objectID's live state have landed. A
+// write of part of the row that is held compares it with the count from before
+// it first ran, to learn that a newer save has stored that part since.
+func (s *CharacterSaves) Landed(objectID int32) uint64 {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.landed[objectID]
+}
+
+// WriteFirst writes objectID's held save, if there is one, ahead of an edit
+// of the character's stored row that is itself run again until it lands. A
+// save that fails stays held, and the edit has to wait for it: written after
+// the edit, the older copy would undo it. Call it from the edit's job on the
+// character's lane.
+func (s *CharacterSaves) WriteFirst(objectID int32) error {
+	st, ok := s.Held(objectID)
+	if !ok {
+		return nil
+	}
+	if err := s.write(st); err != nil {
+		return err
+	}
+	s.Written(objectID)
+	return nil
 }
 
 // WriteAhead writes objectID's held save, if there is one, ahead of an edit
@@ -179,15 +212,9 @@ func (s *CharacterSaves) Retry() {
 // retry writes id's held save as it stands when the job runs: a Keep or
 // Written queued ahead of it on the lane has already replaced or dropped it.
 func (s *CharacterSaves) retry(id int32) {
-	st, ok := s.Held(id)
-	if !ok {
-		return
-	}
-	if err := s.write(st); err != nil {
+	if err := s.WriteFirst(id); err != nil {
 		s.log.Error().Err(err).Int32("object_id", id).Msg("retry held character save")
-		return
 	}
-	s.Written(id)
 }
 
 // Start retries the held saves every CharacterSaveRetryTick.

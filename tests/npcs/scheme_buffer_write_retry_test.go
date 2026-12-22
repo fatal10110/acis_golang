@@ -80,10 +80,10 @@ func TestSchemeWriteRetriesAFailedTransaction(t *testing.T) {
 	assertStoredSchemes(t, w, want)
 }
 
-// TestFailingSchemeWriteIsGivenUp pins that schemes the database keeps
-// failing are written three times and logged, and that their lane then
-// carries the next write.
-func TestFailingSchemeWriteIsGivenUp(t *testing.T) {
+// TestFailingSchemeWriteIsHeld pins that schemes the database keeps failing
+// are written three times and logged, and that the player's next write lands
+// after them.
+func TestFailingSchemeWriteIsHeld(t *testing.T) {
 	t.Parallel()
 	fault := &dbtest.Fault{}
 	w, f := schemeBufferWorld(t, nil, 0, storedSchemeBuffer(t), gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())

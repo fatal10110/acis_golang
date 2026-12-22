@@ -98,7 +98,7 @@ func (s *Service) RaiseLevel(c *player.Character, pay LevelPayer, now time.Time)
 	cl.mu.Lock()
 	cl.level = level
 	cl.mu.Unlock()
-	s.storePaidLevel(cl, c, level)
+	s.storePaidLevel(cl, c)
 	return []any{LevelRaised{Level: level}}
 }
 
@@ -108,19 +108,38 @@ func (s *Service) RaiseLevel(c *player.Character, pay LevelPayer, now time.Time)
 // #5615). Call it on c's queue, after the payment, without cl.mu held.
 //
 // The write is queued on c's lane, not the clan's: every save of c is queued
-// there from c's own queue, so a save taken after this payment lands after it,
-// however long the write is retried. The changes of a clan's level are ordered
-// on the clan's lane, and one may have landed while this write waited, so once
-// it lands the level the clan has by then is queued there.
-func (s *Service) storePaidLevel(cl *Clan, c *player.Character, level int) {
+// there from c's own queue, so a save taken after this payment runs after it.
+// A payment the database refuses is held (persist.QueueWrite) while such a save
+// may land; that save carries the SP left by the payment and by everything
+// since, so the payment then stores the level alone rather than put an older
+// amount back.
+//
+// The changes of a clan's level are ordered on the clan's lane, and one may
+// have landed while this write waited, so it stores the level the clan has as
+// it runs, and once it lands the level the clan has by then is queued there.
+func (s *Service) storePaidLevel(cl *Clan, c *player.Character) {
 	charID, classIndex, sp := c.ID, c.SkillSaveClassIndex(), c.ProgressionValues().SP
+	// saves is how many saves of c had landed when the write's turn first
+	// came; only c's lane touches it.
+	var saves uint64
+	if s.held != nil && s.store != nil && s.writes != nil {
+		s.writes.Enqueue(charID, func() { saves = s.held.Landed(charID) })
+	}
 	s.writeRow(charID, "update paid clan level", func(ctx context.Context, st Store) error {
-		if err := st.UpdateLevelPaid(ctx, cl.id, level, charID, classIndex, sp); err != nil {
-			return err
+		if s.held == nil || s.held.Landed(charID) == saves {
+			if err := st.UpdateLevelPaid(ctx, cl.id, cl.Level(), charID, classIndex, sp); err != nil {
+				return err
+			}
 		}
 		cl.mu.Lock()
-		defer cl.mu.Unlock()
-		s.setLevelLocked(cl, cl.level)
+		level := cl.level
+		queued := s.queueLevel(cl.id, level)
+		cl.mu.Unlock()
+		if !queued {
+			// The clan's lane is done for good, so nothing is left there to
+			// order this behind.
+			return st.UpdateLevel(ctx, cl.id, level)
+		}
 		return nil
 	})
 }
@@ -145,8 +164,16 @@ func (s *Service) raiseLevelForReputation(cl *Clan, level int, price levelPrice)
 // setLevelLocked stores level as cl's level; cl.mu is held.
 func (s *Service) setLevelLocked(cl *Clan, level int) int {
 	cl.level = level
-	s.write(cl.id, "update clan level", func(ctx context.Context, st Store) error { return st.UpdateLevel(ctx, cl.id, level) })
+	if !s.queueLevel(cl.id, level) {
+		s.log.Error().Int32("owner_id", cl.id).Msg("clan: update clan level: write dropped")
+	}
 	return level
+}
+
+// queueLevel queues level as clanID's stored level, reporting false when the
+// clan's lane refused it.
+func (s *Service) queueLevel(clanID int32, level int) bool {
+	return s.queue(clanID, "update clan level", func(ctx context.Context, st Store) error { return st.UpdateLevel(ctx, clanID, level) })
 }
 
 // ChangeLevel sets cl's level to level, up or down, and stores it. Nothing

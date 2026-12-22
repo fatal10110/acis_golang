@@ -48,9 +48,8 @@ func loadBufferSkills(paths app.Paths, data *app.Data, log zerolog.Logger) (*ski
 }
 
 // startSchemeBuffer restores the players' schemes before any character can
-// log in, and stores them all again once the game server has let every
-// player go. A player's change queued on the persistence lane and still
-// pending then holds the same rows, so either write may land last.
+// log in, and stores them all again at shutdown, after the persistence
+// worker's drain for the reason startRelationPersistence gives.
 func startSchemeBuffer(lc fx.Lifecycle, buffer *schemebuffer.Manager, db *sql.DB, log zerolog.Logger) {
 	store := gamesql.NewBufferSchemeStore(db)
 	lc.Append(fx.Hook{

@@ -107,10 +107,11 @@ func TestCastleOwnerWriteRetriesAFailedTransaction(t *testing.T) {
 	}
 }
 
-// TestFailingResidenceWritesAreGivenUp pins that a siege and a castle write
-// the database keeps failing are each run three times and logged, and that
-// their lane then carries the next write.
-func TestFailingResidenceWritesAreGivenUp(t *testing.T) {
+// TestFailingResidenceWritesAreHeld pins that a siege write the database keeps
+// failing is run three times and then held, that the castle writes of the same
+// lane wait behind it in order, and that the retry tick lands them all once
+// the database is back.
+func TestFailingResidenceWritesAreHeld(t *testing.T) {
 	fault := &dbtest.Fault{}
 	w := bootSiegeClanWorld(t, nil, []string{registerOnGludio(knightsClanID, "ATTACKER")},
 		gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
@@ -120,20 +121,29 @@ func TestFailingResidenceWritesAreGivenUp(t *testing.T) {
 	gludio.ClearAll()
 	gludio.Castle().SetNextTaxPercent(7, true)
 	w.srv.FlushPersistence(t)
+	gludio.Castle().SetNextTaxPercent(9, true)
+	w.srv.FlushPersistence(t)
 	fault.Disarm()
 
 	log := w.srv.LogText()
-	for _, what := range []string{"siege: delete siege clans", "castle: update next tax"} {
-		if got := strings.Count(log, what); got != 3 {
-			t.Fatalf("%q logged %d times, want 3:\n%s", what, got, log)
-		}
+	if got := strings.Count(log, "siege: delete siege clans"); got < 3 {
+		t.Fatalf("the failing write logged %d times, want its 3 attempts:\n%s", got, log)
+	}
+	if strings.Contains(log, "castle: update next tax") {
+		t.Fatalf("a castle write ran ahead of the held one:\n%s", log)
 	}
 	if got := queryInt(t, w, storedKnightsAttack, knightsClanID); got != 1 {
-		t.Fatalf("stored registrations = %d, want the 1 never deleted", got)
+		t.Fatalf("stored registrations = %d, want the 1 not deleted yet", got)
+	}
+	if got := w.srv.HeldWrites(); got != 3 {
+		t.Fatalf("held writes = %d, want 3", got)
 	}
 
-	gludio.Castle().SetNextTaxPercent(9, true)
+	w.srv.RetryHeldWrites(t)
+	if got := queryInt(t, w, storedKnightsAttack, knightsClanID); got != 0 {
+		t.Fatalf("stored registrations = %d, want 0", got)
+	}
 	if got := queryInt(t, w, storedGludioNextTax); got != 9 {
-		t.Fatalf("stored next tax = %d, want 9", got)
+		t.Fatalf("stored next tax = %d, want the newest 9", got)
 	}
 }

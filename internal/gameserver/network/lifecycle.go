@@ -124,7 +124,11 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 		charState.Location = at
 	}
 	skillState := skills.SaveState(character)
-	l.persist.Enqueue(live.ObjectID(), func() {
+	worker := l.persist
+	worker.Enqueue(live.ObjectID(), func() {
+		// The session's clan writes still held go first: the save keeps the
+		// title and clan penalties of a row whose clan is not stored yet.
+		worker.WriteHeld(charState.ID)
 		// One budget for the whole character save, not one per store,
 		// started when the job runs rather than when it was queued.
 		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)

@@ -91,10 +91,10 @@ func TestPetitionWritesRetryAFailedTransaction(t *testing.T) {
 	r.assertPetitionsStored(t, "delete again")
 }
 
-// TestFailingPetitionWriteIsGivenUp pins that a petition the database keeps
-// failing is run three times and logged, and that its lane then carries the
-// next write.
-func TestFailingPetitionWriteIsGivenUp(t *testing.T) {
+// TestFailingPetitionWriteIsHeld pins that a petition the database keeps
+// failing is run three times and logged, and that the petition's next write
+// lands after it.
+func TestFailingPetitionWriteIsHeld(t *testing.T) {
 	fault := &dbtest.Fault{}
 	r := boot(t, gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
 	r.enterAll(t)
@@ -112,6 +112,37 @@ func TestFailingPetitionWriteIsGivenUp(t *testing.T) {
 	exchange(t, r.gm, encodeBuildCmd("petition view "+itoa(id)))
 	r.assertPetitionsStored(t, "view")
 	r.assertLogged(t, petitionWriteLog, 3)
+}
+
+// TestHeldPetitionWriteKeepsItsChatLines fails the write of a chat line, then
+// has a second line said: a save carries only the lines no earlier one did, so
+// the first is stored only because its write is held and runs again first.
+func TestHeldPetitionWriteKeepsItsChatLines(t *testing.T) {
+	fault := &dbtest.Fault{}
+	r := boot(t, gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
+	r.enterAll(t)
+	id := r.submit(t)
+	exchange(t, r.gm, encodeBuildCmd("petition join "+itoa(id)))
+	collect(t, r.player)
+	r.srv.FlushPersistence(t)
+
+	fault.Arm()
+	exchange(t, r.player, encodeSay2(sayPetitionPlayer, "my sword is gone"))
+	collect(t, r.gm)
+	r.srv.FlushPersistence(t)
+	exchange(t, r.gm, encodeSay2(sayPetitionPlayer, "looking into it"))
+	collect(t, r.player)
+	r.srv.FlushPersistence(t)
+	fault.Disarm()
+	if got := r.srv.HeldWrites(); got != 2 {
+		t.Fatalf("held writes = %d, want both lines'", got)
+	}
+
+	r.srv.RetryHeldWrites(t)
+	if got := len(r.srv.Petitions.Records()[0].Messages); got < 2 {
+		t.Fatalf("petition holds %d lines, want both said", got)
+	}
+	r.assertPetitionsStored(t, "retry")
 }
 
 // TestPetitionWriteOutlastsAStalledRow pins that a petition a loaded

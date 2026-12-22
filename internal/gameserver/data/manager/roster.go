@@ -107,6 +107,8 @@ type Roster struct {
 	now         func() time.Time
 	// purged learns of every character deleted for good; nil for none.
 	purged func(objectID int32)
+	// saved learns of every landed save of a live state; nil for none.
+	saved func(objectID int32)
 	// accessLevels resolves the level a new character is granted; nil
 	// resolves every level to the user level.
 	accessLevels *admin.Data
@@ -125,6 +127,11 @@ func (r *Roster) SetAccessLevels(levels *admin.Data, log zerolog.Logger) {
 // SetPurged has fn learn of every character deleted for good, after its
 // rows are gone. It is set once at boot, before any client connects.
 func (r *Roster) SetPurged(fn func(objectID int32)) { r.purged = fn }
+
+// SetSaved has fn learn of every save of a character's live state that
+// landed, on the goroutine that wrote it. It is set once at boot, before any
+// client connects.
+func (r *Roster) SetSaved(fn func(objectID int32)) { r.saved = fn }
 
 // NewRoster returns a Roster backed by the given stores and lookup tables.
 // deleteAfter is the grace period MarkForDeletion schedules (see
@@ -367,7 +374,7 @@ func (r *Roster) Restore(ctx context.Context, objectID int32) error {
 // cur/max HP/CP/MP), position and subclasses, as the periodic autosave
 // writes them, marking the row online.
 func (r *Roster) Save(ctx context.Context, st player.SaveState) error {
-	return r.characters.Save(ctx, st)
+	return r.reportSaved(st.ID, r.characters.Save(ctx, st))
 }
 
 // SaveOffline is Save for a character leaving the game: the same write marks
@@ -375,7 +382,16 @@ func (r *Roster) Save(ctx context.Context, st player.SaveState) error {
 // lastAccess, so char-select highlights it as the most recently played
 // character on the next reload.
 func (r *Roster) SaveOffline(ctx context.Context, st player.SaveState) error {
-	return r.characters.SaveOffline(ctx, st, r.now().UnixMilli())
+	return r.reportSaved(st.ID, r.characters.SaveOffline(ctx, st, r.now().UnixMilli()))
+}
+
+// reportSaved tells SetSaved's function that objectID's save landed, unless
+// err says it did not, and returns err.
+func (r *Roster) reportSaved(objectID int32, err error) error {
+	if err == nil && r.saved != nil {
+		r.saved(objectID)
+	}
+	return err
 }
 
 // SaveNoble persists the live character's noblesse status as soon as it

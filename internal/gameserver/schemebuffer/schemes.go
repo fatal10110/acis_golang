@@ -171,8 +171,9 @@ func (m *Manager) Forget(ownerID int32) {
 // ones, so a change outlives a server stopped before its shutdown save
 // (#4699). Every write of one player goes to that player's lane with the
 // rows taken when it was queued, so the last change lands last. A failing
-// write is retried in place (persist.RetryWrite): it replaces the player's
-// rows in one transaction, so running it again leaves the same rows.
+// write is held and run again until it lands (persist.RetryWrite): it replaces
+// the player's rows in one transaction, so running it again leaves the same
+// rows.
 func (m *Manager) saveLocked(ownerID int32) {
 	if m.store == nil {
 		return
