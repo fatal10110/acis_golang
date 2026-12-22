@@ -65,7 +65,7 @@ func LoadIPBanList(path string, log zerolog.Logger) *IPBanList {
 			l.log.Error().Str("address", line).Msg("invalid ban address")
 			continue
 		}
-		l.set(addr, time.Time{})
+		l.Ban(addr, 0)
 	}
 
 	l.log.Info().Int("count", len(l.bans)).Msg("loaded banned IPs")
@@ -73,21 +73,10 @@ func LoadIPBanList(path string, log zerolog.Logger) *IPBanList {
 }
 
 // Ban adds addr to the list for d, or permanently if d <= 0, and reports
-// whether it did. An address that is already banned keeps its existing
-// expiry.
+// whether it did. A ban in force keeps its expiry; an entry whose expiry has
+// passed is replaced.
 func (l *IPBanList) Ban(addr net.IP, d time.Duration) bool {
-	until := time.Time{}
-	if d > 0 {
-		until = l.now().Add(d)
-	}
-	return l.set(addr, until)
-}
-
-// Add bans addr for d, or permanently if d <= 0, and reports whether it
-// did. Unlike Ban, it replaces a ban whose expiry has passed, so an
-// operator's ban always takes effect; a ban in force keeps its expiry.
-func (l *IPBanList) Add(addr netip.Addr, d time.Duration) bool {
-	key := net.IP(addr.Unmap().AsSlice()).String()
+	key := addr.String()
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -102,6 +91,11 @@ func (l *IPBanList) Add(addr netip.Addr, d time.Duration) bool {
 	}
 	l.bans[key] = until
 	return true
+}
+
+// Add is Ban for a netip.Addr; an IPv4-mapped address bans its IPv4 host.
+func (l *IPBanList) Add(addr netip.Addr, d time.Duration) bool {
+	return l.Ban(net.IP(addr.Unmap().AsSlice()), d)
 }
 
 // Remove lifts the ban on addr and reports whether one was in force. A ban
@@ -166,43 +160,21 @@ func (l *IPBanList) IsBanned(addr net.IP) bool {
 
 // SweepExpired removes every temporary ban whose expiry has passed at now,
 // logging each removal as IsBanned does. Permanent bans are never removed.
-// Without it an expired ban stays in memory until its address is checked
-// again, so an address banned once that never returns would hold its entry
-// for the life of the process.
-//
-// Removing an expired ban early must not change any outcome. IsBanned
-// already reports an expired ban as lifted, but while the entry exists, Ban
-// keeps it and a new ban for that address has no effect. Only a connection
-// accepted before the ban was added can reach Ban without an IsBanned call
-// clearing the entry first; once no such connection remains, sweeping the
-// entry is unobservable. retain reports, for an address key (addr.String()),
-// whether a connection from that address may still be open; those expired
-// entries are left in place for IsBanned or a later sweep. retain runs with
-// the list's lock held and must not call back into the list.
-func (l *IPBanList) SweepExpired(now time.Time, retain func(addr string) bool) {
+// Without it an expired ban stays in memory until its address is checked or
+// banned again, so an address banned once that never returns would hold its
+// entry for the life of the process. Every other method already treats an
+// expired entry as lifted, so removing one early changes no outcome.
+func (l *IPBanList) SweepExpired(now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	for key, until := range l.bans {
-		if until.IsZero() || !now.After(until) || retain(key) {
+		if until.IsZero() || !now.After(until) {
 			continue
 		}
 		delete(l.bans, key)
 		l.log.Info().Str("address", key).Msg("removed expired IP address ban")
 	}
-}
-
-func (l *IPBanList) set(addr net.IP, until time.Time) bool {
-	key := addr.String()
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	if _, exists := l.bans[key]; exists {
-		return false
-	}
-	l.bans[key] = until
-	return true
 }
 
 // resolveAddress parses host as a literal IP, falling back to a DNS lookup
