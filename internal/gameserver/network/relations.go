@@ -16,7 +16,7 @@ import (
 // side neither shows nor sees. A player in a siege shows the in-siege bit,
 // the attacker bit when it attacks, and the ally bit to an observer of the
 // same siege state or the enemy bit to any other.
-func (l *GameClientLink) relationTo(subject, observer *player.Character) int32 {
+func (l *GameClientLink) relationTo(subject *livePlayer, observer *player.Character) int32 {
 	var bits int32
 	if subject.PvPFlagState() != task.PvPFlagNone {
 		bits |= serverpackets.RelationPvPFlag
@@ -24,7 +24,11 @@ func (l *GameClientLink) relationTo(subject, observer *player.Character) int32 {
 	if subject.Karma() > 0 {
 		bits |= serverpackets.RelationHasKarma
 	}
-	if subject.IsClanLeader() {
+	// A member leaving its clan still counts as in it while the items it
+	// wears are checked, though the roster, and a dispersed clan's registry
+	// entry, are already gone (departure).
+	gone := subject.leaving.Load()
+	if subject.IsClanLeader() || gone != nil && gone.cl.Info().LeaderID == subject.ObjectID() {
 		bits |= serverpackets.RelationLeader
 	}
 	if state := subject.SiegeState(); state != player.SiegeStateNone {
@@ -42,11 +46,15 @@ func (l *GameClientLink) relationTo(subject, observer *player.Character) int32 {
 		return bits
 	}
 	own, ok := l.clans.Table().Get(subject.ClanID())
-	if !ok {
+	academy := ok && academyMember(own, subject.ID)
+	if gone != nil {
+		own, ok, academy = gone.cl, true, gone.m.PledgeType == clan.SubunitAcademy
+	}
+	if !ok || academy {
 		return bits
 	}
 	other, ok := l.clans.Table().Get(observer.ClanID())
-	if !ok || academyMember(own, subject.ID) || academyMember(other, observer.ID) {
+	if !ok || academyMember(other, observer.ID) {
 		return bits
 	}
 	if other.AtWarWith(own.ID()) {
@@ -71,7 +79,7 @@ func academyMember(cl *clan.Clan, objectID int32) bool {
 func (l *GameClientLink) sendRelations(subject *livePlayer, pet world.Tracked, observer *player.Character, send func(wire.Frame) bool) {
 	info := serverpackets.RelationChangedInfo{
 		ObjectID:         subject.ObjectID(),
-		Relation:         l.relationTo(subject.Character, observer),
+		Relation:         l.relationTo(subject, observer),
 		IsAutoAttackable: subject.AttackableWithoutForceBy(observer),
 		Karma:            int32(subject.Karma()),
 		PvPFlag:          int32(subject.PvPFlagState()),
@@ -109,7 +117,7 @@ func (l *GameClientLink) broadcastRelations(live *livePlayer) {
 	if pet != nil {
 		live.BroadcastFrame(serverpackets.FrameRelationChanged(serverpackets.RelationChangedInfo{
 			ObjectID: pet.ObjectID(),
-			Relation: l.relationTo(live.Character, live.Character),
+			Relation: l.relationTo(live, live.Character),
 			Karma:    int32(live.Karma()),
 			PvPFlag:  int32(live.PvPFlagState()),
 		}))
@@ -139,7 +147,7 @@ func (l *GameClientLink) broadcastSummonSpawnRelation(live *livePlayer, pet *sum
 	pvpFlag := int32(live.PvPFlagState())
 	live.BroadcastFrame(serverpackets.FrameRelationChanged(serverpackets.RelationChangedInfo{
 		ObjectID: pet.ObjectID(),
-		Relation: l.relationTo(live.Character, live.Character),
+		Relation: l.relationTo(live, live.Character),
 		Karma:    karma,
 		PvPFlag:  pvpFlag,
 	}))
@@ -150,7 +158,7 @@ func (l *GameClientLink) broadcastSummonSpawnRelation(live *livePlayer, pet *sum
 			continue
 		}
 		observer.BroadcastFrame(serverpackets.FrameRelationChanged(serverpackets.RelationChangedInfo{
-			ObjectID: pet.ObjectID(), Relation: l.relationTo(live.Character, observer.Character),
+			ObjectID: pet.ObjectID(), Relation: l.relationTo(live, observer.Character),
 			IsAutoAttackable: pet.AttackableWithoutForceBy(observer.Character),
 			Karma:            karma, PvPFlag: pvpFlag,
 		}))

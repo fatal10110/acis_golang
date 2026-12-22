@@ -7,27 +7,44 @@ import (
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
-// clanFields is c's clan as UserInfo and CharInfo show it.
-func (l *GameClientLink) clanFields(c *player.Character) serverpackets.ClanFields {
+// clanFields is live's clan as UserInfo and CharInfo show it: the one it is
+// a member of, or, while the items it wears are checked on its way out, the
+// one it is leaving (departure).
+func (l *GameClientLink) clanFields(live *livePlayer) serverpackets.ClanFields {
 	if l == nil || l.clans == nil {
 		return serverpackets.ClanFields{}
 	}
-	cl, ok := l.clans.ClanOf(c)
-	if !ok {
-		return serverpackets.ClanFields{}
+	var (
+		cl *clan.Clan
+		m  clan.Member
+	)
+	if gone := live.leaving.Load(); gone != nil {
+		cl, m = gone.cl, gone.m
+	} else {
+		var ok bool
+		if cl, ok = l.clans.ClanOf(live.Character); !ok {
+			return serverpackets.ClanFields{}
+		}
+		m, _ = cl.Member(live.ObjectID())
 	}
 	info := cl.Info()
-	m, _ := cl.Member(c.ID)
 	// A clan in no alliance shows no alliance crest, whatever its row
 	// still holds.
 	if info.AllyID == 0 {
 		info.AllyCrestID = 0
 	}
+	leader := info.LeaderID == live.ObjectID()
+	// The leader holds every privilege whatever its rank; anyone else holds
+	// its rank's, which outlives its roster entry.
+	privileges := int32(clan.PrivAll)
+	if !leader {
+		privileges = cl.RankPrivileges(m.PowerGrade)
+	}
 	return serverpackets.ClanFields{
 		CrestID: info.CrestID, CrestLargeID: info.CrestLarge,
 		AllyID: info.AllyID, AllyCrestID: info.AllyCrestID,
-		Leader:     info.LeaderID == c.ID,
-		Privileges: cl.MemberPrivileges(c.ID),
+		Leader:     leader,
+		Privileges: privileges,
 		PledgeType: int32(m.PledgeType),
 	}
 }

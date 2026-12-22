@@ -30,18 +30,29 @@ func (l *GameClientLink) checkLeaverItems(live *livePlayer, cl *clan.Clan, as co
 	}
 }
 
-// leaveClan takes live, a member in the world, out of cl; it runs on live's
+// departure is the clan a member is leaving and the roster entry it held
+// there, which the roster no longer lists.
+type departure struct {
+	cl *clan.Clan
+	m  clan.Member
+}
+
+// leaveClan takes live, a member in the world whose roster entry m is
+// already gone, out of cl; it runs on live's
 // queue and is the one sequence every way out of a clan goes through. What
 // live may no longer wear comes off first, judged as, live still in cl
 // (checkLeaverItems): its ConditionActor while the clan registry holds cl,
-// ConditionActorIn for a dispersed one. apply then clears live's clan state,
+// ConditionActorIn for a dispersed one. What that check refreshes still shows
+// live in cl: its clan fields and its relation (departure). apply then clears live's clan state,
 // along with whatever else its way out takes. Last, live sees itself out: its
 // open warehouse closed, cl's skills taken, its skill list, its status and
 // its clan window closed. unequipAbsentLeaver is the counterpart for a member
 // not in the world.
-func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, as conditions.Actor, apply func()) {
+func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, m clan.Member, as conditions.Actor, apply func()) {
 	sim.AssertOwner(live.Queue())
+	live.leaving.Store(&departure{cl: cl, m: m})
 	l.checkLeaverItems(live, cl, as)
+	live.leaving.Store(nil)
 	apply()
 	// Leaving closes whatever warehouse live had open, its own included.
 	live.storage.active = activeStore{}

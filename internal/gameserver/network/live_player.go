@@ -47,6 +47,10 @@ type livePlayer struct {
 	session func(wire.Frame) bool
 	npcs    *npc.Table
 	items   []*item.Instance
+	// leaving is the clan the player is leaving while the items it wears are
+	// checked, nil otherwise. Written by leaveClan on its own queue; observers
+	// discovering the player read it from their own goroutines.
+	leaving atomic.Pointer[departure]
 	// throne holds the chair the player sits on, nil while it sits on none.
 	// Its own queue writes it; observers discovering or forgetting the
 	// player read it from their own goroutines.
