@@ -2,16 +2,21 @@ package npcs
 
 import (
 	"context"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
 	"github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // These scenarios pin the Go-only refusal of a transfer that would push a
@@ -204,6 +209,43 @@ func TestPackageSendRefusedPastStackLimit(t *testing.T) {
 	}
 	if got := rowsAt(saved(t, w.srv, w.receiver.ID), item.LocationFreight)[potionID]; got != math.MaxInt32 {
 		t.Fatalf("receiver's freight potions = %d, want %d", got, math.MaxInt32)
+	}
+}
+
+// TestMultisellStackLimitJudgedUnderItemHold has potions reach the stack
+// while the choice waits for the owner's item operation, as a deal settling
+// from another player's side would: the choice judges the stack as it stands
+// once it holds the items, so it is refused and takes no price.
+func TestMultisellStackLimitJudgedUnderItemHold(t *testing.T) {
+	t.Parallel()
+	w := bootMultisell(t, msTalker(), [][2]int32{{potionID, math.MaxInt32 - 10}, {item.AdenaID, 100}}, nil,
+		withStackLimitList(t), gameservertest.WithRealPool())
+	w.mustOpen(t, "9100")
+
+	ops := w.srv.ItemInstances
+	release := ops.BeginOperation(w.player)
+	t.Cleanup(release)
+	pkt := wire.NewPacketWriter(clientpackets.OpcodeMultiSellChoose)
+	pkt.WriteInt32(textfmt.LegacyStringHash("9100"))
+	pkt.WriteInt32(1)
+	pkt.WriteInt32(1)
+	w.c.Send(pkt.Bytes())
+	for ops.ParkedOperations() == 0 {
+		runtime.Gosched()
+	}
+
+	noID := func() (int32, error) { return 0, errors.New("the potion stack is already held") }
+	if _, err := w.srv.PlayerInventory(t, w.player).AddCreated(potionID, 5, noID); err != nil {
+		t.Fatalf("receive potions: %v", err)
+	}
+	release()
+
+	assertMessages(t, drainFrames(t, w.c), msg(serverpackets.SystemMessageExceededQuantityThatCanBeInput))
+	if got := w.held(t, potionID); got != math.MaxInt32-5 {
+		t.Fatalf("potions = %d, want %d", got, math.MaxInt32-5)
+	}
+	if got := w.held(t, item.AdenaID); got != 100 {
+		t.Fatalf("adena = %d, want 100", got)
 	}
 }
 
