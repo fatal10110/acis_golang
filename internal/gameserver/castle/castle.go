@@ -9,6 +9,7 @@ import (
 	"context"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
@@ -39,6 +40,9 @@ type Castle struct {
 	leftCertificates  int
 	siegeDate         int64
 	regTimeOver       bool
+	// storedOwner is the owner the next owner write stores: ownerID as of
+	// its last change.
+	storedOwner atomic.Int32
 	// artifacts are the object ids of the holy artifacts placed for the
 	// castle at boot (SpawnArtifacts).
 	artifacts []int32

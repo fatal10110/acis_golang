@@ -11,7 +11,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 const schemeWriteLog = "scheme buffer: failed to save schemes"
@@ -52,8 +55,8 @@ func (w *folkWorld) emptySchemes(names ...string) []schemebuffer.Row {
 }
 
 // TestSchemeWriteRetriesAFailedTransaction pins that schemes the database
-// fails once are written again: a refused replacement and a row the
-// transaction skipped. Running the write twice leaves the same rows.
+// fails once are written again: a refused replacement and a refused row.
+// Running the write twice leaves the same rows.
 func TestSchemeWriteRetriesAFailedTransaction(t *testing.T) {
 	t.Parallel()
 	fault := &dbtest.Fault{}
@@ -80,10 +83,10 @@ func TestSchemeWriteRetriesAFailedTransaction(t *testing.T) {
 	assertStoredSchemes(t, w, want)
 }
 
-// TestFailingSchemeWriteIsGivenUp pins that schemes the database keeps
-// failing are written three times and logged, and that their lane then
-// carries the next write.
-func TestFailingSchemeWriteIsGivenUp(t *testing.T) {
+// TestFailingSchemeWriteIsHeld pins that schemes the database keeps failing
+// are written three times and logged, and that the player's next write lands
+// after them.
+func TestFailingSchemeWriteIsHeld(t *testing.T) {
 	t.Parallel()
 	fault := &dbtest.Fault{}
 	w, f := schemeBufferWorld(t, nil, 0, storedSchemeBuffer(t), gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
@@ -98,6 +101,45 @@ func TestFailingSchemeWriteIsGivenUp(t *testing.T) {
 	w.scheme(t, f, "createscheme Tank")
 	assertStoredSchemes(t, w, w.emptySchemes("Fight", "Tank"))
 	w.assertSchemeWritesLogged(t, 3)
+}
+
+// TestRefusedSchemeNameHoldsNothing gives a player two schemes whose names
+// differ only by an accent, which the table's collation reads as one key. The
+// second row is left out without being retried or held, so the player's
+// later writes, a block and another scheme, are stored on the healthy
+// database.
+func TestRefusedSchemeNameHoldsNothing(t *testing.T) {
+	t.Parallel()
+	w, f := schemeBufferWorld(t, nil, 0, storedSchemeBuffer(t), gameservertest.WithCapturedLog())
+	blocked := w.srv.SeedCharacterFor(t, "player2", "Bobby", 1, 0).ID
+	w.openSchemes(t, f)
+
+	w.scheme(t, f, "createscheme cafe")
+	w.scheme(t, f, "createscheme café")
+	if got := w.srv.HeldWrites(); got != 0 {
+		t.Fatalf("held writes = %d, want 0:\n%s", got, w.srv.LogText())
+	}
+	assertStoredSchemes(t, w, w.emptySchemes("cafe"))
+	w.assertSchemeWritesLogged(t, 0)
+	if log := w.srv.LogText(); !strings.Contains(log, "saved without the refused schemes") {
+		t.Fatalf("server log lacks the scheme left out:\n%s", log)
+	}
+
+	block := wire.NewPacketWriter(clientpackets.OpcodeRequestBlock)
+	block.WriteInt32(clientpackets.BlockAdd)
+	block.WriteString("Bobby")
+	w.c.Send(block.Bytes())
+	drainFrames(t, w.c)
+	w.srv.FlushPersistence(t)
+	rows, err := gamesql.NewRelationStore(w.srv.DB).Load(context.Background())
+	if err != nil {
+		t.Fatalf("load relations: %v", err)
+	}
+	if !relation.NewManager(rows).IsBlocked(w.player, blocked) {
+		t.Fatalf("stored relations = %+v, want the block", rows)
+	}
+	w.scheme(t, f, "createscheme Tank")
+	assertStoredSchemes(t, w, w.emptySchemes("cafe", "Tank"))
 }
 
 // TestSchemeWriteOutlastsAStalledRow pins that a scheme a loaded database

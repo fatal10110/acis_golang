@@ -4,24 +4,12 @@ import (
 	"context"
 	"slices"
 	"sync"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/rs/zerolog"
-)
-
-// A castle change shows in memory before its row is written, so a row given up
-// on is lost at the next restart: a slow database has to delay the write, not
-// fail it, and a write that fails is run again in place, ahead of every later
-// write of its lane.
-const (
-	// writeTimeout bounds one attempt at a castle write.
-	writeTimeout = 10 * time.Second
-	// writeAttempts is how many times a failing castle write is run before it
-	// is given up.
-	writeAttempts = 3
 )
 
 // Finances is the castle row's money and tax columns, written together.
@@ -296,41 +284,26 @@ func (m *Manager) UnequipCirclets(c *Castle, memberID int32) {
 	})
 }
 
-// writeOwnerLocked stores c's owner; c.mu is held.
+// writeOwnerLocked stores c's owner; c.mu is held. The write stores the owner
+// c has as it runs: a clan's row holds one castle, so a held write naming a
+// clan that has since moved on to another castle would take that one from its
+// row.
 func (c *Castle) writeOwnerLocked() {
-	owner := c.ownerID
+	c.storedOwner.Store(c.ownerID)
 	c.write("update owner", func(ctx context.Context, st Store) error {
-		return st.UpdateOwner(ctx, c.id(), owner)
+		return st.UpdateOwner(ctx, c.id(), c.storedOwner.Load())
 	})
 }
 
-// write runs fn against the store on ownerID's lane. fn may run more than
+// write runs fn against the store on ownerID's lane. A castle change shows in
+// memory before its row is written, so a write that keeps failing is held and
+// run again until it lands (persist.RetryWrite). fn may therefore run more than
 // once, so running it again after it failed, or after it landed unreported,
 // must leave the same rows.
 func (m *Manager) write(ownerID int32, what string, fn func(context.Context, Store) error) {
 	if m.store == nil {
 		return
 	}
-	store, log := m.store, m.log
-	attempt := func() error {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		return fn(ctx, store)
-	}
-	job := func() {
-		for n := 1; n <= writeAttempts; n++ {
-			err := attempt()
-			if err == nil {
-				return
-			}
-			log.Error().Err(err).Int32("owner_id", ownerID).Int("attempt", n).Msg("castle: " + what)
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(ownerID, job) {
-		log.Error().Int32("owner_id", ownerID).Msg("castle: " + what + ": write dropped")
-	}
+	store, log := m.store, m.log.With().Int32("owner_id", ownerID).Logger()
+	persist.RetryWrite(m.writes, ownerID, log, "castle: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/rs/zerolog"
@@ -190,18 +191,6 @@ type Notifier interface {
 	// pc_siege_warfare_start and siege_warfare_start makers.
 	DespawnGuards(c *castle.Castle)
 }
-
-// A siege change shows in memory before its row is written, so a row given up
-// on is lost at the next restart: a slow database has to delay the write, not
-// fail it, and a write that fails is run again in place, ahead of every later
-// write of its lane.
-const (
-	// writeTimeout bounds one attempt at a siege write.
-	writeTimeout = 10 * time.Second
-	// writeAttempts is how many times a failing siege write is run before it
-	// is given up.
-	writeAttempts = 3
-)
 
 // registration is one clan registered on a siege.
 type registration struct {
@@ -731,36 +720,19 @@ func (s *Siege) removeLocked(clanID int32) bool {
 	return false
 }
 
-// write queues fn on the castle's persistence lane. fn may run more than once,
-// so running it again after it failed, or after it landed unreported, must
-// leave the same rows.
+// write queues fn on the castle's persistence lane. A siege change shows in
+// memory before its row is written, so a write that keeps failing is held and
+// run again until it lands (persist.RetryWrite). fn may therefore run more than
+// once, so running it again after it failed, or after it landed unreported,
+// must leave the same rows.
 func (s *Siege) write(what string, fn func(context.Context, Store) error) {
 	e := s.e
 	if e.store == nil {
 		return
 	}
-	store, log, id := e.store, e.log, int32(s.castle.ID)
-	attempt := func() error {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		return fn(ctx, store)
-	}
-	job := func() {
-		for n := 1; n <= writeAttempts; n++ {
-			err := attempt()
-			if err == nil {
-				return
-			}
-			log.Error().Err(err).Int32("castle_id", id).Int("attempt", n).Msg("siege: " + what)
-		}
-	}
-	if e.writes == nil {
-		job()
-		return
-	}
-	if !e.writes.Enqueue(id, job) {
-		log.Error().Int32("castle_id", id).Msg("siege: " + what + ": write dropped")
-	}
+	store, id := e.store, int32(s.castle.ID)
+	log := e.log.With().Int32("castle_id", id).Logger()
+	persist.RetryWrite(e.writes, id, log, "siege: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }
 
 // runLifecycle decides one of the siege's life-cycle steps with decide,

@@ -17,9 +17,9 @@ func TestLoadClanConfigWarehouseWithdrawalRight(t *testing.T) {
 		props string
 		want  clan.Config
 	}{
-		{"", clanConfigDefaults(5, false)},
+		{"", clanConfigDefaults(1, false)},
 		{"DaysBeforeJoinAClan = 2\nMembersCanWithdrawFromClanWH = True\n", clanConfigDefaults(2, true)},
-		{"MembersCanWithdrawFromClanWH = False\n", clanConfigDefaults(5, false)},
+		{"MembersCanWithdrawFromClanWH = False\n", clanConfigDefaults(1, false)},
 	} {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "clans.properties")

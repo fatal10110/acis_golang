@@ -63,8 +63,8 @@ ListOfNonDroppableItemsForPK = 57, 1147;425
 		t.Fatalf("loadDeathDropRules(defaults) error = %v", err)
 	}
 	want = player.DeathDropRules{
-		Monster:      player.DeathDropRates{Chance: 5, Item: 70, Equip: 25, EquipWeapon: 5, Limit: 3},
-		Karma:        player.DeathDropRates{Chance: 70, Item: 50, Equip: 40, EquipWeapon: 10, Limit: 10},
+		Monster:      player.DeathDropRates{},
+		Karma:        player.DeathDropRates{Chance: 40, Item: 50, Equip: 40, EquipWeapon: 10, Limit: 10},
 		KarmaPKLimit: 5,
 		Kept: []int32{
 			1147, 425, 1146, 461, 10, 2368, 7, 6, 2370, 2369,

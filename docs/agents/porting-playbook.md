@@ -375,6 +375,22 @@ writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAnd
 `TestOfflineJailOutlivesAHeldLogoutSave` (`tests/admin`) and
 `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
+**Parity exception: a failed clan, castle, siege, relation, petition or scheme write is held and
+retried** (#5734). The reference runs these statements as the change is made, logs a failure and drops
+it, so memory keeps a change the next restart loses. Go queues them on the persistence lanes; one that
+fails its three attempts is held by the worker (`persist.QueueWrite`, `persist.RetryWrite`) and run again
+on a one-minute tick, when its owner's next write is queued, before a wait that names the owner (a
+selection of the character), and as the worker closes. Its owner's later writes of this kind wait behind
+it in order, while other owners of the lane go on, so a statement the database refuses for good holds
+back that one owner's writes until shutdown. A buffer scheme refused for its data (two names the table's
+collation reads as one) is logged and left out, not held, since a player can cause that at will. The close is bounded: a write that fails its last attempt,
+or that the budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a
+newer save of the character stores the level alone, since that save carries the SP. Pinned by
+`internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
+`TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldPetitionWriteKeepsItsChatLines`
+(`tests/petition`), `TestRefusedSchemeNameHoldsNothing` (`tests/npcs`) and
+`TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
+
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
 character's saved effects and reuse timers fails at selection or at a class change, the reference logs
 it, carries on, and its next store replaces the rows with the empty state the session has. Go also lets
@@ -479,6 +495,18 @@ open too; a step that ends the leg keeps that floor (`walk.Step`, `shared/geo/wa
 on a layer keeps the closed step. Pinned by `TestSwimmerRisenUnderADeckWalksOnTheFloor`,
 `TestSwimmerRisenUnderADeckStaysBlockedByWalls` (`tests/character`) and
 `TestOffLayerReachedStepEndsOnTheFloor` (`internal/gameserver/model/actor/move`).
+
+**Parity exception: config values are range-checked and missing keys take the shipped values** (#4705,
+owner decision). The reference takes any number for the login server's ports, limits and times and
+for the game server's `LoginPort`; Go fails boot with an error naming the key when one is out of
+range. For a missing `PlayerRateDrop`, `PlayerRateDropItem`, `PlayerRateDropEquip`,
+`PlayerRateDropEquipWeapon`, `PlayerDropLimit`, `KarmaRateDrop`, `MaximumWarehouseSlotsForClan` or
+`DaysBeforeJoinAClan`, the reference falls back to a value other than the shipped file's; Go takes the
+shipped one (0, 0, 0, 0, 0, 40, 200, 1) and still warns. A bool value that is neither `true` nor
+`false` still reads false, as in the reference, and is now logged. Pinned by
+`TestLoginServerConfigRangeChecksNumericKeys` (`cmd/loginserver`),
+`TestGameServerConfigRangeChecksLoginPort`, `TestMissingKeysTakeShippedValues` (`cmd/gameserver`) and
+`TestBoolWarnsOnValuesOtherThanTrueOrFalse` (`internal/config`).
 
 ## 4. Design the native Go shape
 
