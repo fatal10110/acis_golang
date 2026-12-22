@@ -126,11 +126,22 @@ func TestAdminSetPlayerFields(t *testing.T) {
 		t.Fatalf("name color = %#x after //set color FF, want 0xff", target.NameColor())
 	}
 
-	// tcolor reads its value from the space before it on, which never
-	// parses: the reference answers the usage and changes nothing.
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("set tcolor FF00")), "Usage: //set tcolor <number>")
-	if target.TitleColor() != userTitleColor {
-		t.Fatalf("title color = %#x after //set tcolor, want it unchanged", target.TitleColor())
+	// tcolor: the title color, read and shown as the name color is (parity
+	// exception #4714).
+	sent = exchange(t, gm, encodeBuildCmd("set tcolor FF00"))
+	if got := onlyUserInfo(t, settle(t, user)); got.nameColor != 0xFF || got.titleColor != 0xFF00 {
+		t.Fatalf("UserInfo after //set tcolor = %+v, want title color 0xFF00, name color 0xFF", got)
+	}
+	charInfos, rest = split(append(sent, settle(t, gm)...))
+	if len(charInfos) != 1 {
+		t.Fatalf("GM frames = %x, want one CharInfo of Player", testsupport.FrameOpcodes(charInfos))
+	}
+	assertTexts(t, rest, "You successfully set title color name of Player.")
+	for _, command := range []string{"set tcolor", "set tcolor XY", "set tcolor -FF", "set tcolor 80000000"} {
+		assertTexts(t, exchange(t, gm, encodeBuildCmd(command)), "Usage: //set tcolor <number>")
+	}
+	if target.TitleColor() != 0xFF00 {
+		t.Fatalf("title color = %#x after malformed //set tcolor, want 0xff00", target.TitleColor())
 	}
 
 	// karma: the player's karma message, StatusUpdate and UserInfo.
