@@ -141,7 +141,7 @@ containers' locks, then both inventories' locks, each pair in ascending owner id
 four, and runs the delivery hooks after it releases them. `fn`, and the `check` that
 `inventory.Service.Exchange` runs inside it, read data only: the held views and what the caller read
 before the exchange. The trade's bound items (`boundOffer`: the enchant scroll, the mount and summon
-world lookup, the cursed weapon table) and a store deal's `Trader.Bound` are read after the operation
+world lookup, the running cursed weapons) and a store deal's `Trader.Bound` are read after the operation
 gate is taken and before `Exchange`. A check never takes another container's or inventory's lock, the
 operation gate, a `livePlayer` lock or a world lookup. Any new path that locks two containers goes
 through `Exchange`. `TestTradeSettlesWhileTheItemPersisterFlushes` settles a trade on the real pool
