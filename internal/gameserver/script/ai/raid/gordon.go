@@ -38,12 +38,12 @@ func Gordon() script.Script {
 			n := e.NPC
 			n.SetRunning(false)
 			n.AddMoveRouteDesire("gordon", 10)
-			s.StartTimerAtFixedRate("2001", n, nil, 40000*time.Millisecond, 40000*time.Millisecond)
-			s.StartTimerAtFixedRate("2003", n, nil, 3000*time.Millisecond, 3000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 40000*time.Millisecond, 40000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2003, n, nil, 3000*time.Millisecond, 3000*time.Millisecond)
 		},
 		OnPickedItem: func(s *script.Script, e script.PickedItem) {
 			if e.Item.ItemID == 8190 || e.Item.ItemID == 8689 {
-				s.StartTimer("2002", e.NPC, nil, 3000*time.Millisecond)
+				s.StartTimer(timer2002, e.NPC, nil, 3000*time.Millisecond)
 			}
 			base.PickedItem(s, e)
 		},
@@ -64,11 +64,11 @@ func Gordon() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			switch n := e.NPC; {
-			case strings.EqualFold(e.Name, "2001"):
+			case strings.EqualFold(e.Name, timer2001):
 				n.LookNeighbor()
-			case strings.EqualFold(e.Name, "2002"):
+			case strings.EqualFold(e.Name, timer2002):
 				n.DeleteMe()
-			case strings.EqualFold(e.Name, "2003"):
+			case strings.EqualFold(e.Name, timer2003):
 				n.LookItem(500, 1, 8190, 8689)
 			}
 			return base.Timer(s, e)

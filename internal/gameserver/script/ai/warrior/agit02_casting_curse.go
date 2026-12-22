@@ -89,11 +89,11 @@ func Agit02DoomKnightAgitPartyHooks() script.Hooks {
 		// With no desire left, it does nothing.
 		OnNoDesire: func(*script.Script, script.NoDesire) {},
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3001", e.NPC, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3001, e.NPC, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				n := e.NPC
 				if !n.InMyTerritory() && s.Rnd(3) < 1 {
 					if master := n.Master(); master != nil {
@@ -167,12 +167,12 @@ func Agit02DoomKnightAgit() script.Script {
 		// With no desire left, it does nothing.
 		OnNoDesire: func(*script.Script, script.NoDesire) {},
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3001", e.NPC, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3001, e.NPC, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 			e.NPC.SetInt(script.SlotFlag, 0)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				n := e.NPC
 				if !n.InMyTerritory() && s.Rnd(3) < 1 {
 					n.TeleportTo(n.SpawnLocation())

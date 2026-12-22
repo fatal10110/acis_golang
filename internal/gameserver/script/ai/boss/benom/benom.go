@@ -20,6 +20,12 @@ const (
 	slotHunting  = npc.IntQuest1 // 1 once a siege moved it: it hunts every playable it sees
 )
 
+// Benom's timers.
+const (
+	locationTimer  = "1001" // records where it stands
+	territoryTimer = "1002" // brings it back when it strays
+)
+
 // throne is where a siege moves Benom, and where it goes back to when it
 // strays out of its territory.
 func throne() script.Loc { return script.Loc{X: 11563, Y: -49152, Z: -537} }
@@ -110,12 +116,12 @@ func Benom() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, locationTimer) {
 				at := script.LocOf(n)
 				n.SetInt(slotHomeX, int32(at.X))
 				n.SetInt(slotHomeY, int32(at.Y))
 				n.SetInt(slotHomeZ, int32(at.Z))
-			} else if strings.EqualFold(e.Name, "1002") {
+			} else if strings.EqualFold(e.Name, territoryTimer) {
 				if !n.InMyTerritory() && s.Rnd(2) < 1 && n.Intention() != script.IntentionAttack {
 					n.CleanAllHate()
 					n.TeleportTo(throne())
@@ -126,7 +132,7 @@ func Benom() script.Script {
 					n.RandomizeAttack()
 				}
 
-				s.StartTimer("1002", n, nil, 120000*time.Millisecond)
+				s.StartTimer(territoryTimer, n, nil, 120000*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},
@@ -210,8 +216,8 @@ func Benom() script.Script {
 				n.SetInt(slotSieged, e.Arg1)
 				n.SetInt(slotHunting, 1)
 
-				s.StartTimer("1002", n, nil, 120000*time.Millisecond)
-				s.StartTimer("1001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(territoryTimer, n, nil, 120000*time.Millisecond)
+				s.StartTimer(locationTimer, n, nil, 5000*time.Millisecond)
 			}
 		},
 		OnMyDying: func(s *script.Script, e script.MyDying) {

@@ -56,7 +56,7 @@ func appear(s *script.Script, n *script.NPC) {
 	n.TeleportTo(script.Loc{X: 212852, Y: -114842, Z: -1632})
 	n.PlayMusic("B03_A")
 
-	s.StartTimer("1004", n, nil, 2000*time.Millisecond)
+	s.StartTimer(timer1004, n, nil, 2000*time.Millisecond)
 }
 
 // Valakas is the grand boss Valakas. A fresh spawn stores db value 0; one
@@ -95,7 +95,7 @@ func Valakas() script.Script {
 			if !n.DBLoaded() {
 				n.SetDBValue(stageAsleep)
 			} else if n.DBValue() == stageWoken {
-				s.StartTimer("1001", n, nil, 600000*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 600000*time.Millisecond)
 			}
 
 			n.SetInt(slotHighDamage, 0)
@@ -114,10 +114,10 @@ func Valakas() script.Script {
 			case stageFighting:
 				n.AddWanderDesire(5, 5)
 
-				s.StartTimer("1002", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer1002, n, nil, 60000*time.Millisecond)
 			}
 
-			s.StartTimer("1003", n, nil, 600000*time.Millisecond)
+			s.StartTimer(timer1003, n, nil, 600000*time.Millisecond)
 
 			base.Created(s, e)
 		},
@@ -224,7 +224,7 @@ func Valakas() script.Script {
 		OnScriptEvent: func(s *script.Script, e script.ScriptEvent) {
 			n := e.NPC
 			if n.DBValue() == stageAsleep {
-				s.StartTimer("1001", n, nil, s.BossWaitTimes().Valakas)
+				s.StartTimer(timer1001, n, nil, s.BossWaitTimes().Valakas)
 
 				n.SetDBValue(stageWoken)
 			}
@@ -240,12 +240,12 @@ func Valakas() script.Script {
 				}
 			}
 			switch {
-			case strings.EqualFold(name, "1001"):
+			case strings.EqualFold(name, timer1001):
 				n.SetInt(slotLastHit, s.CurrentTick())
 
 				n.SetDBValue(stageAppearing)
 				appear(s, n)
-			case strings.EqualFold(name, "1002"):
+			case strings.EqualFold(name, timer1002):
 				if n.DBValue() == stageFighting {
 					hp, maxHP := n.HP(), float64(n.MaxHP())
 					regen := func(level int, below int32) {
@@ -274,56 +274,56 @@ func Valakas() script.Script {
 						regen(1, 11)
 					}
 
-					s.StartTimer("1002", n, p, 60000*time.Millisecond)
+					s.StartTimer(timer1002, n, p, 60000*time.Millisecond)
 				}
-			case strings.EqualFold(name, "1003"):
+			case strings.EqualFold(name, timer1003):
 				if n.DBValue() == stageFighting && idleOrWandering(n) {
 					castAtBest(s, n)
 				}
 
-				s.StartTimer("1003", n, p, 60000*time.Millisecond)
-			case strings.EqualFold(name, "1004"):
-				camera(1800, 180, -1, 1500, 10000, 0, 0, 0, "1102", 1500*time.Millisecond)
-			case strings.EqualFold(name, "1102"):
-				camera(1300, 180, -5, 3000, 10000, 0, -5, 0, "1103", 3300*time.Millisecond)
-			case strings.EqualFold(name, "1103"):
-				camera(500, 180, -8, 600, 10000, 0, 60, 0, "1104", 2900*time.Millisecond)
-			case strings.EqualFold(name, "1104"):
-				camera(800, 180, -8, 2700, 10000, 0, 30, 0, "1105", 2700*time.Millisecond)
-			case strings.EqualFold(name, "1105"):
-				camera(200, 250, 70, 0, 10000, 30, 80, 0, "1106", 1*time.Millisecond)
-			case strings.EqualFold(name, "1106"):
-				camera(1100, 250, 70, 2500, 10000, 30, 80, 0, "1107", 3200*time.Millisecond)
-			case strings.EqualFold(name, "1107"):
-				camera(700, 150, 30, 0, 10000, -10, 60, 0, "1108", 1400*time.Millisecond)
-			case strings.EqualFold(name, "1108"):
-				camera(1200, 150, 20, 2900, 10000, -10, 30, 0, "1109", 6700*time.Millisecond)
-			case strings.EqualFold(name, "1109"):
-				camera(750, 170, -10, 3400, 4000, 10, -15, 0, "1110", 5700*time.Millisecond)
-			case strings.EqualFold(name, "1110"):
+				s.StartTimer(timer1003, n, p, 60000*time.Millisecond)
+			case strings.EqualFold(name, timer1004):
+				camera(1800, 180, -1, 1500, 10000, 0, 0, 0, timer1102, 1500*time.Millisecond)
+			case strings.EqualFold(name, timer1102):
+				camera(1300, 180, -5, 3000, 10000, 0, -5, 0, timer1103, 3300*time.Millisecond)
+			case strings.EqualFold(name, timer1103):
+				camera(500, 180, -8, 600, 10000, 0, 60, 0, timer1104, 2900*time.Millisecond)
+			case strings.EqualFold(name, timer1104):
+				camera(800, 180, -8, 2700, 10000, 0, 30, 0, timer1105, 2700*time.Millisecond)
+			case strings.EqualFold(name, timer1105):
+				camera(200, 250, 70, 0, 10000, 30, 80, 0, timer1106, 1*time.Millisecond)
+			case strings.EqualFold(name, timer1106):
+				camera(1100, 250, 70, 2500, 10000, 30, 80, 0, timer1107, 3200*time.Millisecond)
+			case strings.EqualFold(name, timer1107):
+				camera(700, 150, 30, 0, 10000, -10, 60, 0, timer1108, 1400*time.Millisecond)
+			case strings.EqualFold(name, timer1108):
+				camera(1200, 150, 20, 2900, 10000, -10, 30, 0, timer1109, 6700*time.Millisecond)
+			case strings.EqualFold(name, timer1109):
+				camera(750, 170, -10, 3400, 4000, 10, -15, 0, timer1110, 5700*time.Millisecond)
+			case strings.EqualFold(name, timer1110):
 				n.AddCastDesire(n, skill.Ref{ID: 4691, Level: 1}, 4000000)
 				n.SetDBValue(stageFighting)
 
-				s.StartTimer("1002", n, p, 60000*time.Millisecond)
+				s.StartTimer(timer1002, n, p, 60000*time.Millisecond)
 
 				if hero := s.NeighborHero(n, 4000); hero != nil {
 					n.BroadcastOnScreen(3000, script.NpcString(1000519))
 				}
 
 				castAtBest(s, n)
-			case strings.EqualFold(name, "1111"):
-				camera(1100, 210, -5, 3000, 10000, -13, 0, 1, "1112", 3500*time.Millisecond)
-			case strings.EqualFold(name, "1112"):
-				camera(1300, 200, -8, 3000, 10000, 0, 15, 1, "1113", 4500*time.Millisecond)
-			case strings.EqualFold(name, "1113"):
-				camera(1000, 190, 0, 500, 10000, 0, 10, 1, "1114", 500*time.Millisecond)
-			case strings.EqualFold(name, "1114"):
-				camera(1700, 120, 0, 2500, 10000, 12, 40, 1, "1115", 4600*time.Millisecond)
-			case strings.EqualFold(name, "1115"):
-				camera(1700, 20, 0, 700, 10000, 10, 10, 1, "1116", 750*time.Millisecond)
-			case strings.EqualFold(name, "1116"):
-				camera(1700, 10, 0, 1000, 10000, 20, 70, 1, "1117", 2500*time.Millisecond)
-			case strings.EqualFold(name, "1117"):
+			case strings.EqualFold(name, timer1111):
+				camera(1100, 210, -5, 3000, 10000, -13, 0, 1, timer1112, 3500*time.Millisecond)
+			case strings.EqualFold(name, timer1112):
+				camera(1300, 200, -8, 3000, 10000, 0, 15, 1, timer1113, 4500*time.Millisecond)
+			case strings.EqualFold(name, timer1113):
+				camera(1000, 190, 0, 500, 10000, 0, 10, 1, timer1114, 500*time.Millisecond)
+			case strings.EqualFold(name, timer1114):
+				camera(1700, 120, 0, 2500, 10000, 12, 40, 1, timer1115, 4600*time.Millisecond)
+			case strings.EqualFold(name, timer1115):
+				camera(1700, 20, 0, 700, 10000, 10, 10, 1, timer1116, 750*time.Millisecond)
+			case strings.EqualFold(name, timer1116):
+				camera(1700, 10, 0, 1000, 10000, 20, 70, 1, timer1117, 2500*time.Millisecond)
+			case strings.EqualFold(name, timer1117):
 				camera(1700, 10, 0, 300, 250, 20, -20, 1, "", 0)
 			}
 
@@ -368,7 +368,7 @@ func Valakas() script.Script {
 			n.PlayMusic("B03_D")
 			n.SpecialCamera(script.CameraShot{Distance: 2000, Yaw: 130, Pitch: -1, Time: 0, Duration: 10000, Turn: 0, Rise: 0, Widescreen: 1, Unknown: 1})
 
-			s.StartTimer("1111", n, nil, 500*time.Millisecond)
+			s.StartTimer(timer1111, n, nil, 500*time.Millisecond)
 		},
 	})}
 }

@@ -111,7 +111,7 @@ func TeleportBombAggressive() script.Script {
 			n, k := e.NPC, e.Skill
 			switch {
 			case isSkillOfType(n, k, npc.SkillTypeTeleportEffect) && n.Int(script.SlotIntAI1) == 1:
-				s.StartTimer("1001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 5000*time.Millisecond)
 			case isSkillOfType(n, k, npc.SkillTypeSelfRangeDDMagic2) && e.Success:
 				n.DoDie(n)
 			case isSkillOfType(n, k, npc.SkillTypeSelfRangeDDMagic3) && e.Success:
@@ -120,7 +120,7 @@ func TeleportBombAggressive() script.Script {
 			base.UseSkillFinished(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				switch i0 := s.Rnd(100); {
 				case i0 < 33:

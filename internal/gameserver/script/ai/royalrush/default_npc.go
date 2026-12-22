@@ -29,10 +29,10 @@ func DefaultNpcHooks() script.Hooks {
 	base := defaultnpc.New().Hooks
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3000", e.NPC, nil, 1000*time.Millisecond, 1000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3000, e.NPC, nil, 1000*time.Millisecond, 1000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3000") {
+			if strings.EqualFold(e.Name, timer3000) {
 				if s.Now().Minute() == 54 {
 					e.NPC.DeleteMe()
 				}

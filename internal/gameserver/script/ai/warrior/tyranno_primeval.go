@@ -54,7 +54,7 @@ func tyrannoPrimevalHooks() script.Hooks {
 			n.SetInt(npc.IntQuest1, 0)
 			n.SetInt(npc.IntQuest2, 0)
 			if n.IntParam("CollectGhost") == 1 {
-				s.StartTimer("9009", n, nil, ghostDespawn(n))
+				s.StartTimer(timer9009, n, nil, ghostDespawn(n))
 			}
 		},
 		OnNoDesire: func(s *script.Script, e script.NoDesire) {
@@ -80,21 +80,21 @@ func tyrannoPrimevalHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "9001"):
+			case strings.EqualFold(e.Name, timer9001):
 				if n.Int(npc.IntQuest0) > 0 && n.InCombat() && int32(s.Rnd(100)) < n.IntParamOr("ProbTimer", 100) {
 					breakCapture(s, n)
 				}
-			case strings.EqualFold(e.Name, "9002"):
+			case strings.EqualFold(e.Name, timer9002):
 				if s.ElapsedTicks(n.Int(script.SlotIntAI4)) > 60 && n.Intention() != script.IntentionAttack {
 					n.HateList().Refresh()
 					s.BroadcastScriptEvent(n, 11051, 0, 8000)
 				}
-				s.StartTimer("9002", n, nil, 300000*time.Millisecond)
-			case strings.EqualFold(e.Name, "9009"):
+				s.StartTimer(timer9002, n, nil, 300000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer9009):
 				if !n.InCombat() {
 					n.DeleteMe()
 				} else if n.IntParam("CollectGhost") == 1 {
-					s.StartTimer("9009", n, nil, ghostDespawn(n))
+					s.StartTimer(timer9009, n, nil, ghostDespawn(n))
 				}
 			}
 			return base.Timer(s, e)
@@ -159,13 +159,13 @@ func tyrannoPrimevalHooks() script.Hooks {
 						if !n.Dead() {
 							n.SetInt(npc.IntQuest0, 1)
 						}
-						s.StartTimer("9001", n, nil, captureCycle(s, n))
+						s.StartTimer(timer9001, n, nil, captureCycle(s, n))
 					} else if ref.Level >= 2 && n.Int(npc.IntQuest0) >= 1 {
 						n.CastByType(n, npc.SkillTypeDebuff2, 10000000)
 						if !n.Dead() {
 							n.SetInt(npc.IntQuest0, 1)
 						}
-						s.StartTimer("9001", n, nil, captureCycle(s, n))
+						s.StartTimer(timer9001, n, nil, captureCycle(s, n))
 					}
 				}
 			}
@@ -215,7 +215,7 @@ func tyrannoPrimevalHooks() script.Hooks {
 			switch e.EventID {
 			case 11049:
 				n.SetInt(npc.IntQuest2, 1)
-				s.StartTimer("9002", n, nil, 600000*time.Millisecond)
+				s.StartTimer(timer9002, n, nil, 600000*time.Millisecond)
 			case eventShoutTarget:
 				if c0 := s.Object(e.Arg1); isPlayer(c0) && n.IntParamOr("BroadCastReception", 0) == 1 {
 					n.RemoveAllAttackDesire()

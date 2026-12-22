@@ -32,7 +32,7 @@ func PortraitSpirit() script.Script {
 			n.SetInt(npc.IntQuest1, 0)
 			n.SetInt(npc.IntQuest2, 0)
 			n.AddWanderDesire(200, 5)
-			s.StartTimer("5000", n, nil, 10*1000*time.Millisecond)
+			s.StartTimer(timer5000, n, nil, 10*1000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -41,7 +41,7 @@ func PortraitSpirit() script.Script {
 				n.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 			}
 		},
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {
@@ -79,24 +79,24 @@ func PortraitSpirit() script.Script {
 			if n.Int(script.SlotIntAI4) == 0 {
 				top := n.TopDesireTarget()
 				switch {
-				case strings.EqualFold(e.Name, "2001"):
+				case strings.EqualFold(e.Name, timer2001):
 					if top != nil && s.ElapsedTicks(n.Int(npc.IntQuest1)) > 5 {
 						n.AddCastDesire(top, spiritHold, 1000000)
 					}
-				case strings.EqualFold(e.Name, "2002"):
+				case strings.EqualFold(e.Name, timer2002):
 					if top != nil {
 						if s.AbnormalLevel(top, spiritHold) > 0 {
 							if n.Int(npc.IntQuest2) < 3 {
 								n.SetInt(npc.IntQuest2, n.Int(npc.IntQuest2)+1)
 								n.AddCastDesire(top, spiritVampiric, 1000000)
 							}
-							s.StartTimer("2002", n, nil, 5000*time.Millisecond)
+							s.StartTimer(timer2002, n, nil, 5000*time.Millisecond)
 						} else {
 							n.CastByType(top, npc.SkillTypePhysicalSpecial, 1000000)
 						}
 						n.AddAttackDesire(top, 50)
 					}
-				case strings.EqualFold(e.Name, "5000"):
+				case strings.EqualFold(e.Name, timer5000):
 					if !n.HasMaster() || n.Master().Dead() {
 						switch {
 						case n.Intention() != script.IntentionAttack && n.Intention() != script.IntentionCast:
@@ -104,10 +104,10 @@ func PortraitSpirit() script.Script {
 						case top != nil && n.Distance2D(top) > 5000:
 							n.DeleteMe()
 						default:
-							s.StartTimer("5000", n, e.Player, 10000*time.Millisecond)
+							s.StartTimer(timer5000, n, e.Player, 10000*time.Millisecond)
 						}
 					} else {
-						s.StartTimer("5000", n, e.Player, 10000*time.Millisecond)
+						s.StartTimer(timer5000, n, e.Player, 10000*time.Millisecond)
 					}
 				}
 			}
@@ -151,7 +151,7 @@ func PortraitSpiritWinged() script.Script {
 			n.SetInt(npc.IntQuest1, 0)
 			n.SetInt(npc.IntQuest2, 0)
 			n.AddWanderDesire(200, 5)
-			s.StartTimer("5000", n, nil, 10*1000*time.Millisecond)
+			s.StartTimer(timer5000, n, nil, 10*1000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -160,7 +160,7 @@ func PortraitSpiritWinged() script.Script {
 				n.CastByType(e.Attacker, npc.SkillTypeDDMagic, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 			}
 		},
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {
@@ -198,24 +198,24 @@ func PortraitSpiritWinged() script.Script {
 			if n.Int(script.SlotIntAI4) == 0 {
 				top := n.TopDesireTarget()
 				switch {
-				case strings.EqualFold(e.Name, "2001"):
+				case strings.EqualFold(e.Name, timer2001):
 					if top != nil && s.ElapsedTicks(n.Int(npc.IntQuest1)) > 5 {
 						n.AddCastDesire(top, spiritHold, 1000000)
 					}
-				case strings.EqualFold(e.Name, "2002"):
+				case strings.EqualFold(e.Name, timer2002):
 					if top != nil {
 						if s.AbnormalLevel(top, spiritHold) > 0 {
 							if n.Int(npc.IntQuest2) < 3 {
 								n.SetInt(npc.IntQuest2, n.Int(npc.IntQuest2)+1)
 								n.AddCastDesire(top, spiritVampiric, 1000000)
 							}
-							s.StartTimer("2002", n, nil, 5000*time.Millisecond)
+							s.StartTimer(timer2002, n, nil, 5000*time.Millisecond)
 						} else {
 							n.CastByType(top, npc.SkillTypeDDMagic, 1000000)
 						}
 						n.AddAttackDesire(top, 50)
 					}
-				case strings.EqualFold(e.Name, "5000"):
+				case strings.EqualFold(e.Name, timer5000):
 					if !n.HasMaster() || n.Master().Dead() {
 						switch {
 						case n.Intention() != script.IntentionAttack && n.Intention() != script.IntentionCast:
@@ -223,10 +223,10 @@ func PortraitSpiritWinged() script.Script {
 						case top != nil && n.Distance2D(top) > 5000:
 							n.DeleteMe()
 						default:
-							s.StartTimer("5000", n, e.Player, 10000*time.Millisecond)
+							s.StartTimer(timer5000, n, e.Player, 10000*time.Millisecond)
 						}
 					} else {
-						s.StartTimer("5000", n, e.Player, 10000*time.Millisecond)
+						s.StartTimer(timer5000, n, e.Player, 10000*time.Millisecond)
 					}
 				}
 			}

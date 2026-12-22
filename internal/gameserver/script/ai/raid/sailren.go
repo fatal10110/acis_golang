@@ -35,22 +35,22 @@ func sailrenHooks() script.Hooks {
 			n.SetInt(script.SlotIntAI2, 0)
 			n.SetInt(script.SlotIntAI3, 0)
 			s.Spawner().SendMakerEvent("rune16_npc2017_01m1", "11041", 0, 0)
-			s.StartTimerAtFixedRate("3003", n, nil, 300000*time.Millisecond, 300000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3003, n, nil, 300000*time.Millisecond, 300000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, timer1001):
 				if s.Rnd(5) < 1 {
 					n.RandomizeAttack()
 				}
 				if s.Rnd(5) < 1 {
 					n.CastByType(n, npc.SkillTypeSelfBuffA, 1000000)
 				}
-			case strings.EqualFold(e.Name, "3000"):
+			case strings.EqualFold(e.Name, timer3000):
 				n.AddSocialDesire(2, 3000, 50)
-			case strings.EqualFold(e.Name, "3003"):
+			case strings.EqualFold(e.Name, timer3003):
 				if n.LifeTime() > 7 && n.InMyTerritory() {
 					if s.ElapsedTicks(n.Int(script.SlotIntAI1)) > 600 {
 						n.HateList().Refresh()
@@ -98,8 +98,8 @@ func sailrenHooks() script.Hooks {
 			case 11042:
 				n.SetInt(script.SlotIntAI1, s.CurrentTick())
 				n.TeleportTo(script.Loc{X: 27549, Y: -6638, Z: -2008, Heading: 0})
-				s.StartTimer("3000", n, nil, 18000*time.Millisecond)
-				s.StartTimerAtFixedRate("1001", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 18000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer1001, n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 			case 11055:
 				n.SetInt(script.SlotIntAI3, 1)
 				// arg1 names no player: the hook ends here.

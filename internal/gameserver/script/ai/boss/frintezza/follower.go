@@ -70,7 +70,7 @@ func FollowerOfFrintezza() script.Script {
 			} else if n.DBValue() == stageFirstForm {
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker1", "1001", 0, 0)
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker2", "1001", 0, 0)
-				s.StartTimer("3000", n, nil, 1000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 1000*time.Millisecond)
 			} else if n.DBValue() == stageSecondForm {
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker1", "1001", 0, 0)
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker2", "1001", 0, 0)
@@ -85,7 +85,7 @@ func FollowerOfFrintezza() script.Script {
 					s.SendScriptEvent(c0, n.ObjectID(), 6, 0)
 				}
 				n.SetInt(script.SlotIntAI3, 6)
-				s.StartTimer("4000", n, nil, 2000*time.Millisecond)
+				s.StartTimer(timer4000, n, nil, 2000*time.Millisecond)
 				hpRatio := n.HPRatio()
 				switch {
 				case hpRatio >= 0.5:
@@ -106,9 +106,9 @@ func FollowerOfFrintezza() script.Script {
 			n.SetInt(npc.IntQuest1, s.CurrentTick())
 			if n.DBValue() == stageFirstForm || n.DBValue() == stageSecondForm {
 				n.AddWanderDesire(5, 5)
-				s.StartTimer("3000", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 60000*time.Millisecond)
 			}
-			s.StartTimer("3001", n, nil, 60000*time.Millisecond)
+			s.StartTimer(timer3001, n, nil, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -135,7 +135,7 @@ func FollowerOfFrintezza() script.Script {
 					s.SendScriptEvent(c0, n.ObjectID(), 6, 0)
 				}
 				n.SetInt(script.SlotIntAI3, 6)
-				s.StartTimer("4000", n, nil, 2000*time.Millisecond)
+				s.StartTimer(timer4000, n, nil, 2000*time.Millisecond)
 			case n.DBValue() == stageSecondForm && hpRatio < 0.5 && n.Int(script.SlotIntAI3) == 6:
 				if c0 := memoNPC(s, bossmemo.Frintezza); c0 != nil {
 					s.SendScriptEvent(c0, n.ObjectID(), 30010, 0)
@@ -147,7 +147,7 @@ func FollowerOfFrintezza() script.Script {
 				s.BroadcastScriptEvent(n, 0, 50000, 6000)
 				n.RemoveAllDesire()
 				n.SetInt(script.SlotIntAI4, 1)
-				s.StartTimer("2000", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer2000, n, nil, 10000*time.Millisecond)
 			}
 			if top := n.TopDesireTarget(); n.GeoPathFailCount() > 10 && top != nil && script.Same(attacker, top) && hpRatio < 1.0 {
 				n.TeleportTo(top)
@@ -183,7 +183,7 @@ func FollowerOfFrintezza() script.Script {
 				n.SetDBValue(stageRising)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
 				s.Spawner().CreateOnePrivateEx(n, 29053, script.Loc{X: 174230, Y: -88012, Z: -5112, Heading: 16384}, 0, script.Params{})
-				s.StartTimer("1001", n, nil, 5500*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 5500*time.Millisecond)
 			case 0:
 				n.SetDBValue(stageSealed)
 				n.RemoveAllDesire()
@@ -198,94 +198,94 @@ func FollowerOfFrintezza() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1001"):
-				s.StartTimer("1002", n, nil, 500*time.Millisecond)
-			case strings.EqualFold(e.Name, "1002"):
+			case strings.EqualFold(e.Name, timer1001):
+				s.StartTimer(timer1002, n, nil, 500*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1002):
 				n.SetHeading(16384)
 				n.TeleportTo(script.Loc{X: 174230, Y: -88012, Z: -5112})
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
-				s.StartTimer("1003", n, nil, 8000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1003"):
-				s.StartTimer("1900", n, nil, 10000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1900"):
+				s.StartTimer(timer1003, n, nil, 8000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1003):
+				s.StartTimer(timer1900, n, nil, 10000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1900):
 				n.SetDBValue(stageFirstForm)
 				n.SetInt(script.SlotIntAI4, 0)
 				n.LookNeighbor()
 				doAttack(s, n)
-				s.StartTimer("3000", n, nil, 60*1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2000"):
-				s.StartTimer("2002", n, nil, 2000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2002"):
+				s.StartTimer(timer3000, n, nil, 60*1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2000):
+				s.StartTimer(timer2002, n, nil, 2000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2002):
 				stepNorth(n)
-				s.StartTimer("2003", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2003"):
+				s.StartTimer(timer2003, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2003):
 				stepNorth(n)
-				s.StartTimer("2004", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2004"):
+				s.StartTimer(timer2004, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2004):
 				n.AddSocialDesire(2, 84000, 10000000)
-				s.StartTimer("2005", n, nil, 7000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2005"):
+				s.StartTimer(timer2005, n, nil, 7000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2005):
 				n.SpecialCamera(script.CameraShot{Distance: 250, Yaw: 180, Pitch: 20, Time: 0, Duration: 10000, Turn: 0, Rise: 6, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2006", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2006"):
+				s.StartTimer(timer2006, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2006):
 				n.SpecialCamera(script.CameraShot{Distance: 250, Yaw: 180, Pitch: 20, Time: 0, Duration: 10000, Turn: 0, Rise: 6, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2100", n, nil, 400*time.Millisecond)
-			case strings.EqualFold(e.Name, "2100"):
+				s.StartTimer(timer2100, n, nil, 400*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2100):
 				if c4 := memoNPC(s, bossmemo.FrintezzaTransform); c4 != nil {
 					c4.SetHeading(16384)
 					c4.TeleportTo(n)
 					s.SendScriptEvent(c4, 7, 0, 0)
 				}
-				s.StartTimer("2101", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2101"):
+				s.StartTimer(timer2101, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2101):
 				n.AddSocialDesire(3, 50000, 10000000)
-				s.StartTimer("2102", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2102"):
+				s.StartTimer(timer2102, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2102):
 				n.SpecialCamera(script.CameraShot{Distance: 250, Yaw: 180, Pitch: 20, Time: 0, Duration: 10000, Turn: 0, Rise: 6, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2103", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2103"):
+				s.StartTimer(timer2103, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2103):
 				n.SpecialCamera(script.CameraShot{Distance: 250, Yaw: 180, Pitch: 20, Time: 0, Duration: 10000, Turn: 0, Rise: 6, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2104", n, nil, 400*time.Millisecond)
-			case strings.EqualFold(e.Name, "2104"):
+				s.StartTimer(timer2104, n, nil, 400*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2104):
 				n.SpecialCamera(script.CameraShot{Distance: 300, Yaw: 220, Pitch: 0, Time: 3000, Duration: 10000, Turn: 0, Rise: 0, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2105", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2105"):
+				s.StartTimer(timer2105, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2105):
 				n.SpecialCamera(script.CameraShot{Distance: 100, Yaw: 150, Pitch: -3, Time: 0, Duration: 10000, Turn: 0, Rise: 0, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2106", n, nil, 100*time.Millisecond)
-			case strings.EqualFold(e.Name, "2106"):
+				s.StartTimer(timer2106, n, nil, 100*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2106):
 				n.SpecialCamera(script.CameraShot{Distance: 100, Yaw: 150, Pitch: -3, Time: 0, Duration: 10000, Turn: 0, Rise: 0, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2107", n, nil, 400*time.Millisecond)
-			case strings.EqualFold(e.Name, "2107"):
+				s.StartTimer(timer2107, n, nil, 400*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2107):
 				n.SpecialCamera(script.CameraShot{Distance: 100, Yaw: 150, Pitch: 10, Time: 3000, Duration: 5000, Turn: 0, Rise: 15, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2108", n, nil, 4000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2108"):
+				s.StartTimer(timer2108, n, nil, 4000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2108):
 				n.SpecialCamera(script.CameraShot{Distance: 300, Yaw: 180, Pitch: 10, Time: 2000, Duration: 2000, Turn: 0, Rise: 5, Widescreen: 1, Unknown: 1})
-				s.StartTimer("2109", n, nil, 2000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2109"):
+				s.StartTimer(timer2109, n, nil, 2000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2109):
 				s.GlobalMemo().Remove(bossmemo.FrintezzaFollower)
 				n.SetDBValue(stageSealed)
 				n.DeleteMe()
-			case strings.EqualFold(e.Name, "3000"):
+			case strings.EqualFold(e.Name, timer3000):
 				if n.DBValue() == stageFirstForm || n.DBValue() == stageSecondForm {
 					if s.ElapsedTicks(n.Int(npc.IntQuest1)) > idleLimit {
 						fallAsleep(s, n)
 					} else {
 						n.LookNeighbor()
-						s.StartTimer("3000", n, nil, 60000*time.Millisecond)
+						s.StartTimer(timer3000, n, nil, 60000*time.Millisecond)
 					}
 				}
-			case strings.EqualFold(e.Name, "4000"):
+			case strings.EqualFold(e.Name, timer4000):
 				n.RemoveAllDesire()
 				n.EquipItem(changeWeapon, 0)
-				s.StartTimer("4001", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(e.Name, "4001"):
+				s.StartTimer(timer4001, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer4001):
 				n.SetInt(script.SlotIntAI4, 0)
-				s.StartTimer("3000", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "3001"):
+				s.StartTimer(timer3000, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer3001):
 				if fighting(n) {
 					doAttack(s, n)
 				}
-				s.StartTimer("3001", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer3001, n, nil, 60000*time.Millisecond)
 			case strings.EqualFold(e.Name, "8000"):
 				doAttack(s, n)
 			}
@@ -326,7 +326,7 @@ func FollowerOfFrintezza() script.Script {
 			}
 			s.GlobalMemo().Remove(bossmemo.FrintezzaFollower)
 			n.SetDBValue(stageSealed)
-			s.StartTimer("2000", n, nil, 500*time.Millisecond)
+			s.StartTimer(timer2000, n, nil, 500*time.Millisecond)
 		},
 		OnNoDesire: func(_ *script.Script, e script.NoDesire) {
 			n := e.NPC

@@ -65,7 +65,7 @@ func BossType3AnaisAggressive() script.Script {
 // the 1 s timer that drops its attack desires and hate.
 func anaisGoHome(s *script.Script, n *script.NPC) {
 	n.TeleportTo(script.Loc{X: 112800, Y: -76160, Z: 10})
-	s.StartTimer("3001", n, nil, 1000*time.Millisecond)
+	s.StartTimer(timer3001, n, nil, 1000*time.Millisecond)
 }
 
 // bossType3AnaisAggressiveHooks are Anais's hooks. Its see-creature and
@@ -95,7 +95,7 @@ func bossType3AnaisAggressiveHooks() script.Hooks {
 			base.Attacked(s, script.Attacked{NPC: e.NPC, Attacker: e.Attacker, Damage: e.Damage, Skill: skill.Ref{}})
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				e.NPC.RemoveAllAttackDesire()
 				e.NPC.HateList().CleanAll()
 			}

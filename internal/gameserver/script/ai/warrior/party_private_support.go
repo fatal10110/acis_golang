@@ -90,13 +90,13 @@ func PartyPrivatePriest() script.Script {
 	base := PartyPrivateHooks()
 	return script.Script{Dir: partyPrivateDir, Behavior: true, NPCs: []int32{20970, 20958, 20960, 20945, 20979, 20942, 20936, 20757, 20951}, Hooks: base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, e)
 		},
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("5001", e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer5001, e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {

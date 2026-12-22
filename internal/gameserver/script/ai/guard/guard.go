@@ -30,9 +30,9 @@ func GuardHooks() script.Hooks {
 			moveAroundSocial1 := n.IntParam("MoveAroundSocial1")
 			moveAroundSocial := n.IntParam("MoveAroundSocial")
 			if moveAroundSocial > 0 || moveAroundSocial1 > 0 {
-				s.StartTimerAtFixedRate("1671", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+				s.StartTimerAtFixedRate(wanderTimer, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			}
-			s.StartTimerAtFixedRate("9903", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(territoryTimer, n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(_ *script.Script, e script.Attacked) {
@@ -45,7 +45,7 @@ func GuardHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1671") {
+			if strings.EqualFold(e.Name, wanderTimer) {
 				if n.HPRatio() > 0.4 && !n.Dead() && n.Intention() != script.IntentionAttack {
 					moveAroundSocial1 := n.IntParam("MoveAroundSocial1")
 					moveAroundSocial := n.IntParam("MoveAroundSocial")
@@ -58,7 +58,7 @@ func GuardHooks() script.Hooks {
 					}
 				}
 			}
-			if strings.EqualFold(e.Name, "9903") {
+			if strings.EqualFold(e.Name, territoryTimer) {
 				if !n.InMyTerritory() {
 					n.TeleportTo(n.SpawnLocation())
 				}

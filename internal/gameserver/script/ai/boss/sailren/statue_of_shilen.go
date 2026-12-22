@@ -42,7 +42,7 @@ func StatueOfShilen() script.Script {
 			},
 			OnEvent: statueEvent,
 			OnTimer: func(s *script.Script, e script.Timer) string {
-				if strings.EqualFold(e.Name, "1001") {
+				if strings.EqualFold(e.Name, timer1001) {
 					s.Spawner().SendMakerEvent("rune20_mb2017_01m1", "1001", 0, 0)
 				}
 				return base.Timer(s, e)
@@ -110,7 +110,7 @@ func statueEvent(s *script.Script, e script.Event) string {
 
 			s.Spawner().SendMakerEvent("rune20_mb2017_01m1", "11053", 0, 0)
 
-			s.StartTimer("1001", n, nil, 60000*time.Millisecond)
+			s.StartTimer(timer1001, n, nil, 60000*time.Millisecond)
 
 			s.Spawner().SendMakerEvent("rune20_mb2017_02m1", "11053", 0, 0)
 			s.Spawner().SendMakerEvent("rune20_mb2017_03m1", "11053", 0, 0)

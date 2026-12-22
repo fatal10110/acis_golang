@@ -17,13 +17,13 @@ func Larva() script.Script {
 	base := defaultnpc.New().Hooks
 	return script.Script{Dir: "ai/boss/queenant", Behavior: true, NPCs: []int32{29002}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("2001", e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
+			s.StartTimerAtFixedRate(masterTimer, e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
 
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, masterTimer) {
 				if !n.HasMaster() || n.Master().Dead() {
 					n.DeleteMe()
 					s.CancelTimers(script.TimerNPC(n))

@@ -87,13 +87,13 @@ func Baium() script.Script {
 
 			n.SetInt(slotWaker, e.Arg1)
 
-			s.StartTimer("2004", n, nil, 11500*time.Millisecond)
-			s.StartTimer("2006", n, nil, 2000*time.Millisecond)
-			s.StartTimer("2002", n, nil, 60000*time.Millisecond)
+			s.StartTimer(timer2004, n, nil, 11500*time.Millisecond)
+			s.StartTimer(timer2006, n, nil, 2000*time.Millisecond)
+			s.StartTimer(timer2002, n, nil, 60000*time.Millisecond)
 
 			n.SetInt(slotLastHit, s.CurrentTick())
 
-			s.StartTimer("2003", n, nil, time.Duration((s.Rnd(3)+2)+(60*1000))*time.Millisecond)
+			s.StartTimer(timer2003, n, nil, time.Duration((s.Rnd(3)+2)+(60*1000))*time.Millisecond)
 
 			n.SetInt(slotAwake, 0)
 		},
@@ -110,9 +110,9 @@ func Baium() script.Script {
 				n.SetInt(slotFighting, 1)
 				n.SetInt(slotLastHit, s.CurrentTick())
 
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
-				s.StartTimer("2002", n, nil, 60000*time.Millisecond)
-				s.StartTimer("2003", n, nil, time.Duration((s.Rnd(3)+2)+(60*1000))*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2002, n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer2003, n, nil, time.Duration((s.Rnd(3)+2)+(60*1000))*time.Millisecond)
 			} else {
 				s.Spawner().CreateOnePrivateEx(n, stoneID, script.Loc{X: 116033, Y: 17447, Z: 10107, Heading: -25348}, 0, script.Params{})
 			}
@@ -229,7 +229,7 @@ func Baium() script.Script {
 			}
 
 			switch e.Name {
-			case "2001":
+			case timer2001:
 				s.Spawner().CreateOnePrivateEx(n, archangelID, script.Loc{X: 115792, Y: 16608, Z: 10136}, 0, script.Params{P1: 1})
 				s.Spawner().CreateOnePrivateEx(n, archangelID, script.Loc{X: 115168, Y: 17200, Z: 10136}, 0, script.Params{P1: 2})
 				s.Spawner().CreateOnePrivateEx(n, archangelID, script.Loc{X: 115780, Y: 15564, Z: 10136, Heading: 13620}, 0, script.Params{P1: 3})
@@ -239,7 +239,7 @@ func Baium() script.Script {
 				n.SetInt(slotAwake, 1)
 
 				castBaiumSkill(s, n)
-			case "2002":
+			case timer2002:
 				i0 := s.ElapsedTicks(n.Int(slotLastHit))
 				switch {
 				case i0 > idleLimit:
@@ -254,13 +254,13 @@ func Baium() script.Script {
 					n.SetInt(slotAwake, 0)
 					n.SetInt(script.SlotFlag, 6)
 				case i0 > 5*60 && n.HPRatio() < 0.75:
-					s.StartTimer("2002", n, nil, 60000*time.Millisecond)
+					s.StartTimer(timer2002, n, nil, 60000*time.Millisecond)
 
 					n.AddCastDesire(n, skill.Ref{ID: 4135, Level: 1}, 1000000)
 				default:
-					s.StartTimer("2002", n, nil, 60000*time.Millisecond)
+					s.StartTimer(timer2002, n, nil, 60000*time.Millisecond)
 				}
-			case "2003":
+			case timer2003:
 				n.SetInt(slotPartyDamage, commons.TruncInt32Sat(float64(n.Int(slotPartyDamage))*2.73))
 
 				damage, partyDamage := n.Int(slotDamage), n.Int(slotPartyDamage)
@@ -284,15 +284,15 @@ func Baium() script.Script {
 				// sequence.
 				_ = (s.Rnd(3) + 2) + (60 * 1000)
 
-				s.StartTimer("2003", n, nil, 30000*time.Millisecond)
+				s.StartTimer(timer2003, n, nil, 30000*time.Millisecond)
 
 				n.SetInt(slotDamage, 1)
 				n.SetInt(slotPartyDamage, 1)
-			case "2004":
+			case timer2004:
 				n.SocialAction(3)
 
-				s.StartTimer("2005", n, nil, 7300*time.Millisecond)
-			case "2005":
+				s.StartTimer(timer2005, n, nil, 7300*time.Millisecond)
+			case timer2005:
 				n.SocialAction(1)
 
 				var c0 script.Creature
@@ -315,8 +315,8 @@ func Baium() script.Script {
 					n.BroadcastOnScreen(3000, script.NpcString(1000521, hero.Name()))
 				}
 
-				s.StartTimer("2001", n, nil, 8000*time.Millisecond)
-			case "2006":
+				s.StartTimer(timer2001, n, nil, 8000*time.Millisecond)
+			case timer2006:
 				n.Earthquake(40, 10)
 				n.PlayMusic("BS02_A")
 			}

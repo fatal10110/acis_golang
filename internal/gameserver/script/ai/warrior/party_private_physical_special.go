@@ -92,7 +92,7 @@ func PartyPrivatePhysicalSpecialPowerShot() script.Script {
 	return script.Script{Dir: partyPrivatePhysicalSpecialDir, Behavior: true, NPCs: []int32{20985, 20760, 20978, 20770, 20750, 20756}, Hooks: base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "100002") {
+			if strings.EqualFold(e.Name, timer100002) {
 				n.AddFleeDesire(n.Slot(script.SlotCreature1), n.MaxDriftRange(), 10000)
 				n.SetInt(script.SlotIntAI2, 0)
 			}
@@ -105,7 +105,7 @@ func PartyPrivatePhysicalSpecialPowerShot() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if n.Int(script.SlotIntAI2) == 0 && n.Distance2D(attacker) < 100 {
-				s.StartTimer("100002", n, nil, 2000*time.Millisecond)
+				s.StartTimer(timer100002, n, nil, 2000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 1)
 				n.SetSlot(script.SlotCreature1, attacker)
 			}

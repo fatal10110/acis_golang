@@ -37,14 +37,14 @@ func RunAwayPhysicalSpecialGolemAggressive() script.Script {
 			if n.Distance2D(c) > 200 {
 				longRange(n, c)
 			}
-			s.StartTimer("1002", n, nil, 5000*time.Millisecond)
+			s.StartTimer(timer1002, n, nil, 5000*time.Millisecond)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			n.SetSlot(script.SlotCreature1, attacker)
 			if n.Int(script.SlotIntAI1) == 0 && n.Distance2D(attacker) < 100 {
 				n.SetInt(script.SlotIntAI1, 1)
-				s.StartTimer("1003", n, nil, 2000*time.Millisecond)
+				s.StartTimer(timer1003, n, nil, 2000*time.Millisecond)
 			}
 			if s.Rnd(100) < 33 {
 				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
@@ -57,12 +57,12 @@ func RunAwayPhysicalSpecialGolemAggressive() script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "1002"):
+			case strings.EqualFold(e.Name, timer1002):
 				if c1 := n.Slot(script.SlotCreature1); c1 != nil && n.Distance2D(c1) > 200 {
 					longRange(n, c1)
 				}
-				s.StartTimer("1002", n, nil, 5000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1003"):
+				s.StartTimer(timer1002, n, nil, 5000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1003):
 				n.AddFleeDesire(n.Slot(script.SlotCreature1), n.MaxDriftRange(), 1000)
 				n.SetInt(script.SlotIntAI1, 0)
 			}

@@ -10,6 +10,11 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
+// Timer names started and handled here.
+const (
+	retreatTimer = "3001" // sends it to the lair and back
+)
+
 // slotRetreated is 1 while Orfen rests at its retreat point, after a hit
 // took it under half its HP, and 0 once it is back on one of its three
 // lairs.
@@ -67,12 +72,12 @@ func Orfen() script.Script {
 			n.SetInt(script.SlotFlag, 0)
 			n.SetInt(slotRetreated, 0)
 
-			s.StartTimerAtFixedRate("3001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(retreatTimer, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, retreatTimer) {
 				n := e.NPC
 				if n.Int(slotRetreated) == 1 {
 					if n.HPRatio() > 0.95 {

@@ -69,7 +69,7 @@ func warriorDDMagicHoldHooks() script.Hooks {
 			}
 			if ddHoldRange < n.Distance3D(top) {
 				n.StopHate(top)
-				s.StartTimer("2001", n, nil, 1000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 1000*time.Millisecond)
 				return
 			}
 			if _, ok := top.(*script.Player); ok {
@@ -77,12 +77,12 @@ func warriorDDMagicHoldHooks() script.Hooks {
 			}
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if top := n.TopDesireTarget(); top != nil {
 					if ddHoldRange < n.Distance3D(top) {
 						n.StopHate(top)
-						s.StartTimer("2001", n, e.Player, 1000*time.Millisecond)
+						s.StartTimer(timer2001, n, e.Player, 1000*time.Millisecond)
 						return base.Timer(s, e)
 					}
 					if _, ok := top.(*script.Player); ok {
@@ -133,15 +133,15 @@ func ValakasPrivateLavasaurus() script.Script {
 			if c0 := s.Object(n.Int(script.SlotParam1)); c0 != nil {
 				holdDDMagic(n, c0)
 			}
-			s.StartTimer("3001", n, nil, 60000*time.Millisecond)
+			s.StartTimer(timer3001, n, nil, 60000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				n := e.NPC
 				if !fighting(n) {
 					n.DeleteMe()
 				} else {
-					s.StartTimer("3001", n, nil, 60000*time.Millisecond)
+					s.StartTimer(timer3001, n, nil, 60000*time.Millisecond)
 				}
 			}
 			return base.Timer(s, e)

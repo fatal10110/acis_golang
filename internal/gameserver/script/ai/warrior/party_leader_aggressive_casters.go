@@ -193,13 +193,13 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 					n.SetInt(script.SlotIntAI1, 1)
 				}
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI0, 1)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if !fighting(n.Intention()) {
 					n.SetInt(script.SlotIntAI0, 0)
@@ -211,7 +211,7 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI0, 0)
 			}
 			return base.Timer(s, e)

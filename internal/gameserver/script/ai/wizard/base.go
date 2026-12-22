@@ -44,7 +44,7 @@ func BaseHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1") {
+			if strings.EqualFold(e.Name, timer1) {
 				if n.IntParam("AttackLowLevel") == 1 {
 					n.LookNeighbor()
 				}
@@ -84,7 +84,7 @@ func BaseHooks() script.Hooks {
 				}
 			}
 			if called.IntParam("AttackLowLevel") == 1 && !fighting(called.Intention()) {
-				s.StartTimer("1", called, nil, 7000*time.Millisecond)
+				s.StartTimer(timer1, called, nil, 7000*time.Millisecond)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -100,7 +100,7 @@ func BaseHooks() script.Hooks {
 						hateList.Clear()
 						hateList.Add(c, 7*100)
 					}
-					s.StartTimer("1", n, nil, 7000*time.Millisecond)
+					s.StartTimer(timer1, n, nil, 7000*time.Millisecond)
 				}
 			}
 			base.SeeCreature(s, e)
@@ -174,7 +174,7 @@ func attacked(s *script.Script, e script.Attacked) bool {
 	mostHated := hateList.MostHated()
 
 	if n.IntParam("AttackLowLevel") == 1 && !fighting(intention) {
-		s.StartTimer("1", n, nil, 7000*time.Millisecond)
+		s.StartTimer(timer1, n, nil, 7000*time.Millisecond)
 	}
 
 	if attacker.Playable() && mostHated != nil && !script.Same(mostHated, attacker) && n.IntParam("AttackLowHP") == 1 && attackerHPRatio <= 0.3 && s.Rnd(100) < 10 {

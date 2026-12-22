@@ -23,14 +23,14 @@ func PassiveUsePowershot() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.Int(script.SlotIntAI2) == 0 && n.Distance2D(e.Attacker) < 100 {
-				s.StartTimer("100002", n, nil, 2000*time.Millisecond)
+				s.StartTimer(timer100002, n, nil, 2000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 1)
 				n.SetSlot(script.SlotCreature1, e.Attacker)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "100002") {
+			if strings.EqualFold(e.Name, timer100002) {
 				n := e.NPC
 				n.AddFleeDesire(n.Slot(script.SlotCreature1), n.MaxDriftRange(), 10000)
 				n.SetInt(script.SlotIntAI2, 0)

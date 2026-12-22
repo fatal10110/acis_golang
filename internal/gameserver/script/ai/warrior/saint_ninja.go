@@ -26,9 +26,9 @@ func SaintNinja() script.Script {
 			n.SetInt(script.SlotIntAI0, 0)
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			if n.IntParam("IsMainForm") == 0 {
-				s.StartTimer("2000", n, nil, 60000*5*time.Millisecond)
+				s.StartTimer(timer2000, n, nil, 60000*5*time.Millisecond)
 			}
-			s.StartTimer("2001", n, nil, 60000*time.Millisecond)
+			s.StartTimer(timer2001, n, nil, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -44,18 +44,18 @@ func SaintNinja() script.Script {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2000") {
+			if strings.EqualFold(e.Name, timer2000) {
 				if n.Intention() != script.IntentionAttack {
 					// A form that vanishes reaches no parent.
 					s.Spawner().DecayMe(n)
 					return ""
 				}
-				s.StartTimer("2000", n, nil, 60000*5*time.Millisecond)
-			} else if strings.EqualFold(e.Name, "2001") {
+				s.StartTimer(timer2000, n, nil, 60000*5*time.Millisecond)
+			} else if strings.EqualFold(e.Name, timer2001) {
 				if n.Intention() != script.IntentionAttack {
 					n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 				}
-				s.StartTimer("2001", n, nil, 60000*5*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 60000*5*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},

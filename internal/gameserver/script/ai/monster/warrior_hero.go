@@ -16,9 +16,9 @@ func WarriorHero() script.Script {
 	return script.Script{Dir: "ai/individual/Monster", Behavior: true, NPCs: []int32{21260}, Hooks: base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				n.DeleteMe()
-			} else if strings.EqualFold(e.Name, "3002") {
+			} else if strings.EqualFold(e.Name, timer3002) {
 				n.Say(script.NpcString(int32(1000434 + s.Rnd(7))))
 			}
 			return base.Timer(s, e)
@@ -31,8 +31,8 @@ func WarriorHero() script.Script {
 				}
 				n.AddAttackDesire(c0, 1000)
 			}
-			s.StartTimer("3001", n, nil, 15000*time.Millisecond)
-			s.StartTimer("3002", n, nil, 8000*time.Millisecond)
+			s.StartTimer(timer3001, n, nil, 15000*time.Millisecond)
+			s.StartTimer(timer3002, n, nil, 8000*time.Millisecond)
 			base.Created(s, e)
 		},
 	})}

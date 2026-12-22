@@ -16,7 +16,7 @@ func PartyPrivatePriestBuffer() script.Script {
 	base := PartyPrivateHooks()
 	return script.Script{Dir: partyPrivateDir, Behavior: true, NPCs: []int32{22131}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("5001", e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer5001, e.NPC, nil, 20000*time.Millisecond, 20000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -41,7 +41,7 @@ func PartyPrivatePriestBuffer() script.Script {
 			base.SeeCreature(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, script.Timer{Name: e.Name, NPC: e.NPC})
@@ -63,7 +63,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 	base := PartyPrivateHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if i := n.Intention(); i != script.IntentionAttack && i != script.IntentionCast {
 					n.SetInt(script.SlotIntAI0, 0)
@@ -75,7 +75,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
-				s.StartTimer("2001", n, nil, 20000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 20000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 0)
 			}
 			return base.Timer(s, e)
@@ -95,7 +95,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 					n.SetInt(script.SlotIntAI1, 1)
 				}
 			} else {
-				s.StartTimer("2001", n, nil, 20000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 20000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 0)
 			}
 			base.Attacked(s, e)

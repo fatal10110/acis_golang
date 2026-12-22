@@ -26,7 +26,7 @@ func RoyalRushStrongMan1() script.Script {
 			n.LookNeighbor()
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 
-			s.StartTimerAtFixedRate("6001", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer6001, n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 
 			base.Created(s, e)
 		},
@@ -75,7 +75,7 @@ func RoyalRushStrongMan1() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "6001") {
+			if strings.EqualFold(e.Name, timer6001) {
 				if s.Now().Minute() >= 55 {
 					e.NPC.DeleteMe()
 				}
@@ -104,7 +104,7 @@ func RoyalRushStrongMan2() script.Script {
 			n.LookNeighbor()
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 
-			s.StartTimerAtFixedRate("6001", n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer6001, n, nil, 60000*time.Millisecond, 60000*time.Millisecond)
 
 			base.Created(s, e)
 		},
@@ -153,7 +153,7 @@ func RoyalRushStrongMan2() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "6001") {
+			if strings.EqualFold(e.Name, timer6001) {
 				if s.Now().Minute() >= 55 {
 					e.NPC.DeleteMe()
 				}

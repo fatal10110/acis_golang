@@ -16,13 +16,13 @@ func MoveAroundFixed() script.Script {
 		NPCs: []int32{31032, 31033, 31034, 31035, 31036},
 		Hooks: base.With(script.Hooks{
 			OnCreated: func(s *script.Script, e script.Created) {
-				s.StartTimerAtFixedRate("5001", e.NPC, nil, 300000*time.Millisecond, 300000*time.Millisecond)
+				s.StartTimerAtFixedRate(respawnPointTimer, e.NPC, nil, 300000*time.Millisecond, 300000*time.Millisecond)
 
 				base.Created(s, e)
 			},
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
-				if strings.EqualFold(e.Name, "5001") {
+				if strings.EqualFold(e.Name, respawnPointTimer) {
 					if n.Intention() != script.IntentionAttack {
 						n.TeleportTo(s.Spawner().DrawSpawnLocation(n))
 					}

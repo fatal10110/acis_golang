@@ -26,7 +26,7 @@ func RoyalRushWarriorPhysicalSpecial() script.Script {
 			n := e.NPC
 			if selfBuff, ok := n.SkillByType(npc.SkillTypeSelfBuff); ok {
 				n.AddCastDesire(n, selfBuff, 1000000)
-				s.StartTimerAtFixedRate("3000", n, nil, 120000*time.Millisecond, 120000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer3000, n, nil, 120000*time.Millisecond, 120000*time.Millisecond)
 			}
 			n.SetInt(script.SlotIntAI0, 0)
 		},
@@ -65,7 +65,7 @@ func RoyalRushWarriorPhysicalSpecial() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3000") {
+			if strings.EqualFold(e.Name, timer3000) {
 				n := e.NPC
 				if selfBuff, ok := n.SkillByType(npc.SkillTypeSelfBuff); ok && s.AbnormalLevel(n, selfBuff) <= 0 {
 					n.AddCastDesire(n, selfBuff, 1000000)

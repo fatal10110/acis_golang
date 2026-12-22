@@ -31,7 +31,7 @@ func bossForTeleportDungeonHooks() script.Hooks {
 		},
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("2003", n, nil, 180000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2003, n, nil, 180000*time.Millisecond, 60000*time.Millisecond)
 			s.Spawner().SendMakerEvent(n.MakerName(), "2", 0, 0)
 			n.SetInt(script.SlotIntAI0, s.CurrentTick())
 			base.Created(s, e)
@@ -41,7 +41,7 @@ func bossForTeleportDungeonHooks() script.Hooks {
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "2003") {
+			if strings.EqualFold(e.Name, timer2003) {
 				if s.ElapsedTicks(n.Int(script.SlotIntAI0)) > 60*3 {
 					s.Spawner().SendMakerEvent(n.MakerName(), "3", 0, 0)
 				} else {

@@ -20,7 +20,7 @@ func PartyLeaderCorpseNecroAggressive() script.Script {
 	base := partyLeaderDD2Hooks()
 	return script.Script{Dir: partyLeaderDir, Behavior: true, NPCs: []int32{21596, 21599}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3456", e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3456, e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -40,7 +40,7 @@ func PartyLeaderCorpseNecroAggressive() script.Script {
 			base.SeeCreature(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3456") {
+			if strings.EqualFold(e.Name, timer3456) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, e)

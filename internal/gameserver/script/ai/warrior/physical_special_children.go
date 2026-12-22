@@ -42,7 +42,7 @@ func PhysicalSpecialDebuffAggressive() script.Script {
 					n.SetInt(script.SlotIntAI2, 1)
 				}
 			} else {
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if attacker.Playable() && script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
@@ -62,7 +62,7 @@ func PhysicalSpecialDebuffAggressive() script.Script {
 			base.ClanAttacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if n.Intention() != script.IntentionAttack && n.Intention() != script.IntentionCast {
 					n.SetInt(script.SlotIntAI1, 0)
@@ -76,7 +76,7 @@ func PhysicalSpecialDebuffAggressive() script.Script {
 						}
 					}
 				}
-				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 5000*time.Millisecond)
 				n.SetInt(script.SlotIntAI2, 0)
 			}
 			return base.Timer(s, e)

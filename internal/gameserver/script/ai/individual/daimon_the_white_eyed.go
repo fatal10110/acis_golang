@@ -32,7 +32,7 @@ func DaimonTheWhiteEyed() script.Script {
 		},
 		Hooks: script.Hooks{
 			OnTimer: func(s *script.Script, e script.Timer) string {
-				if strings.EqualFold(e.Name, "6543") {
+				if strings.EqualFold(e.Name, timer6543) {
 					e.NPC.SetInt(script.SlotIntAI0, 0)
 				}
 				var base script.Hooks
@@ -52,7 +52,7 @@ func DaimonTheWhiteEyed() script.Script {
 						n.Say(script.NpcString(chat[s.Rnd(len(chat))]))
 						n.SetInt(script.SlotIntAI0, 1)
 
-						s.StartTimer("6543", n, nil, 30000*time.Millisecond)
+						s.StartTimer(timer6543, n, nil, 30000*time.Millisecond)
 					}
 
 					if fighter {
@@ -66,7 +66,7 @@ func DaimonTheWhiteEyed() script.Script {
 						n.Say(script.NpcString(chat[s.Rnd(len(chat))]))
 						n.SetInt(script.SlotIntAI0, 1)
 
-						s.StartTimer("6543", n, nil, 30000*time.Millisecond)
+						s.StartTimer(timer6543, n, nil, 30000*time.Millisecond)
 					}
 
 					if fighter {

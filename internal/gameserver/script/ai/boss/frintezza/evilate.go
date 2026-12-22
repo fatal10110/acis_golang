@@ -18,22 +18,22 @@ func EvilateA() script.Script {
 	base := defaultnpc.New().Hooks
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{29049}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("1000", e.NPC, nil, 45000*time.Millisecond)
+			s.StartTimer(timer1000, e.NPC, nil, 45000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			at := spiritPoint(n)
 			switch {
-			case strings.EqualFold(e.Name, "1000"):
+			case strings.EqualFold(e.Name, timer1000):
 				s.Spawner().CreateOnePrivateEx(n, 29050, at, 0, script.Params{})
-				s.StartTimer("1001", n, nil, 20000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1001"):
+				s.StartTimer(timer1001, n, nil, 20000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1001):
 				s.Spawner().CreateOnePrivateEx(n, 29050, at, 0, script.Params{})
-				s.StartTimer("1002", n, nil, 20000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1002"):
+				s.StartTimer(timer1002, n, nil, 20000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1002):
 				s.Spawner().CreateOnePrivateEx(n, 29050, at, 0, script.Params{})
-				s.StartTimer("1003", n, nil, 20000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1003"):
+				s.StartTimer(timer1003, n, nil, 20000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1003):
 				s.Spawner().CreateOnePrivateEx(n, 29050, at, 0, script.Params{})
 			}
 			return base.Timer(s, e)
@@ -57,16 +57,16 @@ func EvilateB() script.Script {
 	base := defaultnpc.New().Hooks
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{29048}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("1000", e.NPC, nil, 45000*time.Millisecond)
+			s.StartTimer(timer1000, e.NPC, nil, 45000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			at := spiritPoint(n)
 			switch {
-			case strings.EqualFold(e.Name, "1000"):
+			case strings.EqualFold(e.Name, timer1000):
 				s.Spawner().CreateOnePrivateEx(n, 29051, at, 0, script.Params{})
-				s.StartTimer("1001", n, nil, 20000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1001"):
+				s.StartTimer(timer1001, n, nil, 20000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1001):
 				s.Spawner().CreateOnePrivateEx(n, 29051, at, 0, script.Params{})
 			}
 			return base.Timer(s, e)

@@ -97,9 +97,9 @@ func runAwayPhysicalSpecialHooks() script.Hooks {
 					n.RemoveAllDesire()
 					n.AddWanderDesire(5, 50)
 					n.SetInt(script.SlotIntAI0, 2)
-					name := "2002"
+					name := timer2002
 					if s.Rnd(100) < 50 {
-						name = "2001"
+						name = timer2001
 					}
 					s.StartTimer(name, n, nil, 1000*time.Millisecond)
 				}
@@ -112,7 +112,7 @@ func runAwayPhysicalSpecialHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "2001"):
+			case strings.EqualFold(e.Name, timer2001):
 				if n.Int(script.SlotIntAI0) == 2 {
 					if c0 := n.Slot(script.SlotCreature0); c0 != nil {
 						n.AddAttackDesire(c0, 1000)
@@ -120,12 +120,12 @@ func runAwayPhysicalSpecialHooks() script.Hooks {
 					}
 					n.SetInt(script.SlotIntAI0, 3)
 				}
-			case strings.EqualFold(e.Name, "2002"):
+			case strings.EqualFold(e.Name, timer2002):
 				if n.Int(script.SlotIntAI0) == 2 {
 					if n.HPRatio() == 1.0 {
 						n.AddMoveToDesire(n.SpawnLocation(), 50000)
 					} else {
-						s.StartTimer("2002", n, nil, 1000*time.Millisecond)
+						s.StartTimer(timer2002, n, nil, 1000*time.Millisecond)
 					}
 				}
 			}

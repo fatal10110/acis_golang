@@ -111,7 +111,7 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 			n.SetInt(npc.IntQuest1, 0)
 			n.SetSlot(script.SlotCreature0, n)
 			s.BroadcastScriptEvent(n, 0, n.ObjectID(), andreasBroadcastRange(n)*2)
-			s.StartTimer("6008", n, nil, 5*60*60000*time.Millisecond)
+			s.StartTimer(timer6008, n, nil, 5*60*60000*time.Millisecond)
 			silhouettes := [4]int32{n.IntParam("private1_silhouette"), n.IntParam("private2_silhouette"), n.IntParam("private3_silhouette"), n.IntParam("private4_silhouette")}
 			xs := [4]int32{n.IntParamOr("private1_pos_x", -91), n.IntParamOr("private2_pos_x", -48), n.IntParamOr("private3_pos_x", -91), n.IntParamOr("private4_pos_x", -48)}
 			ys := [4]int32{n.IntParamOr("private1_pos_y", -95), n.IntParamOr("private2_pos_y", -130), n.IntParamOr("private3_pos_y", 95), n.IntParamOr("private4_pos_y", 130)}
@@ -126,7 +126,7 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 			if n.Int(script.SlotIntAI3) != 0 || n.Int(script.SlotIntAI4) != 0 {
 				n.SetInt(script.SlotIntAI2, 0)
 				if n.Slot(script.SlotCreature0) != nil {
-					s.StartTimer("6005", n, nil, 5000*time.Millisecond)
+					s.StartTimer(timer6005, n, nil, 5000*time.Millisecond)
 				}
 			} else if n.Int(script.SlotIntAI3) < 3 || n.Int(script.SlotIntAI3) >= 7 {
 				n.AddMoveToDesire(andreasStart(n), 30)
@@ -157,7 +157,7 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "6008"):
+			case strings.EqualFold(e.Name, timer6008):
 				if n.Int(script.SlotIntAI2) == 0 && n.Int(script.SlotIntAI3) == 0 && n.Int(script.SlotIntAI4) == 0 && script.Same(n.Slot(script.SlotCreature0), n) &&
 					n.Intention() != script.IntentionAttack && n.Intention() != script.IntentionCast {
 					andreasMakerEvent(s, n, "1000", andreasCombat1()...)
@@ -166,20 +166,20 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 					s.BroadcastScriptEvent(n, 6, n.ObjectID(), andreasBroadcastRange(n)*2)
 					n.DeleteMe()
 				} else {
-					s.StartTimer("6008", n, e.Player, 30*60*1000*time.Millisecond)
+					s.StartTimer(timer6008, n, e.Player, 30*60*1000*time.Millisecond)
 				}
-			case strings.EqualFold(e.Name, "6007"):
+			case strings.EqualFold(e.Name, timer6007):
 				n.RemoveAllDesire()
 				n.HateList().CleanAll()
 				n.SetInt(npc.IntQuest0, 1)
-			case strings.EqualFold(e.Name, "6006"):
+			case strings.EqualFold(e.Name, timer6006):
 				if i0 := s.ElapsedTicks(n.Int(npc.IntQuest1)); i0 > (30 * 60) {
 					n.RemoveAllAttackDesire()
 					s.BroadcastScriptEvent(n, 7, 0, andreasBroadcastRange(n))
 				} else {
-					s.StartTimer("6006", n, e.Player, 60000*time.Millisecond)
+					s.StartTimer(timer6006, n, e.Player, 60000*time.Millisecond)
 				}
-			case strings.EqualFold(e.Name, "6005"):
+			case strings.EqualFold(e.Name, timer6005):
 				if foe := n.Slot(script.SlotCreature0); foe != nil {
 					n.SetInt(npc.IntQuest0, 0)
 					if foe.Playable() {
@@ -187,10 +187,10 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 					}
 					s.BroadcastScriptEvent(n, 10002, foe.ObjectID(), andreasSeekRange(n))
 				}
-			case strings.EqualFold(e.Name, "6004") || strings.EqualFold(e.Name, "6003"):
+			case strings.EqualFold(e.Name, timer6004) || strings.EqualFold(e.Name, timer6003):
 				n.SetInt(npc.IntQuest0, 0)
 				n.LookNeighbor()
-			case strings.EqualFold(e.Name, "6099"):
+			case strings.EqualFold(e.Name, timer6099):
 				n.AddCastDesire(n, skill.Ref{ID: 4183, Level: 1}, 1000000)
 			}
 			return base.Timer(s, e)
@@ -218,8 +218,8 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 						n.TeleportTo(tel1)
 					}
 					n.SetInt(script.SlotIntAI4, 3)
-					s.StartTimer("6007", n, nil, 500*time.Millisecond)
-					s.StartTimer("6005", n, nil, 10000*time.Millisecond)
+					s.StartTimer(timer6007, n, nil, 500*time.Millisecond)
+					s.StartTimer(timer6005, n, nil, 10000*time.Millisecond)
 				case 1:
 					if e.Success {
 						switch i0 := s.Rnd(3); i0 {
@@ -233,8 +233,8 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 					}
 					n.SetInt(script.SlotIntAI4, 2)
 					andreasMakerEvent(s, n, "1001", andreasCombat2()...)
-					s.StartTimer("6007", n, nil, 500*time.Millisecond)
-					s.StartTimer("6004", n, nil, 10000*time.Millisecond)
+					s.StartTimer(timer6007, n, nil, 500*time.Millisecond)
+					s.StartTimer(timer6004, n, nil, 10000*time.Millisecond)
 				case 0:
 					if e.Success {
 						if i0 := s.Rnd(2); i0 == 0 {
@@ -245,8 +245,8 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 					}
 					n.SetInt(script.SlotIntAI4, 1)
 					andreasMakerEvent(s, n, "1001", andreasCombat1()...)
-					s.StartTimer("6007", n, nil, 500*time.Millisecond)
-					s.StartTimer("6003", n, nil, 10000*time.Millisecond)
+					s.StartTimer(timer6007, n, nil, 500*time.Millisecond)
+					s.StartTimer(timer6003, n, nil, 10000*time.Millisecond)
 				}
 			}
 			base.UseSkillFinished(s, e)
@@ -256,7 +256,7 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 			if e.EventID < 9 {
 				n.SetInt(script.SlotIntAI3, e.EventID)
 				if e.EventID == 1 {
-					s.StartTimer("6006", n, nil, 60000*time.Millisecond)
+					s.StartTimer(timer6006, n, nil, 60000*time.Millisecond)
 				}
 				if e.EventID > 0 {
 					n.SetInt(npc.IntQuest1, s.CurrentTick())
@@ -274,7 +274,7 @@ func bossType4AndreasAggressiveHooks() script.Hooks {
 				andreasReset(n)
 				n.AddMoveToDesire(andreasStart(n), 30)
 			case 3:
-				s.StartTimer("6099", n, nil, 6700*time.Millisecond)
+				s.StartTimer(timer6099, n, nil, 6700*time.Millisecond)
 			}
 		},
 		OnMyDying: func(s *script.Script, e script.MyDying) {

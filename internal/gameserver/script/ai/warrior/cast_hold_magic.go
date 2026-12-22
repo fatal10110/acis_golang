@@ -43,7 +43,7 @@ func castHoldMagicHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				i6 := s.Rnd(100)
-				s.StartTimer("2001", n, nil, 12000*time.Millisecond)
+				s.StartTimer(timer2001, n, nil, 12000*time.Millisecond)
 				if n.Int(script.SlotIntAI0) == 0 {
 					if distance := n.Distance2D(attacker); distance > 300 {
 						if i6 < 50 {
@@ -62,7 +62,7 @@ func castHoldMagicHooks() script.Hooks {
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				n := e.NPC
 				if c0 := n.LastAttacker(); c0 != nil && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 80 {
 					castHold(n, c0)
@@ -96,15 +96,15 @@ func OrfenPrivateRiba() script.Script {
 	base := castHoldMagicHooks()
 	return script.Script{Dir: "ai/individual/Monster/WarriorBase/Warrior/WarriorCastHoldMagicAggressive", Behavior: true, NPCs: []int32{29017}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("5001", e.NPC, nil, coreShuffleDelay(s))
+			s.StartTimer(timer5001, e.NPC, nil, coreShuffleDelay(s))
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "5001") {
+			if strings.EqualFold(e.Name, timer5001) {
 				if s.Rnd(100) < 66 {
 					e.NPC.RandomizeAttack()
 				}
-				s.StartTimer("5001", e.NPC, nil, coreShuffleDelay(s))
+				s.StartTimer(timer5001, e.NPC, nil, coreShuffleDelay(s))
 			}
 			return base.Timer(s, script.Timer{Name: e.Name, NPC: e.NPC})
 		},

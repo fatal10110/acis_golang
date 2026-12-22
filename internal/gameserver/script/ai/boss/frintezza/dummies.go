@@ -18,10 +18,10 @@ func FollowerDummy() script.Script {
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{29053}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			e.NPC.AddCastDesire(e.NPC, skill.Ref{ID: 5004, Level: 1}, 1000000)
-			s.StartTimer("1001", e.NPC, nil, 10200*time.Millisecond)
+			s.StartTimer(timer1001, e.NPC, nil, 10200*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				e.NPC.DeleteMe()
 			}
 			return base.Timer(s, e)

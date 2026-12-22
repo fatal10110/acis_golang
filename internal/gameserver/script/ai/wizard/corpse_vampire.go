@@ -170,7 +170,7 @@ func CorpseVampireTeleport() script.Script {
 	base := corpseVampireBasicHooks()
 	return script.Script{Dir: corpseVampireDir, Behavior: true, NPCs: []int32{21588, 21589}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3000", e.NPC, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3000, e.NPC, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -191,7 +191,7 @@ func CorpseVampireTeleport() script.Script {
 			}
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3000") {
+			if strings.EqualFold(e.Name, timer3000) {
 				e.NPC.LookNeighbor()
 			}
 			return base.Timer(s, e)

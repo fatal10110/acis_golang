@@ -17,18 +17,18 @@ func QueenAntPrivateGuardAnt() script.Script {
 	base := AggressiveHooks()
 	return script.Script{Dir: aggressiveDir, Behavior: true, NPCs: []int32{29004}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("3001", e.NPC, nil, coreShuffleDelay(s))
-			s.StartTimerAtFixedRate("3002", e.NPC, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimer(timer3001, e.NPC, nil, coreShuffleDelay(s))
+			s.StartTimerAtFixedRate(timer3002, e.NPC, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "3001") {
+			if strings.EqualFold(e.Name, timer3001) {
 				if s.Rnd(100) < 66 {
 					n.RandomizeAttack()
 				}
-				s.StartTimer("3001", n, nil, coreShuffleDelay(s))
-			} else if strings.EqualFold(e.Name, "3002") {
+				s.StartTimer(timer3001, n, nil, coreShuffleDelay(s))
+			} else if strings.EqualFold(e.Name, timer3002) {
 				if !n.InMyTerritory() {
 					n.TeleportTo(n.SpawnLocation())
 					n.RemoveAllAttackDesire()

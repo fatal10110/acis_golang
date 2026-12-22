@@ -34,12 +34,12 @@ func PartyLeaderPhysicalSpecialSummonHooks() script.Hooks {
 				i2 := s.Rnd(50) - 25
 				at := script.LocOf(n)
 				s.Spawner().CreateOnePrivateEx(n, n.IntParam("silhouette"), script.Loc{X: at.X + i1, Y: at.Y + i2, Z: at.Z}, 0, script.Params{P1: 1000, P2: e.Attacker.ObjectID()})
-				s.StartTimer("6006", n, nil, 5000*time.Millisecond)
+				s.StartTimer(timer6006, n, nil, 5000*time.Millisecond)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "6006") {
+			if strings.EqualFold(e.Name, timer6006) {
 				e.NPC.SetInt(script.SlotIntAI1, 0)
 			}
 			return base.Timer(s, script.Timer{Name: e.Name, NPC: e.NPC})

@@ -80,11 +80,11 @@ func PhysicalSpecialGatheringAggressive() script.Script {
 	base := PhysicalSpecialAggressiveHooks()
 	return script.Script{Dir: physicalSpecialDir, Behavior: true, NPCs: []int32{21676, 21699, 21722, 21745, 21768, 21791}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimerAtFixedRate("3100", e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer3100, e.NPC, nil, 5000*time.Millisecond, 5000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "3100") {
+			if strings.EqualFold(e.Name, timer3100) {
 				s.BroadcastScriptEvent(e.NPC, eventCallChildren, e.NPC.ObjectID(), 500)
 			}
 			return base.Timer(s, e)

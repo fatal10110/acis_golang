@@ -29,16 +29,16 @@ func PartyLeaderSaintAggressive() script.Script {
 	base := partyLeaderHooks()
 	return script.Script{Dir: partyLeaderDir, Behavior: true, NPCs: []int32{21544, 21541}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			s.StartTimer("1005", e.NPC, nil, 5000*time.Millisecond)
+			s.StartTimer(timer1005, e.NPC, nil, 5000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1005") {
+			if strings.EqualFold(e.Name, timer1005) {
 				if n.Intention() != script.IntentionAttack || s.Rnd(100) < 33 {
 					n.CastByType(n, npc.SkillTypeSelfRangeBuff, 1000000)
 				}
-				s.StartTimer("1005", n, nil, 120000*time.Millisecond)
+				s.StartTimer(timer1005, n, nil, 120000*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},

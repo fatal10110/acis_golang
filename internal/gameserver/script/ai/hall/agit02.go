@@ -86,13 +86,13 @@ func Dietrich() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.Shout(script.NpcString(1000277))
-			s.StartTimerAtFixedRate("1001", n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1001, n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 			n.SetSlot(script.SlotCreature0, n)
 			n.SetInt(script.SlotIntAI0, 0)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				if !n.InMyTerritory() && s.Rnd(3) < 1 && n.HasMaster() {
 					n.TeleportTo(n.Master())
@@ -143,19 +143,19 @@ func Gustav() script.Script {
 			for _, p := range gustavPrivates() {
 				s.Spawner().CreateOnePrivateEx(n, p.id, script.Loc{X: p.x, Y: p.y, Z: p.z, Heading: p.heading}, 0, script.Params{})
 			}
-			s.StartTimerAtFixedRate("1001", n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1001, n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				if !n.InMyTerritory() && s.Rnd(3) < 1 {
 					n.TeleportTo(n.SpawnLocation())
 					n.RemoveAllAttackDesire()
 				}
 				shuffle(s, n)
 			}
-			if strings.EqualFold(e.Name, "1002") {
+			if strings.EqualFold(e.Name, timer1002) {
 				n.DoDie(n)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
@@ -171,7 +171,7 @@ func Gustav() script.Script {
 		},
 		OnUseSkillFinished: func(s *script.Script, e script.UseSkillFinished) {
 			if escaped(e.NPC, e) {
-				s.StartTimer("1002", e.NPC, nil, 3000*time.Millisecond)
+				s.StartTimer(timer1002, e.NPC, nil, 3000*time.Millisecond)
 			}
 		},
 		OnSeeSpell: spellHate,
@@ -239,11 +239,11 @@ func Mikhail() script.Script {
 			n := e.NPC
 			n.Shout(script.NpcString(1000276))
 			n.SetInt(script.SlotIntAI0, 0)
-			s.StartTimerAtFixedRate("1001", n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1001, n, nil, 1000*time.Millisecond, 60000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				if !n.InMyTerritory() && s.Rnd(3) < 1 && n.HasMaster() {
 					n.TeleportTo(n.Master())

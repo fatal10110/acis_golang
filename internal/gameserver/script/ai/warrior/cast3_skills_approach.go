@@ -19,12 +19,12 @@ const cast3ApproachDir = "ai/individual/Monster/WarriorBase/Warrior/WarriorCast3
 // instead casts it 3 seconds later (timer "2002") and, called by the NPC
 // it replaced, stuns and attacks the creature that one named.
 func selfBuffCreated(s *script.Script, n *script.NPC) {
-	s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+	s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 	if n.IntParam("IsTransform") == 0 {
 		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 		return
 	}
-	s.StartTimer("2002", n, nil, 3000*time.Millisecond)
+	s.StartTimer(timer2002, n, nil, 3000*time.Millisecond)
 	if n.Int(script.SlotParam1) == 1000 {
 		if c0 := s.Object(n.Int(script.SlotParam2)); c0 != nil {
 			n.AddCastDesire(c0, skill.Ref{ID: 4663, Level: 1}, 10000)
@@ -37,13 +37,13 @@ func selfBuffCreated(s *script.Script, n *script.NPC) {
 // out of a fight when the NPC lost it, "2002" casts it.
 func selfBuffTimer(s *script.Script, e script.Timer) {
 	n := e.NPC
-	if strings.EqualFold(e.Name, "2001") {
+	if strings.EqualFold(e.Name, timer2001) {
 		if n.Intention() != script.IntentionAttack {
 			if selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff); s.AbnormalLevel(n, selfBuff) <= 0 {
 				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 		}
-	} else if strings.EqualFold(e.Name, "2002") {
+	} else if strings.EqualFold(e.Name, timer2002) {
 		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 	}
 }

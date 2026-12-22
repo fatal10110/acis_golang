@@ -27,11 +27,11 @@ func CorpseVampireHooks() script.Hooks {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
-			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer2001, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "2001") {
+			if strings.EqualFold(e.Name, timer2001) {
 				if n := e.NPC; n.Intention() != script.IntentionAttack {
 					n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 				}

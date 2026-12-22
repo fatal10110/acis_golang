@@ -56,7 +56,7 @@ func privateHealerHooks() script.Hooks {
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				if s.Rnd(3) < 1 {
 					e.NPC.CastByType(e.NPC, npc.SkillTypeSelfRangeBuffA, 1000000)
 				}
@@ -124,7 +124,7 @@ func privateWizardHooks() script.Hooks {
 			base.Created(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				fleeNear(e.NPC)
 			}
 			return base.Timer(s, e)

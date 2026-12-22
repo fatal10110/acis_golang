@@ -17,16 +17,16 @@ func SacrificialVictim() script.Script {
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{32038}, Hooks: base.With(script.Hooks{
 		OnScriptEvent: func(s *script.Script, e script.ScriptEvent) {
 			if e.EventID == 3 {
-				s.StartTimer("998", e.NPC, nil, 10000*time.Millisecond)
+				s.StartTimer(timer998, e.NPC, nil, 10000*time.Millisecond)
 			}
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "998"):
+			case strings.EqualFold(e.Name, timer998):
 				n.AddSocialDesire(1, 7000, 1000)
-				s.StartTimer("999", n, e.Player, 5000*time.Millisecond)
-			case strings.EqualFold(e.Name, "999"):
+				s.StartTimer(timer999, n, e.Player, 5000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer999):
 				s.Spawner().CreateOnePrivateEx(n, 22145, here(n), 0, script.Params{})
 				n.DeleteMe()
 			}

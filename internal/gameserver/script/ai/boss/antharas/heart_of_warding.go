@@ -48,7 +48,7 @@ func HeartOfWarding() script.Script {
 			},
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
-				if strings.EqualFold(e.Name, "3001") {
+				if strings.EqualFold(e.Name, wakeTimer) {
 					switch {
 					case n.Int(slotEntrants) <= 90:
 						if c, ok := n.Slot(script.SlotCreature0).(*script.NPC); ok {
@@ -116,7 +116,7 @@ func heartEvent(s *script.Script, e script.Event) string {
 							// Bound to no player, so the first entrant
 							// logging out inside the wait does not cancel
 							// the wake (owner-approved divergence, #5132).
-							s.StartTimer("3001", n, nil, s.BossWaitTimes().Antharas)
+							s.StartTimer(wakeTimer, n, nil, s.BossWaitTimes().Antharas)
 
 							n.SetSlot(script.SlotCreature0, c0)
 							n.SetSlot(script.SlotCreature1, c1)

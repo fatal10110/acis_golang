@@ -82,9 +82,9 @@ func GameManager(w *WateringGame) script.Script {
 				n.SetSlot(slot, nil)
 			}
 			n.SetInt(npc.IntQuest0, -1)
-			s.StartTimer("1004", n, nil, 6*10000*time.Millisecond)
-			s.StartTimer("1005", n, nil, 45000*time.Millisecond)
-			s.StartTimer("1001", n, nil, 10000*time.Millisecond)
+			s.StartTimer(timer1004, n, nil, 6*10000*time.Millisecond)
+			s.StartTimer(timer1005, n, nil, 45000*time.Millisecond)
+			s.StartTimer(timer1001, n, nil, 10000*time.Millisecond)
 		},
 		OnFirstTalk: func(s *script.Script, e script.FirstTalk) string {
 			joinParty(players, e.NPC, e.Player)
@@ -141,7 +141,7 @@ func GameManager(w *WateringGame) script.Script {
 			case e.EventID == circle && e.Arg1 == 20001:
 				// The slowing area of the circle is not switched on: the
 				// script leaves it out too, and only arms its end.
-				s.StartTimer("5001", n, nil, 60000*time.Millisecond)
+				s.StartTimer(timer5001, n, nil, 60000*time.Millisecond)
 			case e.EventID == 1 && e.Arg1 == 10000:
 				n.SetInt(npc.IntQuest0, e.Arg2)
 				n.BroadcastOnScreen(10000, quizWord(e.Arg2))
@@ -163,22 +163,22 @@ func GameManager(w *WateringGame) script.Script {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "5001"):
+			case strings.EqualFold(e.Name, timer5001):
 				// The end of the slowing area, left out as its start is.
 			case strings.EqualFold(e.Name, "5002"):
 				pour(s, n)
 			case strings.EqualFold(e.Name, "5005"):
 				s.BroadcastScriptEventEx(n, int32(w.circle.Get()), 40000, 0, 1000)
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, timer1001):
 				n.LookNeighbor()
 				if w.gameMaster.Get() == 1 {
 					n.Shout(script.NpcString(1010633))
-					s.StartTimer("2001", n, e.Player, 1000*time.Millisecond)
+					s.StartTimer(timer2001, n, e.Player, 1000*time.Millisecond)
 				}
-			case strings.EqualFold(e.Name, "9999"):
+			case strings.EqualFold(e.Name, timer9999):
 				n.LookNeighbor()
-				s.StartTimer("9999", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2001"):
+				s.StartTimer(timer9999, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2001):
 				// Only the first circle's manager draws the word: the
 				// screen message reaches the other circles anyway.
 				if w.circle.Get() != 1 {
@@ -188,8 +188,8 @@ func GameManager(w *WateringGame) script.Script {
 				n.BroadcastOnScreen(10000, quizWord(i0))
 				n.SetInt(npc.IntQuest0, i0)
 				s.BroadcastScriptEventEx(n, 1, 10000, i0, 10000)
-				s.StartTimer("2001", n, nil, 3*60*1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1004"):
+				s.StartTimer(timer2001, n, nil, 3*60*1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1004):
 				n.LookNeighbor()
 				gourd, _ := n.Slot(npc.CreatureQuest4).(*script.NPC)
 				if seen, ok := n.Slot(npc.CreatureAI4).(*script.Player); ok && gourd != nil {
@@ -197,8 +197,8 @@ func GameManager(w *WateringGame) script.Script {
 						n.Shout(script.NpcString(1010634, leader.Name(), int(gourd.HPRatio()*100)))
 					}
 				}
-				s.StartTimer("1004", n, nil, 3*60*1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1005"):
+				s.StartTimer(timer1004, n, nil, 3*60*1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1005):
 				n.LookNeighbor()
 			}
 			return ""

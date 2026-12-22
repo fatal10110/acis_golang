@@ -69,10 +69,10 @@ func PrivateStandardHooks() script.Hooks {
 				n.DeleteMe()
 				return
 			}
-			s.StartTimer("1001", n, nil, 2000*time.Millisecond)
+			s.StartTimer(timer1001, n, nil, 2000*time.Millisecond)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				n := e.NPC
 				master := n.Master()
 				if n.Distance2D(master) > 500 && !master.Dead() && n.Intention() != script.IntentionAttack {
@@ -86,7 +86,7 @@ func PrivateStandardHooks() script.Hooks {
 					n.DeleteMe()
 					return ""
 				}
-				s.StartTimerAtFixedRate("1001", n, e.Player, 60*1000*time.Millisecond, 60*1000*time.Millisecond)
+				s.StartTimerAtFixedRate(timer1001, n, e.Player, 60*1000*time.Millisecond, 60*1000*time.Millisecond)
 			}
 			return base.Timer(s, e)
 		},

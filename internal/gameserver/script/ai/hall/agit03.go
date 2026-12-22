@@ -55,14 +55,14 @@ func Giselle() script.Script {
 	return script.Script{Dir: dir, Behavior: true, NPCs: []int32{giselleID}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			e.NPC.Shout(script.NpcString(1010637))
-			s.StartTimer("1003", e.NPC, nil, 1000*time.Millisecond)
+			s.StartTimer(timer1003, e.NPC, nil, 1000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: vonHellmannAttacked,
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1003") {
+			if strings.EqualFold(e.Name, timer1003) {
 				e.NPC.CastByType(e.NPC, npc.SkillTypeSelfRangeBuffA, 1000000)
-				s.StartTimer("1003", e.NPC, e.Player, 300000*time.Millisecond)
+				s.StartTimer(timer1003, e.NPC, e.Player, 300000*time.Millisecond)
 			}
 			return ""
 		},
@@ -88,7 +88,7 @@ func Lidia() script.Script {
 				s.Spawner().CreateOnePrivateEx(n, p.id, script.Loc{X: p.x, Y: p.y, Z: p.z, Heading: p.heading}, 0, script.Params{})
 			}
 			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
-			s.StartTimer("1001", n, nil, 30000*time.Millisecond)
+			s.StartTimer(timer1001, n, nil, 30000*time.Millisecond)
 			n.SetInt(script.SlotIntAI1, 0)
 			base.Created(s, e)
 		},
@@ -122,10 +122,10 @@ func Lidia() script.Script {
 			}
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff, 1000000)
 				if e.NPC.Int(script.SlotIntAI1) < 2 {
-					s.StartTimer("1001", e.NPC, e.Player, 30000*time.Millisecond)
+					s.StartTimer(timer1001, e.NPC, e.Player, 30000*time.Millisecond)
 				}
 			}
 			return ""

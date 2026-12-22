@@ -46,7 +46,7 @@ func WizardHooks() script.Hooks {
 			if n.IntParam("AttackRange") == 2 {
 				n.SetInt(script.SlotIntAI4, 0)
 			}
-			s.StartTimerAtFixedRate("5002", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer5002, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -56,16 +56,16 @@ func WizardHooks() script.Hooks {
 			}
 			if n.Muted() {
 				n.SetInt(script.SlotIntAI4, 1)
-				s.StartTimer("5001", n, nil, 10000*time.Millisecond)
+				s.StartTimer(timer5001, n, nil, 10000*time.Millisecond)
 			}
 			base.Attacked(s, e)
 		},
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			n := e.NPC
 			switch {
-			case strings.EqualFold(e.Name, "5001"):
+			case strings.EqualFold(e.Name, timer5001):
 				if n.Muted() {
-					s.StartTimer("5001", n, nil, 10000*time.Millisecond)
+					s.StartTimer(timer5001, n, nil, 10000*time.Millisecond)
 				} else {
 					n.RemoveAllAttackDesire()
 					n.SetInt(script.SlotIntAI4, 0)
@@ -73,7 +73,7 @@ func WizardHooks() script.Hooks {
 						s.Attacked(s, script.Attacked{NPC: n, Attacker: mostHated, Damage: 100})
 					}
 				}
-			case strings.EqualFold(e.Name, "5002"):
+			case strings.EqualFold(e.Name, timer5002):
 				n.HateList().Refresh()
 				n.HateList().RemoveIfOutOfRange(2000)
 			}

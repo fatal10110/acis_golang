@@ -48,7 +48,7 @@ func BossType1Hooks() script.Hooks {
 	base := BossStandardHooks()
 	return base.With(script.Hooks{
 		OnTimer: func(s *script.Script, e script.Timer) string {
-			if strings.EqualFold(e.Name, "1001") {
+			if strings.EqualFold(e.Name, timer1001) {
 				if s.Rnd(5) < 1 {
 					e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuffA, 1000000)
 				}

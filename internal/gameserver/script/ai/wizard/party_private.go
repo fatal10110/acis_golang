@@ -37,8 +37,8 @@ func partyPrivateHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			s.StartTimerAtFixedRate("1002", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
-			s.StartTimerAtFixedRate("1006", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1002, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
+			s.StartTimerAtFixedRate(timer1006, n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 			n.SetInt(script.SlotIntAI0, 0)
 			base.Created(s, e)
 		},
@@ -54,11 +54,11 @@ func partyPrivateHooks() script.Hooks {
 			n := e.NPC
 			hateList := n.HateList()
 			switch {
-			case strings.EqualFold(e.Name, "1002"):
+			case strings.EqualFold(e.Name, timer1002):
 				refreshHate(hateList)
-			case strings.EqualFold(e.Name, "1003"):
+			case strings.EqualFold(e.Name, timer1003):
 				silenceRetry(s, n, e.Player, hateList)
-			case strings.EqualFold(e.Name, "1006"):
+			case strings.EqualFold(e.Name, timer1006):
 				if deadMaster(n) && !fighting(n.Intention()) {
 					s.Spawner().DecayMe(n)
 					return ""

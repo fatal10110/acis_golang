@@ -24,17 +24,17 @@ func AreaController() script.Script {
 				n := e.NPC
 				switch n.IntParam("type") {
 				case 0:
-					s.StartTimer("3001", n, nil, 2*60*1000*time.Millisecond)
+					s.StartTimer(timer3001, n, nil, 2*60*1000*time.Millisecond)
 					n.Shout(script.NpcString(1010474))
 				case 1:
-					s.StartTimer("3001", n, nil, 60*1000*time.Millisecond)
+					s.StartTimer(timer3001, n, nil, 60*1000*time.Millisecond)
 					n.Shout(script.NpcString(1010473))
 				case 2:
 					castOnSelf(n, npc.SkillTypeStatusEffect)
 					n.Shout(script.NpcString(1010472))
-					s.StartTimer("3002", n, nil, 30*1000*time.Millisecond)
+					s.StartTimer(timer3002, n, nil, 30*1000*time.Millisecond)
 				case 3:
-					s.StartTimer("3001", n, nil, 3*60*1000*time.Millisecond)
+					s.StartTimer(timer3001, n, nil, 3*60*1000*time.Millisecond)
 					n.Shout(script.NpcString(1010475))
 				}
 
@@ -42,25 +42,25 @@ func AreaController() script.Script {
 			},
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
-				if strings.EqualFold(e.Name, "3001") {
+				if strings.EqualFold(e.Name, timer3001) {
 					castOnSelf(n, npc.SkillTypeStatusEffect)
 					switch n.IntParam("type") {
 					case 0:
 						n.Shout(script.NpcString(1010477))
-						s.StartTimer("3002", n, nil, 1000*30*time.Millisecond)
+						s.StartTimer(timer3002, n, nil, 1000*30*time.Millisecond)
 					case 1:
 						n.Shout(script.NpcString(1010476))
-						s.StartTimer("3002", n, nil, 1000*30*time.Millisecond)
+						s.StartTimer(timer3002, n, nil, 1000*30*time.Millisecond)
 					case 2:
 						n.Shout(script.NpcString(1010472))
 					case 3:
 						n.Shout(script.NpcString(1010478))
-						s.StartTimer("3002", n, nil, 1000*30*time.Millisecond)
+						s.StartTimer(timer3002, n, nil, 1000*30*time.Millisecond)
 					}
 				}
-				if strings.EqualFold(e.Name, "3002") {
+				if strings.EqualFold(e.Name, timer3002) {
 					castOnSelf(n, npc.SkillTypeStatusEffect)
-					s.StartTimer("3002", n, nil, 1000*30*time.Millisecond)
+					s.StartTimer(timer3002, n, nil, 1000*30*time.Millisecond)
 				}
 
 				return base.Timer(s, script.Timer{Name: e.Name, NPC: n})

@@ -91,13 +91,13 @@ func Frintezza() script.Script {
 					s.SendScriptEvent(c1, n.ObjectID(), 0, 0)
 				}
 			case n.DBValue() == stageEntered:
-				s.StartTimer("1001", n, nil, 600000*time.Millisecond)
+				s.StartTimer(timer1001, n, nil, 600000*time.Millisecond)
 				s.Spawner().SendMakerEvent("frintessa_2515_m01", "1000", 0, 0)
 			case n.DBValue() > stageEntered && n.DBValue() <= stageTransform:
 				setTombDoors(s, 1)
 				s.Spawner().CreateOnePrivateEx(n, 29052, script.Loc{X: 174239, Y: -89809, Z: -5016, Heading: 16384}, 0, script.Params{})
 				callSong(s, n, ai1)
-				s.StartTimer("3000", n, nil, 1000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 1000*time.Millisecond)
 				s.Spawner().SendMakerEvent("frintessa_2515_m01", "1000", 0, 0)
 			}
 			for _, slot := range []npc.IntSlot{script.SlotIntAI0, script.SlotIntAI1, script.SlotIntAI2, script.SlotIntAI3, script.SlotIntAI4, npc.IntQuest0, npc.IntQuest1, npc.IntQuest2, npc.IntQuest3} {
@@ -109,69 +109,69 @@ func Frintezza() script.Script {
 			n := e.NPC
 			ai1 := n.Int(script.SlotIntAI1)
 			switch {
-			case strings.EqualFold(e.Name, "1000"):
+			case strings.EqualFold(e.Name, timer1000):
 				s.Spawner().CreateOnePrivateEx(n, 29052, script.Loc{X: 174239, Y: -89809, Z: -5016, Heading: 16384}, 0, script.Params{})
-				s.StartTimer("1001", n, nil, 4000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1001"):
+				s.StartTimer(timer1001, n, nil, 4000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1001):
 				n.SetHeading(16384)
 				n.TeleportTo(script.Loc{X: 174239, Y: -89808, Z: -5016})
 				setTombDoors(s, 1)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
-				s.StartTimer("1002", n, nil, 6000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1002"):
-				s.StartTimer("1003", n, nil, 2000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1003"):
+				s.StartTimer(timer1002, n, nil, 6000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1002):
+				s.StartTimer(timer1003, n, nil, 2000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1003):
 				n.AddSocialDesire(1, 7000, 1000)
-				s.StartTimer("1004", n, nil, 7000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1004"):
-				s.StartTimer("1005", n, nil, 1500*time.Millisecond)
-			case strings.EqualFold(e.Name, "1005"):
+				s.StartTimer(timer1004, n, nil, 7000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1004):
+				s.StartTimer(timer1005, n, nil, 1500*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1005):
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker1", "1001", 0, 0)
-				s.StartTimer("1006", n, nil, 500*time.Millisecond)
-			case strings.EqualFold(e.Name, "1006"):
+				s.StartTimer(timer1006, n, nil, 500*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1006):
 				s.Spawner().SendMakerEvent("frintessa_evilate_maker2", "1001", 0, 0)
-				s.StartTimer("1007", n, nil, 500*time.Millisecond)
-			case strings.EqualFold(e.Name, "1007"):
+				s.StartTimer(timer1007, n, nil, 500*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1007):
 				n.AddSocialDesire(3, 6600, 1000)
-				s.StartTimer("1008", n, nil, 6600*time.Millisecond)
-			case strings.EqualFold(e.Name, "1008"):
-				s.StartTimer("1009", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1009"):
+				s.StartTimer(timer1008, n, nil, 6600*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1008):
+				s.StartTimer(timer1009, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1009):
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
 				callSong(s, n, ai1)
-				s.StartTimer("1010", n, nil, 10000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1010"):
-				s.StartTimer("1011", n, nil, 3500*time.Millisecond)
-			case strings.EqualFold(e.Name, "1011"):
+				s.StartTimer(timer1010, n, nil, 10000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1010):
+				s.StartTimer(timer1011, n, nil, 3500*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1011):
 				if c0 := memoNPC(s, bossmemo.FrintezzaFollower); c0 != nil {
 					s.SendScriptEvent(c0, n.ObjectID(), 4, 0)
 					n.SetDBValue(stageRising)
 				}
-				s.StartTimer("1012", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1012"):
+				s.StartTimer(timer1012, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1012):
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
 				callSong(s, n, ai1)
-				s.StartTimer("1013", n, nil, 3000*time.Millisecond)
-			case strings.EqualFold(e.Name, "1500"):
+				s.StartTimer(timer1013, n, nil, 3000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer1500):
 				s.SendScriptEvent(n, n.ObjectID(), 3, 0)
 				if c0 := memoNPC(s, bossmemo.FrintezzaFollower); c0 != nil {
 					s.SendScriptEvent(c0, n.ObjectID(), 3, 0)
 				}
-			case strings.EqualFold(e.Name, "2000"):
+			case strings.EqualFold(e.Name, timer2000):
 				n.RemoveAllDesire()
 				n.AddSocialDesire(4, 7000, 10000000)
-				s.StartTimer("2001", n, nil, 7000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2001"):
-				s.StartTimer("2002", n, nil, 1000*time.Millisecond)
-			case strings.EqualFold(e.Name, "2002"):
+				s.StartTimer(timer2001, n, nil, 7000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2001):
+				s.StartTimer(timer2002, n, nil, 1000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer2002):
 				n.RemoveAllDesire()
 				playSong(s, n, 0, 0, 0, 10000, 0)
-				s.StartTimer("2003", n, nil, 4000*time.Millisecond)
-			case strings.EqualFold(e.Name, "5000"):
+				s.StartTimer(timer2003, n, nil, 4000*time.Millisecond)
+			case strings.EqualFold(e.Name, timer5000):
 				n.AddSocialDesire(3, 100, 50)
 			case strings.EqualFold(e.Name, "6000"):
 				s.SendScriptEvent(n, n.ObjectID(), 3, 0)
-			case strings.EqualFold(e.Name, "7000"):
+			case strings.EqualFold(e.Name, timer7000):
 				n.DoDie(n)
 			case strings.EqualFold(e.Name, "8000"):
 				n.SetDBValue(stageSealed)
@@ -179,7 +179,7 @@ func Frintezza() script.Script {
 				n.TeleportTo(parked())
 				setTombDoors(s, 0)
 				s.Spawner().SendMakerEvent("frintessa_2515_m01", "1000", 0, 0)
-			case strings.EqualFold(e.Name, "3000"), strings.EqualFold(e.Name, "3001"):
+			case strings.EqualFold(e.Name, timer3000), strings.EqualFold(e.Name, timer3001):
 				n.SetInt(script.SlotIntAI4, 0)
 				fightSong(s, n, ai1)
 			}
@@ -210,7 +210,7 @@ func Frintezza() script.Script {
 					n.SetInt(script.SlotIntAI0, 7)
 					n.SetInt(script.SlotIntAI1, 0)
 					n.SetInt(npc.IntQuest2, s.CurrentTick())
-					s.StartTimer("5000", n, nil, 1000*time.Millisecond)
+					s.StartTimer(timer5000, n, nil, 1000*time.Millisecond)
 				case 30021, 30022, 30023, 30024, 30025:
 					n.SetInt(script.SlotIntAI1, e.Arg1)
 				}
@@ -236,14 +236,14 @@ func Frintezza() script.Script {
 					s.SendScriptEvent(c0, n.ObjectID(), 2, 0)
 				}
 				s.Spawner().SendMakerEvent("frintessa_2515_m01", "1000", 0, 0)
-				s.StartTimer("1500", n, nil, s.BossWaitTimes().Frintezza)
+				s.StartTimer(timer1500, n, nil, s.BossWaitTimes().Frintezza)
 			case 3:
 				n.SetDBValue(stageAwakening)
-				s.StartTimer("1000", n, nil, 4000*time.Millisecond)
+				s.StartTimer(timer1000, n, nil, 4000*time.Millisecond)
 			case 8:
-				s.StartTimer("7000", n, nil, 7500*time.Millisecond)
+				s.StartTimer(timer7000, n, nil, 7500*time.Millisecond)
 			case 50000:
-				s.StartTimer("2000", n, nil, 500*time.Millisecond)
+				s.StartTimer(timer2000, n, nil, 500*time.Millisecond)
 			}
 			base.ScriptEvent(s, e)
 		},
@@ -252,7 +252,7 @@ func Frintezza() script.Script {
 			if e.Skill.ID == 2234 {
 				n.SetInt(script.SlotIntAI4, 1)
 				n.RemoveAllDesire()
-				s.StartTimer("3000", n, nil, 30000*time.Millisecond)
+				s.StartTimer(timer3000, n, nil, 30000*time.Millisecond)
 			}
 		},
 		OnUseSkillFinished: func(s *script.Script, e script.UseSkillFinished) {
@@ -264,7 +264,7 @@ func Frintezza() script.Script {
 			case !e.Success:
 				n.SetInt(script.SlotIntAI4, 1)
 				n.RemoveAllDesire()
-				s.StartTimer("3001", n, nil, 30000*time.Millisecond)
+				s.StartTimer(timer3001, n, nil, 30000*time.Millisecond)
 			default:
 				fightSong(s, n, n.Int(script.SlotIntAI1))
 			}
