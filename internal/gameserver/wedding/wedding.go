@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 )
 
 // Config is the npcs.properties wedding section.
@@ -67,8 +69,8 @@ type IDs interface {
 	ReleaseID(id int32)
 }
 
-// writeTimeout bounds one couple write, and how long a marriage waits for
-// its couple's row.
+// writeTimeout bounds the insert of a couple's row, and how long a marriage
+// waits for it.
 const writeTimeout = 10 * time.Second
 
 // Store writes one couple at a time.
@@ -422,19 +424,16 @@ func (m *Manager) marry(requester, partner Spouse) Answer {
 	}
 	c := Couple{ID: id, RequesterID: requester.ObjectID(), PartnerID: partner.ObjectID()}
 	if !m.storeCouple(c) {
-		m.ids.ReleaseID(id)
 		return out
 	}
 	if !requester.Pay(m.cfg.Price) {
 		m.dropCouple(id)
-		m.ids.ReleaseID(id)
 		out.Outcome, out.RequesterShort = AnswerUnpaid, true
 		return out
 	}
 	if !partner.Pay(m.cfg.Price) {
 		requester.Refund(m.cfg.Price)
 		m.dropCouple(id)
-		m.ids.ReleaseID(id)
 		out.Outcome, out.PartnerShort = AnswerUnpaid, true
 		return out
 	}
@@ -446,7 +445,7 @@ func (m *Manager) marry(requester, partner Spouse) Answer {
 	return out
 }
 
-// Divorce dissolves the couple player belongs to and frees its id. It
+// Divorce dissolves the couple player belongs to and drops its row. It
 // reports the couple, and false when player was not married.
 func (m *Manager) Divorce(player int32) (Couple, bool) {
 	m.mu.Lock()
@@ -465,17 +464,14 @@ func (m *Manager) Divorce(player int32) (Couple, bool) {
 		m.index(other)
 	}
 	m.dropCouple(c.ID)
-	if m.ids != nil {
-		m.ids.ReleaseID(c.ID)
-	}
 	return c, true
 }
 
-// storeCouple writes c's row and waits for it, reporting whether it was stored.
-// The write is queued under c's id like every other write of that id, so
-// it lands after the drop of a dissolved couple that held the id before. A
-// write still unfinished when the wait gives up is followed by a drop, so
-// a row that lands late does not outlive the marriage it failed.
+// storeCouple writes c's row and waits for it, reporting whether it was
+// stored; when it was not, c's id is freed. The write is queued under c's id
+// like the drop of its row. A write still unfinished when the wait gives up
+// is followed by a drop, so a row that lands late does not outlive the
+// marriage it failed.
 func (m *Manager) storeCouple(c Couple) bool {
 	if m.store == nil {
 		return true
@@ -489,12 +485,14 @@ func (m *Manager) storeCouple(c Couple) bool {
 		job()
 	} else if !m.writes.Enqueue(c.ID, job) {
 		m.log.Error().Int32("couple_id", c.ID).Msg("wedding: store couple: write dropped")
+		m.ids.ReleaseID(c.ID)
 		return false
 	}
 	select {
 	case err := <-done:
 		if err != nil {
 			m.log.Error().Err(err).Int32("couple_id", c.ID).Msg("wedding: store couple")
+			m.ids.ReleaseID(c.ID)
 			return false
 		}
 		return true
@@ -505,27 +503,29 @@ func (m *Manager) storeCouple(c Couple) bool {
 	}
 }
 
-// dropCouple queues the deletion of couple id's row. It is queued before id is
-// freed, so a new couple numbered id has its row written after.
+// dropCouple queues the deletion of couple id's row and frees id once the row
+// is gone, so no new couple takes the id while the delete is still to run. A
+// delete that fails is held and run again until it lands
+// (persist.QueueWrite).
 func (m *Manager) dropCouple(id int32) {
-	if m.store == nil {
-		return
-	}
-	store, log := m.store, m.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		if err := store.DeleteCouple(ctx, id); err != nil {
-			log.Error().Err(err).Int32("couple_id", id).Msg("wedding: drop couple")
+	ids, store := m.ids, m.store
+	release := func() {
+		if ids != nil {
+			ids.ReleaseID(id)
 		}
 	}
-	if m.writes == nil {
-		job()
+	if store == nil {
+		release()
 		return
 	}
-	if !m.writes.Enqueue(id, job) {
-		log.Error().Int32("couple_id", id).Msg("wedding: drop couple: write dropped")
-	}
+	log := m.log.With().Int32("couple_id", id).Logger()
+	persist.RetryWrite(m.writes, id, log, "wedding: drop couple", func(ctx context.Context) error {
+		if err := store.DeleteCouple(ctx, id); err != nil {
+			return err
+		}
+		release()
+		return nil
+	})
 }
 
 // Page fills page, a wedding page as set, for the manager npcObjectID:

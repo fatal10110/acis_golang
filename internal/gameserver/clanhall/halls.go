@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/rs/zerolog"
@@ -674,7 +675,8 @@ func (hs *Halls) setBidAtLocked(clanID, at int32) {
 }
 
 // write queues fn on hallID's persistence lane, or runs it at once
-// without a writer. Each write gets taskTimeout.
+// without a writer. A write that fails is held and run again until it lands
+// (persist.QueueWrite).
 func (hs *Halls) write(what string, hallID int32, fn func(context.Context, HallStore) error) {
 	hs.writeOn(what, "hall_id", hallID, fn, nil)
 }
@@ -682,19 +684,20 @@ func (hs *Halls) write(what string, hallID int32, fn func(context.Context, HallS
 // writeThenCredit is write, then, in the same lane job and only once fn
 // has landed, pays credits: the adena a refund or a payout gives back is
 // never added before the row change it settles is written, so a crash in
-// between loses the adena rather than leaving it claimable again. A fn
-// that fails, or is dropped, pays nothing: the row it left in place still
-// holds the bid or the sale, and with it the claim on the adena, for after
-// a restart. Without a store the credits are paid at once.
+// between loses the adena rather than leaving it claimable again. A held fn
+// pays when it lands. One that is dropped, or lost at shutdown, pays
+// nothing: the row it left in place still holds the bid or the sale, and
+// with it the claim on the adena, for after a restart. Without a store the
+// credits are paid at once.
 func (hs *Halls) writeThenCredit(what string, hallID int32, fn func(context.Context, HallStore) error, credits []credit) {
 	hs.writeOn(what, "hall_id", hallID, fn, hs.payCredits(credits))
 }
 
-// writeOn queues fn on owner's persistence lane, owner being the id named
-// key, or runs it at once without a writer; then, when set, runs right
-// after fn lands, in the same job.
+// writeOn is write on owner's persistence lane, owner being the id named
+// key; then, when set, runs right after fn lands, in the same job, and only
+// then. A refused row is given up, and then does not run for it.
 func (hs *Halls) writeOn(what, key string, owner int32, fn func(context.Context, HallStore) error, then func(context.Context)) {
-	store, log := hs.store, hs.log
+	store := hs.store
 	if store == nil {
 		if then != nil {
 			ctx, cancel := context.WithTimeout(context.Background(), taskTimeout)
@@ -703,22 +706,14 @@ func (hs *Halls) writeOn(what, key string, owner int32, fn func(context.Context,
 		}
 		return
 	}
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), taskTimeout)
-		defer cancel()
+	log, msg := hs.log.With().Int32(key, owner).Logger(), "clanhall: "+what
+	persist.RetryWrite(hs.writes, owner, log, msg, func(ctx context.Context) error {
 		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32(key, owner).Msg("clanhall: " + what)
-			return
+			return giveUpRefused(log, msg, err)
 		}
 		if then != nil {
 			then(ctx)
 		}
-	}
-	if hs.writes == nil {
-		job()
-		return
-	}
-	if !hs.writes.Enqueue(owner, job) {
-		log.Error().Int32(key, owner).Msg("clanhall: " + what + ": write dropped")
-	}
+		return nil
+	})
 }

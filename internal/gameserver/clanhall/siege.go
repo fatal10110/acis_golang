@@ -2,6 +2,7 @@ package clanhall
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -12,10 +13,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+	"github.com/rs/zerolog"
 )
 
 // The siegable halls the siege runtime treats apart.
@@ -98,6 +101,10 @@ type DecreeRow struct {
 	ClanID int32
 	Count  int
 }
+
+// ErrRowRefused reports a row the database refuses however often it is
+// written: its key is stored already, or its columns cannot take its data.
+var ErrRowRefused = errors.New("clan hall row refused")
 
 // SiegeStore persists the hall sieges' attackers, the Rainbow Springs
 // decrees and the flag war registrations.
@@ -520,24 +527,32 @@ func (hs *Halls) saveAttackersLocked(h *hall) {
 // writes, or runs it at once without a writer. Without a siege store it
 // writes nothing.
 func (hs *Halls) writeSiege(what string, hallID int32, fn func(context.Context, SiegeStore) error) {
-	store, log := hs.siegeStore, hs.log
+	hs.writeSiegeOn(what, hallID, hallID, fn)
+}
+
+// writeSiegeOn is writeSiege of a write about hallID queued under owner. A
+// write that fails is held and run again until it lands (persist.QueueWrite);
+// a refused row is given up.
+func (hs *Halls) writeSiegeOn(what string, owner, hallID int32, fn func(context.Context, SiegeStore) error) {
+	store := hs.siegeStore
 	if store == nil {
 		return
 	}
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), taskTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("hall_id", hallID).Msg("clanhall: " + what)
-		}
+	log, msg := hs.log.With().Int32("hall_id", hallID).Logger(), "clanhall: "+what
+	persist.RetryWrite(hs.writes, owner, log, msg, func(ctx context.Context) error {
+		return giveUpRefused(log, msg, fn(ctx, store))
+	})
+}
+
+// giveUpRefused is what a held write returns for err: nil, logged, for a
+// refused row, which no retry can store and which would hold back its
+// owner's later writes until shutdown.
+func giveUpRefused(log zerolog.Logger, msg string, err error) error {
+	if errors.Is(err, ErrRowRefused) {
+		log.Error().Err(err).Msg(msg + ": row given up")
+		return nil
 	}
-	if hs.writes == nil {
-		job()
-		return
-	}
-	if !hs.writes.Enqueue(hallID, job) {
-		log.Error().Int32("hall_id", hallID).Msg("clanhall: " + what + ": write dropped")
-	}
+	return err
 }
 
 // RestoreSieges loads the stored siege attackers, the Rainbow Springs
