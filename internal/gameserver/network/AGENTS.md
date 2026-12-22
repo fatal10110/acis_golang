@@ -5,8 +5,8 @@ outer `acis_public/CLAUDE.md` still apply.
 
 ## Packet impact is part of scope
 
-Before planning, before each meaningful implementation step, and before completion, identify the
-client-visible packet surface of the behavior being changed.
+Before planning, identify the client-visible packet surface of the behavior being changed. The
+completion check at the end of this file confirms it.
 
 - Start from the relevant milestone and packet appendices in
   `../../../../aCis_gameserver/docs/go-rewrite/`, including opcode and field-layout documents.
@@ -84,19 +84,25 @@ expected bytes from the encoder being tested.
 Search both sides of a flow. A correct decoder with a missing response, or a correct packet type sent
 in the wrong order, is incomplete behavior.
 
-## No silent action rejection
+## Rejections match the reference
 
-Every rejection branch in a handler for a client action must answer. After decoding a request, an
-early return for a missing object, invalid state, insufficient material, inactive session, ownership
-failure, or domain rejection sends one of:
+Every rejection branch in a handler for a client action sends exactly what the reference sends there.
+After decoding a request, check the reference for each early return: a missing object, invalid state,
+insufficient material, inactive session, ownership failure, or domain rejection. Where it answers,
+send the same answer:
 
 - the appropriate domain packet;
 - a system message;
 - `ActionFailed` when that is the protocol contract.
 
-Never return nothing while the client is waiting for completion. Walk every early return, including
-errors returned by domain services. Extend `silent_action_test.go` whenever a new action-shaped opcode
-or rejection branch is added; passing registration checks alone is not sufficient.
+Where the reference sends nothing, send nothing, and say so in a comment at the branch. Do not add an
+`ActionFailed` the reference does not send, and do not drop one it does. The only exceptions are the
+owner-approved "Parity exception" entries in
+[`../../../docs/agents/porting-playbook.md`](../../../docs/agents/porting-playbook.md): keep those,
+and add one only on an owner decision. Walk every early return,
+including errors returned by domain services. Extend `silent_action_test.go` for every new rejection
+branch the reference answers, and assert a silent one in `tests/<domain>/`; passing registration
+checks alone is not sufficient.
 
 Rejections are not the only way to leave a client's pending action outstanding: some flows must also
 release the click when the action *succeeds*, and others must not. Before adding or changing a handler

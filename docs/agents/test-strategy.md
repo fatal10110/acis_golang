@@ -105,10 +105,14 @@ formulas (`shared/skill/formulas`, `shared/skill/stat*`), config/property parsin
 arithmetic. Table-driven, zero shared fixtures, no build tag. A new file outside `tests/` must fit
 one of these categories.
 
-Concurrency primitives (`internal/gameserver/sim`, `internal/commons/scheduler`) are the one other
-exception: their scheduling, ordering, and ownership contracts cannot be observed through packets,
-so they keep in-package `-race` tests. `sim`'s `simdebug`-tagged tests are the only allowed build
-tag.
+Two other exceptions:
+
+- Concurrency primitives (`internal/gameserver/sim`, `internal/commons/scheduler`): their scheduling,
+  ordering, and ownership contracts cannot be observed through packets, so they keep in-package
+  `-race` tests. `sim`'s `simdebug`-tagged tests are the only allowed build tag.
+- The rejection guardrail (`internal/gameserver/network/silent_action*_test.go`): one place that
+  checks that refused client actions get an answer where the reference sends one. Extend it for each
+  such new branch; the behavior itself is still tested in `tests/<domain>/`.
 
 ### Legacy in-package tests
 
