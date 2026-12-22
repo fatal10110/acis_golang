@@ -159,6 +159,7 @@ type options struct {
 	itemFlushFault         *ItemFlushFault
 	dbFault                *dbtest.Fault
 	selectionHold          func(objectID int32)
+	selectionHolds         atomic.Int32 // selectionHold runs now inside
 	characterCreateHold    func(name string) error
 	characterLoadHold      func(objectID int32)
 	scripts                *scriptOptions
@@ -1294,8 +1295,10 @@ type Server struct {
 	traffic      *traffic
 	heldLanes    [persist.Lanes]atomic.Int32 // HoldPersistenceLane holds per lane
 	lockedTables atomic.Int32                // LockTable locks not yet released
-	log          zerolog.Logger
-	sendObserver *atomic.Pointer[func(payload []byte)]
+	// selectionHolds counts the WithSelectionHold hooks running now.
+	selectionHolds *atomic.Int32
+	log            zerolog.Logger
+	sendObserver   *atomic.Pointer[func(payload []byte)]
 	// writeStalls is the write gates WithWriteStalls installed; nil without.
 	writeStalls *writeStalls
 	// refreshRecommendations runs the link's daily recommendation refresh.
@@ -2683,6 +2686,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		waitHandlers:        waitHandlers,
 		sendObserver:        sendObserver,
 		writeStalls:         o.writeStalls,
+		selectionHolds:      &o.selectionHolds,
 	}
 	srv.AnnounceFile = announcementsPath
 	srv.refreshRecommendations = gcl.RefreshDailyRecommendations

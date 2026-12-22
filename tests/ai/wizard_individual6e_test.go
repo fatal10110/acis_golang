@@ -433,7 +433,8 @@ func TestRoyalRushWizardShortSelfRangeStrikes(t *testing.T) {
 // hooks, every draw 0. Created, it clears int slot 3. A playable's hit
 // keeps the attacker in creature slot 0 and wants its fiend archer skill
 // on it; one that cannot pay gives up its spells and attacks. The end of
-// a cast on the character 50 away makes it flee from it, weight 1000. A
+// a cast on the character 50 away makes it flee from it, weight 1000; that
+// runner's skill then waits for its reuse, as each cast it ends adds 1000. A
 // settled one whose clan member is hit shoots the attacker. Arriving from
 // a walk with the character on its hate list, it shoots it.
 func TestWizardFiendArcherRunAwayShoots(t *testing.T) {
@@ -442,7 +443,10 @@ func TestWizardFiendArcherRunAwayShoots(t *testing.T) {
 		i6eTemplate(i6eRunnerID), inClan(i6eTemplate(i6eRunnerClanID)), inClan(warriorTemplate(i6eMateID, nil)))
 	me := w.player.ObjectID()
 
-	h := w.i6eArmed(t, i6eRunnerID, 50, 0, 0)
+	once := harmlessSkill(i6eFiendID)
+	once.ReuseDelay = int(time.Minute / time.Millisecond)
+	h := w.spawn(t, i6eRunnerID, 50, 0)
+	w.srv.InstallNPCCastSeam(t, h, modelskill.NewTable([]modelskill.Definition{once}))
 	if got := h.Scratch().Int(npc.IntAI3); got != 0 {
 		t.Fatalf("runner int slot 3 after its creation = %d, want 0", got)
 	}
@@ -453,15 +457,18 @@ func TestWizardFiendArcherRunAwayShoots(t *testing.T) {
 	if c, ok := h.Scratch().Creature(npc.CreatureAI0).(interface{ ObjectID() int32 }); !ok || c.ObjectID() != me {
 		t.Fatalf("runner creature slot 0 = %v, want the character", h.Scratch().Creature(npc.CreatureAI0))
 	}
-	for i := 0; ; i++ {
-		if i == 20 {
-			t.Fatal("runner never fled the character 50 away after its cast")
+	for i := 0; h.AI().CurrentIntention() != actorai.IntentionCast; i++ {
+		if i == 5 {
+			t.Fatal("runner never cast its fiend archer skill")
 		}
 		w.ticks(t, 1)
-		w.srv.Advance(t, time.Second)
-		if d, ok := desire(h, actorai.IntentionFlee); ok && d.Weight == 1000 && d.FinalTarget != nil && d.FinalTarget.ObjectID() == me {
-			break
-		}
+	}
+	w.srv.AdvanceUntil(t, "the runner's flee desire after its cast", func() bool {
+		_, ok := desire(h, actorai.IntentionFlee)
+		return ok
+	})
+	if d, _ := desire(h, actorai.IntentionFlee); d.Weight != 1000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+		t.Fatalf("runner's flee desire after its cast = %+v, want one from the character, weight 1000", d)
 	}
 
 	broke := w.i6eArmed(t, i6eRunnerID, 300, 0, 100000)

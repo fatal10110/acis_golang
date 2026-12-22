@@ -203,8 +203,9 @@ func (t *traffic) conn(addr net.Addr) *connTraffic {
 }
 
 // addClient registers a harness client. On a driven clock its reads wait by
-// moving the clock. On the wall clock (the real pool) its EnterWorld returns
-// only once the server has handled it; see awaitEnterWorld.
+// moving the clock. On the wall clock (the real pool) its RequestGameStart and
+// EnterWorld return only once the server has handled them; see
+// awaitLoginStep.
 func (s *Server) addClient(c *testsupport.ScriptedClient) {
 	s.traffic.mu.Lock()
 	s.traffic.clients = append(s.traffic.clients, c)
@@ -215,35 +216,38 @@ func (s *Server) addClient(c *testsupport.ScriptedClient) {
 		return
 	}
 	c.SetAfterSend(func(payload []byte) {
-		if len(payload) > 0 && payload[0] == clientpackets.OpcodeEnterWorld {
-			s.awaitEnterWorld(c)
+		if len(payload) > 0 && (payload[0] == clientpackets.OpcodeRequestGameStart || payload[0] == clientpackets.OpcodeEnterWorld) {
+			s.awaitLoginStep(c)
 		}
 	})
 }
 
-// enterWorldTimeout bounds the wall time awaitEnterWorld waits. The login
-// runs on the player's actor queue while the connection waits for it, and a
-// machine running every suite at once can hold that queue back; giving up
-// only hands the wait to the reads, so the bound is generous.
-const enterWorldTimeout = 30 * time.Second
+// loginStepTimeout bounds the wall time awaitLoginStep waits. The selection
+// loads the character from the shared database and the login runs on the
+// player's actor queue, and a machine running every suite at once can hold
+// either back; giving up only hands the wait to the reads, so the bound is
+// generous.
+const loginStepTimeout = 30 * time.Second
 
-// awaitEnterWorld waits until the server has handled the EnterWorld c just
-// sent: the player is spawned and its whole burst is queued. EnterWorld does
-// both on the player's actor queue while the connection waits, so on the
-// wall clock a suite reading "until quiet" right after it can stop before the
-// spawn or the burst, and then find no player in sight or read the burst
-// late. On a driven clock every read already waits for the server to catch
-// up, and the login runs on an actor queue only the clock moves, so this wait
-// is for the wall clock alone. It also returns once the connection closed or
-// the login waits on a persistence lane the test holds, at once while the test
-// locks a table (LockTable) the login may read, and gives up quietly
-// after enterWorldTimeout, leaving the reads to report.
-func (s *Server) awaitEnterWorld(c *testsupport.ScriptedClient) {
-	deadline := time.Now().Add(enterWorldTimeout)
+// awaitLoginStep waits until the server has handled the RequestGameStart or
+// EnterWorld c just sent. RequestGameStart loads the whole character from the
+// database before it replies, which on a loaded machine outlasts a test
+// body's 5s read. EnterWorld spawns the player and queues its whole burst on
+// the player's actor queue while the connection waits, so on the wall clock
+// a suite reading "until quiet" right after it can stop before the spawn or
+// the burst, and then find no player in sight or read the burst late. On a
+// driven clock every read already waits for the server to catch up, and the
+// login runs on an actor queue only the clock moves, so this wait is for the
+// wall clock alone. It also returns once the connection closed or the handler
+// waits on a persistence lane the test holds, at once while the test locks a
+// table (LockTable) it may read or a selection hold (WithSelectionHold) runs,
+// and gives up quietly after loginStepTimeout, leaving the reads to report.
+func (s *Server) awaitLoginStep(c *testsupport.ScriptedClient) {
+	deadline := time.Now().Add(loginStepTimeout)
 	for time.Now().Before(deadline) {
 		ct := s.traffic.conn(c.LocalAddr())
 		if ct != nil && (ct.done.Load() || ct.waits.Load()-1 >= c.Sent() || s.parkedOnHeldLane(ct)) ||
-			s.lockedTables.Load() > 0 {
+			s.lockedTables.Load() > 0 || s.selectionHolds.Load() > 0 {
 			return
 		}
 		time.Sleep(50 * time.Microsecond)
@@ -254,7 +258,7 @@ func (s *Server) awaitEnterWorld(c *testsupport.ScriptedClient) {
 // a client already wrote, and the persistence lanes to run their jobs. It
 // only stops a server that will never catch up from hanging the test: a
 // frame is handled in milliseconds, but a machine running every suite at
-// once can hold the process back for seconds, so, like enterWorldTimeout,
+// once can hold the process back for seconds, so, like loginStepTimeout,
 // the bound is generous.
 const catchUpTimeout = 30 * time.Second
 

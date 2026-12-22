@@ -2,8 +2,8 @@ package combat
 
 import (
 	"context"
+	"slices"
 	"testing"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -314,12 +314,33 @@ func newResurrectionScene(t *testing.T) *resurrectionScene {
 	return s
 }
 
-// castResurrection has the healer cast on its target and lets the hit land.
+// castResurrection has the healer start the cast on its target. The hit,
+// which offers the revive or refuses it, lands on the cast's timers: a test
+// awaits its frame (see awaitFrames).
 func (s *resurrectionScene) castResurrection(t *testing.T) {
 	t.Helper()
 	s.healer.Send(encodeRequestMagicSkillUse(resurrectSkillID, false, false))
 	s.srv.Settle(t)
-	s.srv.Advance(t, 600*time.Millisecond)
+}
+
+// awaitFrames lets time pass until c has received a frame match accepts, and
+// returns every frame read.
+func (s *resurrectionScene) awaitFrames(t *testing.T, c *scriptedClient, what string, match func([]byte) bool) [][]byte {
+	t.Helper()
+	var frames [][]byte
+	s.srv.AdvanceUntil(t, what, func() bool {
+		frames = append(frames, c.ReadQueued()...)
+		return slices.ContainsFunc(frames, match)
+	})
+	return frames
+}
+
+// awaitOffer waits for the victim's resurrection ConfirmDlg.
+func (s *resurrectionScene) awaitOffer(t *testing.T) []byte {
+	t.Helper()
+	isOffer := func(f []byte) bool { return f[0] == serverpackets.OpcodeConfirmDlg }
+	frames := s.awaitFrames(t, s.victim, "resurrection ConfirmDlg", isOffer)
+	return frames[slices.IndexFunc(frames, isOffer)]
 }
 
 // TestResurrectionAsksTheCorpse: a player's resurrection offers the dead
@@ -332,22 +353,17 @@ func TestResurrectionAsksTheCorpse(t *testing.T) {
 	s := newResurrectionScene(t)
 
 	s.castResurrection(t)
+	offer := s.awaitOffer(t)
 	if !s.v.Dead() {
 		t.Fatal("resurrection revived the corpse without asking")
 	}
-	frames := readQuiet(s.victim)
-	offer := indexOfOpcode(frames, 0, serverpackets.OpcodeConfirmDlg)
-	if offer < 0 {
-		t.Fatal("victim never got the resurrection offer")
-	}
-	assertResurrectionOffer(t, frames[offer], "Healer")
+	assertResurrectionOffer(t, offer, "Healer")
 	drainUntilQuiet(t, s.healer)
 
 	s.castResurrection(t)
-	healerFrames := readQuiet(s.healer)
-	if i := indexOfSystemMessage(healerFrames, 0, serverpackets.SystemMessageResHasAlreadyBeenProposed); i < 0 {
-		t.Fatal("second offer was not refused to the healer with RES_HAS_ALREADY_BEEN_PROPOSED")
-	}
+	s.awaitFrames(t, s.healer, "RES_HAS_ALREADY_BEEN_PROPOSED refusing the second offer", func(f []byte) bool {
+		return indexOfSystemMessage([][]byte{f}, 0, serverpackets.SystemMessageResHasAlreadyBeenProposed) >= 0
+	})
 	if i := indexOfOpcode(readQuiet(s.victim), 0, serverpackets.OpcodeConfirmDlg); i >= 0 {
 		t.Fatal("victim got a second offer while the first was open")
 	}
@@ -385,9 +401,7 @@ func TestResurrectionAcceptedAfterRestartGivesNothing(t *testing.T) {
 	s := newResurrectionScene(t)
 
 	s.castResurrection(t)
-	if offer := indexOfOpcode(readQuiet(s.victim), 0, serverpackets.OpcodeConfirmDlg); offer < 0 {
-		t.Fatal("victim never got the resurrection offer")
-	}
+	s.awaitOffer(t)
 	s.victim.Send(encodeRequestRestartPoint(0))
 	assertRestartTeleport(t, s.victim, s.victimID, townRestartPoint)
 	drainUntilQuiet(t, s.victim)
