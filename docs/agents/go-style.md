@@ -130,7 +130,7 @@ Item locks, outer to inner:
 
 | Order | Lock | Held across calls | Why |
 | --- | --- | --- | --- |
-| 1 | operation gate (`task.ItemInstances.BeginOperation`) | outer | A multi-row item operation (trade, private store, warehouse, pet hand-over, manor) holds its owners from before its first mutation until its rows are bound. It is taken before any container lock and ended after they are all released; nothing waits on it while holding a lock below it. |
+| 1 | operation gate (`task.ItemInstances.BeginOperation`) | outer | A multi-row item operation (trade, private store, warehouse, pet hand-over, manor, multisell) holds its owners from before its first mutation until its rows are bound. It is taken before any container lock and ended after they are all released; nothing waits on it while holding a lock below it. |
 | 2 | `itemcontainer.Container.mu` | outer | It guards one container's contents. |
 | 3 | `itemcontainer.Inventory.mu` | outer | It guards an inventory's paperdoll, total weight and queued updates on top of its container. |
 | 4 | `item.Instance` lock | leaf | An instance releases it before it calls its persister. |

@@ -46,9 +46,14 @@ func (l *GameClientLink) requestMultiSellChoose(live *livePlayer, req clientpack
 	if folk != nil {
 		npcID, reachable = folk.NpcID(), l.playerCanDoInteract(live, folk)
 	}
+	// The exchange judges the inventory's stacks before it changes them, so
+	// it holds the owner's items as every other transfer does.
+	end := l.belongings.itemInstances.BeginOperation(live.ObjectID())
+	defer end()
 	out := l.multisell.Choose(live.Character, live.shownMultisell.Load(), npcID, reachable, multisell.Choice{
 		ListID: req.ListID, EntryID: req.EntryID, Amount: req.Amount,
 	})
+	end()
 	if out.Err != nil {
 		l.log.Error().Err(out.Err).Int32("multisell", req.ListID).Msg("multisell choose: allocate item id")
 	}

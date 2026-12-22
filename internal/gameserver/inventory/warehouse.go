@@ -145,7 +145,8 @@ func MayReachFreight(rights admin.AccessLevel, atKeeper bool) bool {
 // whether the slots the rows need fit in store. The fee is taken once the
 // rows fit, and only then are the items moved: a row the warehouse does not
 // accept is skipped, its fee kept, and a row no longer held as checked
-// stops the moves there.
+// stops the moves there. Rows that would push a stack of store past the
+// largest int32 drop the whole request, nothing moved or paid.
 //
 // The adena left after the rows is counted in 32 bits and wraps on
 // overflow. rights is the holder's access level, checked first.
@@ -158,6 +159,7 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 	}
 	adena := int32(inv.Adena())
 	slots := 0
+	arriving := itemcontainer.Incoming{}
 	for _, row := range rows {
 		inst, tmpl := s.heldItem(inv, row, h)
 		if inst == nil {
@@ -167,11 +169,20 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 		if inst.TemplateID == item.AdenaID {
 			adena -= int32(row.Count)
 		}
+		if tmpl.Stackable && inst.Depositable(tmpl, private) && h.available(inst, tmpl, private) {
+			arriving.Add(inst.TemplateID, row.Count)
+		}
 	}
 	if !fits(slots) {
 		return Result{}, StoreOverCapacity, nil
 	}
-	if int64(adena) < int64(fee) || !payAdena(inv, fee) {
+	if int64(adena) < int64(fee) {
+		return Result{}, StoreNotEnoughAdena, nil
+	}
+	if !arriving.Fits(store) {
+		return Result{}, StoreDropped, nil
+	}
+	if !payAdena(inv, fee) {
 		return Result{}, StoreNotEnoughAdena, nil
 	}
 	var res Result
@@ -199,7 +210,8 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 // the holder stands at a warehouse keeper and rights is its access level,
 // checked first: a holder out of a keeper's reach is dropped (see
 // MayReachFreight), then one without the transaction right is refused, a
-// freight being a shared store.
+// freight being a shared store. Rows that would push a stack of store past
+// the largest int32 drop the whole package, nothing moved or paid.
 func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool, atKeeper bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
 	if !MayReachFreight(rights, atKeeper) {
 		return Result{}, StoreDropped, nil
@@ -213,6 +225,7 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 	adena := int32(inv.Adena())
 	slots := 0
 	valid := make([]bool, len(rows))
+	arriving := itemcontainer.Incoming{}
 	for i, row := range rows {
 		inst, tmpl := s.heldItem(inv, row, h)
 		if inst == nil {
@@ -226,11 +239,20 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 			adena -= int32(row.Count)
 		}
 		slots += storeSlots(store, inst, tmpl, row.Count)
+		if tmpl.Stackable {
+			arriving.Add(inst.TemplateID, row.Count)
+		}
 	}
 	if !fits(slots) {
 		return Result{}, StoreOverCapacity, nil
 	}
-	if int64(adena) < int64(fee) || !payAdena(inv, fee) {
+	if int64(adena) < int64(fee) {
+		return Result{}, StoreNotEnoughAdena, nil
+	}
+	if !arriving.Fits(store) {
+		return Result{}, StoreDropped, nil
+	}
+	if !payAdena(inv, fee) {
 		return Result{}, StoreNotEnoughAdena, nil
 	}
 	var res Result
@@ -262,7 +284,8 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 // Withdraw moves rows from store into inv. Every row must name an item
 // store holds at least the row's count of, or nothing happens; the rows
 // must fit in inv's free slots and weight limit. A row store no longer
-// holds as checked is skipped.
+// holds as checked is skipped. Rows that would push a stack of inv past the
+// largest int32 drop the whole request, nothing moved.
 //
 // The weight is summed in 32 bits and wraps on overflow. store is a
 // private warehouse when private; rights is the holder's access level,
@@ -276,6 +299,7 @@ func (s *Service) Withdraw(store Store, inv *itemcontainer.Inventory, rows []Mov
 	}
 	var weight int32
 	slots := 0
+	arriving := itemcontainer.Incoming{}
 	for _, row := range rows {
 		inst := store.ItemByObjectID(row.ObjectID)
 		if inst == nil || inst.CountValue() < row.Count {
@@ -292,12 +316,18 @@ func (s *Service) Withdraw(store Store, inv *itemcontainer.Inventory, rows []Mov
 		case inv.ItemByTemplateID(inst.TemplateID) == nil:
 			slots++
 		}
+		if tmpl.Stackable && row.Count > 0 {
+			arriving.Add(inst.TemplateID, row.Count)
+		}
 	}
 	if !inv.ValidateCapacity(slots) {
 		return Result{}, StoreSlotsFull, nil
 	}
 	if !inv.ValidateWeight(int(weight)) {
 		return Result{}, StoreWeightExceeded, nil
+	}
+	if !arriving.Fits(inv) {
+		return Result{}, StoreDropped, nil
 	}
 	var res Result
 	for _, row := range rows {

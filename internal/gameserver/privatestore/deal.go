@@ -163,6 +163,8 @@ func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow
 		}
 	}
 
+	// What each side receives, rows of one stacking item summed.
+	bought, payment := incomingItems(moved), itemcontainer.Incoming{item.AdenaID: total}
 	pay, adenaID := adenaMove(buyer.Inv, total)
 	deal := Deal{Status: DealRefused}
 	res, ok, err := svc.Exchange(owner.Inv, buyer.Inv, moves, pay, func(held, paying itemcontainer.Held) bool {
@@ -184,7 +186,8 @@ func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow
 			deal.Status = DealSlotsFull
 			return false
 		}
-		return true
+		// Refused without a message, like any deal that cannot settle.
+		return bought.Fits(paying) && payment.Fits(held)
 	})
 	// A move failing after the check approved still reports the moves it
 	// made, which have to be written.
@@ -273,6 +276,8 @@ func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow, 
 		moved = append(moved, Moved{ItemID: row.ItemID, Count: row.Count, Enchant: row.Enchant, Stackable: tmpl.Stackable})
 	}
 
+	// What each side receives, rows of one stacking item summed.
+	bought, payment := incomingItems(moved), itemcontainer.Incoming{item.AdenaID: total}
 	pay, adenaID := adenaMove(owner.Inv, total)
 	deal := Deal{Status: DealRefused}
 	res, ok, err := svc.Exchange(owner.Inv, seller.Inv, pay, moves, func(paying, held itemcontainer.Held) bool {
@@ -304,7 +309,7 @@ func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow, 
 			deal.Status = DealSlotsFull
 			return false
 		}
-		return true
+		return bought.Fits(paying) && payment.Fits(held)
 	})
 	deal.Persist = res.Persist
 	if err != nil || !ok {
@@ -370,6 +375,17 @@ func (s *Store) takeSoldLocked(objectID int32, count int) {
 		}
 		return
 	}
+}
+
+// incomingItems sums the units of each stacking item among rows.
+func incomingItems(rows []Moved) itemcontainer.Incoming {
+	in := itemcontainer.Incoming{}
+	for _, row := range rows {
+		if row.Stackable {
+			in.Add(row.ItemID, row.Count)
+		}
+	}
+	return in
 }
 
 // adenaMove is the single move paying total adena out of inv, or none when
