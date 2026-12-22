@@ -3,6 +3,8 @@ package recipe
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -88,6 +90,20 @@ func (t *Table) Find(id int) (Recipe, bool) {
 	}
 	r, ok := t.byID[id]
 	return r, ok
+}
+
+// All returns every recipe Find answers with, in ascending id order. A nil
+// table holds none.
+func (t *Table) All() []Recipe {
+	if t == nil {
+		return nil
+	}
+	ids := slices.Sorted(maps.Keys(t.byID))
+	out := make([]Recipe, len(ids))
+	for i, id := range ids {
+		out[i] = t.byID[id]
+	}
+	return out
 }
 
 // FindByItemID returns the recipe attached to recipe item id. A nil table

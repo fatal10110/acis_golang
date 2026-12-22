@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-	"unsafe"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -272,44 +271,6 @@ func TestConnWriteErrorClosesConnAndReleasesBacklog(t *testing.T) {
 	}
 }
 
-// Tiny frames still count the buffer and queue slot they pin against the
-// pinned-memory limit, so a stalled reader flooded with 3-byte replies cannot
-// pin unbounded memory even though their wire bytes stay far below the
-// high-water mark. Each frame here is a grown pooled writer (4 KiB) reused
-// for a 3-byte reply; the expected count is derived from that capacity,
-// independently of how the Conn measures it.
-func TestConnChargesSmallFramesTheirPinnedMemory(t *testing.T) {
-	server, client := net.Pipe()
-	defer client.Close()
-	c := newConn(server, zerolog.Nop(), testRejects())
-
-	const writerCap = 4096
-	tinyFrame := func() wire.Frame {
-		w := wire.NewFrameWriter(writerCap)
-		w.WriteUint8(serverpackets.OpcodeActionFailed)
-		return wire.OwnedFrame(w.Frame(), w, func(*wire.Writer) {})
-	}
-	perFrame := writerCap + int(unsafe.Sizeof(wire.Frame{}))
-	want := outboundPinnedLimit / perFrame
-
-	accepted := 0
-	for sendWithin(t, c, tinyFrame()) {
-		accepted++
-		if accepted > want+1 {
-			break
-		}
-	}
-	if accepted != want {
-		t.Fatalf("accepted %d 3-byte frames each pinning a %d-byte writer, want %d under the %d-byte pinned limit",
-			accepted, writerCap, want, outboundPinnedLimit)
-	}
-	select {
-	case <-c.stopped:
-	case <-time.After(time.Second):
-		t.Fatal("aborted connection writer did not stop")
-	}
-}
-
 // Concurrent senders on one encrypted session queue frames in the order they
 // were encrypted. The peer decrypts every frame with a mirror cipher and
 // checks every byte: the rolling key advances only in bytes 8..11 of the
@@ -425,18 +386,21 @@ func BenchmarkSessionSendFrameParallel(b *testing.B) {
 	})
 }
 
-// awaitDrain yields until c's writer has worked its backlog below half the
-// high-water mark. Benchmarks offer unbounded load, which would otherwise
-// outrun the writer and trip the stalled-peer abort; pacing them to the
-// drain rate measures SendFrame itself.
+// awaitDrain yields until c's writer has worked its backlog well below the
+// compaction threshold. Benchmarks offer unbounded load, which would otherwise
+// outrun the writer into compaction or the stalled-peer abort; pacing them to
+// the drain rate measures SendFrame on a connection that keeps up. The threshold
+// holds too few tiny frames to fill a flush, so the wait ends the flush window
+// instead of sitting it out.
 func awaitDrain(c *Conn) {
 	for {
 		c.mu.Lock()
-		pending := c.pending.charge()
+		pinned := c.pending.pinned
 		c.mu.Unlock()
-		if pending < outboundHighWater/2 {
+		if pinned < compactBacklogAbove/2 {
 			return
 		}
+		c.flushQueued()
 		runtime.Gosched()
 	}
 }

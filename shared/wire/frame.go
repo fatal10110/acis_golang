@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"sync"
 )
 
@@ -72,12 +73,25 @@ func (f Frame) Bytes() []byte {
 }
 
 // Footprint is the memory the frame pins until it is released: the capacity
-// of the pooled writer it owns, or its own bytes when it owns none.
+// of the pooled writer it owns, or of its own storage when it owns none.
 func (f Frame) Footprint() int {
 	if f.writer != nil {
 		return max(f.writer.Cap(), len(f.bytes))
 	}
-	return len(f.bytes)
+	return cap(f.bytes)
+}
+
+// Compact is for a holder that keeps many frames queued: a frame pinning more
+// than twice its bytes is copied into storage of about its own size and its
+// pooled writer released, and any other frame is returned as it is. The result
+// takes f's place: the holder releases it, and never f.
+func (f Frame) Compact() Frame {
+	if f.err != nil || f.Footprint() <= 2*len(f.bytes) {
+		return f
+	}
+	compact := Frame{bytes: slices.Clone(f.bytes)}
+	f.Release()
+	return compact
 }
 
 // Release returns owned backing storage to its pool, if any.

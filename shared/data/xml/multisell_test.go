@@ -1,6 +1,7 @@
 package xml
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -124,6 +125,36 @@ func TestLoadMultiSellListsFilenameKeying(t *testing.T) {
 	}
 }
 
+// "Aa" and "BB" hash alike, so the two files are one list.
+func TestLoadMultiSellListsReportsReplacedHash(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeMultiSellFile(t, dir, "Aa.xml", `<item><production id="57" count="1"/></item>`)
+	writeMultiSellFile(t, dir, "BB.xml", `<item><production id="57" count="2"/></item>`)
+
+	var got []Problem
+	table, err := LoadMultiSellLists(dir, nil, collectProblems(&got), WithoutUnknownNames())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := textfmt.LegacyStringHash("BB")
+	list, ok := table.Get(hash)
+	if !ok || table.Count() != 1 || list.Entries[0].Products[0].Count != 2 {
+		t.Fatalf("Get(%d) = %+v, %v with Count() = %d, want the later file's list alone", hash, list, ok, table.Count())
+	}
+	if len(got) != 1 {
+		t.Fatalf("problems = %v, want one", got)
+	}
+	p := got[0]
+	var replaced *ReplacedMultiSellListError
+	if p.Kind != RejectedRow || p.File != filepath.Join(dir, "Aa.xml") || p.Element != "list" || !errors.As(p.Err, &replaced) {
+		t.Fatalf("problem = %v, want Aa.xml rejected", p)
+	}
+	if want := filepath.Join(dir, "BB.xml"); replaced.ID != hash || replaced.By != want {
+		t.Fatalf("error = %+v, want id %d replaced by %s", replaced, hash, want)
+	}
+}
+
 func TestLoadMultiSellListsErrors(t *testing.T) {
 	t.Parallel()
 	items := itemTableWithIDs(57)
@@ -184,9 +215,13 @@ func TestLoadMultiSellListsErrors(t *testing.T) {
 func TestLoadMultiSellListsDatapackSmoke(t *testing.T) {
 	t.Parallel()
 	dir := datapackPath(t, filepath.Join("data", "xml", "multisell"))
-	table, err := LoadMultiSellLists(dir, nil)
+	var problems []Problem
+	table, err := LoadMultiSellLists(dir, nil, collectProblems(&problems), WithoutUnknownNames())
 	if err != nil {
 		t.Fatalf("LoadMultiSellLists(%q): %v", dir, err)
+	}
+	if len(problems) != 0 {
+		t.Fatalf("problems = %v, want none", problems)
 	}
 
 	if got, want := table.Count(), 85; got != want {
