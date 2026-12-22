@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -26,7 +27,7 @@ func TestZoneEnterCountsSameCellRetargets(t *testing.T) {
 	spawn := besideWaterSpawn
 	mover := srv.PlayerMove(t, objID)
 	c := srv.Client
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])
@@ -40,7 +41,7 @@ func TestZoneEnterCountsSameCellRetargets(t *testing.T) {
 		before := mover.Position()
 		dest := location.Location{X: spawn.X + 3_000, Y: spawn.Y + retarget%2, Z: spawn.Z}
 		frames := testsupport.SyncBarrierFrames(t, c, func() {
-			c.Send(encodeMoveBackwardToLocation(dest, before, 1))
+			c.Send(clientwire.MoveBackwardToLocation(dest, before, 1))
 			c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList))
 		}, serverpackets.OpcodeItemList)
 		if at := mover.Position(); at != before {

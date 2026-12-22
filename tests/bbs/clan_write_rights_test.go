@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -99,6 +100,6 @@ func TestClanBoardIntroShowsAsText(t *testing.T) {
 	if strings.Contains(home, `action="`) {
 		t.Fatalf("clan home %q carries a live action", home)
 	}
-	p.bobby.Send(encodeBypass("admin_admin"))
+	p.bobby.Send(clientwire.Bypass("admin_admin"))
 	assertSilent(t, p.bobby, "planted admin link")
 }

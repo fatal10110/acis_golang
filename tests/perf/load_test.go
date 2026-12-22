@@ -33,6 +33,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -338,11 +339,11 @@ func runClient(srv *gameservertest.Server, kit *castKit, c *testsupport.Scripted
 		case kit.casts(phase, r.attacks.Load() > 0): // the monster is already the target
 			action = encodeMagicSkillUse(kit.player)
 		case phase < 6: // the first click selects, the rest attack
-			action = encodeAction(monster.ObjectID(), origin)
+			action = clientwire.Action(monster.ObjectID(), int32(origin.X), int32(origin.Y), int32(origin.Z), false)
 		default: // a short walk near the monster keeps the next approach inside the attack window
 			mx, my, _ := monster.Position()
 			target := location.Location{X: mx + rng.IntN(201) - 100, Y: my + rng.IntN(201) - 100, Z: origin.Z}
-			action = encodeMoveBackwardToLocation(target, origin)
+			action = clientwire.MoveBackwardToLocation(target, origin, 1)
 		}
 		r.probes.Add(1)
 		if c.TrySend(action) != nil || c.TrySend(encodeRequestSkillList()) != nil {
@@ -472,28 +473,6 @@ func enterWorld(t *testing.T, c *testsupport.ScriptedClient) time.Duration {
 	c.Send(wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes())
 	c.ReadQueued()
 	return selected
-}
-
-func encodeAction(objectID int32, origin location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(origin.X))
-	w.WriteInt32(int32(origin.Y))
-	w.WriteInt32(int32(origin.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-func encodeMoveBackwardToLocation(target, origin location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(int32(target.X))
-	w.WriteInt32(int32(target.Y))
-	w.WriteInt32(int32(target.Z))
-	w.WriteInt32(int32(origin.X))
-	w.WriteInt32(int32(origin.Y))
-	w.WriteInt32(int32(origin.Z))
-	w.WriteInt32(1)
-	return w.Bytes()
 }
 
 func encodeRequestSkillList() []byte {

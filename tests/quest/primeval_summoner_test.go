@@ -115,7 +115,7 @@ func bootVervatoWorld(t *testing.T, adena int32) *vervatoWorld {
 // joinParty invites Fallen into Payer's party.
 func (v *vervatoWorld) joinParty(t *testing.T) {
 	t.Helper()
-	v.srv.Client.Send(encodeJoinParty("Fallen"))
+	v.srv.Client.Send(clientwire.JoinParty("Fallen", 0))
 	v.srv.ReadQueued(t, v.fc)
 	v.fc.Send(encodeAnswerJoinParty(1))
 	v.srv.ReadQueued(t, v.fc)
@@ -143,7 +143,7 @@ func (v *vervatoWorld) summonLines(t *testing.T, frames [][]byte) []string {
 func (v *vervatoWorld) ask(t *testing.T) []string {
 	t.Helper()
 	v.interact(t, v.vervato.ObjectID())
-	v.srv.Client.Send(encodeBypass(fmt.Sprintf("npc_%d_Quest PrimevalSummoner", v.vervato.ObjectID())))
+	v.srv.Client.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest PrimevalSummoner", v.vervato.ObjectID())))
 	return v.summonLines(t, v.srv.ReadQueued(t, v.srv.Client))
 }
 

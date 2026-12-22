@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -86,7 +87,7 @@ func TestPartyMemberSkillReachesPartyMembers(t *testing.T) {
 				target = s.summonMateServitor(t)
 			}
 			x, y, z := s.srv.PlayerPosition(t, s.mateID)
-			s.caster.Send(encodeAction(target, int32(x), int32(y), int32(z), false))
+			s.caster.Send(clientwire.Action(target, int32(x), int32(y), int32(z), false))
 			s.quiet(t)
 			s.caster.Send(encodeRequestMagicSkillUse(partyMemberSkillID, false, false))
 			if tt.accepted {

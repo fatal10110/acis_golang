@@ -152,7 +152,7 @@ func sagaMate(t *testing.T, w *dialogWorld, cond int, party bool, before ...func
 	srv.ReadQueued(t, c)
 	srv.ReadQueued(t, srv.Client)
 	if party {
-		srv.Client.Send(encodeJoinParty("Mate"))
+		srv.Client.Send(clientwire.JoinParty("Mate", 0))
 		srv.ReadQueued(t, c)
 		c.Send(encodeAnswerJoinParty(1))
 		srv.ReadQueued(t, c)
@@ -193,7 +193,7 @@ func (w *dialogWorld) talk(t *testing.T, role string) []string {
 	t.Helper()
 	obj := w.npcs[role]
 	w.interact(t, obj)
-	return w.send(t, encodeBypass("npc_"+strconv.Itoa(int(obj))+"_Quest"))
+	return w.send(t, clientwire.Bypass("npc_"+strconv.Itoa(int(obj))+"_Quest"))
 }
 
 // talkAs opens, as the client c, the quest window of the NPC role and
@@ -205,14 +205,14 @@ func (w *dialogWorld) talkAs(t *testing.T, c *testsupport.ScriptedClient, role s
 		c.Send(encodeTutorialAction(obj, w.at))
 		w.srv.ReadQueued(t, c)
 	}
-	c.Send(encodeBypass("npc_" + strconv.Itoa(int(obj)) + "_Quest"))
+	c.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(obj)) + "_Quest"))
 	return w.render(t, w.srv.ReadQueued(t, c))
 }
 
 // sagaEvent sends the saga's bypass event and renders the answer.
 func (w *dialogWorld) sagaEvent(t *testing.T, event string) []string {
 	t.Helper()
-	return w.send(t, encodeBypass("Quest "+q070Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q070Name+" "+event))
 }
 
 // advance lets d pass and renders what the player was sent meanwhile.
@@ -351,7 +351,7 @@ func TestQ070CorruptedKnightLeavesWhenAnotherStrikesIt(t *testing.T) {
 
 	mateWorld := &dialogWorld{srv: w.srv, player: mate, at: w.at, roles: w.roles, npcs: w.npcs}
 	wantLines(t, "the mate's window", mateWorld.talkAs(t, mateClient, "tablet3"), w.sagaPage(t, "tablet3", "7-01.htm"))
-	mateClient.Send(encodeBypass("Quest " + q070Name + " 7-1"))
+	mateClient.Send(clientwire.Bypass("Quest " + q070Name + " 7-1"))
 	wantLines(t, "the mate's 7-1", w.render(t, w.srv.ReadQueued(t, mateClient)), w.sagaPage(t, "tablet3", "7-04.htm"))
 
 	hit(t, w.srv, mate, hostileNPC(t, w.srv, knight), 10)

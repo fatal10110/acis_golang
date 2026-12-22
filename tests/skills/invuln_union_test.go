@@ -127,7 +127,7 @@ func TestMovementLockHoldsUntilItsLastSourceEnds(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 	x, y, z := srv.PlayerPosition(t, objID)
-	c.Send(encodeMoveBackwardToLocation(int32(x+300), int32(y), int32(z)))
+	c.Send(encodeWalk(int32(x+300), int32(y), int32(z)))
 	expectGroundClickAck(t, c)
 	srv.Settle(t)
 	for _, f := range c.ReadQueued() {
@@ -148,7 +148,7 @@ func TestMovementLockHoldsUntilItsLastSourceEnds(t *testing.T) {
 		t.Fatal("player still immobilized with every lock ended")
 	}
 	drainUntilQuiet(t, c)
-	c.Send(encodeMoveBackwardToLocation(int32(x+300), int32(y), int32(z)))
+	c.Send(encodeWalk(int32(x+300), int32(y), int32(z)))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "move request once every lock ended")
 	drainUntilQuiet(t, c)

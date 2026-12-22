@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -41,7 +42,7 @@ func TestLatePositionUpdateWalksElapsedTime(t *testing.T) {
 	walk := character.WalkSpeed()
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation (%#x)", reply[0], serverpackets.OpcodeMoveToLocation)

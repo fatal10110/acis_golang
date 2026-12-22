@@ -21,6 +21,7 @@ import (
 	featuretutorial "github.com/fatal10110/acis_golang/internal/gameserver/script/feature/tutorial"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -153,7 +154,7 @@ func (w *newbieWorld) talk(t *testing.T, objectID int32) []string {
 func (w *newbieWorld) event(t *testing.T, ev string) []string {
 	t.Helper()
 	w.offerAll(t)
-	w.srv.Client.Send(encodeBypass("Quest " + newbieHelper + " " + ev))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + newbieHelper + " " + ev))
 	return w.render(t, w.srv.ReadQueued(t, w.srv.Client))
 }
 

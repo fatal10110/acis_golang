@@ -63,31 +63,9 @@ func encodeSingleOpcode(opcode byte) []byte {
 	return wire.NewPacketWriter(opcode).Bytes()
 }
 
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
-}
-
 func encodeRequestChangeWaitType(stand bool) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestChangeWaitType)
 	w.WriteInt32(wire.BoolInt32(stand))
-	return w.Bytes()
-}
-
-func encodeMoveBackwardToLocation(target, origin location.Location, moveMovement int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(int32(target.X))
-	w.WriteInt32(int32(target.Y))
-	w.WriteInt32(int32(target.Z))
-	w.WriteInt32(int32(origin.X))
-	w.WriteInt32(int32(origin.Y))
-	w.WriteInt32(int32(origin.Z))
-	w.WriteInt32(moveMovement)
 	return w.Bytes()
 }
 

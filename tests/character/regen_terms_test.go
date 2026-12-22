@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -112,7 +113,7 @@ func TestRegenPostureMultiplier(t *testing.T) {
 	srv.SettlePosture(t, objID)
 
 	far := location.Location{X: 4000, Y: 20, Z: 30}
-	client.Send(encodeMoveBackwardToLocation(far, spawnOrigin, 1))
+	client.Send(clientwire.MoveBackwardToLocation(far, spawnOrigin, 1))
 	mustReadOpcode(t, client, serverpackets.OpcodeMoveToLocation, "run")
 	if !c.IsMoving() || !c.Running() {
 		t.Fatalf("moving = %v, running = %v; want a running player", c.IsMoving(), c.Running())

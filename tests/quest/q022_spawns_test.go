@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q022"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -84,7 +85,7 @@ func TestQ022GhostOfThePriestLeavesThreeSecondsAfterItsStory(t *testing.T) {
 	if got := w.talk(t, "tifaren"); !shows(got, "31334-10.htm") {
 		t.Fatalf("Tifaren: got %q, want 31334-10.htm", got)
 	}
-	got := w.send(t, encodeBypass("Quest "+q022Name+" 31334-13.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q022Name+" 31334-13.htm"))
 	ghost := w.spawned(t, "ghost", q022Priest)
 	wantLines(t, "the call", got, say(strconv.Itoa(int(ghost.ObjectID())), q022Priest, 2250, "Seeker"))
 	if !shows(got, "31334-13.htm") {
@@ -106,7 +107,7 @@ func TestQ022GhostOfThePriestLeavesThreeSecondsAfterItsStory(t *testing.T) {
 	if got := w.talk(t, "ghost"); !shows(got, "31528-01.htm") {
 		t.Fatalf("ghost: got %q, want 31528-01.htm", got)
 	}
-	w.send(t, encodeBypass("Quest "+q022Name+" 31528-08.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q022Name+" 31528-08.htm"))
 	if rows := questRows(t, w.srv, w.player, q022Name); rows["<cond>"] != "8" {
 		t.Fatalf("rows %v after the story, want cond 8", rows)
 	}
@@ -135,7 +136,7 @@ func soulWorld(t *testing.T) (*dialogWorld, *npc.Hostile) {
 	if got := w.talk(t, "well"); !shows(got, "31527-01.htm") {
 		t.Fatalf("well: got %q, want 31527-01.htm", got)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q022Name+" 31527-02.htm")); !shows(got, "31527-02.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q022Name+" 31527-02.htm")); !shows(got, "31527-02.htm") {
 		t.Fatalf("the wake: got %q, want 31527-02.htm", got)
 	}
 	soul := w.spawned(t, "soul", q022Soul)
@@ -217,7 +218,7 @@ func TestQ022SoulOfTheWellHeldTwentySeconds(t *testing.T) {
 			t.Fatalf("green %d after the kill, want 1", g)
 		}
 		w.talk(t, "well")
-		w.send(t, encodeBypass("Quest "+q022Name+" 31527-02.htm"))
+		w.send(t, clientwire.Bypass("Quest "+q022Name+" 31527-02.htm"))
 		var alive int
 		for _, n := range npcsOf(w.srv, q022Soul) {
 			if !n.Dead() {

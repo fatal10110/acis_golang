@@ -74,7 +74,7 @@ func TestFestivalShippedSignupPages(t *testing.T) {
 		t.Fatalf("fee page = %q, want %q", got, want)
 	}
 	leader := f.players[0]
-	leader.c.Send(encodeBypass(f.guide, "Festival 2 6360"))
+	leader.c.Send(encodeFolkBypass(f.guide, "Festival 2 6360"))
 	answer := drainFrames(t, leader.c)
 	requireMessage(t, "leader", answer, serverpackets.SystemMessageS2S1Disappeared, int32(blueStoneID), int32(900))
 	if got, want := pageHTML(t, answer), shipped("festival_2e.htm"); got != want {

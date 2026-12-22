@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q334"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -99,7 +100,7 @@ func q334World(t *testing.T, draws *scriptDraws, wish int, holds map[int32]int32
 // event sends the quest event ev as a bypass.
 func (w *dialogWorld) q334Event(t *testing.T, ev string) []string {
 	t.Helper()
-	return w.send(t, encodeBypass("Quest "+q334Name+" "+ev))
+	return w.send(t, clientwire.Bypass("Quest "+q334Name+" "+ev))
 }
 
 // q334Wish has the character make wish 1 to 4 over Matild's pages and lets

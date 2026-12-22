@@ -10,9 +10,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -29,7 +29,7 @@ const (
 // full-health StatusUpdate. It returns the monster's max HP as reported.
 func targetHostile(t *testing.T, c *testsupport.ScriptedClient, hostileID int32) int {
 	t.Helper()
-	c.Send(encodeAction(hostileID, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostileID, hostileX, hostileY, hostileZ, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeValidateLocation, "click ValidateLocation")
 	frame = c.Read()
@@ -121,10 +121,7 @@ func TestChargeDamageConsumesSoulshotUnlessStaticReuse(t *testing.T) {
 			startInWorld(t, c)
 
 			useItem := func(objectID int32) {
-				w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-				w.WriteInt32(objectID)
-				w.WriteInt32(0)
-				c.Send(w.Bytes())
+				c.Send(clientwire.UseItem(objectID, false))
 				srv.InventoryUpdates.Tick()
 				drainUntilQuiet(t, c)
 			}
@@ -357,7 +354,7 @@ func TestResistedSkillReportsResistanceToCaster(t *testing.T) {
 
 	before := srv.PlayerCurrentHP(t, victim.ID)
 
-	c.Send(encodeAction(victim.ID, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(victim.ID, hostileX, hostileY, hostileZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeValidateLocation, "click ValidateLocation")
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMyTargetSelected, "MyTargetSelected")

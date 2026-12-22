@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -281,9 +282,9 @@ func castSelf(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedC
 func startMelee(t *testing.T, srv *gameservertest.Server, objID, hostileID int32) {
 	t.Helper()
 	px, py, pz := srv.PlayerPosition(t, objID)
-	srv.Client.Send(encodeAction(hostileID, int32(px), int32(py), int32(pz), false))
+	srv.Client.Send(clientwire.Action(hostileID, int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, srv.Client)
-	srv.Client.Send(encodeAction(hostileID, int32(px), int32(py), int32(pz), false))
+	srv.Client.Send(clientwire.Action(hostileID, int32(px), int32(py), int32(pz), false))
 }
 
 type procFrames struct {
@@ -510,7 +511,7 @@ func TestDamageSkillFiresCasterAndTargetProcs(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	px, py, pz := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, c)
 	c.Send(encodeRequestMagicSkillUse(mdamSkill, false, false))
 	srv.AdvanceUntil(t, "both procs land", func() bool {

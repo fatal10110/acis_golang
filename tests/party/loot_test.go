@@ -10,9 +10,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -79,16 +79,6 @@ func requireNoMessage(t *testing.T, who string, frames [][]byte, ids ...int) {
 	}
 }
 
-func encodeAction(objectID int32, x, y, z int) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(x))
-	w.WriteInt32(int32(y))
-	w.WriteInt32(int32(z))
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
 // lootGroup boots seats, forms a party of every seat in party with the
 // first as leader under rule, and moves every seat in far out of party
 // range of the leader.
@@ -122,7 +112,7 @@ func (g *group) pickUp(t *testing.T, picker int, ownerID, templateID, count int3
 	if len(snaps) != 1 {
 		t.Fatalf("ground items = %d, want 1", len(snaps))
 	}
-	g.players[picker].c.Send(encodeAction(snaps[0].ObjectID, x, y, z))
+	g.players[picker].c.Send(clientwire.Action(snaps[0].ObjectID, int32(x), int32(y), int32(z), false))
 	g.srv.SettlePickup(t, g.players[picker].id)
 	out := make([][][]byte, len(g.players))
 	for i, p := range g.players {

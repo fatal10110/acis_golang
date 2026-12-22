@@ -6,6 +6,7 @@ import (
 	playermodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -53,7 +54,7 @@ func TestInviteRefusedWhileTargetBlocksEverything(t *testing.T) {
 	assertStaticSystemMessage(t, member.c.Read(), serverpackets.SystemMessageBlockingAll)
 	g.quiet(t)
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageS1BlockedEverything, "Member")
 	assertSilent(t, member.c, "target blocking everything")
 
@@ -62,7 +63,7 @@ func TestInviteRefusedWhileTargetBlocksEverything(t *testing.T) {
 	leader.c.Send(encodeBlock(clientpackets.BlockAll, ""))
 	assertStaticSystemMessage(t, leader.c.Read(), serverpackets.SystemMessageBlockingAll)
 	g.quiet(t)
-	leader.c.Send(encodeJoinParty("Leader", 0))
+	leader.c.Send(clientwire.JoinParty("Leader", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageS1BlockedEverything, "Leader")
 }
 
@@ -74,19 +75,19 @@ func TestInviteRefusedByTargetBlockList(t *testing.T) {
 	assertSystemMessageText(t, member.c.Read(), serverpackets.SystemMessageS1AddedToYourIgnoreList, "Leader")
 	g.quiet(t)
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageS1HasAddedYouToIgnoreList, "Member")
 	assertSilent(t, member.c, "target of a blocked inviter")
 
 	// The block list is read before the party check: a blocking target
 	// already in a party still answers the block.
 	g.invite(t, 1, 2, 0)
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageS1HasAddedYouToIgnoreList, "Member")
 
 	// The block is one way: the blocker may still invite the player it
 	// blocks.
-	member.c.Send(encodeJoinParty("Leader", 0))
+	member.c.Send(clientwire.JoinParty("Leader", 0))
 	assertSystemMessageText(t, skipPositions(member.c), serverpackets.SystemMessageYouInvitedS1ToParty, "Leader")
 	assertFrameOpcode(t, leader.c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty from the blocker")
 }
@@ -99,7 +100,7 @@ func TestInviteRefusedWhileTargetConnectionIsGone(t *testing.T) {
 	// while before it leaves.
 	g.srv.DropInCombat(t, member.id, member.c)
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageS1, detachedText)
 	if _, ok := g.srv.State.Player(member.id); !ok {
 		t.Fatal("Member left the world before the invitation was refused")
@@ -111,14 +112,14 @@ func TestInviteRefusedWhileJailed(t *testing.T) {
 	t.Run("target", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
 		g.character(t, 1).SetPunishment(playermodel.PunishJail, 0)
-		g.players[0].c.Send(encodeJoinParty("Member", 0))
+		g.players[0].c.Send(clientwire.JoinParty("Member", 0))
 		assertSystemMessageText(t, g.players[0].c.Read(), serverpackets.SystemMessageS1, jailedText)
 		assertSilent(t, g.players[1].c, "jailed target")
 	})
 	t.Run("inviter", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
 		g.character(t, 0).SetPunishment(playermodel.PunishJail, 0)
-		g.players[0].c.Send(encodeJoinParty("Member", 0))
+		g.players[0].c.Send(clientwire.JoinParty("Member", 0))
 		assertSystemMessageText(t, g.players[0].c.Read(), serverpackets.SystemMessageS1, jailedText)
 		assertSilent(t, g.players[1].c, "target of a jailed inviter")
 	})
@@ -126,7 +127,7 @@ func TestInviteRefusedWhileJailed(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}, {"Third", 40}})
 		g.invite(t, 0, 1, 0)
 		g.character(t, 2).SetPunishment(playermodel.PunishJail, 0)
-		g.players[2].c.Send(encodeJoinParty("Member", 0))
+		g.players[2].c.Send(clientwire.JoinParty("Member", 0))
 		assertSystemMessageText(t, g.players[2].c.Read(), serverpackets.SystemMessageS1IsAlreadyInParty, "Member")
 	})
 }

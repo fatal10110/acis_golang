@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -21,7 +22,7 @@ func TestInviteFormsParty(t *testing.T) {
 	g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
 	leader, member := g.players[0], g.players[1]
 
-	leader.c.Send(encodeJoinParty("member", 3))
+	leader.c.Send(clientwire.JoinParty("member", 3))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Member")
 	ask := member.c.Read()
 	assertFrameOpcode(t, ask, serverpackets.OpcodeAskJoinParty, "AskJoinParty")
@@ -100,7 +101,7 @@ func TestThirdMemberJoins(t *testing.T) {
 	leader, member, third := g.players[0], g.players[1], g.players[2]
 	g.invite(t, 0, 1, 1)
 
-	leader.c.Send(encodeJoinParty("Third", 4))
+	leader.c.Send(clientwire.JoinParty("Third", 4))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Third")
 	ask := third.c.Read()
 	r := wire.NewReader(ask[1:])
@@ -135,7 +136,7 @@ func TestDeclineSendsJoinPartyZero(t *testing.T) {
 	g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
 	leader, member := g.players[0], g.players[1]
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	leader.c.Read()
 	member.c.Read()
 	member.c.Send(encodeAnswerJoinParty(0))
@@ -147,7 +148,7 @@ func TestDeclineSendsJoinPartyZero(t *testing.T) {
 	assertSilent(t, leader.c, "leader after the refusal")
 	assertSilent(t, member.c, "member after its refusal")
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Member")
 }
 

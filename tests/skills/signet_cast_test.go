@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -275,7 +276,7 @@ func TestSignetCastRechargesSpiritshotsAtItsLaunch(t *testing.T) {
 	startInWorld(t, c)
 	c.Send(encodeSignetAutoSoulShot(signetSpiritshotID, 1))
 	drainUntilQuiet(t, c)
-	c.Send(encodeSignetUseItem(weapon))
+	c.Send(clientwire.UseItem(weapon, false))
 	drainUntilQuiet(t, c)
 	onPlayerQueue(t, srv, objID, func(pc *player.Character) { pc.SetChargedShot(item.ShotSpirit, false) })
 
@@ -509,12 +510,5 @@ func encodeSignetAutoSoulShot(itemID, typ int32) []byte {
 	w.WriteUint16(clientpackets.OpcodeRequestAutoSoulShot)
 	w.WriteInt32(itemID)
 	w.WriteInt32(typ)
-	return w.Bytes()
-}
-
-func encodeSignetUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
 	return w.Bytes()
 }

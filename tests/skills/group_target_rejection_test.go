@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -30,7 +31,7 @@ func selectSelf(t *testing.T, srv *gameservertest.Server, c *testsupport.Scripte
 	t.Helper()
 	id := srv.SoleObjectID(t)
 	x, y, z := srv.PlayerPosition(t, id)
-	c.Send(encodeAction(id, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(id, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 }
 
@@ -48,7 +49,7 @@ func bootCasterWithBystander(t *testing.T, def modelskill.Definition) (*gameserv
 	drainUntilQuiet(t, bystander)
 
 	x, y, z := srv.PlayerPosition(t, bystanderID)
-	caster.Send(encodeAction(bystanderID, int32(x), int32(y), int32(z), false))
+	caster.Send(clientwire.Action(bystanderID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, caster)
 	drainUntilQuiet(t, bystander)
 	return srv, caster, bystanderID
@@ -78,7 +79,7 @@ func TestPartyOtherCastRejections(t *testing.T) {
 		startInWorld(t, c)
 		selectSelf(t, srv, c)
 
-		c.Send(encodeMoveBackwardToLocation(200, 70, 30))
+		c.Send(encodeWalk(200, 70, 30))
 		expectGroundClickAck(t, c)
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 

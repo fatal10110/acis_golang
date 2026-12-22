@@ -343,7 +343,7 @@ func (w *q635World) talk(t *testing.T, who string, obj int32, events ...string) 
 	}
 	var out []string
 	for _, ev := range events {
-		c.Send(encodeBypass("Quest " + q635Name + " " + ev))
+		c.Send(clientwire.Bypass("Quest " + q635Name + " " + ev))
 		out = w.lines(t, who)
 		w.step(t, 500*time.Millisecond)
 	}

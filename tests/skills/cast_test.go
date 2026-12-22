@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -202,7 +203,7 @@ func TestWalkingReuseRejectionDoesNotStopMovement(t *testing.T) {
 	srv.AdvanceUntil(t, "first cast end", func() bool { return !srv.PlayerCastingNow(t, objID) })
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(80, 70, 30))
+	c.Send(encodeWalk(80, 70, 30))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 
@@ -246,7 +247,7 @@ func TestSuccessfulTargetedCastStopsMovementAndFacesTarget(t *testing.T) {
 	drainUntilQuiet(t, patient)
 
 	patientX, patientY, patientZ := srv.PlayerPosition(t, patientID)
-	caster.Send(encodeMoveBackwardToLocation(80, 70, 30))
+	caster.Send(encodeWalk(80, 70, 30))
 	expectGroundClickAck(t, caster)
 	walk := caster.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToLocation, "first walk")
@@ -256,11 +257,11 @@ func TestSuccessfulTargetedCastStopsMovementAndFacesTarget(t *testing.T) {
 	drainUntilQuiet(t, patient)
 
 	px, py, pz := srv.PlayerPosition(t, patientID)
-	caster.Send(encodeAction(patientID, int32(px), int32(py), int32(pz), false))
+	caster.Send(clientwire.Action(patientID, int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, caster)
 	drainUntilQuiet(t, patient)
 
-	caster.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	caster.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, caster)
 	assertFrameOpcode(t, caster.Read(), serverpackets.OpcodeMoveToLocation, "second walk")
 
@@ -563,7 +564,7 @@ func TestWalkingGroundCastStopsThenValidatesLocation(t *testing.T) {
 	seedKnownSkill(t, srv, objID, skillID, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(80, 70, 30))
+	c.Send(encodeWalk(80, 70, 30))
 	expectGroundClickAck(t, c)
 	walk := c.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToLocation, "first walk")
@@ -571,7 +572,7 @@ func TestWalkingGroundCastStopsThenValidatesLocation(t *testing.T) {
 	waitForPlayerPosition(t, srv, objID, standAt)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	c.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "second walk")
 
@@ -792,7 +793,7 @@ func TestTogglingSkillWhileWalkingStopsMovement(t *testing.T) {
 	startInWorld(t, c)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	c.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 
@@ -854,7 +855,7 @@ func TestSkillDisabledToggleRejectionDoesNotStopMovement(t *testing.T) {
 	srv.AdvanceUntil(t, "blocker cast end", func() bool { return !srv.PlayerCastingNow(t, objID) })
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	c.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk with toggle's reuse key disabled")
 

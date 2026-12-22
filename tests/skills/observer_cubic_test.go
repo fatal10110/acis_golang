@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -44,13 +45,13 @@ func TestObserverEntryStopsCubics(t *testing.T) {
 	tower := srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("Folk", 31031), location.Location{X: x + 30, Y: y, Z: z})
 	tower.SetObserverGroups([]int{618})
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(tower.ObjectID(), int32(x), int32(y), int32(z), false))
-	c.Send(encodeAction(tower.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 	prefix := "npc_" + strconv.Itoa(int(tower.ObjectID())) + "_"
-	c.Send(encodeBypass(prefix + "observe_group 618"))
+	c.Send(clientwire.Bypass(prefix + "observe_group 618"))
 	drainUntilQuiet(t, c)
-	c.Send(encodeBypass(prefix + "observe 632"))
+	c.Send(clientwire.Bypass(prefix + "observe 632"))
 	frames := queueFrames(t, c)
 
 	if got := liveCubicIDs(t, srv, objID); len(got) != 0 {

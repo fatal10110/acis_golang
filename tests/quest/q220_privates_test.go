@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q220"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -94,7 +95,7 @@ func (w *dialogWorld) q220Event(t *testing.T, role, page, event string) []string
 	if got := w.talk(t, role); !shows(got, page) {
 		t.Fatalf("%s: got %q, want %s", role, got, page)
 	}
-	return w.send(t, encodeBypass("Quest "+q220Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q220Name+" "+event))
 }
 
 // TestQ220ChiefsCallTheirPrivates: the event that hands a chief's glove over

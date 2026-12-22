@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -27,7 +28,7 @@ func TestEnteringPlayerSeesRunningPlayerMove(t *testing.T) {
 		// 4000 units at run speed take far longer than the observer's entry,
 		// whichever clock the server runs on.
 		target := location.Location{X: spawnOrigin.X + 4000, Y: spawnOrigin.Y, Z: spawnOrigin.Z}
-		runner.Send(encodeMoveBackwardToLocation(target, spawnOrigin, 1))
+		runner.Send(clientwire.MoveBackwardToLocation(target, spawnOrigin, 1))
 		mustReadOpcode(t, runner, serverpackets.OpcodeMoveToLocation, "runner walk")
 
 		frames := enterSecondPlayer(t, srv)

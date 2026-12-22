@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -124,7 +125,7 @@ func spawnChair(t *testing.T, srv *gameservertest.Server, c, observer *testsuppo
 
 func sitOnChair(t *testing.T, c, observer *testsupport.ScriptedClient, chair *staticobject.Object) {
 	t.Helper()
-	c.Send(encodeAction(chair.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
+	c.Send(clientwire.Action(chair.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "chair MyTargetSelected")
 	drainQuiet(t, c)
 	if observer != nil {

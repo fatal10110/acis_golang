@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -95,14 +96,14 @@ func TestSiegeStartWhileWalkingOffBattlefield(t *testing.T) {
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
 	outside := location.Location{X: 300, Y: 20, Z: 30}
 
-	srv.Client.Send(encodeMoveBackwardToLocation(outside, spawn, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(outside, spawn, 1))
 	siege.SetActive(true)
 	waitForWorldPosition(t, srv, objID, outside)
 	srv.Settle(t)
 	readUntilQuiet(srv.Client)
 	assertBattlefieldState(t, character, false, "walked off as the siege started")
 
-	srv.Client.Send(encodeMoveBackwardToLocation(spawn, outside, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(spawn, outside, 1))
 	waitForWorldPosition(t, srv, objID, spawn)
 	srv.Settle(t)
 	readUntilQuiet(srv.Client)

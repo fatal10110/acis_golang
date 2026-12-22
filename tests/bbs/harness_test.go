@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -116,12 +117,6 @@ func exec(t *testing.T, srv *gameservertest.Server, query string, args ...any) {
 	}
 }
 
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 func encodeBlock(typ int32, name string) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBlock)
 	w.WriteInt32(typ)
@@ -153,7 +148,7 @@ func encodeWrite(url string, args ...string) []byte {
 // command sends a board link's command and returns the answer.
 func command(t *testing.T, c *testsupport.ScriptedClient, cmd string) [][]byte {
 	t.Helper()
-	c.Send(encodeBypass(cmd))
+	c.Send(clientwire.Bypass(cmd))
 	return drainFrames(t, c)
 }
 

@@ -88,7 +88,7 @@ func TestQ646DollGoesToARandomPartyMember(t *testing.T) {
 	mateClient.Send(clientwire.SingleOpcode(clientpackets.OpcodeEnterWorld))
 	srv.ReadQueued(t, mateClient)
 	srv.ReadQueued(t, srv.Client)
-	srv.Client.Send(encodeJoinParty("Mate"))
+	srv.Client.Send(clientwire.JoinParty("Mate", 0))
 	srv.ReadQueued(t, mateClient)
 	mateClient.Send(encodeAnswerJoinParty(1))
 	srv.ReadQueued(t, mateClient)

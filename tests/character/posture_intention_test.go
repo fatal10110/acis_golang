@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -48,7 +49,7 @@ func TestMoveRequestWaitsForStandUp(t *testing.T) {
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "stand")
 
 	target := location.Location{X: 80, Y: 70, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(target, spawnOrigin, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, spawnOrigin, 1))
 	mustReadOpcode(t, c, serverpackets.OpcodeActionFailed, "queued move")
 	for _, frame := range testsupport.SyncBarrierFrames(t, c, func() {
 		c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList))
@@ -69,7 +70,7 @@ func TestMoveRequestDuringSitDownIsRejectedAtSettlement(t *testing.T) {
 	drainQuiet(t, c)
 	c.Send(encodeRequestChangeWaitType(false))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "sit")
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: 80, Y: 70, Z: 30}, spawnOrigin, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: 80, Y: 70, Z: 30}, spawnOrigin, 1))
 	mustReadOpcode(t, c, serverpackets.OpcodeActionFailed, "queued move")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
 	failed := false
@@ -122,7 +123,7 @@ func TestQueuedSitKeepsChairSelectedAtRequest(t *testing.T) {
 	c.Send(encodeRequestChangeWaitType(false))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "sit")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
-	c.Send(encodeAction(first.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(first.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select first chair")
 	c.Send(encodeRequestChangeWaitType(true))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "stand")
@@ -134,7 +135,7 @@ func TestQueuedSitKeepsChairSelectedAtRequest(t *testing.T) {
 			t.Fatal("queued sit ran before stand-up settled")
 		}
 	}
-	c.Send(encodeAction(second.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(second.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select second chair")
 	srv.Advance(t, 2500*time.Millisecond)
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "queued sit")
@@ -226,11 +227,11 @@ func TestChairInteractAfterStandUpDoesNotSit(t *testing.T) {
 	c.Send(encodeRequestChangeWaitType(false))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "sit")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
-	c.Send(encodeAction(chair.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(chair.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select chair")
 	c.Send(encodeRequestChangeWaitType(true))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "stand")
-	c.Send(encodeAction(chair.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(chair.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeActionFailed, "queued chair interact")
 	if chair.Busy() {
 		t.Fatal("chair claimed during stand-up")
@@ -270,11 +271,11 @@ func TestTownMapInteractWaitsForStandUp(t *testing.T) {
 	c.Send(encodeRequestChangeWaitType(false))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "sit")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
-	c.Send(encodeAction(mapObject.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(mapObject.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select town map")
 	c.Send(encodeRequestChangeWaitType(true))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "stand")
-	c.Send(encodeAction(mapObject.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(mapObject.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeActionFailed, "queued town map interact")
 	for _, frame := range testsupport.SyncBarrierFrames(t, c, func() {
 		c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList))
@@ -296,9 +297,9 @@ func TestChairInteractDuringSitDownIsRejectedAtSettlement(t *testing.T) {
 	chair := spawnChair(t, srv, c, nil)
 	c.Send(encodeRequestChangeWaitType(false))
 	mustReadOpcode(t, c, serverpackets.OpcodeChangeWaitType, "sit")
-	c.Send(encodeAction(chair.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(chair.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select chair")
-	c.Send(encodeAction(chair.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(chair.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeActionFailed, "queued chair interact")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
 	failed := false

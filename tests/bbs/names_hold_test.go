@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // namesQuery is how the reads of stored characters by id and by name start.
@@ -29,7 +30,7 @@ func TestFriendsBoardDelAllHoldsNoQueue(t *testing.T) {
 	p.enterAll(t)
 
 	release := p.srv.LockTable(t, "characters")
-	p.alice.Send(encodeBypass("_friend;delall"))
+	p.alice.Send(clientwire.Bypass("_friend;delall"))
 	p.srv.AwaitLockWait(t, namesQuery)
 	p.srv.AwaitQueueRuns(t, p.aliceID)
 	release()
@@ -88,7 +89,7 @@ func TestMailViewHoldsNoQueue(t *testing.T) {
 	inbox := mailRows(t, p.srv)[0]
 
 	release := p.srv.LockTable(t, "characters")
-	p.bobby.Send(encodeBypass("_bbsmail;view;" + strconv.Itoa(int(inbox.id))))
+	p.bobby.Send(clientwire.Bypass("_bbsmail;view;" + strconv.Itoa(int(inbox.id))))
 	p.srv.AwaitLockWait(t, namesQuery)
 	p.srv.AwaitQueueRuns(t, p.bobbyID)
 	release()

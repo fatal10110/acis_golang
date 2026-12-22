@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -23,7 +24,7 @@ const (
 // kinds on it.
 func chargeBothSpiritshots(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objID, sword int32) {
 	t.Helper()
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	drainUntilQuiet(t, c)
 	onPlayerQueue(t, srv, objID, func(pc *player.Character) {

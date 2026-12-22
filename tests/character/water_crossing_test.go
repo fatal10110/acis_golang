@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -45,7 +46,7 @@ func TestWalkBetweenAdjoiningWaterZonesKeepsSwimming(t *testing.T) {
 		from := mover.Position()
 		dest := location.Location{X: x, Y: from.Y, Z: from.Z}
 		c := srv.Client
-		c.Send(encodeMoveBackwardToLocation(dest, from, 1))
+		c.Send(clientwire.MoveBackwardToLocation(dest, from, 1))
 		frames := testsupport.SyncBarrierFrames(t, c, func() { c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList)) }, serverpackets.OpcodeItemList)
 		for update := 0; mover.Moving(); update++ {
 			if update == 1_000 {

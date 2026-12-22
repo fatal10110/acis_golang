@@ -9,8 +9,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -44,19 +44,13 @@ func selectTrainer(t *testing.T, srv *gameservertest.Server, c *testsupport.Scri
 func selectNpc(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objID int32, f *npc.Folk) {
 	t.Helper()
 	x, y, z := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(f.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(f.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 }
 
 // anyNpcLinkPage admits every npc_ bypass command: its one link takes the
 // whole command after npc_ from an edit box.
 const anyNpcLinkPage = `<html><body><edit var="c"><a action="bypass -h npc_$c">Go</a></body></html>`
-
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
 
 // trainerBypass opens the page admitting every npc_ command, then sends
 // npc_<f>_<command> and returns every frame it is answered with.
@@ -65,7 +59,7 @@ func trainerBypass(t *testing.T, srv *gameservertest.Server, c *testsupport.Scri
 	srv.ShowDialogPage(t, objID, anyNpcLinkPage)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeNpcHtmlMessage, "any-command page")
 	drainUntilQuiet(t, c)
-	c.Send(encodeBypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_" + command))
+	c.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_" + command))
 	return readUntilQuiet(t, c)
 }
 

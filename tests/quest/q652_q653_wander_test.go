@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q652"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q653"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // An Aged Ex-Adventurer (Q652_AnAgedExAdventurer.onTimer) and Wild Maiden
@@ -103,7 +104,7 @@ func TestWanderingQuestGiversMoveThreeSecondsAfterTheQuestIsTaken(t *testing.T) 
 			giver := w.spawnFolk(t, "giver", int(tc.giver), 40, 0, 0)
 			wantLines(t, "offer", w.talk(t, "giver"), w.page(t, "giver", tc.name, tc.offer))
 			draws.queue(tc.first...)
-			w.send(t, encodeBypass("Quest "+tc.name+" "+tc.accept))
+			w.send(t, clientwire.Bypass("Quest "+tc.name+" "+tc.accept))
 			if got := questRows(t, w.srv, w.player, tc.name)["<cond>"]; got != "1" {
 				t.Fatalf("cond = %q, want 1", got)
 			}
@@ -139,7 +140,7 @@ func TestWanderingQuestGiversMoveThreeSecondsAfterTheQuestIsTaken(t *testing.T) 
 			second := w.spawnFolk(t, "second", int(tc.giver), 60, 0, 0)
 			wantLines(t, "second offer", w.talk(t, "second"), w.page(t, "second", tc.name, tc.offer))
 			draws.queue(tc.second...)
-			w.send(t, encodeBypass("Quest "+tc.name+" "+tc.accept))
+			w.send(t, clientwire.Bypass("Quest "+tc.name+" "+tc.accept))
 			w.advance(t, 3*time.Second)
 			if got, want := draws.taken(), []int{tc.bound, tc.bound, tc.bound}; !slices.Equal(got, want) {
 				t.Fatalf("second draw bounds = %v, want %v", got, want)

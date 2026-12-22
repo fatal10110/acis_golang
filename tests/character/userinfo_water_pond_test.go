@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -64,7 +65,7 @@ func TestTalkingIslandPondUserInfoMultiplierFollowsWater(t *testing.T) {
 		return testsupport.SyncBarrierFrames(t, c, func() { c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList)) }, serverpackets.OpcodeItemList)
 	}
 	for _, dest := range []location.Location{pondShore2, pondShore} {
-		c.Send(encodeMoveBackwardToLocation(dest, mover.Position(), 1))
+		c.Send(clientwire.MoveBackwardToLocation(dest, mover.Position(), 1))
 		frames := sync()
 		for update := 0; mover.Moving() && update < 3000; update++ {
 			srv.TickPositions()

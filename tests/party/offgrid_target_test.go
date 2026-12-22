@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -29,12 +30,12 @@ func TestSelectOffGridPlayerOnlyInParty(t *testing.T) {
 	}
 	g.quiet(t)
 
-	selector.c.Send(encodeAction(stranger.id, 0, 0, 0))
+	selector.c.Send(clientwire.Action(stranger.id, 0, 0, 0, false))
 	if got := opcodes(drainFrames(t, selector.c)); !bytes.Equal(got, []byte{serverpackets.OpcodeActionFailed}) {
 		t.Fatalf("off-grid stranger click with no target = % x, want ActionFailed", got)
 	}
 
-	selector.c.Send(encodeAction(mate.id, 0, 0, 0))
+	selector.c.Send(clientwire.Action(mate.id, 0, 0, 0, false))
 	frames := drainFrames(t, selector.c)
 	selected := false
 	for _, f := range frames {
@@ -49,7 +50,7 @@ func TestSelectOffGridPlayerOnlyInParty(t *testing.T) {
 		t.Fatalf("off-grid party mate click = % x, want MyTargetSelected(%d)", opcodes(frames), mate.id)
 	}
 
-	selector.c.Send(encodeAction(stranger.id, 0, 0, 0))
+	selector.c.Send(clientwire.Action(stranger.id, 0, 0, 0, false))
 	want := []byte{serverpackets.OpcodeActionFailed, serverpackets.OpcodeTargetUnselected}
 	if got := opcodes(drainFrames(t, selector.c)); !bytes.Equal(got, want) {
 		t.Fatalf("off-grid stranger click holding a target = % x, want % x", got, want)

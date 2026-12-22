@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q225"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -138,7 +139,7 @@ func (w *dialogWorld) treeEvent(t *testing.T) []string {
 	if got := w.talk(t, "tree"); !shows(got, "30627-01.htm") {
 		t.Fatalf("tree: got %q, want 30627-01.htm", got)
 	}
-	return w.send(t, encodeBypass("Quest "+q225Name+" 30627-01a.htm"))
+	return w.send(t, clientwire.Bypass("Quest "+q225Name+" 30627-01a.htm"))
 }
 
 // TestQ225TreeCallsOneChest: at cond 16 the tree gives the rusted key
@@ -174,7 +175,7 @@ func TestQ225TreeCallsOneChest(t *testing.T) {
 	if got := w.talk(t, "chest"); !shows(got, "30628-01.htm") {
 		t.Fatalf("chest: got %q, want 30628-01.htm", got)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q225Name+" 30628-01a.htm")); !shows(got, "30628-01a.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q225Name+" 30628-01a.htm")); !shows(got, "30628-01a.htm") {
 		t.Fatalf("the chest's bypass: got %q, want 30628-01a.htm", got)
 	}
 	if n := len(calledChests(w)); n != 0 {

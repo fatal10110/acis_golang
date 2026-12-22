@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -16,7 +17,7 @@ func TestRestartDropsTeardownFramesForSelfButNotWatcher(t *testing.T) {
 	drainQuiet(t, c)
 	drainQuiet(t, watcher)
 
-	c.Send(encodeAction(monster.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(monster.ObjectID(), 10, 20, 30, false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "monster selection")
 	drainQuiet(t, c)
 	drainQuiet(t, watcher)

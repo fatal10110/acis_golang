@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -60,7 +61,7 @@ func spawnTownMap(t *testing.T, srv *gameservertest.Server, c *testsupport.Scrip
 // with, in wire order.
 func clickStatic(t *testing.T, c *testsupport.ScriptedClient, obj *staticobject.Object, shift bool) [][]byte {
 	t.Helper()
-	c.Send(encodeAction(obj.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), shift))
+	c.Send(clientwire.Action(obj.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), shift))
 	return syncFrames(t, c)
 }
 
@@ -115,7 +116,7 @@ func assertTownMap(t *testing.T, frame []byte) {
 
 func selectStatic(t *testing.T, c *testsupport.ScriptedClient, obj *staticobject.Object) {
 	t.Helper()
-	c.Send(encodeAction(obj.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
+	c.Send(clientwire.Action(obj.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select static object")
 	drainQuiet(t, c)
 }

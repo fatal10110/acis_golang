@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -58,7 +59,7 @@ func TestLastTwoDisperse(t *testing.T) {
 	// member can be invited anew.
 	g.players[1].c.Send(encodeSingle(clientpackets.OpcodeRequestWithdrawParty))
 	assertSilent(t, g.players[1].c, "withdraw with no party")
-	g.players[0].c.Send(encodeJoinParty("Member", 0))
+	g.players[0].c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, g.players[0].c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Member")
 }
 

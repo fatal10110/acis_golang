@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q231"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Test of the Maestro's King Bugbears (Q231_TestOfTheMaestro onAdvEvent
@@ -73,7 +74,7 @@ func TestQ231TomaButtonCallsThreeBugbears(t *testing.T) {
 	if got := w.talk(t, "toma"); !shows(got, "30556-01.htm") {
 		t.Fatalf("Toma: got %q, want 30556-01.htm", got)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q231Name+" 30556-05.htm")); !shows(got, "30556-05.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q231Name+" 30556-05.htm")); !shows(got, "30556-05.htm") {
 		t.Fatalf("the button: got %q, want 30556-05.htm", got)
 	}
 	if x, y, z := w.srv.PlayerPosition(t, w.player); [3]int{x, y, z} != q231Teleport {

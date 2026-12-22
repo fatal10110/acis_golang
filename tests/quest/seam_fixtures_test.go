@@ -11,10 +11,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // bootSeamQuest boots a character of level with pages, runs before (seeds
@@ -126,20 +125,11 @@ func playerCombatant(t *testing.T, srv *gameservertest.Server, objID int32) atta
 	return c
 }
 
-func encodeMoveBackwardToLocation(target, origin location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int{target.X, target.Y, target.Z, origin.X, origin.Y, origin.Z} {
-		w.WriteInt32(int32(v))
-	}
-	w.WriteInt32(1)
-	return w.Bytes()
-}
-
 // walkTo walks the player from where it stands to target and waits until
 // it arrives, returning every frame sent meanwhile.
 func (w *dialogWorld) walkTo(t *testing.T, target location.Location) [][]byte {
 	t.Helper()
-	w.srv.Client.Send(encodeMoveBackwardToLocation(target, w.at))
+	w.srv.Client.Send(clientwire.MoveBackwardToLocation(target, w.at, 1))
 	w.srv.AdvanceUntil(t, fmt.Sprintf("walk arrival at %+v", target), func() bool {
 		x, y, z := w.srv.PlayerPosition(t, w.player)
 		return x == target.X && y == target.Y && z == target.Z

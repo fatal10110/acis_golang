@@ -8,10 +8,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestEffectTemplateLandingBranches casts a DEBUFF whose skill-level landing
@@ -107,10 +106,7 @@ func TestPhysicalSkillEvasionNeedsWeapon(t *testing.T) {
 			}
 			startInWorld(t, c)
 			if tc.armed {
-				w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-				w.WriteInt32(weapon)
-				w.WriteInt32(0)
-				c.Send(w.Bytes())
+				c.Send(clientwire.UseItem(weapon, false))
 				srv.InventoryUpdates.Tick()
 				drainUntilQuiet(t, c)
 			}

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q365"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -70,7 +71,7 @@ func TestQ365RareFindsCurseOnce(t *testing.T) {
 				if got := w.talk(t, "collob"); !shows(got, "30092-01.htm") {
 					t.Fatalf("Collob's window: got %q, want 30092-01.htm", got)
 				}
-				if got := w.send(t, encodeBypass("Quest "+q365Name+" 30092-05.htm")); !shows(got, page) {
+				if got := w.send(t, clientwire.Bypass("Quest "+q365Name+" 30092-05.htm")); !shows(got, page) {
 					t.Fatalf("Collob's event: got %q, want %s", got, page)
 				}
 			}

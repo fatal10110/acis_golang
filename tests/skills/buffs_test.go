@@ -244,7 +244,7 @@ func TestStunBlocksCastingAndMovement(t *testing.T) {
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "cast while stunned")
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(200, 200, 30))
+	c.Send(encodeWalk(200, 200, 30))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "move while stunned")
 	drainUntilQuiet(t, c)
 }

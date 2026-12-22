@@ -6,6 +6,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -32,26 +34,10 @@ func encodeLogout() []byte {
 	return encodeSingleOpcode(clientpackets.OpcodeLogout)
 }
 
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
-}
-
-func encodeMoveBackwardToLocation(targetX, targetY, targetZ int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(targetX)
-	w.WriteInt32(targetY)
-	w.WriteInt32(targetZ)
-	w.WriteInt32(10)
-	w.WriteInt32(20)
-	w.WriteInt32(30)
-	w.WriteInt32(1)
-	return w.Bytes()
+// encodeWalk asks to walk to the target from the origin 10, 20, 30.
+func encodeWalk(targetX, targetY, targetZ int32) []byte {
+	target := location.Location{X: int(targetX), Y: int(targetY), Z: int(targetZ)}
+	return clientwire.MoveBackwardToLocation(target, location.Location{X: 10, Y: 20, Z: 30}, 1)
 }
 
 func encodeRequestAcquireSkillInfo(skillID, level, skillType int32) []byte {

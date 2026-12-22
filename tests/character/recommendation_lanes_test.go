@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -59,7 +60,7 @@ func (r recommendationTrio) drain(t *testing.T) {
 // the 830 acknowledgement.
 func (r recommendationTrio) recommendTaker(t *testing.T, giver *testsupport.ScriptedClient) {
 	t.Helper()
-	giver.Send(encodeAction(r.tID, 0, 0, 0, false))
+	giver.Send(clientwire.Action(r.tID, 0, 0, 0, false))
 	r.drain(t)
 	giver.Send(encodeRequestEvaluate(r.tID))
 	if got := parseSystemMessage(t, giver.Read()); got.id != 830 {

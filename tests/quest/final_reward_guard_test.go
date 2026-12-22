@@ -2,6 +2,8 @@ package quest
 
 import (
 	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 const (
@@ -28,14 +30,14 @@ func TestQ226HandOverPaysOnce(t *testing.T) {
 	w.talk(t, "bandellos")
 
 	w.offerEvent(t, q226Name, "30473-09.htm")
-	if got := w.send(t, encodeBypass("Quest "+q226Name+" 30473-09.htm")); len(got) == 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q226Name+" 30473-09.htm")); len(got) == 0 {
 		t.Fatal("hand-over answered nothing")
 	}
 	if n := w.srv.PlayerItemCount(t, w.player, q226Mark); n != 1 {
 		t.Fatalf("marks after the hand-over = %d, want 1", n)
 	}
 	w.offerEvent(t, q226Name, "30473-09.htm")
-	if got := w.send(t, encodeBypass("Quest "+q226Name+" 30473-09.htm")); len(got) != 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q226Name+" 30473-09.htm")); len(got) != 0 {
 		t.Fatalf("hand-over again = %q, want nothing", got)
 	}
 	if n := w.srv.PlayerItemCount(t, w.player, q226Mark); n != 1 {
@@ -50,7 +52,7 @@ func TestQ229LastHandOverRefusedBeforeCond10(t *testing.T) {
 	w := q229World(t, "9", "", map[int32]int32{q229Crystal: 1}, false)
 	w.talk(t, "orim")
 	w.offerEvent(t, q229Name, "30630-22.htm")
-	if got := w.send(t, encodeBypass("Quest "+q229Name+" 30630-22.htm")); len(got) != 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q229Name+" 30630-22.htm")); len(got) != 0 {
 		t.Fatalf("hand-over on cond 9 = %q, want nothing", got)
 	}
 	if n := w.srv.PlayerItemCount(t, w.player, q229Crystal); n != 1 {
@@ -66,14 +68,14 @@ func TestQ229LastHandOverPaysOnce(t *testing.T) {
 	w := q229World(t, "10", "", map[int32]int32{q229Crystal: 1}, false)
 	w.talk(t, "orim")
 	w.offerEvent(t, q229Name, "30630-22.htm")
-	if got := w.send(t, encodeBypass("Quest "+q229Name+" 30630-22.htm")); len(got) == 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q229Name+" 30630-22.htm")); len(got) == 0 {
 		t.Fatal("hand-over answered nothing")
 	}
 	if n := w.srv.PlayerItemCount(t, w.player, q229Crystal); n != 0 {
 		t.Fatalf("crystals after the hand-over = %d, want 0", n)
 	}
 	w.offerEvent(t, q229Name, "30630-22.htm")
-	if got := w.send(t, encodeBypass("Quest "+q229Name+" 30630-22.htm")); len(got) != 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q229Name+" 30630-22.htm")); len(got) != 0 {
 		t.Fatalf("hand-over again = %q, want nothing", got)
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/raidaltar"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/rs/zerolog"
 )
@@ -178,7 +179,7 @@ func (rq raidQuest) call(t *testing.T, w *dialogWorld, role string, talkPage int
 // event sends the call event from the page the player holds.
 func (rq raidQuest) event(t *testing.T, w *dialogWorld) [][]byte {
 	t.Helper()
-	w.srv.Client.Send(encodeBypass("Quest " + rq.name + " " + rq.page(rq.altar, 2)))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + rq.name + " " + rq.page(rq.altar, 2)))
 	return w.srv.ReadQueued(t, w.srv.Client)
 }
 

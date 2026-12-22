@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -36,7 +37,7 @@ func TestWalkAcrossRegionsUpdatesKnownObjects(t *testing.T) {
 	monster := srv.SpawnHostileNPCAt(t, location.Location{X: 6200, Y: 20, Z: 30})
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
-	walker.Send(encodeMoveBackwardToLocation(location.Location{X: 9_000, Y: 20, Z: 30}, spawn, 1))
+	walker.Send(clientwire.MoveBackwardToLocation(location.Location{X: 9_000, Y: 20, Z: 30}, spawn, 1))
 	if !readUntilObjectFrame(t, walker, serverpackets.OpcodeMoveToLocation, walkerID) {
 		t.Fatal("walk not started")
 	}

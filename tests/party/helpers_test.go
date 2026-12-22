@@ -70,7 +70,7 @@ func (g *group) quiet(t *testing.T) {
 // client drained.
 func (g *group) invite(t *testing.T, from, to int, loot int32) {
 	t.Helper()
-	g.players[from].c.Send(encodeJoinParty(g.players[to].name, loot))
+	g.players[from].c.Send(clientwire.JoinParty(g.players[to].name, loot))
 	assertSystemMessageText(t, skipPositions(g.players[from].c), serverpackets.SystemMessageYouInvitedS1ToParty, g.players[to].name)
 	assertFrameOpcode(t, g.players[to].c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 	g.players[to].c.Send(encodeAnswerJoinParty(1))
@@ -79,13 +79,6 @@ func (g *group) invite(t *testing.T, from, to int, loot int32) {
 
 func encodeSingle(opcode byte) []byte {
 	return wire.NewPacketWriter(opcode).Bytes()
-}
-
-func encodeJoinParty(name string, loot int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(loot)
-	return w.Bytes()
 }
 
 func encodeAnswerJoinParty(response int32) []byte {

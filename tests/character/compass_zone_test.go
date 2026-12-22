@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -59,7 +60,7 @@ func TestCompassZoneOnEnterWorldAndWalk(t *testing.T) {
 	objID := srv.SoleObjectID(t)
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
 	target := location.Location{X: 300, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(target, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, spawn, 1))
 	expectGroundClickAck(t, c)
 	if frame := c.Read(); frame[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", frame[0])
@@ -68,7 +69,7 @@ func TestCompassZoneOnEnterWorldAndWalk(t *testing.T) {
 	assertCompassCodes(t, readUntilQuiet(c), 0x0f) // GENERALZONE
 
 	next := location.Location{X: 500, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(next, target, 1))
+	c.Send(clientwire.MoveBackwardToLocation(next, target, 1))
 	expectGroundClickAck(t, c)
 	if frame := c.Read(); frame[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("second walk opcode = %#x, want MoveToLocation", frame[0])
@@ -144,7 +145,7 @@ func TestCompassZoneWalkIntoPvPArena(t *testing.T) {
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
 	target := location.Location{X: 300, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(target, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, spawn, 1))
 	expectGroundClickAck(t, c)
 	if frame := c.Read(); frame[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", frame[0])

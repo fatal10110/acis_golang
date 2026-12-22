@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q115"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // The Other Side of Truth's suspicious man (Q115_TheOtherSideOfTruth
@@ -105,7 +106,7 @@ func TestQ115StrangerWatchesTheFourthSculpture(t *testing.T) {
 	w.spawnFolk(t, "sculpture", q115Sculpture, 40, 0, 0)
 
 	wantQ115Page(t, "the fourth sculpture", w.talk(t, "sculpture"), "sculpture-05.htm")
-	got := w.send(t, encodeBypass("Quest "+q115Name+" sculpture-06.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q115Name+" sculpture-06.htm"))
 	w.wantStranger(t, "the watcher", got, "sculpture-06.htm", 11550)
 	if cond := questRows(t, w.srv, w.player, q115Name)["<cond>"]; cond != "8" {
 		t.Fatalf("cond %q after the fourth sculpture, want 8", cond)
@@ -122,7 +123,7 @@ func TestQ115StrangerFollowsToKierre(t *testing.T) {
 	w.spawnFolk(t, "kierre", q115Kierre, 40, 0, 0)
 
 	wantQ115Page(t, "Kierre", w.talk(t, "kierre"), "32022-01.htm")
-	got := w.send(t, encodeBypass("Quest "+q115Name+" 32022-02.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q115Name+" 32022-02.htm"))
 	w.wantStranger(t, "the report", got, "32022-02.htm", 11552)
 	if cond := questRows(t, w.srv, w.player, q115Name)["<cond>"]; cond != "9" {
 		t.Fatalf("cond %q after the report, want 9", cond)

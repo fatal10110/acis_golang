@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q421"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -110,7 +111,7 @@ func TestQ421CronosStartsOnlyForOneStrongFlute(t *testing.T) {
 		if got := w.talk(t, "cronos"); !shows(got, "30610-04.htm") {
 			t.Fatalf("Cronos showed %q, want 30610-04.htm", got)
 		}
-		if got := w.send(t, encodeBypass("Quest "+q421Name+" 30610-06.htm")); !shows(got, "30610-05.htm") {
+		if got := w.send(t, clientwire.Bypass("Quest "+q421Name+" 30610-06.htm")); !shows(got, "30610-05.htm") {
 			t.Fatalf("starting showed %q, want 30610-05.htm", got)
 		}
 		vars := w.srv.QuestVars(t, w.player, q421Name)

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -35,7 +36,7 @@ func TestSitRequestStopsMoveFirst(t *testing.T) {
 		{
 			name: "following",
 			setup: func(t *testing.T, _ *gameservertest.Server, c, observer *testsupport.ScriptedClient, observerID int32) {
-				click := encodeAction(observerID, int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false)
+				click := clientwire.Action(observerID, int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false)
 				c.Send(click)
 				mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "observer selected")
 				c.Send(click)
@@ -108,7 +109,7 @@ func bootSitObserverPair(t *testing.T) (srv *gameservertest.Server, c, observer 
 // clients past its MoveToLocation.
 func startSitWalk(t *testing.T, c, observer *testsupport.ScriptedClient) {
 	t.Helper()
-	c.Send(encodeMoveBackwardToLocation(sitWalkTarget, spawnOrigin, 1))
+	c.Send(clientwire.MoveBackwardToLocation(sitWalkTarget, spawnOrigin, 1))
 	expectGroundClickAck(t, c)
 	mustReadOpcode(t, c, serverpackets.OpcodeMoveToLocation, "sitter walk")
 	mustReadOpcode(t, observer, serverpackets.OpcodeMoveToLocation, "observer sees the walk")

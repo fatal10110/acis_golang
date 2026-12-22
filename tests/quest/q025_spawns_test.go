@@ -80,7 +80,7 @@ func pawnWorld(t *testing.T) (*dialogWorld, *script.NPC) {
 	if got := w.talk(t, "shelf"); !shows(got, "3153x-05.htm") {
 		t.Fatalf("bookshelf: got %q, want 3153x-05.htm", got)
 	}
-	got := w.send(t, encodeBypass("Quest "+q025Name+" 3153x-07.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 3153x-07.htm"))
 	pawn := w.spawned(t, "pawn", q025Pawn)
 	wantLines(t, "the wake", got, say(strconv.Itoa(int(pawn.ObjectID())), q025Pawn, 2550, "Seeker"))
 	if !shows(got, "3153x-07.htm") {
@@ -106,7 +106,7 @@ func TestQ025TriolsPawnGuardsTheGemBox(t *testing.T) {
 	t.Parallel()
 	w, pawn := pawnWorld(t)
 	w.talk(t, "shelf")
-	if got := w.send(t, encodeBypass("Quest "+q025Name+" 3153x-07.htm")); !shows(got, "3153x-08.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 3153x-07.htm")); !shows(got, "3153x-08.htm") {
 		t.Fatalf("the box while the pawn stands: got %q, want 3153x-08.htm", got)
 	}
 
@@ -132,7 +132,7 @@ func TestQ025TriolsPawnGuardsTheGemBox(t *testing.T) {
 		t.Fatalf("%d pawns after the flight, want 0", n)
 	}
 	w.talk(t, "shelf")
-	if got := w.send(t, encodeBypass("Quest "+q025Name+" 3153x-07.htm")); !shows(got, "3153x-10.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 3153x-07.htm")); !shows(got, "3153x-10.htm") {
 		t.Fatalf("the box after the flight: got %q, want 3153x-10.htm", got)
 	}
 }
@@ -151,7 +151,7 @@ func TestQ025TriolsPawnLeavesAfterTwoMinutes(t *testing.T) {
 		t.Fatalf("%d pawns two minutes after the wake, want 0", n)
 	}
 	w.talk(t, "shelf")
-	got := w.send(t, encodeBypass("Quest "+q025Name+" 3153x-07.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 3153x-07.htm"))
 	pawn := w.spawned(t, "pawn2", q025Pawn)
 	wantLines(t, "the second wake", got, say(strconv.Itoa(int(pawn.ObjectID())), q025Pawn, 2550, "Seeker"))
 	if pawn.ScriptValue() != w.player {
@@ -173,7 +173,7 @@ func coffinWorld(t *testing.T) (*dialogWorld, *script.NPC) {
 	if got := w.talk(t, "tombstone"); !shows(got, "31531-01.htm") {
 		t.Fatalf("tombstone: got %q, want 31531-01.htm", got)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q025Name+" 31531-02.htm")); !shows(got, "31531-02.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 31531-02.htm")); !shows(got, "31531-02.htm") {
 		t.Fatalf("the raise: got %q, want 31531-02.htm", got)
 	}
 	coffin := w.spawned(t, "coffin", q025Coffin)
@@ -234,7 +234,7 @@ func TestQ025CoffinHoldsTheDress(t *testing.T) {
 		if got := w.talk(t, "tombstone"); !shows(got, "31531-01.htm") {
 			t.Fatalf("tombstone after the coffin sank: got %q, want 31531-01.htm", got)
 		}
-		w.send(t, encodeBypass("Quest "+q025Name+" 31531-02.htm"))
+		w.send(t, clientwire.Bypass("Quest "+q025Name+" 31531-02.htm"))
 		if n := len(npcsOf(w.srv, q025Coffin)); n != 1 {
 			t.Fatalf("%d coffins after the second raise, want 1", n)
 		}
@@ -268,7 +268,7 @@ func TestQ025TriolsPawnAnswersOnlyItsPlayer(t *testing.T) {
 	if got := w.talkAs(t, c, "shelf"); !shows(got, "3153x-05.htm") {
 		t.Fatalf("bookshelf to the mate: got %q, want 3153x-05.htm", got)
 	}
-	c.Send(encodeBypass("Quest " + q025Name + " 3153x-07.htm"))
+	c.Send(clientwire.Bypass("Quest " + q025Name + " 3153x-07.htm"))
 	if got := w.render(t, srv.ReadQueued(t, c)); !shows(got, "3153x-09.htm") {
 		t.Fatalf("the box to the mate: got %q, want 3153x-09.htm", got)
 	}
@@ -301,7 +301,7 @@ func TestQ025OnlyABookshelfWakesThePawn(t *testing.T) {
 	if got := w.talk(t, "tombstone"); !shows(got, "31531-01.htm") {
 		t.Fatalf("tombstone: got %q, want 31531-01.htm", got)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q025Name+" 3153x-07.htm")); len(got) != 0 {
+	if got := w.send(t, clientwire.Bypass("Quest "+q025Name+" 3153x-07.htm")); len(got) != 0 {
 		t.Fatalf("the box's event through the tombstone: got %q, want nothing", got)
 	}
 	if n := len(npcsOf(w.srv, q025Pawn)); n != 0 {
@@ -311,7 +311,7 @@ func TestQ025OnlyABookshelfWakesThePawn(t *testing.T) {
 		t.Fatalf("rows %v after the event through the tombstone, want cond 11", rows)
 	}
 	w.talk(t, "tombstone")
-	w.send(t, encodeBypass("Quest "+q025Name+" 31531-02.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q025Name+" 31531-02.htm"))
 	if n := len(npcsOf(w.srv, q025Coffin)); n != 1 {
 		t.Fatalf("%d coffins after the raise, want 1", n)
 	}

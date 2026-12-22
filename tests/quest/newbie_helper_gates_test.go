@@ -50,7 +50,7 @@ func TestNewbieTokenTeleportList(t *testing.T) {
 		strings.Contains(tokenList[0], "Gludin") {
 		t.Fatalf("newbie token list = %q, want the guide's newbie token teleports", tokenList)
 	}
-	w.srv.Client.Send(encodeBypass(fmt.Sprintf("npc_%d_teleport 0", guide.ObjectID())))
+	w.srv.Client.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_teleport 0", guide.ObjectID())))
 	// The bypass runs as one handler task (folk bypass teleport, which takes
 	// the fee and then moves the player). The test goroutine reads the live
 	// player while that task may still be running, so it can see the spent

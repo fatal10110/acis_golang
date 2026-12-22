@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/geo/reader"
@@ -54,7 +55,7 @@ func TestSwimmerClimbsTheNecropolisRampFromUnderItsFloor(t *testing.T) {
 	mover := srv.PlayerMove(t, objID)
 	swimTo := func(click location.Location) location.Location {
 		t.Helper()
-		c.Send(encodeMoveBackwardToLocation(click, click, 1))
+		c.Send(clientwire.MoveBackwardToLocation(click, click, 1))
 		expectGroundClickAck(t, c)
 		frame := c.Read()
 		if frame[0] != serverpackets.OpcodeMoveToLocation {

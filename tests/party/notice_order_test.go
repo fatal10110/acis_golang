@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -24,7 +25,7 @@ func TestPartyNoticesFollowDecisionOrder(t *testing.T) {
 	g.invite(t, 0, 2, 0)
 
 	for round := range 25 {
-		leader.c.Send(encodeJoinParty(joiner.name, 0))
+		leader.c.Send(clientwire.JoinParty(joiner.name, 0))
 		assertSystemMessageText(t, skipPositions(leader.c), serverpackets.SystemMessageYouInvitedS1ToParty, joiner.name)
 		assertFrameOpcode(t, joiner.c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 

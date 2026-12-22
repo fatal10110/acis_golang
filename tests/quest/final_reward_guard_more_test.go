@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q636"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // rewardSite is a final-reward event of a quest, sent through the NPC npc
@@ -94,7 +95,7 @@ func (w *dialogWorld) sendOffered(t *testing.T, site rewardSite) []string {
 	t.Helper()
 	quest := strings.TrimPrefix(site.path, "quest.")
 	w.offerEvent(t, quest, site.event)
-	return w.send(t, encodeBypass("Quest "+quest+" "+site.event))
+	return w.send(t, clientwire.Bypass("Quest "+quest+" "+site.event))
 }
 
 // TestFinalRewardsPayOnce: each final reward, sent in the state its page is

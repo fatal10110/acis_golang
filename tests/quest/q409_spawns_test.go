@@ -108,7 +108,7 @@ func q409Cond(t *testing.T, w *dialogWorld, want int) {
 // q409Event sends the quest's bypass event and renders the answer.
 func (w *dialogWorld) q409Event(t *testing.T, event string) []string {
 	t.Helper()
-	return w.send(t, encodeBypass("Quest "+q409Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q409Name+" "+event))
 }
 
 // TestQ409AllanaCallsThreeLizardmenAndWaitsForThem: Allana's event sets cond

@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	quest001 "github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q001"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -288,7 +289,7 @@ func (w *dialogWorld) offerAll(t *testing.T) {
 // updates left out.
 func (w *dialogWorld) bypass(t *testing.T, command string) []string {
 	t.Helper()
-	w.srv.Client.Send(encodeBypass(command))
+	w.srv.Client.Send(clientwire.Bypass(command))
 	return w.lines(t)
 }
 
@@ -396,12 +397,6 @@ func seedJournal(t *testing.T, srv *gameservertest.Server, objID int32, seeds []
 			state(name, status)
 		}
 	}
-}
-
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
 }
 
 func encodeLinkHTML(link string) []byte {

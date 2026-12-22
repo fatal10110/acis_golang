@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -105,7 +106,7 @@ func (s *socialScene) quiet(t *testing.T) {
 // formParty has Caster invite Mate into a party and Mate accept.
 func (s *socialScene) formParty(t *testing.T) {
 	t.Helper()
-	s.caster.Send(encodePartyInvite("Mate"))
+	s.caster.Send(clientwire.JoinParty("Mate", 0))
 	drainUntilQuiet(t, s.caster)
 	s.mate.Send(encodePartyAnswer(1))
 	s.quiet(t)
@@ -126,7 +127,7 @@ func (s *socialScene) flag(t *testing.T, id int32) {
 func (s *socialScene) selectPlayer(t *testing.T, id int32) {
 	t.Helper()
 	x, y, z := s.srv.PlayerPosition(t, id)
-	s.caster.Send(encodeAction(id, int32(x), int32(y), int32(z), false))
+	s.caster.Send(clientwire.Action(id, int32(x), int32(y), int32(z), false))
 	s.quiet(t)
 }
 

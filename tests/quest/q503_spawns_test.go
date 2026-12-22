@@ -148,7 +148,7 @@ func (w *q503World) enterChief(t *testing.T) {
 // event sends the quest's bypass event as Seeker and renders the answer.
 func (w *q503World) event(t *testing.T, event string) []string {
 	t.Helper()
-	return w.send(t, encodeBypass("Quest "+q503Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q503Name+" "+event))
 }
 
 // shows fails unless got shows the shipped quest page file of the NPC role.

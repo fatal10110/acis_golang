@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q127"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Kamael: A Window to the Future's story (Q127_KamaelAWindowToTheFuture
@@ -47,10 +48,10 @@ func TestQ127StoryPlaysTheScene(t *testing.T) {
 	w.spawnFolk(t, "rodemai", q127Rodemai, 40, 0, 0)
 
 	wantPage(t, "cond 7", w.talk(t, "rodemai"), "30756-01.htm")
-	wantPage(t, "story 1", w.send(t, encodeBypass("Quest "+q127Name+" 30756-02.htm")), "30756-02.htm")
-	wantPage(t, "story 2", w.send(t, encodeBypass("Quest "+q127Name+" 30756-03.htm")), "30756-03.htm")
+	wantPage(t, "story 1", w.send(t, clientwire.Bypass("Quest "+q127Name+" 30756-02.htm")), "30756-02.htm")
+	wantPage(t, "story 2", w.send(t, clientwire.Bypass("Quest "+q127Name+" 30756-03.htm")), "30756-03.htm")
 
-	w.srv.Client.Send(encodeBypass("Quest " + q127Name + " kamaelstory"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + q127Name + " kamaelstory"))
 	var got []string
 	for _, f := range w.srv.ReadQueued(t, w.srv.Client) {
 		switch {

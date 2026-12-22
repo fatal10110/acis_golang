@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -39,7 +40,7 @@ func TestSelectUnknownObjectRefused(t *testing.T) {
 
 	refused := func(objectID int32, want []byte, what string) {
 		t.Helper()
-		selector.c.Send(encodeAction(objectID, 0, 0, 0))
+		selector.c.Send(clientwire.Action(objectID, 0, 0, 0, false))
 		if got := opcodes(drainFrames(t, selector.c)); !bytes.Equal(got, want) {
 			t.Fatalf("%s = % x, want % x", what, got, want)
 		}
@@ -72,7 +73,7 @@ func TestSelectUnknownObjectRefused(t *testing.T) {
 // ActionFailed.
 func assertSelected(t *testing.T, c *testsupport.ScriptedClient, objectID int32, what string) {
 	t.Helper()
-	c.Send(encodeAction(objectID, 0, 0, 0))
+	c.Send(clientwire.Action(objectID, 0, 0, 0, false))
 	frames := drainFrames(t, c)
 	selected := false
 	for _, f := range frames {

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -137,7 +138,7 @@ func TestJoinShowsBuffedMemberIcons(t *testing.T) {
 	g.buffFor(t, leader.id, -1)
 	g.quiet(t)
 
-	leader.c.Send(encodeJoinParty(member.name, 0))
+	leader.c.Send(clientwire.JoinParty(member.name, 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, member.name)
 	assertFrameOpcode(t, member.c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 	member.c.Send(encodeAnswerJoinParty(1))

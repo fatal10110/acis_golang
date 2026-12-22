@@ -148,7 +148,7 @@ func (w *q501World) enterChief(t *testing.T, party bool) {
 	w.srv.ReadQueued(t, c)
 	w.srv.ReadQueued(t, w.srv.Client)
 	if party {
-		w.srv.Client.Send(encodeJoinParty("Chief"))
+		w.srv.Client.Send(clientwire.JoinParty("Chief", 0))
 		w.srv.ReadQueued(t, c)
 		c.Send(encodeAnswerJoinParty(1))
 		w.srv.ReadQueued(t, c)
@@ -169,7 +169,7 @@ func (w *q501World) moveChief(t *testing.T, dx int) {
 // event sends the quest's bypass event as Seeker and renders the answer.
 func (w *q501World) event(t *testing.T, event string) []string {
 	t.Helper()
-	return w.send(t, encodeBypass("Quest "+q501Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q501Name+" "+event))
 }
 
 // shows fails unless got shows the shipped quest page file of the NPC role.

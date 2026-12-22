@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -76,7 +77,7 @@ func (f *festivalRun) talk(t *testing.T, i int) string {
 	x, y, z := f.srv.PlayerPosition(t, p.id)
 	// A first click only selects the guide; the next one talks.
 	for range 2 {
-		p.c.Send(encodeAction(f.guide.ObjectID(), x, y, z))
+		p.c.Send(clientwire.Action(f.guide.ObjectID(), int32(x), int32(y), int32(z), false))
 		if frames := drainFrames(t, p.c); len(frames) > 0 {
 			if _, ok := firstFrame(frames, serverpackets.OpcodeNpcHtmlMessage); ok {
 				// The others see the talker turn to the guide.

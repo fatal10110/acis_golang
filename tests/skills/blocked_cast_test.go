@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -51,7 +52,7 @@ func TestBlockedWalkAfterGroundCastBroadcastsMoveToLocation(t *testing.T) {
 	c.Send(encodeRequestExMagicSkillUseGround(200, 20, 30, 5, false, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "cast approach")
 
-	c.Send(encodeMoveBackwardToLocation(80, 20, 30))
+	c.Send(encodeWalk(80, 20, 30))
 	drainUntilQuiet(t, c)
 
 	advanced := srv.TickPlayerBlocked(t, objID, geo)
@@ -93,7 +94,7 @@ func TestBlockedPickupAfterGroundCastBroadcastsMoveToLocation(t *testing.T) {
 		t.Fatalf("tracked ground items = %d, want 1", len(snaps))
 	}
 	px, py, pz := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(snaps[0].ObjectID, int32(px), int32(py), int32(pz), false))
+	c.Send(clientwire.Action(snaps[0].ObjectID, int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, c)
 
 	advanced := srv.TickPlayerBlocked(t, objID, geo)
@@ -153,9 +154,9 @@ func startDistantAttackChase(t *testing.T, srv *gameservertest.Server, objID int
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: 600, Y: 20, Z: 30})
 	drainUntilQuiet(t, srv.Client)
 	px, py, pz := srv.PlayerPosition(t, objID)
-	srv.Client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	srv.Client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, srv.Client)
-	srv.Client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	srv.Client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, srv.Client)
 }
 

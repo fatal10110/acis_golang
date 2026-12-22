@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q422"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -197,7 +198,7 @@ func TestQ422GrownSinEaterTakesPKsAway(t *testing.T) {
 		w.srv.ReadQueued(t, w.srv.Client)
 	}
 	pk := func() []string {
-		w.srv.Client.Send(encodeBypass("Quest " + q422Name + " Pk"))
+		w.srv.Client.Send(clientwire.Bypass("Quest " + q422Name + " Pk"))
 		frames := w.srv.ReadQueued(t, w.srv.Client)
 		if n := len(framesOf(frames, serverpackets.OpcodeUserInfo)); n != 1 {
 			t.Fatalf("the Pk link sent %d UserInfo, want 1", n)
@@ -324,7 +325,7 @@ func TestQ422PkWithTheSinEaterOutOnlyWarns(t *testing.T) {
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.questWindow(t, judge)
 
-	w.srv.Client.Send(encodeBypass("Quest " + q422Name + " Pk"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + q422Name + " Pk"))
 	frames := w.srv.ReadQueued(t, w.srv.Client)
 	if n := len(framesOf(frames, serverpackets.OpcodeUserInfo)); n != 0 {
 		t.Fatalf("the Pk link with the Sin Eater out sent %d UserInfo, want none", n)
@@ -391,7 +392,7 @@ func TestQ422PkBeforeTheSinEaterGrowsAnswersTheLink(t *testing.T) {
 	}
 	hold(45)
 
-	w.srv.Client.Send(encodeBypass("Quest " + q422Name + " Pk"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + q422Name + " Pk"))
 	frames := w.srv.ReadQueued(t, w.srv.Client)
 	if n := len(framesOf(frames, serverpackets.OpcodeUserInfo)); n != 0 {
 		t.Fatalf("the Pk link before the Sin Eater grows sent %d UserInfo, want none", n)

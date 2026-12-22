@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -61,7 +62,7 @@ func countID(ids []int, id int) int {
 // it arrived.
 func walkTo(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objID int32, from, to location.Location) [][]byte {
 	t.Helper()
-	c.Send(encodeMoveBackwardToLocation(to, from, 1))
+	c.Send(clientwire.MoveBackwardToLocation(to, from, 1))
 	expectGroundClickAck(t, c)
 	if frame := c.Read(); frame[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", frame[0])
