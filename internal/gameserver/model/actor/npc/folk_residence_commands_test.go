@@ -45,7 +45,7 @@ func TestDoorIDs(t *testing.T) {
 // way.
 func TestDoormanTeleportGate(t *testing.T) {
 	stranger := ResidenceTalk{CastleID: 1, OwnerID: 7, ClanID: 8}
-	owner := ResidenceTalk{CastleID: 1, OwnerID: 7, ClanID: 7, Privileges: clan.PrivCastleEntryExit}
+	owner := ResidenceTalk{CastleID: 1, OwnerID: 7, ClanID: 7, HasPrivilege: func(p clan.Privilege) bool { return p == clan.PrivCastleEntryExit }}
 	for _, tc := range []struct {
 		kind    string
 		r       ResidenceTalk
