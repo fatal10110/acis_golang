@@ -38,8 +38,8 @@ type characterSaver interface {
 // kept rather than dropped, as a failed item write is (parity exception
 // #4674).
 //
-// mu guards the maps. Every write of a held save, and every Keep and Written,
-// runs as a job on the character's persistence lane, so the jobs of one
+// mu guards the maps. Every write of a held save, and every Keep, Written and
+// PaidWritten, runs as a job on the character's persistence lane, so the jobs of one
 // character never interleave and a held save is written after whatever its
 // lane already held, never ahead of a newer save.
 type CharacterSaves struct {
@@ -51,8 +51,9 @@ type CharacterSaves struct {
 	held map[int32]heldSave
 	// made numbers, per character, the writes of its live state in the order
 	// their turns on the lane came, and landed is the newest of them that
-	// landed.
-	made, landed map[int32]uint64
+	// landed. saved is the newest that landed of those that carried the whole
+	// row.
+	made, landed, saved map[int32]uint64
 	// writing is the number of the held save being written again.
 	writing map[int32]uint64
 }
@@ -68,7 +69,8 @@ type heldSave struct {
 func NewCharacterSaves(saver characterSaver, lanes *persist.Worker, log zerolog.Logger) *CharacterSaves {
 	return &CharacterSaves{
 		saver: saver, lanes: lanes, log: log,
-		held: make(map[int32]heldSave), made: make(map[int32]uint64), landed: make(map[int32]uint64), writing: make(map[int32]uint64),
+		held: make(map[int32]heldSave), writing: make(map[int32]uint64),
+		made: make(map[int32]uint64), landed: make(map[int32]uint64), saved: make(map[int32]uint64),
 	}
 }
 
@@ -85,15 +87,33 @@ func (s *CharacterSaves) Keep(st player.SaveState) {
 	s.held[st.ID] = heldSave{state: st, number: s.made[st.ID]}
 }
 
-// Written notes a write of the character's live state that landed, and drops
-// objectID's held save: it is that save, written again, or a newer one. Call it
-// from a job on the character's lane.
+// Written notes a save of objectID's whole row that landed, and drops its held
+// save: it is that save, written again, or a newer one. Call it from a job on
+// the character's lane.
 func (s *CharacterSaves) Written(objectID int32) {
 	if s == nil {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.saved[objectID] = s.noteLanded(objectID)
+}
+
+// PaidWritten is Written for a write that settled what the character has of
+// level, exp and sp but not the rest of its row: a paid skill, a replaced
+// subclass. Landed counts it, Saved does not.
+func (s *CharacterSaves) PaidWritten(objectID int32) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.noteLanded(objectID)
+}
+
+// noteLanded drops objectID's held save and returns the number of the write
+// that landed. mu is held.
+func (s *CharacterSaves) noteLanded(objectID int32) uint64 {
 	delete(s.held, objectID)
 	number, again := s.writing[objectID]
 	if !again {
@@ -101,9 +121,10 @@ func (s *CharacterSaves) Written(objectID int32) {
 		number = s.made[objectID]
 	}
 	s.landed[objectID] = number
+	return number
 }
 
-// Made reports the number of the newest save of objectID's live state whose
+// Made reports the number of the newest write of objectID's live state whose
 // turn on the lane has come, landed or held.
 func (s *CharacterSaves) Made(objectID int32) uint64 {
 	if s == nil {
@@ -114,10 +135,10 @@ func (s *CharacterSaves) Made(objectID int32) uint64 {
 	return s.made[objectID]
 }
 
-// Landed reports the number of the newest save of objectID's live state that
-// has landed. A write of part of the row that is held compares it with Made or
-// Landed from before it first ran, to learn that a newer save has stored that
-// part since.
+// Landed reports the number of the newest write of objectID's live state that
+// has landed, a paid one (PaidWritten) included. A held write of the sp
+// compares it with Landed from before it first ran, to learn that a newer
+// write has stored the sp since.
 func (s *CharacterSaves) Landed(objectID int32) uint64 {
 	if s == nil {
 		return 0
@@ -125,6 +146,18 @@ func (s *CharacterSaves) Landed(objectID int32) uint64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.landed[objectID]
+}
+
+// Saved reports the number of the newest save of objectID's whole row that
+// has landed. A held write of what only those carry compares it with Made
+// from before it first ran, to learn that a newer save has stored it since.
+func (s *CharacterSaves) Saved(objectID int32) uint64 {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.saved[objectID]
 }
 
 // WriteFirst writes objectID's held save, if there is one, ahead of an edit

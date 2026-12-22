@@ -85,10 +85,11 @@ type HeldSaves interface {
 	// the stored row, so a later retry of that older copy cannot undo the
 	// edit. The save stays held when it fails.
 	WriteFirst(objectID int32) error
-	// Made and Landed are the numbers of the newest save of objectID's live
-	// state whose turn has come, and of the newest that landed.
+	// Made is the number of the newest write of objectID's live state whose
+	// turn has come, and Saved that of the newest save of its whole row,
+	// karma and PK kills included, that landed.
 	Made(objectID int32) uint64
-	Landed(objectID int32) uint64
+	Saved(objectID int32) uint64
 }
 
 // Roll returns a random int in [0, n).
@@ -845,7 +846,7 @@ func (m *Manager) ReleaseHolder(end EndOfLife) {
 		return
 	}
 	id, held := end.HolderID, m.held
-	// made is the newest save older than the release; only the holder's lane
+	// made is the newest write older than the release; only the holder's lane
 	// touches it. A closing worker, which refuses to note it, takes no newer
 	// save either.
 	made := uint64(math.MaxUint64)
@@ -861,7 +862,7 @@ func (m *Manager) ReleaseHolder(end EndOfLife) {
 		if m.holds(id, end.ItemID) {
 			return nil
 		}
-		if held != nil && held.Landed(id) > made {
+		if held != nil && held.Saved(id) > made {
 			return st.TakeWeapon(ctx, id, end.ItemID)
 		}
 		return st.ReleaseHolder(ctx, id, end.ItemID, end.Karma, end.PKKills)

@@ -95,3 +95,44 @@ func TestClaimNotStoredPaysNothing(t *testing.T) {
 		t.Fatalf("stored: %d saves, last %+v; want one save with Angler claimed", n, rows)
 	}
 }
+
+// unreportedStore stores a save and reports it failed while lost is set: the
+// answer to a write that landed never came back.
+type unreportedStore struct {
+	recordingStore
+	lost bool
+}
+
+func (s *unreportedStore) Save(ctx context.Context, end int64, entries []Entry) error {
+	if err := s.recordingStore.Save(ctx, end, entries); err != nil || !s.lost {
+		return err
+	}
+	return errors.New("connection lost")
+}
+
+// A failed claim whose state reached the database all the same is stored
+// unclaimed again: read back after a restart, it would be a prize taken that
+// was never paid (#5734).
+func TestFailedClaimIsStoredUnclaimedAgain(t *testing.T) {
+	store := &unreportedStore{recordingStore: recordingStore{
+		end:  time.Date(2026, 10, 6, 19, 0, 0, 0, time.UTC).UnixMilli(),
+		rows: []Entry{{Name: "Angler", Length: 80, Reward: RewardUnclaimed}},
+	}, lost: true}
+	lane := &heldWriter{}
+	c := claimTestChampionship(t, store, lane)
+
+	if paid, err := c.Claim(context.Background(), "Angler"); err == nil || paid != nil {
+		t.Fatalf("Claim whose save is unreported = %v, %v; want nothing paid and the error", paid, err)
+	}
+	if n, rows := store.last(); n != 1 || rows[0].Reward != RewardClaimed {
+		t.Fatalf("stored by the failed claim: %d saves, last %+v; want Angler claimed", n, rows)
+	}
+	store.lost = false
+	if len(lane.jobs) != 1 {
+		t.Fatalf("the failed claim queued %d saves, want 1", len(lane.jobs))
+	}
+	lane.jobs[0]()
+	if n, rows := store.last(); n != 2 || len(rows) != 1 || rows[0].Reward != RewardUnclaimed {
+		t.Fatalf("stored after the queued save: %d saves, last %+v; want Angler unclaimed", n, rows)
+	}
+}
