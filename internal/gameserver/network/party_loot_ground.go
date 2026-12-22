@@ -19,10 +19,8 @@ func (l *GameClientLink) partyLootView(live *livePlayer, ground *grounditem.Item
 	if l.parties == nil {
 		return party.View[*livePlayer]{}, false
 	}
-	if l.cursedWeapons != nil {
-		if _, cursed := l.cursedWeapons.Weapon(ground.ItemID()); cursed {
-			return party.View[*livePlayer]{}, false
-		}
+	if l.isCursedWeapon(ground.ItemID()) {
+		return party.View[*livePlayer]{}, false
 	}
 	return l.parties.View(live.ObjectID())
 }

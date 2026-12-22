@@ -149,6 +149,6 @@ func (m *Manager) Reload(table *entity.CursedWeaponTable) []EndOfLife {
 	for _, w := range m.order {
 		ends = append(ends, m.gmEndLocked(w))
 	}
-	m.byID, m.order = weapons(table)
+	m.take(table)
 	return ends
 }

@@ -761,18 +761,14 @@ type itemLookup interface {
 	ItemByObjectID(objectID int32) *item.Instance
 }
 
-// cursedItem reports whether the item objectID in inv is a configured
-// cursed weapon, which no request may destroy whatever its template says.
+// cursedItem reports whether the item objectID in inv is a cursed weapon,
+// which no request may destroy whatever its template says.
 func (l *GameClientLink) cursedItem(inv itemLookup, objectID int32) bool {
-	if l.cursedWeapons == nil {
+	if l.cursed == nil {
 		return false
 	}
 	inst := inv.ItemByObjectID(objectID)
-	if inst == nil {
-		return false
-	}
-	_, cursed := l.cursedWeapons.Weapon(inst.TemplateID)
-	return cursed
+	return inst != nil && l.cursed.IsCursed(inst.TemplateID)
 }
 
 // destroyHeldItems destroys count units of templateID out of live's

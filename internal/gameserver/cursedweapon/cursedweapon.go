@@ -20,6 +20,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
@@ -102,9 +103,12 @@ type Manager struct {
 	// while it is held, so the lane order is the order the weapons changed
 	// in.
 	mu sync.Mutex
-	// byID and order are set at construction and by Reload.
+	// byID and order are set at construction and by Reload (take).
 	byID  map[int32]*weapon
 	order []*weapon
+	// listed is byID again, for IsCursed to read without mu. Neither map is
+	// written after take builds it.
+	listed atomic.Pointer[map[int32]*weapon]
 	// dead holds the object ids of ground items a game master ended the
 	// weapon of while a pickup held them: the pickup arms nothing with one
 	// (Activate), and one that lets go takes it out of the world (LetGo).
@@ -151,8 +155,16 @@ func New(table *entity.CursedWeaponTable, store Store, writes Writer, log zerolo
 		now = time.Now
 	}
 	m := &Manager{store: store, writes: writes, log: log, now: now}
-	m.byID, m.order = weapons(table)
+	m.take(table)
 	return m
+}
+
+// take replaces the weapons with table's, none of them out. The caller
+// holds mu once the manager is in use.
+func (m *Manager) take(table *entity.CursedWeaponTable) {
+	byID, order := weapons(table)
+	m.byID, m.order = byID, order
+	m.listed.Store(&byID)
 }
 
 // SetHeldSaves has a former holder's release write the holder's held row
@@ -218,14 +230,13 @@ func (m *Manager) IDs() []int32 {
 	return ids
 }
 
-// IsCursed reports whether itemID is a cursed weapon.
+// IsCursed reports whether itemID is a cursed weapon. It takes no lock, so
+// a caller may ask while it holds its own.
 func (m *Manager) IsCursed(itemID int32) bool {
 	if m == nil {
 		return false
 	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	_, ok := m.byID[itemID]
+	_, ok := (*m.listed.Load())[itemID]
 	return ok
 }
 
@@ -413,20 +424,22 @@ type Activation struct {
 // Activate makes h the holder of itemID's weapon, which it just obtained.
 // One already holding a weapon cannot take a second: the held one goes up
 // a stage and the new one ends. ok is false for an item that is no cursed
-// weapon.
+// weapon, unless it is one a game master ended while this pickup held it
+// (Dead), which a reload may have dropped from the list since.
 func (m *Manager) Activate(itemID int32, h Holder, roll Roll) (Activation, bool) {
 	if m == nil {
 		return Activation{}, false
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	w := m.byID[itemID]
-	if w == nil {
-		return Activation{}, false
-	}
+	// Dead comes first: a reload may have dropped the weapon from the list.
 	if _, dead := m.dead[h.ItemObjectID]; dead && h.ItemObjectID != 0 {
 		delete(m.dead, h.ItemObjectID)
 		return Activation{Dead: true}, true
+	}
+	w := m.byID[itemID]
+	if w == nil {
+		return Activation{}, false
 	}
 	if held := m.byID[h.HeldItemID]; held != nil && h.HeldItemID != 0 {
 		ranked := held.rankUp()
@@ -692,6 +705,21 @@ func (m *Manager) gmEndLocked(w *weapon) EndOfLife {
 		m.dead[held] = struct{}{}
 	}
 	return end
+}
+
+// TakeDead reports whether objectID is the ground item of a weapon a game
+// master ended while a pickup held it, and forgets it: the caller takes the
+// item out of the world. It answers for a weapon a reload dropped from the
+// list, which is no longer cursed.
+func (m *Manager) TakeDead(objectID int32) bool {
+	if m == nil {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, dead := m.dead[objectID]
+	delete(m.dead, objectID)
+	return dead
 }
 
 // LetGo lets go of g, which a pickup that took nothing claimed. When g is

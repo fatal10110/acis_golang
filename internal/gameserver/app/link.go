@@ -165,7 +165,6 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Skills:        d.Skills,
 		Spellbooks:    d.Spellbooks,
 		SkillTrees:    d.Data.Trees,
-		CursedWeapons: d.Data.CursedWeapons,
 		CursedRuntime: d.CursedWeapons,
 		World:         d.State,
 		NPCs:          d.Data.NPCs,
