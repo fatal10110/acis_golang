@@ -1,8 +1,4 @@
-// Package newbiehelper is the newbie helpers and guides of the starting
-// villages: the recommendation letter and beginner shots for a new
-// player's first steps, the guides' advice pages, newbie buffs, blessing,
-// radar marks and travel tokens, and the tutorial gremlin's dying drop.
-package newbiehelper
+package tutorial
 
 import (
 	"slices"
@@ -19,8 +15,7 @@ import (
 )
 
 const (
-	questName         = "NewbieHelper"
-	questNameTutorial = "Tutorial"
+	helperQuest = "NewbieHelper"
 
 	// guideRewardVar marks a character the newbie guides have paid.
 	guideRewardVar = "guideReward"
@@ -40,7 +35,6 @@ const (
 const (
 	soulshotNoGradeForBeginners   = 5789
 	spiritshotNoGradeForBeginners = 5790
-	blueGemstone                  = 6353
 	newbieTravelToken             = 8542
 )
 
@@ -122,9 +116,9 @@ func radars() []int32 {
 	}
 }
 
-// New returns the feature, its guides casting from buffs.
-func New(buffs *skill.NewbieBuffTable) script.Script {
-	f := feature{buffs: buffs}
+// NewbieHelper returns the newbie helper, its guides casting from buffs.
+func NewbieHelper(buffs *skill.NewbieBuffTable) script.Script {
+	h := helper{buffs: buffs}
 	guides := []int32{30009, 30019, 30131, 30400, 30530, 30575, 30008, 30017, 30129, 30370, 30528, 30573, 30598, 30599, 30600, 30601, 30602, 31076, 31077}
 	return script.Script{
 		QuestID: -1,
@@ -135,28 +129,28 @@ func New(buffs *skill.NewbieBuffTable) script.Script {
 			script.EventMyDying:   {18342},
 		},
 		Hooks: script.Hooks{
-			OnTimer:     onTimer,
-			OnEvent:     f.onAdvEvent,
+			OnTimer:     onHelperTimer,
+			OnEvent:     h.onAdvEvent,
 			OnFirstTalk: onFirstTalk,
 			OnMyDying:   onMyDying,
 		},
 	}
 }
 
-// feature holds what the hooks read: the immutable newbie buff table.
-type feature struct{ buffs *skill.NewbieBuffTable }
+// helper holds what the hooks read: the immutable newbie buff table.
+type helper struct{ buffs *skill.NewbieBuffTable }
 
-func onTimer(s *script.Script, e script.Timer) string {
+func onHelperTimer(s *script.Script, e script.Timer) string {
 	p := e.Player
-	st := s.QuestState(p, questName)
-	qs := s.QuestState(p, questNameTutorial)
+	st := s.QuestState(p, helperQuest)
+	qs := s.QuestState(p, tutorialQuest)
 	if st == nil || qs == nil {
 		return ""
 	}
 	htmltext := e.Name
 	if strings.EqualFold(e.Name, "TimerEx_NewbieHelper") {
-		switch ex := qs.GetInt("Ex"); ex {
-		case 0:
+		switch qs.GetInt(varEx) {
+		case exStart:
 			switch p.ClassID() {
 			case humanFighter, elvenFighter, darkFighter, orcFighter, dwarvenFighter:
 				p.PlayTutorialVoice("tutorial_voice_009a")
@@ -165,8 +159,8 @@ func onTimer(s *script.Script, e script.Timer) string {
 			case orcMystic:
 				p.PlayTutorialVoice("tutorial_voice_009c")
 			}
-			qs.Set("Ex", strconv.Itoa(1))
-		case 3:
+			qs.Set(varEx, strconv.Itoa(exHunting))
+		case exGemstoneTraded:
 			switch p.ClassID() {
 			case humanFighter:
 				p.PlayTutorialVoice("tutorial_voice_010a")
@@ -181,12 +175,12 @@ func onTimer(s *script.Script, e script.Timer) string {
 			case dwarvenFighter:
 				p.PlayTutorialVoice("tutorial_voice_010f")
 			}
-			qs.Set("Ex", strconv.Itoa(4))
+			qs.Set(varEx, strconv.Itoa(exGuideSent))
 		}
 		return ""
 	}
 	if strings.EqualFold(e.Name, "TimerEx_GrandMaster") {
-		if qs.GetInt("Ex") >= 4 {
+		if qs.GetInt(varEx) >= exGuideSent {
 			p.ShowQuestionMark(7)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_025")
@@ -196,10 +190,10 @@ func onTimer(s *script.Script, e script.Timer) string {
 	return htmltext
 }
 
-func (f feature) onAdvEvent(s *script.Script, e script.Event) string {
+func (h helper) onAdvEvent(s *script.Script, e script.Event) string {
 	p, n, event := e.Player, e.NPC, e.Name
-	st := s.QuestState(p, questName)
-	qs := s.QuestState(p, questNameTutorial)
+	st := s.QuestState(p, helperQuest)
+	qs := s.QuestState(p, tutorialQuest)
 	if st == nil || qs == nil {
 		return ""
 	}
@@ -218,8 +212,8 @@ func (f feature) onAdvEvent(s *script.Script, e script.Event) string {
 
 			s.StartTimer("TimerEx_GrandMaster", nil, p, 60000*time.Millisecond)
 
-			if qs.GetInt("Ex") <= 3 {
-				qs.Set("Ex", strconv.Itoa(4))
+			if qs.GetInt(varEx) <= exGemstoneTraded {
+				qs.Set(varEx, strconv.Itoa(exGuideSent))
 			}
 
 			if p.IsMageClass() && p.ClassID() != orcMystic {
@@ -297,13 +291,13 @@ func (f feature) onAdvEvent(s *script.Script, e script.Event) string {
 		isMage := p.IsMageClass() && p.ClassID() != orcMystic && p.ClassID() != orcShaman
 		playerLevel := int(p.Level())
 		switch {
-		case playerLevel < f.buffs.LowestBuffLevel(isMage):
+		case playerLevel < h.buffs.LowestBuffLevel(isMage):
 			htmltext = "guide_for_newbie002.htm"
 		case !p.IsNewbie(false):
 			htmltext = "guide_for_newbie003.htm"
 		default:
 			// Each buff is cast a second after the one before.
-			for i, buff := range f.buffs.ValidBuffs(isMage, playerLevel) {
+			for i, buff := range h.buffs.ValidBuffs(isMage, playerLevel) {
 				p.After(1000*time.Millisecond*time.Duration(i), func() { s.CallSkill(p, p, buff.Skill) })
 			}
 			return ""
@@ -356,11 +350,11 @@ func (f feature) onAdvEvent(s *script.Script, e script.Event) string {
 
 func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 	p, n := e.Player, e.NPC
-	qs := s.QuestState(p, questNameTutorial)
+	qs := s.QuestState(p, tutorialQuest)
 	if qs == nil {
 		return ""
 	}
-	st := s.QuestState(p, questName)
+	st := s.QuestState(p, helperQuest)
 	if st == nil {
 		st = s.NewQuestState(p)
 	}
@@ -405,7 +399,7 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 		if step == 2 {
 			return page + "-02.htm"
 		}
-		if step == 3 || qs.GetInt("ucMemo") >= 3 {
+		if step == 3 || qs.GetInt(varUCMemo) >= 3 {
 			return page + "-04.htm"
 		}
 	}
@@ -417,7 +411,7 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 		htmltext := "newbiehelper_fig_01.htm"
 		switch step := st.GetInt("step"); {
 		case step == 0:
-			qs.Set("Ex", strconv.Itoa(0))
+			qs.Set(varEx, strconv.Itoa(exStart))
 
 			st.Set("step", strconv.Itoa(1))
 			st.SetStatus(questlog.StatusStarted)
@@ -431,11 +425,11 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 					htmltext = "newbiehelper_mage_01.htm"
 				}
 			}
-		case step == 1 && qs.GetInt("Ex") <= 2:
+		case step == 1 && qs.GetInt(varEx) <= exGremlinSlain:
 			switch {
 			case p.HasAtLeastOneItem(blueGemstone):
-				qs.Set("Ex", strconv.Itoa(3))
-				qs.Set("ucMemo", strconv.Itoa(3))
+				qs.Set(varEx, strconv.Itoa(exGemstoneTraded))
+				qs.Set(varUCMemo, strconv.Itoa(3))
 
 				st.Set("step", strconv.Itoa(2))
 				s.TakeItems(p, blueGemstone, -1)
@@ -480,19 +474,19 @@ func onMyDying(s *script.Script, e script.MyDying) {
 	if st == nil {
 		return
 	}
-	qs := s.QuestState(p, questNameTutorial)
+	qs := s.QuestState(p, tutorialQuest)
 	if qs == nil {
 		return
 	}
 
-	ex := qs.GetInt("Ex")
-	if ex <= 1 {
-		qs.Set("Ex", strconv.Itoa(2))
+	ex := qs.GetInt(varEx)
+	if ex <= exHunting {
+		qs.Set(varEx, strconv.Itoa(exGremlinSlain))
 		p.ShowQuestionMark(3)
 		p.PlayTutorialVoice("tutorial_voice_011")
 	}
 
-	if ex <= 2 && qs.GetInt("Gemstone") == 0 && s.Rnd(100) < 25 {
+	if ex <= exGremlinSlain && qs.GetInt(varGemstone) == 0 && s.Rnd(100) < 25 {
 		e.NPC.DropItem(p, blueGemstone, 1)
 		s.PlaySound(p, script.SoundTutorial)
 	}

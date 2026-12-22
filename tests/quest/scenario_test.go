@@ -7,7 +7,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/catalog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/blackjudge"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/cabalbuffer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/newbiehelper"
 	featuretutorial "github.com/fatal10110/acis_golang/internal/gameserver/script/feature/tutorial"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/clanrep"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/ketravarka"
@@ -40,7 +39,7 @@ var scenarioSagas = thirdclass.NewFamily()
 // with the engine, then every ported entry of the content catalog files.
 // The newbie helper casts from an empty newbie buff table.
 var scenarioScripts = withContentScripts(script.Catalog{
-	"script.feature.NewbieHelper":        func() script.Script { return newbiehelper.New(modelskill.NewNewbieBuffTable(nil)) },
+	"script.feature.NewbieHelper":        func() script.Script { return featuretutorial.NewbieHelper(modelskill.NewNewbieBuffTable(nil)) },
 	"script.feature.Tutorial":            featuretutorial.New,
 	"script.feature.BlackJudge":          blackjudge.New,
 	"script.feature.CabalBuffer":         cabalbuffer.New,

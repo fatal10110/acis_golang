@@ -18,7 +18,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/catalog"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/newbiehelper"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/tutorial"
 	"github.com/fatal10110/acis_golang/internal/testsupport/handleops"
 	"github.com/rs/zerolog"
 )
@@ -152,7 +152,7 @@ func generateHandleOps(t *testing.T, prog *handleops.Program, catalog map[string
 func TestManifestComparisonReportsHandleRefusal(t *testing.T) {
 	const path = "script.feature.NewbieHelper"
 	list := []script.Listing{{Path: path}}
-	helper := script.Catalog{path: func() script.Script { return newbiehelper.New(nil) }}
+	helper := script.Catalog{path: func() script.Script { return tutorial.NewbieHelper(nil) }}
 	folk := func(int32) (script.NPCKind, bool) { return script.KindFolk, true }
 	got := manifestMismatches(t, list, helper, script.Config{KindOf: folk, Log: zerolog.Nop(), HandleOps: catalog.HandleOps()})
 	if !slices.Equal(got, []string{"script " + path + " refused"}) {
