@@ -102,15 +102,18 @@ func (h *stopHarness) stop(t *testing.T) <-chan struct{} {
 	return returned
 }
 
-// runSave runs the one save the period change handed to the writer.
+// runSave runs the save the period change handed to the writer, and the job
+// behind it that continues the change should the save be waiting.
 func (h *stopHarness) runSave(t *testing.T) {
 	t.Helper()
-	if len(h.writes.jobs) != 1 {
-		t.Fatalf("saves handed to the writer = %d, want 1", len(h.writes.jobs))
+	if len(h.writes.jobs) != 2 {
+		t.Fatalf("jobs handed to the writer = %d, want the save and its follow-up", len(h.writes.jobs))
 	}
-	job := h.writes.jobs[0]
+	jobs := h.writes.jobs
 	h.writes.jobs = nil
-	job()
+	for _, job := range jobs {
+		job()
+	}
 }
 
 // assertQuietAfterStop checks that nothing of the period change runs once
@@ -220,5 +223,37 @@ func TestStopGivesUpOnPeriodChangeWhenItsContextEnds(t *testing.T) {
 	h.runSave(t)
 	if len(h.store.saves) != 1 || h.store.saves[0].Period != Competition {
 		t.Fatalf("status saves = %+v, want the new period's", h.store.saves)
+	}
+}
+
+// A period change whose save fails goes on after the first attempt, once: the
+// attempts that follow sweep the dungeons, show the sky and arm the timer no
+// second time.
+func TestFailedSaveContinuesThePeriodChangeOnce(t *testing.T) {
+	h := newStopHarness(t)
+	attempts := 0
+	h.store.onSave = func() {
+		attempts++
+		h.store.failSave = attempts < 3
+	}
+	h.fire()
+	h.queue.Run()
+	h.runSave(t)
+	if attempts != 3 || len(h.store.saves) != 1 || h.store.saves[0].Period != Competition {
+		t.Fatalf("attempts = %d, saves = %+v; want the third to store the competition", attempts, h.store.saves)
+	}
+	h.queue.Run()
+	h.online.expelled()
+	h.queue.Run()
+	count := func(entry string) (n int) {
+		for _, e := range h.online.entries {
+			if e == entry {
+				n++
+			}
+		}
+		return n
+	}
+	if sweeps, skies := count("dungeons swept"), count(fmt.Sprintf("notice %d", NoticeSky)); sweeps != 1 || skies != 1 || h.armed != 2 {
+		t.Fatalf("sweeps %d skies %d timers armed %d, want 1, 1, 2 (boot's and the next period's)", sweeps, skies, h.armed)
 	}
 }

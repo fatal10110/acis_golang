@@ -317,8 +317,8 @@ func (s *Server) parkedOnHeldLane(ct *connTraffic) bool {
 
 func (s *Server) flushUnheldLanes() error {
 	// One owner id per unheld lane: Flush takes owners, not lanes.
-	// The game-wide services' lane serves persist.ServiceOwner alone, so it
-	// is named; the other lanes are found by probing ids from 0.
+	// The game-wide services' lane serves their own ids alone, so it is
+	// named; the other lanes are found by probing ids from 0.
 	var owners []int32
 	var seen [persist.Lanes]bool
 	found := 0

@@ -40,6 +40,8 @@ func (s *fakeStore) Delete(_ context.Context, itemID int32) error {
 	return nil
 }
 
+func (s *fakeStore) TakeWeapon(context.Context, int32, int32) error { return nil }
+
 func (s *fakeStore) ReleaseHolder(_ context.Context, playerID, itemID, karma, pkKills int32) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

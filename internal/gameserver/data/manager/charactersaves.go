@@ -38,7 +38,7 @@ type characterSaver interface {
 // kept rather than dropped, as a failed item write is (parity exception
 // #4674).
 //
-// mu guards held and landed. Every write of a held save, and every Keep and Written,
+// mu guards the maps. Every write of a held save, and every Keep and Written,
 // runs as a job on the character's persistence lane, so the jobs of one
 // character never interleave and a held save is written after whatever its
 // lane already held, never ahead of a newer save.
@@ -48,15 +48,28 @@ type CharacterSaves struct {
 	log   zerolog.Logger
 
 	mu   sync.Mutex
-	held map[int32]player.SaveState
-	// landed counts, per character, the writes of its live state that landed.
-	landed map[int32]uint64
+	held map[int32]heldSave
+	// made numbers, per character, the writes of its live state in the order
+	// their turns on the lane came, and landed is the newest of them that
+	// landed.
+	made, landed map[int32]uint64
+	// writing is the number of the held save being written again.
+	writing map[int32]uint64
+}
+
+// heldSave is a save that waits to be written again, and its number.
+type heldSave struct {
+	state  player.SaveState
+	number uint64
 }
 
 // NewCharacterSaves returns an empty CharacterSaves writing through saver on
 // lanes.
 func NewCharacterSaves(saver characterSaver, lanes *persist.Worker, log zerolog.Logger) *CharacterSaves {
-	return &CharacterSaves{saver: saver, lanes: lanes, log: log, held: make(map[int32]player.SaveState), landed: make(map[int32]uint64)}
+	return &CharacterSaves{
+		saver: saver, lanes: lanes, log: log,
+		held: make(map[int32]heldSave), made: make(map[int32]uint64), landed: make(map[int32]uint64), writing: make(map[int32]uint64),
+	}
 }
 
 // Keep holds st, whose save failed as its session ended, for a later write.
@@ -68,12 +81,13 @@ func (s *CharacterSaves) Keep(st player.SaveState) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.held[st.ID] = st
+	s.made[st.ID]++
+	s.held[st.ID] = heldSave{state: st, number: s.made[st.ID]}
 }
 
-// Written counts a write of the character's live state that landed, and drops
-// objectID's held save, which it is newer than. Call it from a job on the
-// character's lane.
+// Written notes a write of the character's live state that landed, and drops
+// objectID's held save: it is that save, written again, or a newer one. Call it
+// from a job on the character's lane.
 func (s *CharacterSaves) Written(objectID int32) {
 	if s == nil {
 		return
@@ -81,12 +95,29 @@ func (s *CharacterSaves) Written(objectID int32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.held, objectID)
-	s.landed[objectID]++
+	number, again := s.writing[objectID]
+	if !again {
+		s.made[objectID]++
+		number = s.made[objectID]
+	}
+	s.landed[objectID] = number
 }
 
-// Landed reports how many writes of objectID's live state have landed. A
-// write of part of the row that is held compares it with the count from before
-// it first ran, to learn that a newer save has stored that part since.
+// Made reports the number of the newest save of objectID's live state whose
+// turn on the lane has come, landed or held.
+func (s *CharacterSaves) Made(objectID int32) uint64 {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.made[objectID]
+}
+
+// Landed reports the number of the newest save of objectID's live state that
+// has landed. A write of part of the row that is held compares it with Made or
+// Landed from before it first ran, to learn that a newer save has stored that
+// part since.
 func (s *CharacterSaves) Landed(objectID int32) uint64 {
 	if s == nil {
 		return 0
@@ -102,15 +133,16 @@ func (s *CharacterSaves) Landed(objectID int32) uint64 {
 // the edit, the older copy would undo it. Call it from the edit's job on the
 // character's lane.
 func (s *CharacterSaves) WriteFirst(objectID int32) error {
-	st, ok := s.Held(objectID)
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	h, ok := s.held[objectID]
+	s.mu.Unlock()
 	if !ok {
 		return nil
 	}
-	if err := s.write(st); err != nil {
-		return err
-	}
-	s.Written(objectID)
-	return nil
+	return s.write(h)
 }
 
 // WriteAhead writes objectID's held save, if there is one, ahead of an edit
@@ -122,11 +154,11 @@ func (s *CharacterSaves) WriteAhead(objectID int32) {
 	if s == nil {
 		return
 	}
-	st, ok := s.take(objectID)
+	h, ok := s.take(objectID)
 	if !ok {
 		return
 	}
-	if err := s.write(st); err != nil {
+	if err := s.write(h); err != nil {
 		s.log.Error().Err(err).Int32("object_id", objectID).Msg("write held character save ahead of a row edit; dropped")
 	}
 }
@@ -138,8 +170,8 @@ func (s *CharacterSaves) Held(objectID int32) (player.SaveState, bool) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st, ok := s.held[objectID]
-	return st, ok
+	h, ok := s.held[objectID]
+	return h.state, ok
 }
 
 // Settle writes objectID's held save, if there is one, before a selection
@@ -161,15 +193,15 @@ func (s *CharacterSaves) Settle(ctx context.Context, objectID int32) error {
 	)
 	done := make(chan error, 1)
 	queued := s.lanes.Enqueue(objectID, func() {
-		st, ok := s.take(objectID)
+		h, ok := s.take(objectID)
 		var err error
 		if ok {
-			err = s.write(st)
+			err = s.write(h)
 		}
 		mu.Lock()
 		finished = true
 		if err != nil && gaveUp {
-			s.Keep(st)
+			s.putBack(objectID, h)
 		}
 		mu.Unlock()
 		done <- err
@@ -222,16 +254,38 @@ func (s *CharacterSaves) Start(log zerolog.Logger) *scheduler.Ticker {
 	return scheduler.StartContext(CharacterSaveRetryTick, func(context.Context) { s.Retry() }, log)
 }
 
-func (s *CharacterSaves) take(id int32) (player.SaveState, bool) {
+func (s *CharacterSaves) take(id int32) (heldSave, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st, ok := s.held[id]
+	h, ok := s.held[id]
 	delete(s.held, id)
-	return st, ok
+	return h, ok
 }
 
-func (s *CharacterSaves) write(st player.SaveState) error {
+// putBack holds h again, under the number it had.
+func (s *CharacterSaves) putBack(id int32, h heldSave) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.held[id] = h
+}
+
+// write writes h again and, when it lands, notes it under the number it has:
+// the saver may report the write itself (Written), as it does any other.
+func (s *CharacterSaves) write(h heldSave) error {
+	id := h.state.ID
+	s.mu.Lock()
+	s.writing[id] = h.number
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.writing, id)
+		s.mu.Unlock()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), CharacterSaveRetryTimeout)
 	defer cancel()
-	return s.saver.SaveOffline(ctx, st)
+	if err := s.saver.SaveOffline(ctx, h.state); err != nil {
+		return err
+	}
+	s.Written(id)
+	return nil
 }

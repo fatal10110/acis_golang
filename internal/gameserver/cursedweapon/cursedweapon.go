@@ -17,6 +17,7 @@ package cursedweapon
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"slices"
 	"sync"
@@ -40,11 +41,6 @@ const (
 
 // HolderKarma is the karma a holder carries while it holds a weapon.
 const HolderKarma = 9999999
-
-// writeLane is the persistence lane every cursed_weapons write is queued
-// on, so they land in the order the weapons changed, and no player's saves
-// wait behind them.
-const writeLane = persist.ServiceOwner
 
 // Row is one stored cursed_weapons row: a held weapon's state.
 type Row struct {
@@ -70,8 +66,10 @@ type Store interface {
 	Insert(ctx context.Context, row Row) error
 	Update(ctx context.Context, row Row) error
 	Delete(ctx context.Context, itemID int32) error
-	// ReleaseHolder deletes the weapon from the former holder's stored
-	// items and sets its karma and PK kills back.
+	// TakeWeapon deletes the weapon from the former holder's stored items.
+	TakeWeapon(ctx context.Context, playerID, itemID int32) error
+	// ReleaseHolder is TakeWeapon, and sets the holder's karma and PK kills
+	// back.
 	ReleaseHolder(ctx context.Context, playerID, itemID, karma, pkKills int32) error
 }
 
@@ -80,11 +78,17 @@ type Writer interface {
 	Enqueue(ownerID int32, job func()) bool
 }
 
-// HeldSaves writes a character's row save its last session's end could not
-// land ahead of an edit of the stored row, so a later retry of that older
-// copy cannot undo the edit.
+// HeldSaves is the character-row saves a session's end could not land. Its
+// methods are called from jobs on the character's lane.
 type HeldSaves interface {
-	WriteAhead(objectID int32)
+	// WriteFirst writes objectID's held save, if any, ahead of an edit of
+	// the stored row, so a later retry of that older copy cannot undo the
+	// edit. The save stays held when it fails.
+	WriteFirst(objectID int32) error
+	// Made and Landed are the numbers of the newest save of objectID's live
+	// state whose turn has come, and of the newest that landed.
+	Made(objectID int32) uint64
+	Landed(objectID int32) uint64
 }
 
 // Roll returns a random int in [0, n).
@@ -793,6 +797,13 @@ func (m *Manager) Restore(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// Released once m.mu is free: without a writer a release runs at once.
+	var ended []EndOfLife
+	defer func() {
+		for _, end := range ended {
+			m.ReleaseHolder(end)
+		}
+	}()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	now := m.now()
@@ -807,7 +818,7 @@ func (m *Manager) Restore(ctx context.Context) error {
 		w.nbKills, w.stage, w.nextAt = row.NbKills, row.CurrentStage, row.NumberBeforeNextStage
 		w.hungry, w.endTime = row.HungryTime, row.EndTime
 		if w.endTime-now.UnixMilli() <= 0 {
-			m.releaseHolderLocked(m.endOfLifeLocked(w))
+			ended = append(ended, m.endOfLifeLocked(w))
 			continue
 		}
 		w.dailyAt, w.overallAt = now.Add(minute), now.Add(minute)
@@ -823,19 +834,46 @@ func (m *Manager) Restore(ctx context.Context) error {
 // holder is offline, online (where it repeats the destroy the caller
 // already made) or leaving the world: queued after a logout's last item
 // save, it is what keeps the weapon from coming back with the holder.
+//
+// The release is held and run again until it lands (persist.QueueWrite). A
+// holder that went on playing meanwhile has newer rows, which a late release
+// leaves alone: it no longer sets the karma and PK kills once a newer save of
+// the holder carried them, and does nothing once the holder holds the weapon
+// again. Call it without m.mu held.
 func (m *Manager) ReleaseHolder(end EndOfLife) {
-	if m == nil || !end.Held {
+	if m == nil || m.store == nil || !end.Held {
 		return
 	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.releaseHolderLocked(end)
+	id, held := end.HolderID, m.held
+	// made is the newest save older than the release; only the holder's lane
+	// touches it. A closing worker, which refuses to note it, takes no newer
+	// save either.
+	made := uint64(math.MaxUint64)
+	if held != nil && m.writes != nil {
+		m.writes.Enqueue(id, func() { made = held.Made(id) })
+	}
+	m.write(id, "release holder", func(ctx context.Context, st Store) error {
+		if held != nil {
+			if err := held.WriteFirst(id); err != nil {
+				return fmt.Errorf("held save of character %d: %w", id, err)
+			}
+		}
+		if m.holds(id, end.ItemID) {
+			return nil
+		}
+		if held != nil && held.Landed(id) > made {
+			return st.TakeWeapon(ctx, id, end.ItemID)
+		}
+		return st.ReleaseHolder(ctx, id, end.ItemID, end.Karma, end.PKKills)
+	})
 }
 
-func (m *Manager) releaseHolderLocked(end EndOfLife) {
-	m.writeOnLocked(end.HolderID, "release holder", func(ctx context.Context, st Store) error {
-		return st.ReleaseHolder(ctx, end.HolderID, end.ItemID, end.Karma, end.PKKills)
-	})
+// holds reports whether playerID holds itemID's weapon.
+func (m *Manager) holds(playerID, itemID int32) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	w := m.byID[itemID]
+	return w != nil && w.activated && w.playerID == playerID
 }
 
 func (w *weapon) row() Row {
@@ -856,33 +894,20 @@ func (m *Manager) deleteRowLocked(itemID int32) {
 	m.writeLocked("delete", func(ctx context.Context, st Store) error { return st.Delete(ctx, itemID) })
 }
 
-// writeLocked queues fn on the cursed weapons' lane while mu is held.
+// writeLocked queues fn, a write of the cursed_weapons rows, while mu is
+// held: they share one owner, so they land in the order the weapons changed.
 func (m *Manager) writeLocked(what string, fn func(context.Context, Store) error) {
-	m.writeOnLocked(writeLane, what, fn)
+	m.write(persist.CursedWeaponsOwner, what, fn)
 }
 
-// writeOnLocked queues fn on lane while mu is held, or runs it at once
-// without a writer.
-func (m *Manager) writeOnLocked(lane int32, what string, fn func(context.Context, Store) error) {
+// write queues fn on ownerID's lane, or runs it at once without a writer. A
+// write that keeps failing is held and run again until it lands
+// (persist.QueueWrite), so running fn again, after it failed or after it
+// landed unreported, must leave the same rows.
+func (m *Manager) write(ownerID int32, what string, fn func(context.Context, Store) error) {
 	if m.store == nil {
 		return
 	}
-	store, log, held := m.store, m.log, m.held
-	job := persist.ServiceJob(log, "cursed weapons: "+what, func(ctx context.Context) error { return fn(ctx, store) })
-	if lane != writeLane && held != nil {
-		// A write on a character's lane edits its stored row: the save its
-		// last session's end could not land goes first.
-		write := job
-		job = func() {
-			held.WriteAhead(lane)
-			write()
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(lane, job) {
-		log.Error().Msg("cursed weapons: " + what + ": persistence closed")
-	}
+	store := m.store
+	persist.RetryWrite(m.writes, ownerID, m.log, "cursed weapons: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }

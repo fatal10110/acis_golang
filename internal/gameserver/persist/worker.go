@@ -13,18 +13,18 @@ import (
 )
 
 // Lanes is how many goroutines run jobs. Every owner id maps to one lane:
-// ServiceOwner to a lane of its own, every other id to one of the rest by
-// its value.
+// the services' ids (ServiceOwner and those after it) to a lane of their own,
+// every other id to one of the rest by its value.
 const Lanes = ownerLanes + 1
 
-// ownerLanes is how many lanes the owners other than ServiceOwner share.
+// ownerLanes is how many lanes the owners other than the services share.
 const ownerLanes = 4
 
-// ServiceOwner is the owner id of the game-wide services' writes (Olympiad,
-// heroes, raid points, lottery, ...). It is the only id on its lane, so a
-// slow service write never holds a player's saves, and every service queued
-// under it lands in the order it was queued, one after another. No
-// character, item, clan or list has this id.
+// ServiceOwner is the owner id of the game-wide services' writes that have no
+// id of their own (Olympiad, heroes, lottery, castle manor). Only the
+// services' ids are on its lane, so a slow service write never holds a
+// player's saves, and every write queued under it lands in the order it was
+// queued, one after another. No character, item, clan or list has this id.
 const ServiceOwner int32 = math.MinInt32
 
 // Worker runs persistence jobs on a fixed set of lanes. Each lane is one
@@ -230,7 +230,7 @@ func (w *Worker) lane(ownerID int32) *lane {
 
 // LaneIndex is the lane ownerID's jobs run on.
 func LaneIndex(ownerID int32) uint32 {
-	if ownerID == ServiceOwner {
+	if ownerID < serviceOwnersEnd {
 		return ownerLanes
 	}
 	return uint32(ownerID) % ownerLanes

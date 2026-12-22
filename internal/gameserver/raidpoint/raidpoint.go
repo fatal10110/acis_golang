@@ -202,11 +202,12 @@ func (p *Points) recordOf(objectID int32) *record {
 	return r
 }
 
-// writeLocked queues fn on the game-wide services' persistence lane while
-// p.mu is held, or runs it at once without a writer. One lane keeps the
-// writes in the order the points changed, so a later total never lands
-// before an earlier one.
+// writeLocked queues fn on the raid points' persistence lane while p.mu is
+// held, or runs it at once without a writer. A write that keeps failing is
+// held and run again until it lands (persist.QueueWrite), and the later ones
+// wait behind it, so the writes land in the order the points changed. fn may
+// run more than once: it stores an absolute total, or clears every row.
 func (p *Points) writeLocked(what string, fn func(context.Context, Store) error) {
 	store := p.store
-	persist.ServiceWrite(p.writes, p.log, "raid points: "+what, func(ctx context.Context) error { return fn(ctx, store) })
+	persist.RetryWrite(p.writes, persist.RaidPointsOwner, p.log, "raid points: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }
