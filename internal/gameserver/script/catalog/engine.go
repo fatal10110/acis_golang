@@ -14,7 +14,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/blackjudge"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/cabalbuffer"
 	featureclan "github.com/fatal10110/acis_golang/internal/gameserver/script/feature/clan"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/newbiehelper"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/tutorial"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/clanrep"
@@ -73,7 +72,7 @@ func engine(crystals *item.SoulCrystalTable, buffs *skill.NewbieBuffTable, sagas
 		"script.feature.BlackJudge":                                    blackjudge.New,
 		"script.feature.CabalBuffer":                                   cabalbuffer.New,
 		"script.feature.Clan":                                          featureclan.New,
-		"script.feature.NewbieHelper":                                  func() script.Script { return newbiehelper.New(buffs) },
+		"script.feature.NewbieHelper":                                  func() script.Script { return tutorial.NewbieHelper(buffs) },
 		"script.feature.Tutorial":                                      tutorial.New,
 		"script.teleport.NoblesseTeleporter":                           noblesseteleporter.New,
 		"script.teleport.PrimevalSummoner":                             primevalsummoner.New,

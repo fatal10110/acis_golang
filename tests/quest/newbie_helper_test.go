@@ -18,7 +18,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/newbiehelper"
 	featuretutorial "github.com/fatal10110/acis_golang/internal/gameserver/script/feature/tutorial"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -115,7 +114,7 @@ func bootNewbieHelper(t *testing.T, level, roll int, buffs []modelskill.NewbieBu
 			map[int32]script.NPCKind{carlID: script.KindFolk, roienID: script.KindFolk, cnacelotID: script.KindFolk, gremlinID: script.KindHostile},
 			[]script.Listing{{Path: "script.feature.NewbieHelper"}, {Path: "script.feature.Tutorial"}},
 			script.Catalog{
-				"script.feature.NewbieHelper": func() script.Script { return newbiehelper.New(table) },
+				"script.feature.NewbieHelper": func() script.Script { return featuretutorial.NewbieHelper(table) },
 				"script.feature.Tutorial":     featuretutorial.New,
 			},
 		),

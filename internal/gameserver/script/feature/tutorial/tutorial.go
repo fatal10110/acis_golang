@@ -1,6 +1,14 @@
-// Package tutorial is the newbie tutorial: the tutorial window's pages,
-// question marks, voices, radar marks and client events, from a new
-// character's first steps in the world to its class changes.
+// Package tutorial holds the two features of a new character's first steps,
+// which share the tutorial's journal row.
+//
+// The tutorial is the tutorial window's pages, question marks, voices, radar
+// marks and client events, from the first steps in the world to the class
+// changes.
+//
+// The newbie helper is the helpers and guides of the starting villages: the
+// recommendation letter and beginner shots, the guides' advice pages, newbie
+// buffs, blessing, radar marks and travel tokens, and the tutorial gremlin's
+// dying drop.
 package tutorial
 
 import (
@@ -11,8 +19,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
-
-const questName = "Tutorial"
 
 // The newbie quests whose state the enter-world step checks.
 const (
@@ -175,12 +181,12 @@ func closeLinkC(classID int32) string {
 	return ""
 }
 
-// New returns the feature.
+// New returns the tutorial.
 func New() script.Script {
 	return script.Script{
 		QuestID: -1,
 		Dir:     "feature",
-		Hooks:   script.Hooks{OnEvent: onAdvEvent, OnTimer: onTimer},
+		Hooks:   script.Hooks{OnEvent: onTutorialEvent, OnTimer: onTutorialTimer},
 	}
 }
 
@@ -190,17 +196,17 @@ func setInt(st *script.QuestState, key string, n int) { st.Set(key, strconv.Itoa
 // addMarker marks at on p's radar.
 func addMarker(p *script.Player, at point) { p.AddRadarMarker(at.x, at.y, at.z) }
 
-func onTimer(s *script.Script, e script.Timer) string {
+func onTutorialTimer(s *script.Script, e script.Timer) string {
 	if !strings.HasPrefix(e.Name, "QT") {
 		return ""
 	}
 	p := e.Player
-	st := s.QuestState(p, questName)
+	st := s.QuestState(p, tutorialQuest)
 	if st == nil {
 		return ""
 	}
-	switch st.GetInt("Ex") {
-	case -2:
+	switch st.GetInt(varEx) {
+	case exFirstPageDue:
 		evt, ok := eventOf(p.ClassID())
 		if !ok {
 			return ""
@@ -208,18 +214,18 @@ func onTimer(s *script.Script, e script.Timer) string {
 		if !p.HasItem(tutorialGuide) {
 			s.GiveItems(p, tutorialGuide, 1)
 		}
-		setInt(st, "Ex", -3)
+		setInt(st, varEx, exSecondVoiceDue)
 		p.PlayTutorialVoice(evt.initialVoice)
 		// Only this player's pending QT timer is cancelled: another
 		// newbie's tutorial steps keep running.
 		s.CancelTimers(script.TimerName("QT"), script.TimerPlayer(p))
 		s.StartTimer("QT", nil, p, 30000*time.Millisecond)
 		p.ShowTutorialHTML(evt.initialHtm)
-	case -3:
-		setInt(st, "Ex", 0)
+	case exSecondVoiceDue:
+		setInt(st, varEx, exStart)
 		p.PlayTutorialVoice("tutorial_voice_002")
-	case -4:
-		setInt(st, "Ex", -5)
+	case exPageClosed:
+		setInt(st, varEx, exIntroDone)
 		p.PlayTutorialVoice("tutorial_voice_008")
 	}
 	return ""
@@ -236,9 +242,9 @@ func eventNumber(event string) (n int64, ok bool) {
 	return n, err == nil
 }
 
-func onAdvEvent(s *script.Script, e script.Event) string {
+func onTutorialEvent(s *script.Script, e script.Event) string {
 	p := e.Player
-	st := s.QuestState(p, questName)
+	st := s.QuestState(p, tutorialQuest)
 	if st == nil {
 		return ""
 	}
@@ -283,10 +289,10 @@ func enterWorld(s *script.Script, st *script.QuestState, p *script.Player) {
 	if p.Level() >= 6 || st.GetInt("onlyone") != 0 {
 		return
 	}
-	switch st.GetInt("ucMemo") {
+	switch st.GetInt(varUCMemo) {
 	case 0:
-		setInt(st, "Ex", -2)
-		setInt(st, "ucMemo", 1)
+		setInt(st, varEx, exFirstPageDue)
+		setInt(st, varUCMemo, 1)
 		s.StartTimer("QT", nil, p, 10000*time.Millisecond)
 	case 1:
 		p.ShowQuestionMark(1)
@@ -298,14 +304,14 @@ func enterWorld(s *script.Script, st *script.QuestState, p *script.Player) {
 			started = started || s.QuestState(p, q) != nil
 		}
 		if started {
-			setInt(st, "ucMemo", 5)
+			setInt(st, varUCMemo, 5)
 			p.ShowQuestionMark(6)
 		} else {
 			p.ShowQuestionMark(2)
 		}
 		s.PlaySound(p, script.SoundTutorial)
 	case 3:
-		if st.GetInt("Ex") == 2 {
+		if st.GetInt(varEx) == exGremlinSlain {
 			p.ShowQuestionMark(3)
 		} else if p.HasItem(blueGemstone) {
 			p.ShowQuestionMark(5)
@@ -326,14 +332,14 @@ func closeLink(s *script.Script, st *script.QuestState, p *script.Player, classI
 	case 0, 12:
 		p.CloseTutorialHTML()
 	case 1:
-		setInt(st, "Ex", -4)
+		setInt(st, varEx, exPageClosed)
 		p.CloseTutorialHTML()
 		p.ShowQuestionMark(1)
 		s.PlaySound(p, script.SoundTutorial)
 		p.PlayTutorialVoice("tutorial_voice_006")
 		s.StartTimer("QT", nil, p, 30000*time.Millisecond)
 	case 2:
-		setInt(st, "Ex", -5)
+		setInt(st, varEx, exIntroDone)
 		p.EnableTutorialEvent(1)
 		p.PlayTutorialVoice("tutorial_voice_003")
 		return "tutorial_02.htm"
@@ -406,8 +412,8 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 			if !ok {
 				return ""
 			}
-			setInt(st, "Ex", -5)
-			setInt(st, "ucMemo", 1)
+			setInt(st, varEx, exIntroDone)
+			setInt(st, varUCMemo, 1)
 			addMarker(p, evt.ce8Loc)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_007")
@@ -440,8 +446,8 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 			p.PlayTutorialVoice("tutorial_voice_012")
 		}
 	case 6353:
-		if level < 6 && st.GetInt("Gemstone") == 0 {
-			setInt(st, "Gemstone", 1)
+		if level < 6 && st.GetInt(varGemstone) == 0 {
+			setInt(st, varGemstone, 1)
 			p.ShowQuestionMark(5)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_013")
@@ -558,8 +564,8 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 		if !ok {
 			return ""
 		}
-		setInt(st, "Ex", -5)
-		setInt(st, "ucMemo", 2)
+		setInt(st, varEx, exIntroDone)
+		setInt(st, varUCMemo, 2)
 		addMarker(p, evt.ce8Loc)
 		p.PlayTutorialVoice("tutorial_voice_007")
 		return evt.ce8Htm
@@ -591,7 +597,7 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 		addMarker(p, evt.ce8Loc)
 		return "tutorial_11.htm"
 	case 7:
-		setInt(st, "ucMemo", 5)
+		setInt(st, varUCMemo, 5)
 		return "tutorial_15.htm"
 	case 8:
 		return "tutorial_18.htm"
@@ -616,7 +622,7 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 			return "tutorial_mage_orc020.htm"
 		}
 	case 12:
-		setInt(st, "ucMemo", 4)
+		setInt(st, varUCMemo, 4)
 		return "tutorial_15.htm"
 	case 13:
 		evt, ok := eventOf(classID)

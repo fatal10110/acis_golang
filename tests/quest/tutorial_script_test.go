@@ -197,6 +197,9 @@ func TestNewCharacterTutorialFirstSteps(t *testing.T) {
 	if n := srv.PlayerItemCount(t, objID, tutorialGuideID); n != 1 {
 		t.Fatalf("guides = %d, want the one the class grants", n)
 	}
+	if got := srv.QuestVars(t, objID, tutorial)["Ex"]; got != "-3" {
+		t.Fatalf("Ex after the first step = %q, want -3", got)
+	}
 	srv.Advance(t, 30*time.Second)
 	expectFrames(t, "second step", tutorialFramesWant(t, srv, 1), voiceFrame(objID, at, "tutorial_voice_002"))
 

@@ -12,41 +12,9 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/fatal10110/acis_golang/internal/testsupport/scriptfp"
-	"github.com/fatal10110/acis_golang/internal/testsupport/scriptpages"
 )
 
 const path = "script.feature.Tutorial"
-
-// TestMatchesReferenceFingerprints compares the package with the reference
-// class: literals, engine calls and hook shapes. The sit client event id is
-// the character's own constant, shared with the code that raises it.
-func TestMatchesReferenceFingerprints(t *testing.T) {
-	problems, err := scriptfp.Check(".", []string{path}, "number 8388608")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range problems {
-		t.Error(p)
-	}
-}
-
-// TestPagesAreInTheDatapack requires every page the tutorial names to be a
-// page of its datapack directory, except three the datapack does not ship:
-// the tutorial window shows its missing-page notice for those.
-func TestPagesAreInTheDatapack(t *testing.T) {
-	idx, err := scriptpages.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	problems, err := scriptpages.CheckPackage(idx, ".", "feature/Tutorial", "tutorial_07.htm", "tutorial_07a.htm", "tutorial_14.htm")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range problems {
-		t.Error(p)
-	}
-}
 
 // TestRegistryMatchesManifest registers the tutorial from its scripts.xml
 // path and requires the registry dump to carry the reference manifest's

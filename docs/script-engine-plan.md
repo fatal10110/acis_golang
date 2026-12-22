@@ -162,6 +162,9 @@ model/actor/{npc,ai,cast}, model/zone and model/door import nothing from script.
   `quest/ketravarka` (Q605-Q609, Q611-Q615), `quest/bingo` (Q384, Q386) and `quest/clanrep`
   (Q508-Q510); each quest keeps its dialogue and page literals in its own file and shares
   the family's mechanics.
+  Features that write one journal row are a family too: `feature/tutorial` holds the tutorial
+  and the newbie helper (#4715), so the row's quest name, variable names and step values are
+  declared once.
 - **Behaviors share family packages.** A child imports its parent's package, so parents-first
   is enforced by the compiler.
 - **Catalog files are pre-created, one per owner issue** (`script/catalog/quests_301_up.go`,
