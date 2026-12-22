@@ -205,6 +205,16 @@ func TestRightsRaceRequestsAgainstRevocation(t *testing.T) {
 		check("oust", round, refused, !kept)
 	}
 
+	for round := range raceRounds {
+		if !w.cl.AtWarWith(raceRivalsID) {
+			if _, got := w.srv.Clans.DeclareWar(w.leader, "Rivals", time.Now()); got != clan.WarDone {
+				t.Fatalf("declaration = %d, want done", got)
+			}
+		}
+		refused := w.race(t, encodeWarName(clientpackets.OpcodeRequestSurrenderPledgeWar, "Rivals"))
+		check("surrender", round, refused, !w.cl.AtWarWith(raceRivalsID))
+	}
+
 	image := bytes.Repeat([]byte{0x02}, 256)
 	for round := range raceRounds {
 		if w.cl.Info().CrestID == 0 {

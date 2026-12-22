@@ -95,6 +95,35 @@ func TestRightsRaceDeclareWar(t *testing.T) {
 	}
 }
 
+func TestRightsRaceSurrender(t *testing.T) {
+	s, home, target, leader, member, writes := rightsRace(t)
+	if _, got := s.DeclareWar(leader, "Target", time.Now()); got != WarDone {
+		t.Fatalf("declaration = %d, want %d", got, WarDone)
+	}
+	target.mu.RLock()
+	var got WarResult
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, got = s.Surrender(member, "Target", time.Now())
+	}()
+	awaitWriter(t, &target.mu, done)
+	s.SetRankPrivileges(leader, MemberPowerGrade, 0)
+	target.mu.RUnlock()
+	<-done
+
+	if got != WarNotAuthorized {
+		t.Fatalf("Surrender = %d, want %d", got, WarNotAuthorized)
+	}
+	if !home.AtWarWith(raceTargetID) {
+		t.Fatal("a revoked right surrendered the war")
+	}
+	// The grant, the declaration and the revocation only.
+	if n := len(writes.lanes[raceHomeID]); n != 3 {
+		t.Fatalf("queued %d rows, want 3", n)
+	}
+}
+
 // revokeAsWriterWaits runs request against cl, taking the member rank's
 // rights away while it waits to change the clan. The write is made under the
 // read hold: no writer has the lock, and the request reads the rank under
