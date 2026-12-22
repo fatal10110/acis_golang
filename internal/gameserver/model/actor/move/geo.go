@@ -56,6 +56,16 @@ type tracedPathFinder interface {
 
 var _ tracedPathFinder = EngineGeo{}
 
+// versionedGeo is a Geo whose routed search answers from its endpoints and
+// its geodata alone, and which numbers the states of that geodata (see
+// engine.Engine.Generation). A mover remembers a search that found no route
+// only on such a Geo.
+type versionedGeo interface {
+	Generation() uint64
+}
+
+var _ versionedGeo = EngineGeo{}
+
 // EngineGeo wires a geodata engine and a pathfinder to the Geo interface used
 // by CreatureMove. The pathfinder may be nil, in which case FindPath always
 // reports no route, leaving the engine's straight-line CanMove and the
@@ -98,6 +108,12 @@ func (g EngineGeo) FindPathTraced(origin, target location.Location, tr *engine.T
 		return nil, false
 	}
 	return g.Finder.FindTraced(origin, target, tr)
+}
+
+// Generation is the engine's geodata state number. The finder's options are
+// fixed, so nothing else changes what a search of the same endpoints answers.
+func (g EngineGeo) Generation() uint64 {
+	return g.Engine.Generation()
 }
 
 func (g EngineGeo) ValidLocation(ox, oy, oz, tx, ty, tz int) location.Location {

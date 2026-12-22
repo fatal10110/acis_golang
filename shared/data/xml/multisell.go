@@ -61,7 +61,9 @@ var multiSellShape = func() shape {
 
 // LoadMultiSellLists parses every ".xml" file directly under dir and returns
 // the loaded lists keyed by the bare filename's legacy hash. If items is
-// non-nil, ingredient/product templates are resolved against it.
+// non-nil, ingredient/product templates are resolved against it. Files are
+// read in path order and a later list of a hash replaces the earlier one,
+// which is reported as a RejectedRow with a ReplacedMultiSellListError.
 func LoadMultiSellLists(dir string, items *item.Table, opts ...Option) (*multisell.Table, error) {
 	o := newOptions(opts)
 	docs, err := xmlread.ReadDir[multiSellFile](dir, "multisell", func(path string, dst any) error {
@@ -72,11 +74,16 @@ func LoadMultiSellLists(dir string, items *item.Table, opts ...Option) (*multise
 	}
 
 	lists := make([]*multisell.List, 0, len(docs))
+	files := make(map[int32]string, len(docs))
 	for _, doc := range docs {
 		list, err := buildMultiSellList(doc.Path, doc.Data, items)
 		if err != nil {
 			return nil, err
 		}
+		if earlier, ok := files[list.ID]; ok {
+			o.problem(Problem{Kind: RejectedRow, File: earlier, Element: "list", Err: &ReplacedMultiSellListError{ID: list.ID, By: doc.Path}})
+		}
+		files[list.ID] = doc.Path
 		lists = append(lists, list)
 	}
 	return multisell.NewTable(lists)

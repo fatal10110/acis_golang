@@ -85,7 +85,8 @@ type Problem struct {
 	File string
 	// Line is the line the element's start tag ends on, counting from 1; 0
 	// means the loader did not track it (RejectedRow and UnresolvedValue
-	// problems of the item, skill, door and spawnlist loaders).
+	// problems of the item, skill, door, spawnlist, recipe and multisell
+	// loaders).
 	Line int
 	// Element is the element's path from the root, as "list/buyList/product".
 	Element string

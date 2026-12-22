@@ -124,8 +124,8 @@ func TestWarRequestsNeedTheClanWarPrivilege(t *testing.T) {
 	if _, got := s.StopWar(member, "Foe", func(int32) bool { return false }, time.Now()); got != WarNotAuthorized {
 		t.Fatalf("StopWar = %d, want %d", got, WarNotAuthorized)
 	}
-	if _, got := s.CheckSurrender(member, "Foe"); got != WarNotAuthorized {
-		t.Fatalf("CheckSurrender = %d, want %d", got, WarNotAuthorized)
+	if _, got := s.Surrender(member, "Foe", time.Now()); got != WarNotAuthorized {
+		t.Fatalf("Surrender = %d, want %d", got, WarNotAuthorized)
 	}
 	if !home.AtWarWith(refFoe) {
 		t.Fatal("refused stop or surrender ended the war")
@@ -134,7 +134,7 @@ func TestWarRequestsNeedTheClanWarPrivilege(t *testing.T) {
 		t.Fatalf("refused requests queued rows: %v", writes.lanes)
 	}
 	// The leader holds the privilege: the same surrender passes.
-	if _, got := s.CheckSurrender(inClan(refHomeLeader, "Leader", refHome), "Foe"); got != WarDone {
-		t.Fatalf("leader's CheckSurrender = %d, want %d", got, WarDone)
+	if _, got := s.Surrender(inClan(refHomeLeader, "Leader", refHome), "Foe", time.Now()); got != WarDone {
+		t.Fatalf("leader's Surrender = %d, want %d", got, WarDone)
 	}
 }

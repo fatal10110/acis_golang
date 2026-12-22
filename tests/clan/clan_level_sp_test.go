@@ -120,6 +120,8 @@ func TestRaiseClanLevelWritesBehindTheLeadersSaves(t *testing.T) {
 	}
 	gm.Send(encodeBuildCmd("pledge level 3"))
 	drainFrames(t, gm)
+	// The row is written behind on the clan's lane, which is not the held one.
+	w.srv.HoldPersistenceLane(t, clanID)()
 	if level := storedLevel(t, w, clanID); level != 3 {
 		t.Fatalf("stored clan level after //pledge level = %d, want 3", level)
 	}

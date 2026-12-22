@@ -9,8 +9,8 @@
 // RemoveSkill, RemoveAllSkills, ChangeLevel, SetLeader, AddReputation,
 // TakeReputation, EndWar and Destroy serve admin commands and the server's
 // own changes (rewards, sieges, timers), or run after a player method
-// judged the request (CheckSurrender before EndWar). A new player entry
-// point takes the actor-taking form.
+// judged the request. A new player entry point takes the actor-taking
+// form.
 package clan
 
 import (
