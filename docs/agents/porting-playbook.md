@@ -58,7 +58,8 @@ Identify opcodes, field layout, state gates, send order, broadcasts, and every e
 packet-impact and silent-rejection contract.
 
 If required behavior depends on a later system, document the exact dependency and integration point.
-Do not leave an accepted opcode as a quiet no-op.
+Do not leave an unported opcode as a quiet no-op; a ported branch is silent only where the reference
+is.
 
 **Parity exception: JDK Unicode quirks are not ported.** Client and data text follows the Go standard
 library (`unicode`, `strings`, `strconv`, `unicode/utf8`, `unicode/utf16`): an unpaired UTF-16

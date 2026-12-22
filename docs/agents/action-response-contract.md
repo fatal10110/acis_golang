@@ -45,8 +45,9 @@ Two traps:
 ## Verifying it
 
 - Rejection branches: `internal/gameserver/network/silent_action_test.go` is the guardrail. Every case there sends a request built
-  to be rejected and asserts at least one frame comes back. Extend it when adding an action-shaped
-  opcode or rejection branch.
+  to be rejected and asserts at least one frame comes back. Extend it when adding a
+  rejection branch the reference answers. A branch the reference leaves silent stays silent; assert
+  that in `tests/<domain>/`.
 - Success paths: `silent_action_test.go` cannot help — it only probes rejections. Assert the release in
   the flow's own success-path test, in packet order. See `tests/items/pickup_drop_test.go`
   (`TestDropGroundItemRoundTrip`: the in-range pickup answers `ActionFailed`, then `GetItem`, then the
