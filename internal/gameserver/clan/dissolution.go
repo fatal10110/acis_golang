@@ -125,6 +125,9 @@ func (s *Service) RecoverClan(c *player.Character) (*Clan, RecoverResult) {
 type Dissolution struct {
 	LeaderID int32
 	Members  []Member
+	// AtWar is whether the clan stood at war with another when it was
+	// dissolved; the dissolved clan no longer says, its wars forgotten.
+	AtWar bool
 }
 
 // Destroy dissolves cl as of now, reporting false when it is already gone,
@@ -147,7 +150,7 @@ func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Charact
 	// Set under mu, so a war declared on cl from here on is refused and
 	// one declared before is in its lists below.
 	cl.destroyed = true
-	leaderID, castleID := cl.leaderID, cl.castleID
+	leaderID, castleID, atWar := cl.leaderID, cl.castleID, cl.wars.Len() > 0
 	cl.mu.Unlock()
 	s.dissolutions.cancel(cl.id)
 	s.forgetWars(cl)
@@ -158,7 +161,7 @@ func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Charact
 	// clan missing with its removal still to come. Each member leaves as
 	// its presence stands when it is removed (removeMember), so one that
 	// entered online since the roster was read leaves online.
-	out := Dissolution{LeaderID: leaderID}
+	out := Dissolution{LeaderID: leaderID, AtWar: atWar}
 	for _, m := range cl.Members() {
 		if removed, ok, _ := s.removeMember(cl, m.ObjectID, 0, online, now, nil); ok {
 			out.Members = append(out.Members, removed)

@@ -264,12 +264,13 @@ func (l *GameClientLink) unequipRestrictedItems(live *livePlayer) {
 	l.unequipRestrictedItemsAs(live, live.ConditionActor())
 }
 
-// unequipRestrictedItemsAs takes off, through the UseItem equip toggle, every
-// paperdoll item whose use conditions live, seen as actor, fails or that its Olympiad match
-// bars; a barred item is announced just before it comes off. Taking off a weapon also
-// aborts the attack in progress. An item an earlier removal in the same
-// pass already took off is not toggled back on. A use condition test that
-// aborts ends the pass, leaving that item and the rest worn.
+// unequipRestrictedItemsAs takes off, through the UseItem equip toggle,
+// every paperdoll item whose use conditions live, seen as actor, fails or that
+// its Olympiad match bars; a barred item is announced just before it comes
+// off. Taking off a weapon also aborts the attack in progress. An item an
+// earlier removal in the same pass already took off is not toggled back on. A
+// use condition test that aborts ends the pass, leaving that item and the rest
+// worn.
 func (l *GameClientLink) unequipRestrictedItemsAs(live *livePlayer, actor conditions.Actor) {
 	inv := live.Inventory()
 	if inv == nil || l.inventory == nil {

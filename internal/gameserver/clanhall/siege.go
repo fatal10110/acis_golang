@@ -481,10 +481,12 @@ func (hs *Halls) removeAttackerLocked(h *hall, clanID int32) {
 // standing bid is withdrawn as a cancelled one is (#5113), so it can
 // never win nor be paid out; the refund finds the clan gone and pays
 // nothing, its warehouse being destroyed with it. A clan owning no hall
-// leaves every siege's attackers; a clan owning a siegable hall loses it.
-func (hs *Halls) ForgetClan(cl *clan.Clan) {
+// leaves every siege's attackers; a clan owning a siegable hall loses it,
+// its hall id cleared, and ForgetClan reports true: cl, gone from the
+// clan table, is the caller's to tell.
+func (hs *Halls) ForgetClan(cl *clan.Clan) (freed bool) {
 	if hs == nil {
-		return
+		return false
 	}
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
@@ -497,11 +499,15 @@ func (hs *Halls) ForgetClan(cl *clan.Clan) {
 			hs.removeAttackerLocked(h, cl.ID())
 		}
 		hs.siegeMu.Unlock()
-		return
+		return false
 	}
-	if h, ok := hs.byID[hallID]; ok && h.siege != nil && h.ownerID == cl.ID() {
-		hs.freeLocked(h)
+	h, ok := hs.byID[hallID]
+	if !ok || h.siege == nil || h.ownerID != cl.ID() {
+		return false
 	}
+	hs.freeLocked(h)
+	cl.SetHallID(0)
+	return true
 }
 
 // saveAttackersLocked stores h's attackers, on h's lane. Rainbow Springs

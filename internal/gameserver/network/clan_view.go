@@ -133,7 +133,11 @@ func (l *GameClientLink) sendPledgeLists(live *livePlayer, cl *clan.Clan) {
 
 // framePledgeShowInfoUpdate builds cl's header refresh.
 func framePledgeShowInfoUpdate(cl *clan.Clan) wire.Frame {
-	info := cl.Info()
+	return framePledgeHeader(cl.Info())
+}
+
+// framePledgeHeader builds the header refresh of the clan info describes.
+func framePledgeHeader(info clan.Info) wire.Frame {
 	return serverpackets.FramePledgeShowInfoUpdate(serverpackets.PledgeHeader{
 		ClanID: info.ID, CrestID: info.CrestID, Level: int32(info.Level),
 		CastleID: info.CastleID, ClanHallID: info.HallID, Rank: int32(info.Rank),
