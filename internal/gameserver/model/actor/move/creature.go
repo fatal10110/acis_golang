@@ -207,6 +207,21 @@ type routeState struct {
 	// debugFollowed is, during a follow request, the creature whose
 	// position the request heads for.
 	debugFollowed headed
+	// noRoute is the last routed search that found no route, so a chaser
+	// asking the same one again every follow interval does not run it again
+	// (see searchLocked).
+	noRoute routeSearch
+}
+
+// routeSearch identifies a routed search by everything that decides whether
+// it finds a route: the geodata state, the cell and layer it starts from,
+// and the target's cell and requested height, which picks its layer and can
+// refuse the search outright. The zero value identifies no search.
+type routeSearch struct {
+	generation                uint64
+	originX, originY, originZ int
+	targetX, targetY, targetZ int
+	valid                     bool
 }
 
 // routeLocked returns the route state, creating it on the first move
@@ -976,11 +991,39 @@ func (m *CreatureMove) resolvePathLocked(target location.Location) (location.Loc
 	return fallback, nil, pathFailed
 }
 
+// searchLocked identifies the routed search from origin to target. It is
+// false when the search must run again however often it is asked: the Geo
+// does not number its geodata states, a change is being applied, or an end
+// lies off the world, whose edge cuts through a cell. Callers hold mu.
+func (m *CreatureMove) searchLocked(target location.Location) (routeSearch, bool) {
+	g, ok := m.geo.(versionedGeo)
+	if !ok || engine.OutOfWorld(m.origin.X, m.origin.Y) || engine.OutOfWorld(target.X, target.Y) {
+		return routeSearch{}, false
+	}
+	// Read before any height: a change that lands after it moves the number
+	// on, so what this search finds is never taken for the newer state.
+	generation := g.Generation()
+	if generation&1 != 0 {
+		return routeSearch{}, false
+	}
+	return routeSearch{
+		generation: generation,
+		originX:    engine.GeoX(m.origin.X),
+		originY:    engine.GeoY(m.origin.Y),
+		originZ:    int(m.geo.Height(m.origin.X, m.origin.Y, m.origin.Z)),
+		targetX:    engine.GeoX(target.X),
+		targetY:    engine.GeoY(target.Y),
+		targetZ:    target.Z,
+		valid:      true,
+	}, true
+}
+
 // findPathLocked runs the routed search from origin to target into the
 // route buffer the current waypoints do not use, keeping its grown storage
 // for the next search. The caller makes that buffer current (routeBuf) only
-// when it commits the route. A mover whose paths are debugged searches
-// traced, and gets the trace back. Callers hold mu.
+// when it commits the route. A search that repeats the last one to find no
+// route is answered without running it. A mover whose paths are debugged
+// always searches, traced, and gets the trace back. Callers hold mu.
 func (m *CreatureMove) findPathLocked(target location.Location) ([]location.Location, bool, *engine.Trace) {
 	rs := m.routeLocked()
 	next := rs.routeBuf ^ 1
@@ -992,12 +1035,21 @@ func (m *CreatureMove) findPathLocked(target location.Location) ([]location.Loca
 		var found []location.Location
 		found, ok = g.FindPathTraced(m.origin, target, tr)
 		path = append(rs.routeBufs[next][:0], found...)
-	} else if g, into := m.geo.(pathIntoFinder); into {
-		path, ok = g.FindPathInto(rs.routeBufs[next][:0], m.origin, target)
 	} else {
-		var found []location.Location
-		found, ok = m.geo.FindPath(m.origin, target)
-		path = append(rs.routeBufs[next][:0], found...)
+		search, known := m.searchLocked(target)
+		if known && search == rs.noRoute {
+			return nil, false, nil
+		}
+		if g, into := m.geo.(pathIntoFinder); into {
+			path, ok = g.FindPathInto(rs.routeBufs[next][:0], m.origin, target)
+		} else {
+			var found []location.Location
+			found, ok = m.geo.FindPath(m.origin, target)
+			path = append(rs.routeBufs[next][:0], found...)
+		}
+		if known && !ok {
+			rs.noRoute = search
+		}
 	}
 	rs.routeBufs[next] = path[:0]
 	return path, ok, tr
