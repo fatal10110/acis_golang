@@ -113,4 +113,5 @@ At that point the log files may not exist yet.
 | a rotation rename fails at runtime (rename denied, file locked) | as in the JUL file handler, the failed shift is skipped and generation 0 is reopened empty, so its old contents are lost and logging continues | `TestRotatingFileKeepsWritingAfterRenameFailure` |
 | generation 0 cannot be reopened after a rotation | that sink stops writing until restart; each later event prints `zerolog: could not write event: ...` to stderr, and the other sinks keep working | `rotatingFile.rotate` |
 | `-debug-addr` cannot be bound (port in use, bad address) | boot fails: `listen for debug http on <addr>: ...` | `TestListenBusyAddrFails` |
+| `-debug-addr` not loopback only, without [`-debug-allow-non-loopback`](ops/debug-listener.md) | boot fails: `listen for debug http on <addr>: host ... is not loopback only` | `TestListenRefusesNonLoopback` |
 | `-debug-addr` omitted | no listener, and nothing is exposed | `TestListenEmptyAddrIsNoop` |

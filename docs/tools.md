@@ -45,6 +45,7 @@ go run ./cmd/loginserver \
 | `-banned-ips` | `config/banned_ips.properties` | permanent IP bans |
 | `-log-root` | `.` | directory that log paths resolve against |
 | `-debug-addr` | off | `host:port` for pprof, expvar and the IP ban API; loopback only |
+| `-debug-allow-non-loopback` | `false` | let `-debug-addr` [bind beyond loopback](ops/debug-listener.md) |
 
 ### gameserver
 
@@ -65,6 +66,7 @@ See [run-servers.md](run-servers.md#start-gameserver) for a full command line.
 | `-data-root` | `.` | datapack root that contains `data/xml` |
 | `-log-root` | `.` | directory that log paths resolve against |
 | `-debug-addr` | off | `host:port` for pprof, expvar, the IP ban API and the item API; loopback only |
+| `-debug-allow-non-loopback` | `false` | let `-debug-addr` [bind beyond loopback](ops/debug-listener.md) |
 
 ## Setup and administration
 
@@ -72,7 +74,8 @@ See [run-servers.md](run-servers.md#start-gameserver) for a full command line.
 
 Registers a game server in the login database: it picks a server id from `serverNames.xml`,
 creates the server's auth key, stores the registration and writes the hexid file the game server
-sends when it links.
+sends when it links. When the database refuses to save or remove a registration, it stops with that
+error and a non-zero exit, and writes no hexid file.
 
 ```bash
 # Interactive
