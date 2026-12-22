@@ -26,17 +26,18 @@ func sendOlympiadBar(live *livePlayer, tmpl *item.Template) {
 }
 
 // itemRestrictionHolds reports whether live may keep wearing tmpl: it is
-// not barred in live's Olympiad match and live meets every use condition.
+// not barred in live's Olympiad match and live, seen as actor, meets every
+// use condition.
 // The Olympiad bar still tells the client why, as it does on every path;
 // a failed use condition stays silent. aborted reports a use condition test
 // that reached a <not> around no condition: the check fails hard there,
 // which ends the whole worn-item sweep.
-func itemRestrictionHolds(live *livePlayer, tmpl *item.Template) (holds, aborted bool) {
+func itemRestrictionHolds(live *livePlayer, actor conditions.Actor, tmpl *item.Template) (holds, aborted bool) {
 	if olympiadBarred(live, tmpl) {
 		sendOlympiadBar(live, tmpl)
 		return false, false
 	}
-	_, held, aborted := evaluateItemUse(live, tmpl)
+	_, held, aborted := conditions.EvaluateItem(tmpl.UseConditions, actor, actor)
 	return held, aborted
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -70,17 +71,17 @@ func (l *GameClientLink) DissolveDue(cl *clan.Clan) {
 
 // destroyClan destroys cl (clan.Service.Destroy; due as there): the clan
 // leaves every siege it was registered on, its siege headquarters leaves the
-// world and a castle it still owned stands ownerless (releaseDestroyedCastle),
-// a siegable hall it owned freed
-// (clanhall.Halls.ForgetClan); every member in the world is
-// told the clan dispersed, then leaves it as a member who withdrew does,
-// its siege state cleared and its clan tab cleared, the leader losing its
+// world and a castle it still owned stands ownerless (releaseDestroyedCastle);
+// every member in the world is told the clan dispersed, then, when a
+// siegable hall the clan owned is freed (clanhall.Halls.ForgetClan), sent the
+// clan header without the hall, then leaves the clan as a member who
+// withdrew does, its siege state cleared and its clan tab cleared, the leader losing its
 // siege skills; the clan warehouse's items are destroyed. An offline
 // member of a clan holding a castle has its circlets put back in its
-// inventory (unequipAbsentLeaver). A member in the world is not checked
-// (keepWorn): its circlet would pass a check made while it still holds the
-// clan, but here the clan has already left the table, so a check would
-// wrongly take it off. actor is the player whose queue the caller
+// inventory (unequipAbsentLeaver). A member in the world is judged as still
+// in the clan, which has already left the table (ConditionActorIn): it keeps
+// its castle's circlet, and only a non-leader's Lord's Crown or a siegable
+// hall's item comes off. actor is the player whose queue the caller
 // runs on, nil for none; its own leave runs inline, every other member's
 // on its own queue.
 func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool) {
@@ -94,8 +95,6 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	// outlive the clan.
 	cl.DropHeadquarters()
 	l.releaseDestroyedCastle(cl)
-	l.halls.ForgetClan(cl)
-	l.destroyClanWarehouse(cl.ID())
 	type leaver struct {
 		live *livePlayer
 		m    clan.Member
@@ -112,15 +111,27 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	dispersed := func() wire.Frame {
 		return serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanHasDispersed)
 	}
-	broadcastFrame(dispersed, func(send func(frameReceiver)) {
-		for _, lv := range leavers {
-			send(lv.live)
-		}
-	})
+	tellLeavers := func(build func() wire.Frame) {
+		broadcastFrame(build, func(send func(frameReceiver)) {
+			for _, lv := range leavers {
+				send(lv.live)
+			}
+		})
+	}
+	tellLeavers(dispersed)
+	if l.halls.ForgetClan(cl) {
+		info := cl.Info()
+		info.AtWar = out.AtWar
+		tellLeavers(func() wire.Frame { return framePledgeHeader(info) })
+	}
+	standing := player.ClanStanding{CastleID: cl.CastleID(), HallID: cl.HallID()}
+	l.destroyClanWarehouse(cl.ID())
 	for _, lv := range leavers {
 		onMemberQueue(actor, lv.live, func() {
 			leader := lv.m.ObjectID == out.LeaderID
-			l.leaveClan(lv.live, cl, keepWorn, func() {
+			as := standing
+			as.Leader = leader
+			l.leaveClan(lv.live, cl, lv.live.ConditionActorIn(as), func() {
 				l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
 				if leader {
 					l.takeSiegeSkills(lv.live)

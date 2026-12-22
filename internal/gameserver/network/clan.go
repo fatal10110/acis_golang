@@ -265,7 +265,7 @@ func (l *GameClientLink) requestWithdrawPledge(live *livePlayer) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCannotLeaveDuringCombat))
 		return
 	}
-	l.leaveClan(live, cl, checkWorn, func() { l.clanService().ApplyLeft(c, m, now) })
+	l.leaveClan(live, cl, live.ConditionActor(), func() { l.clanService().ApplyLeft(c, m, now) })
 	l.broadcastToClan(cl, 0,
 		func() wire.Frame {
 			return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1HasWithdrawnFromTheClan, c.CharacterName())
@@ -318,7 +318,7 @@ func (l *GameClientLink) requestOustPledgeMember(live *livePlayer, req clientpac
 		l.unequipAbsentLeaver(cl, m)
 	} else {
 		postLive(target, func() {
-			l.leaveClan(target, cl, checkWorn, func() { l.clanService().ApplyLeft(target.Character, m, now) })
+			l.leaveClan(target, cl, target.ConditionActor(), func() { l.clanService().ApplyLeft(target.Character, m, now) })
 			target.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanMembershipTerminated))
 		})
 	}
