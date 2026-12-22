@@ -4,6 +4,7 @@ package schemebuffer
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,9 +49,14 @@ type owner struct {
 	schemes []*scheme
 }
 
+// ErrRowsRefused reports that a save landed without the rows the table
+// refuses for what they hold. Saving them again would refuse them again.
+var ErrRowsRefused = errors.New("scheme rows refused")
+
 // Store replaces one player's stored schemes.
 type Store interface {
-	// SaveOwner replaces every stored scheme of ownerID with rows.
+	// SaveOwner replaces every stored scheme of ownerID with rows. An error
+	// wrapping ErrRowsRefused reports a save that landed without some of them.
 	SaveOwner(ctx context.Context, ownerID int32, rows []Row) error
 }
 
@@ -173,7 +179,8 @@ func (m *Manager) Forget(ownerID int32) {
 // rows taken when it was queued, so the last change lands last. A failing
 // write is held and run again until it lands (persist.RetryWrite): it replaces
 // the player's rows in one transaction, so running it again leaves the same
-// rows.
+// rows. A scheme the table refuses for its name or length is logged and left
+// out instead: held, it would keep every later write of the player waiting.
 func (m *Manager) saveLocked(ownerID int32) {
 	if m.store == nil {
 		return
@@ -181,7 +188,12 @@ func (m *Manager) saveLocked(ownerID int32) {
 	rows, store := m.rowsLocked(ownerID), m.store
 	log := m.log.With().Int32("object_id", ownerID).Logger()
 	persist.RetryWrite(m.writes, ownerID, log, "scheme buffer: failed to save schemes", func(ctx context.Context) error {
-		return store.SaveOwner(ctx, ownerID, rows)
+		err := store.SaveOwner(ctx, ownerID, rows)
+		if errors.Is(err, ErrRowsRefused) {
+			log.Warn().Err(err).Msg("scheme buffer: saved without the refused schemes")
+			return nil
+		}
+		return err
 	})
 }
 

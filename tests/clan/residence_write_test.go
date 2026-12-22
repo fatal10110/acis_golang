@@ -147,3 +147,62 @@ func TestFailingResidenceWritesAreHeld(t *testing.T) {
 		t.Fatalf("stored next tax = %d, want the newest 9", got)
 	}
 }
+
+// TestHeldCastleOwnerWriteLeavesANewerCastle holds Gludio's owner write naming
+// the Knights while they move on to Dion, whose own write lands first. A clan
+// row holds one castle, so letting Gludio's writes go must leave Dion there.
+func TestHeldCastleOwnerWriteLeavesANewerCastle(t *testing.T) {
+	fault := &dbtest.Fault{}
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithDBFault(fault))
+	knights, ok := w.srv.Clans.Table().Get(knightsClanID)
+	if !ok {
+		t.Fatal("no Knights clan")
+	}
+	const dionID = 2
+	dionSiege, ok := w.srv.Sieges.Get(dionID)
+	if !ok {
+		t.Fatal("no Dion siege")
+	}
+	gludio, dion := gludioSiegeOf(t, w).Castle(), dionSiege.Castle()
+	storedCastle := func() (id int) {
+		t.Helper()
+		// Not queryInt, whose flush would wait for a held lane.
+		if err := w.srv.DB.QueryRowContext(context.Background(), `SELECT hasCastle FROM clan_data WHERE clan_id = ?`, knightsClanID).Scan(&id); err != nil {
+			t.Fatalf("read the Knights' castle: %v", err)
+		}
+		return id
+	}
+
+	fault.Arm()
+	if _, ok := w.srv.Castles.SetOwner(gludio, knights); !ok {
+		t.Fatal("Knights did not take Gludio")
+	}
+	w.srv.FlushPersistence(t)
+	fault.Disarm()
+	if got := w.srv.HeldWrites(); got != 1 {
+		t.Fatalf("held writes = %d, want Gludio's owner", got)
+	}
+
+	// Gludio's lane waits, so its writes stay behind Dion's.
+	release := w.srv.HoldPersistenceLane(t, int32(gludio.ID))
+	if _, ok := w.srv.Castles.RemoveOwner(gludio); !ok {
+		t.Fatal("Gludio had no owner")
+	}
+	if _, ok := w.srv.Castles.SetOwner(dion, knights); !ok {
+		t.Fatal("Knights did not take Dion")
+	}
+	// A hold on Dion's lane starts once the owner queued there is written.
+	w.srv.HoldPersistenceLane(t, dionID)()
+	if got := storedCastle(); got != dionID {
+		t.Fatalf("stored castle = %d with Gludio's write held, want %d", got, dionID)
+	}
+
+	release()
+	w.srv.RetryHeldWrites(t)
+	if got := w.srv.HeldWrites(); got != 0 {
+		t.Fatalf("held writes after the retry = %d, want 0", got)
+	}
+	if got := storedCastle(); got != dionID {
+		t.Fatalf("stored castle = %d, want %d", got, dionID)
+	}
+}

@@ -382,12 +382,14 @@ fails its three attempts is held by the worker (`persist.QueueWrite`, `persist.R
 on a one-minute tick, when its owner's next write is queued, before a wait that names the owner (a
 selection of the character), and as the worker closes. Its owner's later writes of this kind wait behind
 it in order, while other owners of the lane go on, so a statement the database refuses for good holds
-back that one owner's writes until shutdown. The close is bounded: a write that fails its last attempt,
+back that one owner's writes until shutdown. A buffer scheme refused for its data (two names the table's
+collation reads as one) is logged and left out, not held, since a player can cause that at will. The close is bounded: a write that fails its last attempt,
 or that the budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a
 newer save of the character stores the level alone, since that save carries the SP. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldPetitionWriteKeepsItsChatLines`
-(`tests/petition`) and `TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
+(`tests/petition`), `TestRefusedSchemeNameHoldsNothing` (`tests/npcs`) and
+`TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
 character's saved effects and reuse timers fails at selection or at a class change, the reference logs
