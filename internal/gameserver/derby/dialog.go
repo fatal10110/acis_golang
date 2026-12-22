@@ -61,7 +61,8 @@ type Holder interface {
 	// template.
 	Item(objectID int32) (Ticket, bool)
 	// Pay takes price adena with its notices, reporting false, taking
-	// none, when not enough is held. It runs under the track's lock.
+	// none, when not enough is held or no object id can be had for the
+	// ticket. It runs under the track's lock.
 	Pay(price int) bool
 }
 
@@ -210,8 +211,9 @@ func (d dialog) buyTicket(picks *Picks, holder Holder, command string) Reply {
 			return Reply{Aborted: true}
 		}
 		buy := Purchase{Race: t.raceNumber, Lane: picks.Lane, Price: ticketPrices[picks.Price-1]}
-		// A better short of the price keeps its picks: the summary's
-		// Confirm buys that ticket once paid for.
+		// A better who is not charged, short of the price or with no id
+		// for the ticket, keeps its picks: the summary's Confirm buys that
+		// ticket later.
 		if !holder.Pay(buy.Price) {
 			return Reply{}
 		}
