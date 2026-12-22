@@ -18,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
+	"github.com/rs/zerolog"
 )
 
 // The siegable halls the siege runtime treats apart.
@@ -539,13 +540,19 @@ func (hs *Halls) writeSiegeOn(what string, owner, hallID int32, fn func(context.
 	}
 	log, msg := hs.log.With().Int32("hall_id", hallID).Logger(), "clanhall: "+what
 	persist.RetryWrite(hs.writes, owner, log, msg, func(ctx context.Context) error {
-		err := fn(ctx, store)
-		if errors.Is(err, ErrRowRefused) {
-			log.Error().Err(err).Msg(msg + ": row given up")
-			return nil
-		}
-		return err
+		return giveUpRefused(log, msg, fn(ctx, store))
 	})
+}
+
+// giveUpRefused is what a held write returns for err: nil, logged, for a
+// refused row, which no retry can store and which would hold back its
+// owner's later writes until shutdown.
+func giveUpRefused(log zerolog.Logger, msg string, err error) error {
+	if errors.Is(err, ErrRowRefused) {
+		log.Error().Err(err).Msg(msg + ": row given up")
+		return nil
+	}
+	return err
 }
 
 // RestoreSieges loads the stored siege attackers, the Rainbow Springs

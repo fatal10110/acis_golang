@@ -695,7 +695,7 @@ func (hs *Halls) writeThenCredit(what string, hallID int32, fn func(context.Cont
 
 // writeOn is write on owner's persistence lane, owner being the id named
 // key; then, when set, runs right after fn lands, in the same job, and only
-// then.
+// then. A refused row is given up, and then does not run for it.
 func (hs *Halls) writeOn(what, key string, owner int32, fn func(context.Context, HallStore) error, then func(context.Context)) {
 	store := hs.store
 	if store == nil {
@@ -706,10 +706,10 @@ func (hs *Halls) writeOn(what, key string, owner int32, fn func(context.Context,
 		}
 		return
 	}
-	log := hs.log.With().Int32(key, owner).Logger()
-	persist.RetryWrite(hs.writes, owner, log, "clanhall: "+what, func(ctx context.Context) error {
+	log, msg := hs.log.With().Int32(key, owner).Logger(), "clanhall: "+what
+	persist.RetryWrite(hs.writes, owner, log, msg, func(ctx context.Context) error {
 		if err := fn(ctx, store); err != nil {
-			return err
+			return giveUpRefused(log, msg, err)
 		}
 		if then != nil {
 			then(ctx)

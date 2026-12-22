@@ -3,6 +3,7 @@ package sql
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -72,5 +73,57 @@ func TestHeldInsertsRunAgain(t *testing.T) {
 				t.Fatalf("rows after the second run = %d, want 1", n)
 			}
 		})
+	}
+}
+
+// TestRefusedHallRowsAreReported: a hall's sale, row and bid whose data the
+// columns refuse are reported refused, which their caller gives up on.
+func TestRefusedHallRowsAreReported(t *testing.T) {
+	ctx := context.Background()
+	db := sqltest.SharedDB(t)
+	halls := NewClanHallStore(db)
+	if _, err := db.ExecContext(ctx, "INSERT IGNORE INTO clanhall (id) VALUES (22)"); err != nil {
+		t.Fatalf("seed hall: %v", err)
+	}
+	for name, run := range map[string]func() error{
+		"sale": func() error { return halls.UpdateSale(ctx, 22, clanhall.Seller{Bid: -5}, 1) },
+		"hall": func() error { return halls.UpdateHall(ctx, clanhall.HallRow{ID: 22, SellerBid: -5}) },
+		"bid":  func() error { return halls.SaveBid(ctx, clanhall.BidRow{HallID: 22, ClanID: 7001, Bid: -5}) },
+	} {
+		if err := run(); !errors.Is(err, clanhall.ErrRowRefused) {
+			t.Errorf("%s = %v, want %v", name, err, clanhall.ErrRowRefused)
+		}
+	}
+}
+
+// TestConcurrentTopicInsertsAllLand: topics two lanes insert at once are all
+// stored, though their not-stored-yet checks lock against each other.
+func TestConcurrentTopicInsertsAllLand(t *testing.T) {
+	ctx := context.Background()
+	db := sqltest.SharedDB(t)
+	forums := NewForumStore(db)
+	const lanes, each = 4, 150
+	var wg sync.WaitGroup
+	for lane := range lanes {
+		wg.Go(func() {
+			forumID := int32(7100 + lane)
+			for i := range each {
+				id := int32(i + 1)
+				topic := bbs.Topic{ID: id, ForumID: forumID, Name: "Topic", Date: int64(id), OwnerName: "Alice", OwnerID: 7}
+				post := bbs.Post{OwnerName: "Alice", OwnerID: 7, Date: int64(id), TopicID: id, ForumID: forumID, Text: "text"}
+				if err := forums.InsertTopic(ctx, topic, post); err != nil {
+					t.Errorf("forum %d topic %d: %v", forumID, id, err)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	var n int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM bbs_post WHERE forum_id BETWEEN 7100 AND 7103").Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != lanes*each {
+		t.Fatalf("posts stored = %d, want %d", n, lanes*each)
 	}
 }

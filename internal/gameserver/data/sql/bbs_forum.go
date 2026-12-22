@@ -80,8 +80,14 @@ func (s *ForumStore) InsertForum(ctx context.Context, f bbs.Forum) error {
 // InsertTopic stores a new topic, then its first post; a topic that
 // cannot be stored stores no post. bbs_topic and bbs_post have no key, so
 // each row is inserted only when it is not stored yet: running the insert
-// again stores nothing twice.
+// again stores nothing twice. That check locks the keyless table's rows and
+// its end gap, so two inserts at once can deadlock; the loser is run again.
 func (s *ForumStore) InsertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
+	return retryLockConflict(ctx, func() error { return s.insertTopic(ctx, t, first) })
+}
+
+// insertTopic is one run of InsertTopic.
+func (s *ForumStore) insertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_topic (id,forum_id,name,date,owner_name,owner_id)
 		SELECT ?,?,?,?,?,? FROM DUAL WHERE NOT EXISTS
 		(SELECT 1 FROM bbs_topic WHERE id=? AND forum_id=? AND date=? AND owner_id=?)`,
