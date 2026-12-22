@@ -22,8 +22,8 @@ import (
 //	AcceptFilterAllowlist    IPs and CIDR prefixes never filtered
 func AcceptFilter(p *Properties) (netutil.AcceptFilterConfig, error) {
 	cfg := netutil.DefaultAcceptFilterConfig()
-	if value, ok := p.Lookup("EnableAcceptFilter"); ok {
-		cfg.Enabled = strings.EqualFold(value, "true")
+	if _, ok := p.Lookup("EnableAcceptFilter"); ok {
+		cfg.Enabled = p.Bool("EnableAcceptFilter", cfg.Enabled)
 	}
 	if d, ok, err := nonNegativeDuration(p, "AcceptFilterBurstTime", time.Millisecond); err != nil {
 		return netutil.AcceptFilterConfig{}, err

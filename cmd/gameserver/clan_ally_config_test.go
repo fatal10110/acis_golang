@@ -30,7 +30,7 @@ func TestLoadClanConfigAlliance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadClanConfig error = %v", err)
 	}
-	want := clanConfigDefaults(5, false)
+	want := clanConfigDefaults(1, false)
 	want.AllyJoinDaysWhenLeft, want.AllyJoinDaysWhenDismissed, want.AcceptClanDaysWhenDismissed = 2, 3, 4
 	want.CreateAllyDaysWhenDissolved, want.MaxClansInAlly = 5, 6
 	if got != want {

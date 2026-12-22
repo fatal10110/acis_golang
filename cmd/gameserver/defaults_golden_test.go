@@ -332,8 +332,19 @@ var equivalentDefaults = map[string]string{
 // something other than the reference, by owner decision; each names the
 // issue and the test that pins the new default.
 var divergentDefaults = map[string]string{
-	"LoginHostname": "#4655: the game-server link binds 127.0.0.1 unless configured; cmd/loginserver TestMissingLoginHostnameBindsLinkLoopbackOnly",
+	"LoginHostname":                "#4655: the game-server link binds 127.0.0.1 unless configured; cmd/loginserver TestMissingLoginHostnameBindsLinkLoopbackOnly",
+	"DaysBeforeJoinAClan":          shippedDefault,
+	"KarmaRateDrop":                shippedDefault,
+	"MaximumWarehouseSlotsForClan": shippedDefault,
+	"PlayerDropLimit":              shippedDefault,
+	"PlayerRateDrop":               shippedDefault,
+	"PlayerRateDropEquip":          shippedDefault,
+	"PlayerRateDropEquipWeapon":    shippedDefault,
+	"PlayerRateDropItem":           shippedDefault,
 }
+
+// shippedDefault is why the keys of #4705 diverge.
+const shippedDefault = "#4705: a missing key takes the shipped file's value; TestMissingKeysTakeShippedValues"
 
 // pathsLoaders are the game server's loaders of a properties file, each
 // taking the file paths (and nothing the empty files cannot give).
@@ -418,6 +429,28 @@ var pathsLoaders = []any{
 	loadGameServerProperties,
 }
 
+// runPathsLoaders runs every loader of pathsLoaders on paths, reporting to
+// log, and fails the test on a loader error.
+func runPathsLoaders(t *testing.T, paths app.Paths, log zerolog.Logger) {
+	t.Helper()
+	logType := reflect.TypeFor[zerolog.Logger]()
+	for _, load := range pathsLoaders {
+		fn := reflect.ValueOf(load)
+		in := []reflect.Value{reflect.ValueOf(paths)}
+		for i := 1; i < fn.Type().NumIn(); i++ {
+			if fn.Type().In(i) == logType {
+				in = append(in, reflect.ValueOf(log))
+			} else {
+				in = append(in, reflect.Zero(fn.Type().In(i)))
+			}
+		}
+		out := fn.Call(in)
+		if err, _ := out[len(out)-1].Interface().(error); err != nil {
+			t.Errorf("%s: %v", runtime.FuncForPC(fn.Pointer()).Name(), err)
+		}
+	}
+}
+
 // runtimeDefaults runs every loader of the game server on empty properties
 // files and returns, by key, the defaults each one logged for a key it
 // found missing. These are the defaults a call site passes as a value of a
@@ -445,22 +478,7 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 	var logged bytes.Buffer
 	log := zerolog.New(&logged)
 
-	logType := reflect.TypeFor[zerolog.Logger]()
-	for _, load := range pathsLoaders {
-		fn := reflect.ValueOf(load)
-		in := []reflect.Value{reflect.ValueOf(paths)}
-		for i := 1; i < fn.Type().NumIn(); i++ {
-			if fn.Type().In(i) == logType {
-				in = append(in, reflect.ValueOf(log))
-			} else {
-				in = append(in, reflect.Zero(fn.Type().In(i)))
-			}
-		}
-		out := fn.Call(in)
-		if err, _ := out[len(out)-1].Interface().(error); err != nil {
-			t.Errorf("%s on empty properties: %v", runtime.FuncForPC(fn.Pointer()).Name(), err)
-		}
-	}
+	runPathsLoaders(t, paths, log)
 	props, err := config.ParseString("")
 	if err != nil {
 		t.Fatal(err)
