@@ -1,10 +1,6 @@
 package zone
 
-import (
-	"math"
-
-	"github.com/fatal10110/acis_golang/shared/model/geometry"
-)
+import "math"
 
 // MarkPart is the part of a zone's outline a Mark draws.
 type MarkPart uint8
@@ -44,23 +40,25 @@ const outlineStep = 50
 // x corner set to the near one: each collapses onto the near x side, two
 // of its four sides empty, which is the outline clients are shown.
 func Outline(f Form) []Mark {
-	zf, ok := f.(zoneForm)
-	if !ok || len(zf.Shapes) == 0 {
+	kind := ShapeOf(f)
+	if kind == 0 {
 		return nil
 	}
-	z1, z2 := zf.MinZ-outlineDepth, zf.MaxZ-outlineDepth
+	z1, z2 := f.LowZ()-outlineDepth, f.HighZ()-outlineDepth
 	var marks []Mark
-	switch s := zf.Shapes[0].(type) {
-	case geometry.Rectangle:
-		x1, x2, y1, y2 := s.Bounds()
+	switch kind {
+	case ShapeBox:
+		v, _ := Vertices(f)
+		x1, y1, x2, y2 := v[0].X, v[0].Y, v[2].X, v[2].Y
 		marks = append(marks, rectangleMarks(MarkFloor, x1, y1, x1, y2, z1)...)
 		marks = append(marks, rectangleMarks(MarkCeiling, x1, y1, x1, y2, z2)...)
 		for _, c := range [][2]int{{x1, y1}, {x1, y2}, {x2, y1}, {x2, y2}} {
 			marks = append(marks, Mark{Part: MarkEdge, Line: true, X: c[0], Y: c[1], Z: z1, X2: c[0], Y2: c[1], Z2: z2})
 		}
-	case geometry.Circle:
-		cx, cy := s.Center()
-		rad := s.Radius()
+	case ShapeCylinder:
+		minX, maxX, minY, _ := f.Bounds()
+		rad := (maxX - minX) / 2
+		cx, cy := minX+rad, minY+rad
 		count := int(2 * math.Pi * float64(rad) / outlineStep)
 		angle := 2 * math.Pi / float64(count)
 		for i := range count {
@@ -71,8 +69,8 @@ func Outline(f Form) []Mark {
 				Mark{Part: MarkCeiling, X: x, Y: y, Z: z2},
 				Mark{Part: MarkEdge, Line: true, X: x, Y: y, Z: z1, X2: x, Y2: y, Z2: z2})
 		}
-	case geometry.Polygon:
-		v := s.Vertices()
+	case ShapePolygon:
+		v, _ := Vertices(f)
 		for i, p := range v {
 			n := v[(i+1)%len(v)]
 			marks = append(marks,

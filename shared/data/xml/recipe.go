@@ -15,15 +15,25 @@ var recipeShape = shape{children: map[string]shape{
 	"recipe": {attrs: []string{"id", "material", "product", "itemId", "level", "mpConsume", "successRate", "isDwarven", "alias"}},
 }}
 
-// LoadRecipes parses recipes.xml and returns recipes keyed by recipe id.
+// LoadRecipes parses recipes.xml and returns recipes keyed by recipe id. A
+// later row of an id replaces the earlier one under that id, which is
+// reported as a RejectedRow with a ReplacedRecipeError.
 func LoadRecipes(path string, opts ...Option) (*recipe.Table, error) {
+	o := newOptions(opts)
 	var file recipeFile
-	if err := newOptions(opts).read(path, &file, recipeShape); err != nil {
+	if err := o.read(path, &file, recipeShape); err != nil {
 		return nil, fmt.Errorf("recipes: %w", err)
 	}
 	recipes, err := xmlread.BuildAll(path, file.Recipes, buildRecipe)
 	if err != nil {
 		return nil, err
+	}
+	seen := make(map[int]bool, len(recipes))
+	for _, r := range recipes {
+		if seen[r.ID] {
+			o.problem(Problem{Kind: RejectedRow, File: path, Element: "list/recipe", Err: &ReplacedRecipeError{ID: r.ID}})
+		}
+		seen[r.ID] = true
 	}
 	return recipe.NewTable(recipes), nil
 }
