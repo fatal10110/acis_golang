@@ -1,7 +1,6 @@
 package party
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -18,10 +17,11 @@ func (g *group) invitePartyToChannel(t *testing.T, to int) {
 	}
 }
 
-// TestChannelRacingAnswersPayOneGuide: two invited party leaders accept at
-// once and the leader holds one Strategy Guide. One channel forms, the
-// guide is spent once, and no answer is refused.
-func TestChannelRacingAnswersPayOneGuide(t *testing.T) {
+// TestChannelAcceptingOneInvitationEndsTheOther: the leader, holding one
+// Strategy Guide, has two parties invited. The first acceptance ends the
+// other invitation: one channel forms, the guide is spent once, and the
+// late answer brings the leader nothing.
+func TestChannelAcceptingOneInvitationEndsTheOther(t *testing.T) {
 	t.Parallel()
 	g, _ := bootAuthority(t, []seat{{"Leader", 40}, {"Member", 30}, {"Other", 40}, {"Fourth", 50}, {"Fifth", 30}, {"Sixth", 30}},
 		authorityClan{level: 5, leads: true}, 1)
@@ -34,16 +34,12 @@ func TestChannelRacingAnswersPayOneGuide(t *testing.T) {
 
 	accept := encodeExtendedInt(clientpackets.OpcodeRequestExAcceptJoinMPCC, 1)
 	g.players[2].c.Send(accept)
+	g.srv.Settle(t)
 	g.players[4].c.Send(accept)
 	g.srv.Settle(t)
 
 	leader := events(t, drainFrames(t, g.players[0].c))
-	formed := []int{msgS1Disappeared, msgFormed, ext(subOpenMPCC)}
-	// The second answer finds its invitation gone, or joins the channel the
-	// first formed.
-	if !slices.Equal(leader, formed) && !slices.Equal(leader, append(formed, ext(subPartyInfoMPCCU))) {
-		t.Fatalf("Leader events = %v, want one formation paid once", leader)
-	}
+	assertEvents(t, leader, []int{msgS1Disappeared, msgFormed, ext(subOpenMPCC)}, "Leader")
 	if n := heldGuides(t, g); n != 0 {
 		t.Fatalf("guides after the answers = %d, want 0", n)
 	}
