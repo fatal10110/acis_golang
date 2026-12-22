@@ -20,7 +20,7 @@ import (
 // approved divergence (#4652).
 func TestWrongKeyAuthLoginStreamCannotLockOwnerOut(t *testing.T) {
 	t.Parallel()
-	srv := gameservertest.Boot(t)
+	srv := gameservertest.Boot(t, gameservertest.WithSessionValidationTimeout(heldAnswerTimeout))
 	const account = "lockowner"
 	hold := srv.HoldLoginAnswers()
 

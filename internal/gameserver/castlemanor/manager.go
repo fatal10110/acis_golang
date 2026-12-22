@@ -740,25 +740,14 @@ func (m *Manager) Reset(castleID int) {
 }
 
 // queueSave queues a save of the lists on the persistence lane. Never
-// called under mu: a writer without lanes runs the save inline.
+// called under mu: a writer without lanes runs the save inline. A save that
+// fails is held and run again until it lands (persist.QueueWrite); it writes
+// the lists as they stand when it runs.
 func (m *Manager) queueSave() {
 	if m.store == nil {
 		return
 	}
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
-		defer cancel()
-		if err := m.save(ctx); err != nil {
-			m.log.Error().Err(err).Msg("manor: save")
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(writeLane, job) {
-		m.log.Error().Msg("manor: save dropped")
-	}
+	persist.RetryWrite(m.writes, writeLane, m.log, "manor: save", m.save)
 }
 
 // save writes every castle's lists as they stand.

@@ -21,7 +21,8 @@
 #   ACIS_DB_BIND           host address the database port is published on
 #                          (default 127.0.0.1, loopback only)
 #   ACIS_DB_PORT           host port for the database (default 3306)
-#   ACIS_MARIADB_TAG       mariadb image tag (default 11, the version CI tests)
+#   ACIS_MARIADB_TAG       mariadb image tag (default 11; CI tests the exact 11.x
+#                          release pinned in .github/workflows/go.yml)
 #   ACIS_UID, ACIS_GID     host user the servers run as (default 1000); the
 #                          init service gives it the config, log, cache and
 #                          datapack data/crests directories

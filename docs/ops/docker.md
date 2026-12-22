@@ -153,7 +153,7 @@ Compose reads these from the environment or from `.env`:
 | `ACIS_CACHE_DIR` | `./cache` | Game server cache directory, mounted at `/opt/acis/cache`. The game server keeps the packed geodata cache there (`-geodata-cache cache/geodata.cache`): the first boot builds it from `data/geodata/`, later boots map it instead of loading every region onto the heap. Deleting it only costs one rebuild. |
 | `ACIS_DB_ROOT_PASSWORD` | `123321` | MariaDB root password, applied only when the volume is first created. |
 | `ACIS_DB_BIND`, `ACIS_DB_PORT` | `127.0.0.1`, `3306` | Host address and port the database is published on. Leave the address on loopback. |
-| `ACIS_MARIADB_TAG` | `11` | MariaDB image tag. CI tests against MariaDB 11. |
+| `ACIS_MARIADB_TAG` | `11` | MariaDB image tag. CI tests against the exact MariaDB 11 release `.github/workflows/go.yml` pins. |
 | `ACIS_UID`, `ACIS_GID` | `1000` | Host user the servers run as. The `init` service gives it the config, log, cache and `data/crests` directories. |
 | `ACIS_IMAGE` | `acis-golang:local` | Server image, used by `init`, `loginserver` and `gameserver`. The default is built from this checkout. |
 | `ACIS_LOGIN_PORT` | `2106` | Host port for login clients. |

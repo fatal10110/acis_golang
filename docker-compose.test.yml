@@ -13,7 +13,9 @@ version: '3.8'
 # several concurrent `go test` runs sharing the instance.
 services:
   test-db:
-    image: mariadb:11
+    # The release CI runs (the `mariadb` matrix value in
+    # .github/workflows/go.yml); change the two together.
+    image: mariadb:11.8.10
     container_name: acis-test-mariadb
     network_mode: host
     command:

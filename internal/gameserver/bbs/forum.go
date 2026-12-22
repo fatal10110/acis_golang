@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+
 	"github.com/rs/zerolog"
 )
 
@@ -129,9 +131,6 @@ type ForumStore interface {
 	UpdatePostText(ctx context.Context, p Post) error
 }
 
-// forumWriteTimeout bounds one forum write.
-const forumWriteTimeout = 2 * time.Second
-
 // forum is a forum with its topics. Its fields are guarded by the
 // registry's mu.
 type forum struct {
@@ -167,8 +166,8 @@ func (t *topic) post(id int32) (*Post, bool) {
 
 // Forums is the board's forum registry: every forum with its topics and
 // posts. mu guards every forum, topic and post: the players' queues read
-// and change them concurrently. Rows are written through writes, one lane
-// per forum, so a forum's writes land in the order they were made.
+// and change them concurrently. Rows are written through writes under the
+// forum's owner, so a forum's writes land in the order they were made.
 type Forums struct {
 	mu     sync.Mutex
 	forums map[int32]*forum
@@ -270,7 +269,7 @@ func (f *Forums) OwnedOrCreate(typ ForumType, access ForumAccess, ownerID int32)
 	fo := &forum{Forum: Forum{ID: last + 1, Type: typ, Access: access, OwnerID: ownerID}, topics: map[int32]*topic{}}
 	f.forums[fo.ID] = fo
 	created := fo.Forum
-	f.write(created.ID, "insert forum", func(ctx context.Context, st ForumStore) error { return st.InsertForum(ctx, created) })
+	f.write(created, "insert forum", func(ctx context.Context, st ForumStore) error { return st.InsertForum(ctx, created) })
 	return created
 }
 
@@ -383,7 +382,7 @@ func (f *Forums) AddTopic(forumID int32, name, ownerName string, ownerID int32, 
 	t.posts = []Post{first}
 	fo.addTopic(t)
 	stored := t.Topic
-	f.write(forumID, "insert topic", func(ctx context.Context, st ForumStore) error { return st.InsertTopic(ctx, stored, first) })
+	f.write(fo.Forum, "insert topic", func(ctx context.Context, st ForumStore) error { return st.InsertTopic(ctx, stored, first) })
 	return true
 }
 
@@ -401,7 +400,7 @@ func (f *Forums) DeleteTopic(forumID, topicID int32) Found {
 		return FoundForum
 	}
 	delete(fo.topics, topicID)
-	f.write(forumID, "delete topic", func(ctx context.Context, st ForumStore) error { return st.DeleteTopic(ctx, forumID, topicID) })
+	f.write(fo.Forum, "delete topic", func(ctx context.Context, st ForumStore) error { return st.DeleteTopic(ctx, forumID, topicID) })
 	return FoundTopic
 }
 
@@ -425,29 +424,21 @@ func (f *Forums) EditPost(forumID, topicID, postID int32, text string) Found {
 	}
 	p.Text = text
 	stored := *p
-	f.write(forumID, "update post text", func(ctx context.Context, st ForumStore) error { return st.UpdatePostText(ctx, stored) })
+	f.write(fo.Forum, "update post text", func(ctx context.Context, st ForumStore) error { return st.UpdatePostText(ctx, stored) })
 	return FoundPost
 }
 
-// write runs fn against the store on forumID's lane; f.mu is held, so the
-// lane takes a forum's writes in the order they were made.
-func (f *Forums) write(forumID int32, what string, fn func(context.Context, ForumStore) error) {
+// write queues fn under fo's owner; f.mu is held, so the lane takes a
+// forum's writes in the order they were made. The owner id, a character's or
+// a clan's object id, is shared with no other id space, as the forum id would
+// be. A write that fails is held and run again until it lands
+// (persist.QueueWrite); a refused row is given up.
+func (f *Forums) write(fo Forum, what string, fn func(context.Context, ForumStore) error) {
 	if f.store == nil {
 		return
 	}
-	store, log := f.store, f.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), forumWriteTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("forum_id", forumID).Msg("bbs: " + what)
-		}
-	}
-	if f.writes == nil {
-		job()
-		return
-	}
-	if !f.writes.Enqueue(forumID, job) {
-		log.Error().Int32("forum_id", forumID).Msg("bbs: " + what + ": write dropped")
-	}
+	store, log, msg := f.store, f.log.With().Int32("forum_id", fo.ID).Logger(), "bbs: "+what
+	persist.RetryWrite(f.writes, fo.OwnerID, log, msg, func(ctx context.Context) error {
+		return dropRefused(log, msg, fn(ctx, store))
+	})
 }

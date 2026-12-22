@@ -135,6 +135,9 @@ var HexID = []byte{0x01, 0x02, 0x03, 0x04}
 type Option func(*options)
 
 type options struct {
+	// sessionValidationTimeout replaces the wait for the login server's
+	// answer (WithSessionValidationTimeout); zero keeps the server's own.
+	sessionValidationTimeout time.Duration
 	// linkIDs wraps the client link's object id allocator
 	// (WithLinkObjectIDs); nil leaves it the server's own.
 	linkIDs func(next func() (int32, error)) func() (int32, error)
@@ -2261,7 +2264,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		jstore:        &journalStore{loadErr: o.questLoadErr},
 		loginLinkDown: new(atomic.Bool),
 	}
-	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar), bl.seams())
+	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar), sessionSeams(o), bl.seams())
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items

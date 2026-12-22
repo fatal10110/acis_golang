@@ -461,7 +461,7 @@ func buildNPCPrivate(a *xmlread.Values) (npc.PrivateEntry, error) {
 	}
 	respawn, err := textfmt.ParseGameDuration(respawnStr)
 	if err != nil {
-		return npc.PrivateEntry{}, fmt.Errorf("npc: private entry %d: %w", id, err)
+		return npc.PrivateEntry{}, fmt.Errorf("npc: private entry %d: respawn: %w", id, err)
 	}
 	return npc.PrivateEntry{NpcID: id, Weight: weight, RespawnDelay: respawn}, nil
 }
