@@ -217,10 +217,11 @@ func (s *Service) StopWar(c *player.Character, targetName string, inCombat func(
 	return War{Clan: cl, Target: target}, WarDone
 }
 
-// CheckSurrender reports whether c's clan may surrender its war on the clan
-// named targetName; EndWar then ends it, and only the surrender that ended
-// it pays its cost.
-func (s *Service) CheckSurrender(c *player.Character, targetName string) (War, WarResult) {
+// Surrender has c's clan give up its war on the clan named targetName,
+// ending it as EndWar does. Only the surrender that ends the war gets
+// WarDone, so only it pays the surrender's cost: one that finds no war, or
+// one already ended, gets WarNotInvolved.
+func (s *Service) Surrender(c *player.Character, targetName string, now time.Time) (War, WarResult) {
 	cl, ok := s.ClanOf(c)
 	if !ok {
 		return War{}, WarIgnored
@@ -229,10 +230,16 @@ func (s *Service) CheckSurrender(c *player.Character, targetName string) (War, W
 		return War{}, WarNotAuthorized
 	}
 	target, ok := s.table.ByName(targetName)
-	switch {
-	case !ok:
+	if !ok {
 		return War{}, WarIgnored
-	case !cl.AtWarWith(target.id):
+	}
+	unlock := lockPair(cl, target)
+	defer unlock()
+	switch {
+	case !cl.hasPrivilegeLocked(c.ID, PrivClanWar):
+		// Revoked since the check above.
+		return War{}, WarNotAuthorized
+	case !s.endWarLocked(cl, target, now):
 		return War{}, WarNotInvolved
 	}
 	return War{Clan: cl, Target: target}, WarDone

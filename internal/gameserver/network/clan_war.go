@@ -50,13 +50,9 @@ func (l *GameClientLink) requestStopPledgeWar(live *livePlayer, req clientpacket
 // the war already ended, by another member's surrender at the same time, is
 // refused as one with no war is.
 func (l *GameClientLink) requestSurrenderPledgeWar(live *livePlayer, req clientpackets.RequestPledgeWarName) {
-	war, result := l.clanService().CheckSurrender(live.Character, req.PledgeName)
+	war, result := l.clanService().Surrender(live.Character, req.PledgeName, time.Now())
 	if result != clan.WarDone {
 		l.sendWarRefusal(live, war, result)
-		return
-	}
-	if !l.clanService().EndWar(war.Clan, war.Target, time.Now()) {
-		l.sendWarRefusal(live, war, clan.WarNotInvolved)
 		return
 	}
 	live.Character.ApplyDeathPenalty()
