@@ -72,7 +72,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 				}
 				if n.Int(script.SlotIntAI1) == 0 {
 					if mostHated := n.MostHated(); mostHated != nil && s.Rnd(100) < 50 {
-						castByType(n, mostHated, npc.SkillTypeDDMagicSlow)
+						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
 				s.StartTimer("2001", n, nil, 20000*time.Millisecond)
@@ -88,7 +88,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if n.Distance2D(attacker) > 200 && s.Rnd(100) < 70 {
-				castByType(n, attacker, npc.SkillTypeDDMagicSlow)
+				n.CastByType(attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			if n.Int(script.SlotIntAI0) == 1 {
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, attacker) {
@@ -103,7 +103,7 @@ func PartyPrivateSlowTypeMagicHooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && s.Rnd(100) < 10 {
-				castByType(called, attacker, npc.SkillTypeDDMagicSlow)
+				called.CastByType(attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -119,7 +119,7 @@ func PartyPrivateSlowType2() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if n.Distance2D(attacker) > 200 && s.Rnd(100) < 70 {
-				castByType(n, attacker, npc.SkillTypeDDMagicSlow)
+				n.CastByType(attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			base.Attacked(s, e)
 		},

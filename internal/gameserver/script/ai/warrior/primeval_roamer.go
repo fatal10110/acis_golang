@@ -60,7 +60,7 @@ func primevalRoamerHooks() script.Hooks {
 						n.SetSlot(script.SlotCreature1, topDesireTarget)
 					}
 					n.RemoveAllAttackDesire()
-					addCastByType(n, n, npc.SkillTypeSelfRangeBuff1, 10000000)
+					n.CastByType(n, npc.SkillTypeSelfRangeBuff1, 10000000)
 				}
 			}
 			if int32(s.Rnd(100)) <= n.IntParamOr("ProbCond5", 20)*n.Int(script.SlotIntAI3) {
@@ -68,10 +68,10 @@ func primevalRoamerHooks() script.Hooks {
 			}
 			if topDesireTarget != nil {
 				if int32(s.Rnd(100)) <= n.IntParam("ProbPhysicalSpecial1")*n.Int(script.SlotIntAI3) {
-					addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 				if int32(s.Rnd(100)) <= n.IntParam("ProbPhysicalSpecial2")*n.Int(script.SlotIntAI3) {
-					addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -98,9 +98,9 @@ func primevalRoamerHooks() script.Hooks {
 			n, c := e.NPC, e.Creature
 			if isPlayer(c) && n.IntParam("ag_type") == 1 {
 				if int32(s.Rnd(100)) <= n.IntParam("ProbPhysicalSpecial1")*n.Int(script.SlotIntAI3) {
-					addCastByType(n, c, npc.SkillTypePhysicalSpecial1, 1000000)
+					n.CastByType(c, npc.SkillTypePhysicalSpecial1, 1000000)
 				} else if int32(s.Rnd(100)) <= n.IntParam("ProbPhysicalSpecial2")*n.Int(script.SlotIntAI3) {
-					addCastByType(n, c, npc.SkillTypePhysicalSpecial2, 1000000)
+					n.CastByType(c, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 				defaultnpc.TryToAttack(s, n, c)
 				base.SeeCreature(s, e)

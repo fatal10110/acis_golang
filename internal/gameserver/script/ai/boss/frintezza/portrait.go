@@ -38,7 +38,7 @@ func PortraitSpirit() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.Int(script.SlotIntAI4) == 0 && e.Attacker.Playable() {
-				castTyped(n, e.Attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
 				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
@@ -47,7 +47,7 @@ func PortraitSpirit() script.Script {
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {
 			n := e.Called
 			if n.Int(script.SlotIntAI4) == 0 && n.LifeTime() > 7 && e.Attacker.Playable() {
-				castTyped(n, e.Attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 			}
 		},
@@ -70,7 +70,7 @@ func PortraitSpirit() script.Script {
 					n.AddCastDesire(top, spiritVampiric, 1000000)
 				}
 			} else {
-				castTyped(n, top, npc.SkillTypePhysicalSpecial)
+				n.CastByType(top, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			n.AddAttackDesire(top, 50)
 		},
@@ -92,7 +92,7 @@ func PortraitSpirit() script.Script {
 							}
 							s.StartTimer("2002", n, nil, 5000*time.Millisecond)
 						} else {
-							castTyped(n, top, npc.SkillTypePhysicalSpecial)
+							n.CastByType(top, npc.SkillTypePhysicalSpecial, 1000000)
 						}
 						n.AddAttackDesire(top, 50)
 					}
@@ -116,7 +116,7 @@ func PortraitSpirit() script.Script {
 		OnSeeCreature: func(_ *script.Script, e script.SeeCreature) {
 			n := e.NPC
 			if e.Creature.Playable() && n.Int(script.SlotIntAI4) == 0 && n.LifeTime() > 7 {
-				castTyped(n, e.Creature, npc.SkillTypePhysicalSpecial)
+				n.CastByType(e.Creature, npc.SkillTypePhysicalSpecial, 1000000)
 				n.AddAttackDesire(e.Creature, 50)
 			}
 		},
@@ -157,7 +157,7 @@ func PortraitSpiritWinged() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.Int(script.SlotIntAI4) == 0 && e.Attacker.Playable() {
-				castTyped(n, e.Attacker, npc.SkillTypeDDMagic)
+				n.CastByType(e.Attacker, npc.SkillTypeDDMagic, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 				n.SetInt(npc.IntQuest1, s.CurrentTick())
 				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
@@ -166,7 +166,7 @@ func PortraitSpiritWinged() script.Script {
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {
 			n := e.Called
 			if n.Int(script.SlotIntAI4) == 0 && n.LifeTime() > 7 && e.Attacker.Playable() {
-				castTyped(n, e.Attacker, npc.SkillTypeDDMagic)
+				n.CastByType(e.Attacker, npc.SkillTypeDDMagic, 1000000)
 				n.AddAttackDesire(e.Attacker, 50)
 			}
 		},
@@ -189,7 +189,7 @@ func PortraitSpiritWinged() script.Script {
 					n.AddCastDesire(top, spiritVampiric, 1000000)
 				}
 			} else {
-				castTyped(n, top, npc.SkillTypeDDMagic)
+				n.CastByType(top, npc.SkillTypeDDMagic, 1000000)
 			}
 			n.AddAttackDesire(top, 50)
 		},
@@ -211,7 +211,7 @@ func PortraitSpiritWinged() script.Script {
 							}
 							s.StartTimer("2002", n, nil, 5000*time.Millisecond)
 						} else {
-							castTyped(n, top, npc.SkillTypeDDMagic)
+							n.CastByType(top, npc.SkillTypeDDMagic, 1000000)
 						}
 						n.AddAttackDesire(top, 50)
 					}
@@ -235,7 +235,7 @@ func PortraitSpiritWinged() script.Script {
 		OnSeeCreature: func(_ *script.Script, e script.SeeCreature) {
 			n := e.NPC
 			if e.Creature.Playable() && n.Int(script.SlotIntAI4) == 0 && n.LifeTime() > 7 {
-				castTyped(n, e.Creature, npc.SkillTypeDDMagic)
+				n.CastByType(e.Creature, npc.SkillTypeDDMagic, 1000000)
 				n.AddAttackDesire(e.Creature, 50)
 			}
 		},
@@ -254,12 +254,4 @@ func PortraitSpiritWinged() script.Script {
 			}
 		},
 	})}
-}
-
-// castTyped makes n want to cast the skill its template lists under t at
-// target; a template listing none casts nothing.
-func castTyped(n *script.NPC, target script.Creature, t npc.SkillType) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, 1000000)
-	}
 }

@@ -25,7 +25,7 @@ func castSplashHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) && n.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-					addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -34,7 +34,7 @@ func castSplashHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 {
 				if script.Same(called.MostHated(), attacker) && called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-					addCastByType(called, called, npc.SkillTypeSelfRangeDDMagic, 1000000)
+					called.CastByType(called, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

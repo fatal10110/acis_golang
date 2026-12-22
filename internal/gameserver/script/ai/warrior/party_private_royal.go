@@ -34,8 +34,8 @@ func QueenAntPrivateRoyalGuardAnt() script.Script {
 func healMasterAndBomb(s *script.Script, n *script.NPC) {
 	if s.Rnd(100) < 33 && n.HPRatio() < 0.4 {
 		if master := n.Master(); master != nil && !master.Dead() {
-			castByType(n, master, npc.SkillTypeMagicHeal)
-			castByType(n, n, npc.SkillTypeBomb)
+			n.CastByType(master, npc.SkillTypeMagicHeal, 1000000)
+			n.CastByType(n, npc.SkillTypeBomb, 1000000)
 		}
 	}
 }
@@ -52,7 +52,7 @@ func RoyalRushPartyPrivateBomb() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && script.Same(topDesireTarget, attacker) {
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial1)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 					}
 					healMasterAndBomb(s, n)
 				}
@@ -74,21 +74,21 @@ func RoyalRushPartyPrivateHate() script.Script {
 	base := PartyPrivateHooks()
 	return script.Script{Dir: partyPrivateDir, Behavior: true, NPCs: []int32{21435}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			castByType(e.NPC, e.NPC, npc.SkillTypeSelfBuff)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-					castByType(n, attacker, npc.SkillTypeMobHate)
+					n.CastByType(attacker, npc.SkillTypeMobHate, 1000000)
 				}
 			}
 			base.Attacked(s, e)
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			if s.Rnd(100) < 10 {
-				castByType(e.Called, e.Target, npc.SkillTypeMobHate)
+				e.Called.CastByType(e.Target, npc.SkillTypeMobHate, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},

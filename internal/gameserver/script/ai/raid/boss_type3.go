@@ -36,14 +36,14 @@ func bossType3Hooks() script.Hooks {
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			if e.Target.Playable() {
 				if script.Same(e.Target, e.Called.TopDesireTarget()) && s.Rnd(15) < 1 {
-					castByType(e.Called, e.Target, npc.SkillTypePhysicalSpecialB)
+					e.Called.CastByType(e.Target, npc.SkillTypePhysicalSpecialB, 1000000)
 				}
 			}
 			base.PartyAttacked(s, e)
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			if top := e.NPC.TopDesireTarget(); top != nil && script.Same(e.Caster, top) && s.Rnd(15) < 1 {
-				castByType(e.NPC, e.Caster, npc.SkillTypePhysicalSpecialB)
+				e.NPC.CastByType(e.Caster, npc.SkillTypePhysicalSpecialB, 1000000)
 			}
 			base.SeeSpell(s, e)
 		},

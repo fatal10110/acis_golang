@@ -48,7 +48,7 @@ func saintBasicHooks() script.Hooks {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI4, 0)
-			castByType(n, n, npc.SkillTypeBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {

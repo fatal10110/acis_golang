@@ -24,13 +24,13 @@ func ddMagic2HealHooks() script.Hooks {
 			base.Attacked(s, e)
 			n := e.NPC
 			if e.Attacker.Playable() && s.Rnd(100) < 33 && n.HPRatio() < 0.7 {
-				castByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			caller, called := e.Caller, e.Called
 			if e.Attacker.Playable() && called.LifeTime() > 7 && called.HateList().Empty() && s.Rnd(100) < 33 {
-				castByType(called, caller, npc.SkillTypeMagicHeal, 1000000)
+				called.CastByType(caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

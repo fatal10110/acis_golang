@@ -136,11 +136,6 @@ func html(s *script.Script, page string, index, param3 int32, name string) strin
 	return strings.ReplaceAll(text, "%name%", name)
 }
 
-// setInt sets the quest variable key to the number n.
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
-}
-
 // payTopPrize gives the prize of eight won rounds.
 func payTopPrize(s *script.Script, p *script.Player) {
 	s.RewardItems(p, adena, 2384000)
@@ -167,19 +162,19 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		}
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
-		setInt(st, "state", 1)
+		st.SetInt("state", 1)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "30846-09.htm") && state%10 <= 4:
 		if state/10 < 1 {
 			if p.ItemCount(spiritBead) >= 50 {
 				s.TakeItems(p, spiritBead, 50)
-				setInt(st, "state", 5)
+				st.SetInt("state", 5)
 			} else {
 				htmltext = "30846-10.htm"
 			}
 		} else {
-			setInt(st, "state", state/10*10+5)
-			setInt(st, "stateEx", 0)
+			st.SetInt("state", state/10*10+5)
+			st.SetInt("stateEx", 0)
 			htmltext = "30846-09a.htm"
 		}
 	case strings.EqualFold(e.Name, "30846-14.htm") && state%10 == 5 && state/1000 == 0:
@@ -199,15 +194,15 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		}
 		switch {
 		case won && state%100/10 >= 7:
-			setInt(st, "state", 4)
+			st.SetInt("state", 4)
 			payTopPrize(s, p)
 			htmltext = html(s, "30846-14.htm", i0, param3, p.Name())
 		case won:
-			setInt(st, "state", state/10*10+7)
+			st.SetInt("state", state/10*10+7)
 			htmltext = strings.ReplaceAll(html(s, "30846-13.htm", i0, param3, p.Name()), "%wincount%", strconv.Itoa(int(i5+1)))
 		default:
-			setInt(st, "state", state/10*10+6)
-			setInt(st, "stateEx", param3)
+			st.SetInt("state", state/10*10+6)
+			st.SetInt("stateEx", param3)
 			htmltext = html(s, "30846-12.htm", i0, param3, p.Name())
 		}
 	case strings.EqualFold(e.Name, "30846-19.htm") && state%10 == 6 && state/1000 == 0:
@@ -225,19 +220,19 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			lost = param2 == 5 || i1 == 5
 		}
 		if lost {
-			setInt(st, "state", 1)
+			st.SetInt("state", 1)
 			if param1 == i2 {
-				setInt(st, "stateEx", 0)
+				st.SetInt("stateEx", 0)
 			}
 			htmltext = html(s, "30846-19.htm", i0, param3, p.Name())
 		} else {
-			setInt(st, "state", state/10*10+5)
-			setInt(st, "stateEx", param3)
+			st.SetInt("state", state/10*10+5)
+			st.SetInt("stateEx", param3)
 			htmltext = html(s, "30846-18.htm", i0, param3, p.Name())
 		}
 	case strings.EqualFold(e.Name, "30846-20.htm") && state%10 == 7 && state/1000 == 0:
-		setInt(st, "state", (state/10+1)*10+4)
-		setInt(st, "stateEx", 0)
+		st.SetInt("state", (state/10+1)*10+4)
+		st.SetInt("stateEx", 0)
 	case strings.EqualFold(e.Name, "30846-21.htm") && state%10 == 7 && state/1000 == 0:
 		switch state / 10 {
 		case 0:
@@ -265,11 +260,11 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			s.RewardItems(p, enchantWeaponB, 1)
 			s.RewardItems(p, enchantArmorB, 1)
 		}
-		setInt(st, "state", 1)
-		setInt(st, "stateEx", 0)
+		st.SetInt("state", 1)
+		st.SetInt("stateEx", 0)
 	case strings.EqualFold(e.Name, "30846-22.htm") && state%10 == 1:
 		if p.HasItem(spiritBead) {
-			setInt(st, "state", 1005)
+			st.SetInt("state", 1005)
 			s.TakeItems(p, spiritBead, 1)
 		} else {
 			htmltext = "30846-22a.htm"
@@ -289,13 +284,13 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			won = param2 == 5 || i2 == 5
 		}
 		if won {
-			setInt(st, "state", 1)
-			setInt(st, "stateEx", 0)
+			st.SetInt("state", 1)
+			st.SetInt("stateEx", 0)
 			s.RewardItems(p, adena, 800)
 			htmltext = strings.ReplaceAll(html(s, "30846-25.htm", i0, param3, p.Name()), "%card1%", strconv.Itoa(int(i1)))
 		} else {
-			setInt(st, "state", 1006)
-			setInt(st, "stateEx", param3)
+			st.SetInt("state", 1006)
+			st.SetInt("stateEx", param3)
 			htmltext = html(s, "30846-24.htm", i0, param3, p.Name())
 		}
 	case strings.EqualFold(e.Name, "30846-29.htm") && state == 1006:
@@ -307,17 +302,17 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		param3 := param1*10 + param2
 		switch {
 		case param1 == i2 && (param2+i1)%5 == 0 && param2+i1 != 10:
-			setInt(st, "state", 1)
-			setInt(st, "stateEx", 0)
+			st.SetInt("state", 1)
+			st.SetInt("stateEx", 0)
 			s.RewardItems(p, adena, 800)
 			htmltext = strings.ReplaceAll(html(s, "30846-29.htm", i0, param3, p.Name()), "%card1%", strconv.Itoa(int(i1)))
 		case param1 != i2 && (param2 == 5 || i1 == 5):
-			setInt(st, "state", 1)
-			setInt(st, "stateEx", 0)
+			st.SetInt("state", 1)
+			st.SetInt("stateEx", 0)
 			htmltext = html(s, "30846-29.htm", i0, param3, p.Name())
 		default:
-			setInt(st, "state", 1005)
-			setInt(st, "stateEx", param3)
+			st.SetInt("state", 1005)
+			st.SetInt("stateEx", param3)
 			htmltext = html(s, "30846-28.htm", i0, param3, p.Name())
 		}
 	case strings.EqualFold(e.Name, "30846-30.htm"):

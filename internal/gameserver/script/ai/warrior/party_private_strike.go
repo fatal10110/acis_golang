@@ -34,8 +34,8 @@ func PartyPrivateCouplePhysicalSpecial() script.Script {
 		OnPartyDied: func(s *script.Script, e script.PartyDied) {
 			caller, called := e.Caller, e.Called
 			if !script.Same(caller, called) && called.Distance2D(caller) < 100 {
-				addCastByType(called, called, npc.SkillTypeMagicHeal, 1000000)
-				addCastByType(called, called, npc.SkillTypeSelfBuff, 1000000)
+				called.CastByType(called, npc.SkillTypeMagicHeal, 1000000)
+				called.CastByType(called, npc.SkillTypeSelfBuff, 1000000)
 				if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil {
 					called.RemoveAllAttackDesire()
 					called.AddAttackDesire(topDesireTarget, 1000)
@@ -58,7 +58,7 @@ func PartyPrivateCoward() script.Script {
 			if attacker.Playable() {
 				if mostHated := n.MostHated(); mostHated != nil {
 					if s.Rnd(100) < 33 && script.Same(mostHated, attacker) {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 				}
 			}
@@ -68,7 +68,7 @@ func PartyPrivateCoward() script.Script {
 			called := e.Called
 			if called.LifeTime() > 7 && e.Attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, e.Attacker, npc.SkillTypePhysicalSpecial)
+					called.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -77,7 +77,7 @@ func PartyPrivateCoward() script.Script {
 			called := e.Called
 			if called.LifeTime() > 7 && e.Target.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, e.Target, npc.SkillTypePhysicalSpecial)
+					called.CastByType(e.Target, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.PartyAttacked(s, e)
@@ -97,7 +97,7 @@ func PartyPrivatePabelgolem() script.Script {
 	return script.Script{Dir: partyPrivateDir, Behavior: true, NPCs: []int32{22061, 22075}, Hooks: base.With(script.Hooks{
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			if s.Rnd(100) < 33 {
-				castByType(e.NPC, e.Attacker, npc.SkillTypeDDMagic)
+				e.NPC.CastByType(e.Attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -118,7 +118,7 @@ func PartyPrivatePhysicalStone() script.Script {
 					return
 				}
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)

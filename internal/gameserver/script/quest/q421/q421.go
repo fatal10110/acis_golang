@@ -4,7 +4,6 @@
 package q421
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -122,10 +121,6 @@ func New() script.Script {
 	}
 }
 
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
-}
-
 // dragonfluteCount is how many flutes of every kind the player holds.
 func dragonfluteCount(p *script.Player) int32 {
 	return p.ItemCount(dragonfluteOfWind) + p.ItemCount(dragonfluteOfStar) + p.ItemCount(dragonfluteOfTwilight)
@@ -177,8 +172,8 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			if obj, ok := strongFlute(p); ok {
 				st.SetStatus(questlog.StatusStarted)
 				st.SetCond(1)
-				setInt(st, "iCond", 1)
-				setInt(st, "summonOid", obj)
+				st.SetInt("iCond", 1)
+				st.SetInt("summonOid", obj)
 				s.PlaySound(p, script.SoundAccept)
 				return "30610-05.htm"
 			}
@@ -197,7 +192,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "30747-06.htm"
 		} else {
 			st.SetCond(2)
-			setInt(st, "iCond", 3)
+			st.SetInt("iCond", 3)
 			s.PlaySound(p, script.SoundMiddle)
 			s.GiveItems(p, fairyLeaf, 4)
 		}
@@ -237,7 +232,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 			switch {
 			case id == 1:
 				htmltext = "30747-01.htm"
-				setInt(st, "iCond", 2)
+				st.SetInt("iCond", 2)
 			case id == 2:
 				switch {
 				case p.ActiveSummon() == nil:
@@ -262,7 +257,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 					return "30747-14.htm"
 				}
 				htmltext = "30747-13.htm"
-				setInt(st, "iCond", acknowledged)
+				st.SetInt("iCond", acknowledged)
 			// The fairy has spoken.
 			case id == acknowledged:
 				if summonIsTheFlutes(p, st) {
@@ -330,8 +325,8 @@ func onAttacked(s *script.Script, e script.Attacked) {
 	if attack > td.attacks {
 		// Enough attacks: the tree may take a leaf.
 		if s.Rnd(100) < td.chance && p.HasItem(fairyLeaf) {
-			setInt(st, "iCond", condition|td.mask)
-			setInt(st, "attack", 0)
+			st.SetInt("iCond", condition|td.mask)
+			st.SetInt("attack", 0)
 
 			e.NPC.Say(script.NpcString(sayLeafGiven))
 			s.TakeItems(p, fairyLeaf, 1)
@@ -346,7 +341,7 @@ func onAttacked(s *script.Script, e script.Attacked) {
 		}
 		return
 	}
-	setInt(st, "attack", attack)
+	st.SetInt("attack", attack)
 
 	// The tree of the abyss roots the pet now and then.
 	if npcID == fairyTreeOfAbyss && s.Rnd(100) < 2 {

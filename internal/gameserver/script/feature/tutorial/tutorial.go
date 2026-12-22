@@ -190,9 +190,6 @@ func New() script.Script {
 	}
 }
 
-// setInt sets the state's variable key to n.
-func setInt(st *script.QuestState, key string, n int) { st.Set(key, strconv.Itoa(n)) }
-
 // addMarker marks at on p's radar.
 func addMarker(p *script.Player, at point) { p.AddRadarMarker(at.x, at.y, at.z) }
 
@@ -214,7 +211,7 @@ func onTutorialTimer(s *script.Script, e script.Timer) string {
 		if !p.HasItem(tutorialGuide) {
 			s.GiveItems(p, tutorialGuide, 1)
 		}
-		setInt(st, varEx, exSecondVoiceDue)
+		st.SetInt(varEx, exSecondVoiceDue)
 		p.PlayTutorialVoice(evt.initialVoice)
 		// Only this player's pending QT timer is cancelled: another
 		// newbie's tutorial steps keep running.
@@ -222,10 +219,10 @@ func onTutorialTimer(s *script.Script, e script.Timer) string {
 		s.StartTimer("QT", nil, p, 30000*time.Millisecond)
 		p.ShowTutorialHTML(evt.initialHtm)
 	case exSecondVoiceDue:
-		setInt(st, varEx, exStart)
+		st.SetInt(varEx, exStart)
 		p.PlayTutorialVoice("tutorial_voice_002")
 	case exPageClosed:
-		setInt(st, varEx, exIntroDone)
+		st.SetInt(varEx, exIntroDone)
 		p.PlayTutorialVoice("tutorial_voice_008")
 	}
 	return ""
@@ -291,8 +288,8 @@ func enterWorld(s *script.Script, st *script.QuestState, p *script.Player) {
 	}
 	switch st.GetInt(varUCMemo) {
 	case 0:
-		setInt(st, varEx, exFirstPageDue)
-		setInt(st, varUCMemo, 1)
+		st.SetInt(varEx, exFirstPageDue)
+		st.SetInt(varUCMemo, 1)
 		s.StartTimer("QT", nil, p, 10000*time.Millisecond)
 	case 1:
 		p.ShowQuestionMark(1)
@@ -304,7 +301,7 @@ func enterWorld(s *script.Script, st *script.QuestState, p *script.Player) {
 			started = started || s.QuestState(p, q) != nil
 		}
 		if started {
-			setInt(st, varUCMemo, 5)
+			st.SetInt(varUCMemo, 5)
 			p.ShowQuestionMark(6)
 		} else {
 			p.ShowQuestionMark(2)
@@ -332,14 +329,14 @@ func closeLink(s *script.Script, st *script.QuestState, p *script.Player, classI
 	case 0, 12:
 		p.CloseTutorialHTML()
 	case 1:
-		setInt(st, varEx, exPageClosed)
+		st.SetInt(varEx, exPageClosed)
 		p.CloseTutorialHTML()
 		p.ShowQuestionMark(1)
 		s.PlaySound(p, script.SoundTutorial)
 		p.PlayTutorialVoice("tutorial_voice_006")
 		s.StartTimer("QT", nil, p, 30000*time.Millisecond)
 	case 2:
-		setInt(st, varEx, exIntroDone)
+		st.SetInt(varEx, exIntroDone)
 		p.EnableTutorialEvent(1)
 		p.PlayTutorialVoice("tutorial_voice_003")
 		return "tutorial_02.htm"
@@ -412,8 +409,8 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 			if !ok {
 				return ""
 			}
-			setInt(st, varEx, exIntroDone)
-			setInt(st, varUCMemo, 1)
+			st.SetInt(varEx, exIntroDone)
+			st.SetInt(varUCMemo, 1)
 			addMarker(p, evt.ce8Loc)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_007")
@@ -421,7 +418,7 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 		}
 	case 30:
 		if level < 10 && st.GetInt("Die") == 0 {
-			setInt(st, "Die", 1)
+			st.SetInt("Die", 1)
 			p.ShowQuestionMark(8)
 			p.EnableTutorialEvent(0)
 			s.PlaySound(p, script.SoundTutorial)
@@ -431,8 +428,8 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 		levelReached(s, st, p, classID, level)
 	case 45:
 		if level < 6 && st.GetInt("HP") == 0 {
-			setInt(st, "HP", 1)
-			setInt(st, "sit", sitEvent)
+			st.SetInt("HP", 1)
+			st.SetInt("sit", sitEvent)
 			p.ShowQuestionMark(10)
 			p.EnableTutorialEvent(sitEvent)
 			s.PlaySound(p, script.SoundTutorial)
@@ -440,14 +437,14 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 		}
 	case 57:
 		if level < 6 && st.GetInt("Adena") == 0 {
-			setInt(st, "Adena", 1)
+			st.SetInt("Adena", 1)
 			p.ShowQuestionMark(23)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_012")
 		}
 	case 6353:
 		if level < 6 && st.GetInt(varGemstone) == 0 {
-			setInt(st, varGemstone, 1)
+			st.SetInt(varGemstone, 1)
 			p.ShowQuestionMark(5)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_013")
@@ -460,7 +457,7 @@ func clientEvent(s *script.Script, st *script.QuestState, p *script.Player, clas
 		}
 	case sitEvent:
 		if level < 6 && st.GetInt("sit") == sitEvent {
-			setInt(st, "sit", 1)
+			st.SetInt("sit", 1)
 			p.EnableTutorialEvent(0)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_018")
@@ -477,7 +474,7 @@ func levelReached(s *script.Script, st *script.QuestState, p *script.Player, cla
 	switch level {
 	case 5:
 		if qLvl < 5 {
-			setInt(st, "lvl", 5)
+			st.SetInt("lvl", 5)
 			p.ShowQuestionMark(9)
 			s.PlaySound(p, script.SoundTutorial)
 			if p.IsMageClass() {
@@ -488,14 +485,14 @@ func levelReached(s *script.Script, st *script.QuestState, p *script.Player, cla
 		}
 	case 6:
 		if qLvl < 6 {
-			setInt(st, "lvl", 6)
+			st.SetInt("lvl", 6)
 			p.ShowQuestionMark(24)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_020")
 		}
 	case 7:
 		if qLvl < 7 && p.IsMageClass() {
-			setInt(st, "lvl", 7)
+			st.SetInt("lvl", 7)
 			p.ShowQuestionMark(11)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_019")
@@ -505,14 +502,14 @@ func levelReached(s *script.Script, st *script.QuestState, p *script.Player, cla
 		}
 	case 9:
 		if qLvl < 9 && classID == 0 {
-			setInt(st, "lvl", 9)
+			st.SetInt("lvl", 9)
 			p.ShowQuestionMark(25)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_021")
 		}
 	case 10:
 		if qLvl < 10 && classID != 0 && classID != 44 && classID != 49 {
-			setInt(st, "lvl", 10)
+			st.SetInt("lvl", 10)
 			p.ShowQuestionMark(25)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_021")
@@ -520,34 +517,34 @@ func levelReached(s *script.Script, st *script.QuestState, p *script.Player, cla
 	case 12:
 		// An orc mystic hears it whatever level it was told of last.
 		if (qLvl < 12 && classID == 44) || classID == 49 {
-			setInt(st, "lvl", 12)
+			st.SetInt("lvl", 12)
 			p.ShowQuestionMark(25)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_021")
 		}
 	case 15:
 		if qLvl < 15 {
-			setInt(st, "lvl", 15)
+			st.SetInt("lvl", 15)
 			p.ShowQuestionMark(17)
 			s.PlaySound(p, script.SoundTutorial)
 		}
 	case 19:
 		if qLvl < 19 {
-			setInt(st, "lvl", 19)
+			st.SetInt("lvl", 19)
 			p.ShowQuestionMark(13)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_022")
 		}
 	case 35:
 		if qLvl < 35 {
-			setInt(st, "lvl", 35)
+			st.SetInt("lvl", 35)
 			p.ShowQuestionMark(15)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_023")
 		}
 	case 75:
 		if qLvl < 75 {
-			setInt(st, "lvl", 75)
+			st.SetInt("lvl", 75)
 			p.ShowQuestionMark(16)
 			s.PlaySound(p, script.SoundTutorial)
 			p.PlayTutorialVoice("tutorial_voice_024")
@@ -564,8 +561,8 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 		if !ok {
 			return ""
 		}
-		setInt(st, varEx, exIntroDone)
-		setInt(st, varUCMemo, 2)
+		st.SetInt(varEx, exIntroDone)
+		st.SetInt(varUCMemo, 2)
 		addMarker(p, evt.ce8Loc)
 		p.PlayTutorialVoice("tutorial_voice_007")
 		return evt.ce8Htm
@@ -597,7 +594,7 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 		addMarker(p, evt.ce8Loc)
 		return "tutorial_11.htm"
 	case 7:
-		setInt(st, varUCMemo, 5)
+		st.SetInt(varUCMemo, 5)
 		return "tutorial_15.htm"
 	case 8:
 		return "tutorial_18.htm"
@@ -622,7 +619,7 @@ func questionMark(st *script.QuestState, p *script.Player, classID int32, n int6
 			return "tutorial_mage_orc020.htm"
 		}
 	case 12:
-		setInt(st, varUCMemo, 4)
+		st.SetInt(varUCMemo, 4)
 		return "tutorial_15.htm"
 	case 13:
 		evt, ok := eventOf(classID)

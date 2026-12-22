@@ -100,8 +100,6 @@ func New() script.Script {
 	}
 }
 
-func setInt(st *script.QuestState, key string, v int32) { st.Set(key, strconv.Itoa(int(v))) }
-
 func onAdvEvent(s *script.Script, e script.Event) string {
 	htmltext := e.Name
 	st := s.QuestState(e.Player, questName)
@@ -117,7 +115,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			return ""
 		}
 		st.SetStatus(questlog.StatusStarted)
-		setInt(st, "state", 1)
+		st.SetInt("state", 1)
 		st.SetCond(1)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "31349-04.htm"):
@@ -130,40 +128,40 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			}
 		}
 	case strings.EqualFold(e.Name, "31349-10.htm"):
-		setInt(st, "state", 2)
+		st.SetInt("state", 2)
 		st.SetCond(4)
 		s.PlaySound(p, script.SoundMiddle)
 	// Agripel.
 	case strings.EqualFold(e.Name, "31348-02.htm"):
-		setInt(st, "state", 3)
+		st.SetInt("state", 3)
 		s.TakeItems(p, suspiciousTotemDoll2, -1)
 	case strings.EqualFold(e.Name, "31348-08.htm"):
-		setInt(st, "state", 6)
+		st.SetInt("state", 6)
 		st.SetCond(5)
 		s.PlaySound(p, script.SoundMiddle)
 		s.GiveItems(p, gemstoneKey, 1)
 	case strings.EqualFold(e.Name, "31348-10.htm"):
-		setInt(st, "state", 21)
+		st.SetInt("state", 21)
 		s.TakeItems(p, suspiciousTotemDoll3, -1)
 	case strings.EqualFold(e.Name, "31348-13.htm"):
-		setInt(st, "state", 22)
+		st.SetInt("state", 22)
 	case strings.EqualFold(e.Name, "31348-16.htm"):
-		setInt(st, "state", 23)
+		st.SetInt("state", 23)
 		st.SetCond(17)
 		s.PlaySound(p, script.SoundMiddle)
 	case strings.EqualFold(e.Name, "31348-17.htm"):
-		setInt(st, "state", 24)
+		st.SetInt("state", 24)
 		st.SetCond(18)
 		s.PlaySound(p, script.SoundMiddle)
 	// Mysterious Wizard.
 	case strings.EqualFold(e.Name, "31522-04.htm"):
-		setInt(st, "state", 7)
+		st.SetInt("state", 7)
 		st.SetCond(6)
 		s.PlaySound(p, script.SoundMiddle)
 	case strings.EqualFold(e.Name, "31522-10.htm"):
-		setInt(st, "state", 19)
+		st.SetInt("state", 19)
 	case strings.EqualFold(e.Name, "31522-13.htm"):
-		setInt(st, "state", 20)
+		st.SetInt("state", 20)
 		st.SetCond(16)
 		s.PlaySound(p, script.SoundMiddle)
 	case strings.EqualFold(e.Name, "31522-16.htm"):
@@ -181,14 +179,14 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	case strings.EqualFold(e.Name, "3153x-05.htm"):
 		// This bookshelf is open.
 		npcID := strconv.Itoa(int(e.NPC.NpcID()))
-		setInt(st, npcID, 1)
+		st.SetInt(npcID, 1)
 		if st.GetInt("31533")+st.GetInt("31534")+st.GetInt("31535") == 3 {
 			// All are: the last one opened holds the gem box.
 			st.Unset("31533")
 			st.Unset("31534")
 			st.Unset("31535")
 			st.Set("bookshelf", npcID)
-			setInt(st, "state", 8)
+			st.SetInt("state", 8)
 			s.PlaySound(p, soundHorror2)
 		} else {
 			htmltext = "3153x-03.htm"
@@ -225,32 +223,32 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		}
 	case strings.EqualFold(e.Name, "3153x-11.htm"):
 		st.Unset("bookshelf")
-		setInt(st, "state", 9)
+		st.SetInt("state", 9)
 		st.SetCond(9)
 		s.PlaySound(p, script.SoundMiddle)
 		s.TakeItems(p, gemstoneKey, -1)
 		s.GiveItems(p, contract, 1)
 	// Maid of Lidia.
 	case strings.EqualFold(e.Name, "31532-02.htm"):
-		setInt(st, "state", 10)
+		st.SetInt("state", 10)
 		s.TakeItems(p, contract, -1)
 	case strings.EqualFold(e.Name, "31532-07.htm"):
-		setInt(st, "state", 11)
+		st.SetInt("state", 11)
 		st.SetCond(11)
 		s.PlaySound(p, soundHorror1)
 	case strings.EqualFold(e.Name, "31532-12.htm"):
 		if sorrow := st.GetInt("sorrow"); sorrow > 0 {
 			htmltext = "31532-11.htm"
-			setInt(st, "sorrow", sorrow-1)
+			st.SetInt("sorrow", sorrow-1)
 			s.PlaySound(p, soundCry)
 		} else {
 			st.Unset("sorrow")
-			setInt(st, "state", 14)
+			st.SetInt("state", 14)
 		}
 	case strings.EqualFold(e.Name, "31532-17.htm"):
-		setInt(st, "state", 15)
+		st.SetInt("state", 15)
 	case strings.EqualFold(e.Name, "31532-21.htm"):
-		setInt(st, "state", 16)
+		st.SetInt("state", 16)
 		st.SetCond(15)
 		s.PlaySound(p, script.SoundMiddle)
 	case strings.EqualFold(e.Name, "31532-25.htm"):
@@ -408,8 +406,8 @@ func onTalk(s *script.Script, e script.Talk) string {
 				htmltext = "31532-03.htm"
 			case state == 12:
 				htmltext = "31532-09.htm"
-				setInt(st, "sorrow", 4)
-				setInt(st, "state", 13)
+				st.SetInt("sorrow", 4)
+				st.SetInt("state", 13)
 				st.SetCond(14)
 				s.PlaySound(p, script.SoundMiddle)
 				s.TakeItems(p, lidiaDress, -1)
@@ -441,7 +439,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 		case coffin:
 			if state == 11 {
 				htmltext = "31536-01.htm"
-				setInt(st, "state", 12)
+				st.SetInt("state", 12)
 				st.SetCond(13)
 				s.PlaySound(p, script.SoundMiddle)
 				s.GiveItems(p, lidiaDress, 1)

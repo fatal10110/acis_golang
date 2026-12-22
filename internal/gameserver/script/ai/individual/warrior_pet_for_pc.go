@@ -200,11 +200,11 @@ func WarriorPetForPC() script.Script {
 				switch {
 				case owner.HPRatio() < 0.25:
 					if s.Rnd(100) < 40 {
-						castByType(e.Called, owner, npc.SkillTypeHeal)
+						e.Called.CastByType(owner, npc.SkillTypeHeal, 1000000)
 					}
 				case owner.HPRatio() < 0.5:
 					if s.Rnd(100) < 20 {
-						castByType(e.Called, owner, npc.SkillTypeHeal)
+						e.Called.CastByType(owner, npc.SkillTypeHeal, 1000000)
 					}
 				}
 			},
@@ -252,15 +252,7 @@ func abnormalLevelOf(s *script.Script, c script.Creature, n *script.NPC, t npc.S
 // template lists under t, when owner does not hold it.
 func buffIfMissing(s *script.Script, n *script.NPC, owner script.Creature, t npc.SkillType) {
 	if abnormalLevelOf(s, owner, n, t) <= 0 {
-		castByType(n, owner, t)
-	}
-}
-
-// castByType makes n want to cast at target, weight 1000000, the skill its
-// template lists under t; a template that lists none casts nothing.
-func castByType(n *script.NPC, target script.Creature, t npc.SkillType) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, 1000000)
+		n.CastByType(owner, t, 1000000)
 	}
 }
 

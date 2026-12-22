@@ -64,19 +64,19 @@ func FreyaGardener() script.Script {
 					switch v {
 					case 0:
 						n.SetSlot(script.SlotCreature0, attacker)
-						addCastByType(n, n.Slot(script.SlotCreature0), npc.SkillTypeDebuff, 1000000)
+						n.CastByType(n.Slot(script.SlotCreature0), npc.SkillTypeDebuff, 1000000)
 					case 1:
 						if !script.Same(n.Slot(script.SlotCreature0), attacker) {
 							n.SetSlot(script.SlotCreature1, attacker)
-							addCastByType(n, n.Slot(script.SlotCreature1), npc.SkillTypeDebuff, 1000000)
+							n.CastByType(n.Slot(script.SlotCreature1), npc.SkillTypeDebuff, 1000000)
 						}
 					case 2:
 						if !script.Same(n.Slot(script.SlotCreature0), attacker) && !script.Same(n.Slot(script.SlotCreature1), attacker) {
-							addCastByType(n, attacker, npc.SkillTypeDebuff, 1000000)
+							n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 						}
 					}
 				} else if s.Rnd(100) < 20 {
-					addCastByType(n, n, npc.SkillTypeRangeHoldA, 1000000)
+					n.CastByType(n, npc.SkillTypeRangeHoldA, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -127,7 +127,7 @@ func FreyaPet() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if s.Rnd(100) < 5 {
-				addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 			if s.Rnd(100) < 3 {
 				if script.Same(n.TopDesireTarget(), attacker) {
@@ -236,15 +236,15 @@ func PartyLeaderCannibaliAggressiva() script.Script {
 				n.AddAttackDesire(attacker, float64(damage)/float64(n.Level()+7)*1000)
 			}
 			if n.HPRatio() < 0.5 && n.Int(script.SlotIntAI1) == 0 {
-				addCastByType(n, n, npc.SkillTypeBuff, 1000000)
+				n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if s.Rnd(100) < 33 {
-				addCastByType(n, attacker, npc.SkillTypePhysicalSpecial1, 1000000)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 			}
 			dist := n.Distance2D(attacker)
 			if dist > 300 && dist < 1000 && s.Rnd(100) < 10 {
-				addCastByType(n, attacker, npc.SkillTypeSummonMagic, 1000000)
+				n.CastByType(attacker, npc.SkillTypeSummonMagic, 1000000)
 			}
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
@@ -258,11 +258,11 @@ func PartyLeaderCannibaliAggressiva() script.Script {
 				hpRatio := called.HPRatio()
 				if hpRatio < 0.7 && called.Int(script.SlotIntAI3) == 1 {
 					called.SetInt(script.SlotIntAI0, 1)
-					addCastByType(called, called.Slot(script.SlotCreature1), npc.SkillTypeEffectSkill, 1000000)
+					called.CastByType(called.Slot(script.SlotCreature1), npc.SkillTypeEffectSkill, 1000000)
 				}
 				if hpRatio < 0.33 && !caller.Dead() {
 					called.SetInt(script.SlotIntAI0, 1)
-					addCastByType(called, called, npc.SkillTypeEffectSkill2, 1000000)
+					called.CastByType(called, npc.SkillTypeEffectSkill2, 1000000)
 				}
 			}
 			base.PartyAttacked(s, e)

@@ -21,7 +21,7 @@ import (
 func RunAwayPhysicalSpecialGolemAggressive() script.Script {
 	base := WarriorHooks()
 	longRange := func(n *script.NPC, target script.Creature) {
-		addCastByType(n, target, npc.SkillTypeLongRangePhysicalSpecial, 1000000)
+		n.CastByType(target, npc.SkillTypeLongRangePhysicalSpecial, 1000000)
 	}
 	return script.Script{Dir: "ai/individual/Monster/WarriorBase/Warrior", Behavior: true, NPCs: []int32{22050, 22056}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
@@ -47,7 +47,7 @@ func RunAwayPhysicalSpecialGolemAggressive() script.Script {
 				s.StartTimer("1003", n, nil, 2000*time.Millisecond)
 			}
 			if s.Rnd(100) < 33 {
-				addCastByType(n, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			if n.Distance2D(attacker) > 200 {
 				longRange(n, attacker)

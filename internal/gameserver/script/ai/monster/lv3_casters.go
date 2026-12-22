@@ -18,7 +18,7 @@ func LV3Ranger() script.Script {
 	return script.Script{Dir: lv3Dir, Behavior: true, NPCs: []int32{27289, 27292, 27293, 27296, 27297, 27298}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			castByType(n, n, npc.SkillTypeArrowDefenceMode, 1000000)
+			n.CastByType(n, npc.SkillTypeArrowDefenceMode, 1000000)
 			n.SetInt(script.SlotIntAI0, 1)
 			n.SetInt(script.SlotIntAI1, 0)
 			base.Created(s, e)
@@ -29,14 +29,14 @@ func LV3Ranger() script.Script {
 			if n.Int(script.SlotIntAI0) == 1 && e.Skill.ID != 0 {
 				if skillIs(n, e.Skill, npc.SkillTypeCheckSkill1) {
 					n.SetInt(script.SlotIntAI0, 0)
-					castByType(n, n, npc.SkillTypeArrowDefenceMode, 1000000)
-					castByType(n, n, npc.SkillTypeArrowNormalMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowDefenceMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowNormalMode, 1000000)
 					n.SetInt(script.SlotIntAI1, 5)
 				}
 				if skillIs(n, e.Skill, npc.SkillTypeCheckSkill2) {
 					n.SetInt(script.SlotIntAI0, 0)
-					castByType(n, n, npc.SkillTypeArrowDefenceMode, 1000000)
-					castByType(n, n, npc.SkillTypeArrowNormalMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowDefenceMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowNormalMode, 1000000)
 					n.SetInt(script.SlotIntAI1, 3)
 				}
 			}
@@ -60,8 +60,8 @@ func LV3Ranger() script.Script {
 				strings.EqualFold(e.Name, "4003"), strings.EqualFold(e.Name, "4004"):
 				if n.Int(script.SlotIntAI0) == 0 {
 					n.SetInt(script.SlotIntAI0, 1)
-					castByType(n, n, npc.SkillTypeArrowDefenceMode, 1000000)
-					castByType(n, n, npc.SkillTypeArrowNormalMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowDefenceMode, 1000000)
+					n.CastByType(n, npc.SkillTypeArrowNormalMode, 1000000)
 				}
 			}
 			return base.Timer(s, script.Timer{Name: e.Name, NPC: n})
@@ -92,13 +92,13 @@ func LV3SongDance() script.Script {
 				n.AddAttackDesire(attacker, ((1.000000*float64(e.Damage))/float64(n.Level()+7))*100)
 			}
 			if n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeDebuff1, 1000000)
+				n.CastByType(attacker, npc.SkillTypeDebuff1, 1000000)
 			}
 			if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeDebuff2, 1000000)
+				n.CastByType(attacker, npc.SkillTypeDebuff2, 1000000)
 			}
 			if n.Int(script.SlotIntAI2) == 0 && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeDebuff3, 1000000)
+				n.CastByType(attacker, npc.SkillTypeDebuff3, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -173,7 +173,7 @@ func LV3Summoner() script.Script {
 			} else if strings.EqualFold(e.Name, "4001") {
 				if c0 := n.Slot(script.SlotCreature0); c0 != nil && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 50 {
 					n.RemoveAllDesire()
-					castByType(n, n, npc.SkillTypeBuff1, 1000000)
+					n.CastByType(n, npc.SkillTypeBuff1, 1000000)
 					n.AddAttackDesire(c0, 200)
 					n.SetInt(script.SlotIntAI0, 1)
 				}
@@ -197,7 +197,7 @@ func LV3Wizard() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 5)
-			castByType(n, n, npc.SkillTypeSummonMode, 1000000)
+			n.CastByType(n, npc.SkillTypeSummonMode, 1000000)
 			raiseWizardPrivate(s, n)
 			base.Created(s, e)
 		},
@@ -208,9 +208,9 @@ func LV3Wizard() script.Script {
 				// never take it below zero or raise an extra private.
 				if _, ok := called.AddIntBounded(script.SlotIntAI0, -1, 0); ok {
 					raiseWizardPrivate(s, called)
-					castByType(called, called, npc.SkillTypeSummonEffect, 1000000)
+					called.CastByType(called, npc.SkillTypeSummonEffect, 1000000)
 				} else {
-					castByType(called, called, npc.SkillTypeSummonMode, 1000000)
+					called.CastByType(called, npc.SkillTypeSummonMode, 1000000)
 				}
 			}
 		},
@@ -219,9 +219,9 @@ func LV3Wizard() script.Script {
 			if e.EventID == 1000 {
 				if c0 := s.Object(e.Arg1); c0 != nil {
 					if s.Rnd(100) < 50 {
-						castByType(n, c0, npc.SkillTypeSummonHeal1, 1000000)
+						n.CastByType(c0, npc.SkillTypeSummonHeal1, 1000000)
 					} else {
-						castByType(n, c0, npc.SkillTypeSummonHeal2, 1000000)
+						n.CastByType(c0, npc.SkillTypeSummonHeal2, 1000000)
 					}
 				}
 			}

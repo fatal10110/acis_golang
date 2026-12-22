@@ -46,10 +46,10 @@ func growInto(s *script.Script, n *script.NPC, id int32) {
 // 200 and maybe strike the attacker with its physical special.
 func growthStrike(s *script.Script, n *script.NPC, attacker script.Creature) {
 	if n.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-		castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+		n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 	}
 	if s.Rnd(100) < 33 {
-		castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+		n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 	}
 }
 
@@ -71,7 +71,7 @@ func growthCreated(s *script.Script, n *script.NPC) {
 	}
 	n.SetInt(script.SlotIntAI2, 0)
 	if s.Rnd(100) < 33 {
-		castByType(n, n, npc.SkillTypeSelfBuff)
+		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 	}
 }
 
@@ -158,7 +158,7 @@ func FarmGrowthStep() script.Script {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI4, 0)
 			if s.Rnd(100) < 33 {
-				castByType(n, n, npc.SkillTypeSelfBuff)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 			base.Created(s, e)
 		},
@@ -285,14 +285,14 @@ func WarriorGrowthStep2() script.Script {
 			if e.Skill.ID != 0 && int32(e.Skill.ID) == n.Int(script.SlotIntAI3) {
 				growthFed(s, e, 2014, 33)
 			} else if attacker.Playable() && script.Same(n.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && script.Same(called.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+				called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -396,7 +396,7 @@ func WarriorGrowthStep4Aggressive() script.Script {
 			n.SetInt(script.SlotIntAI2, 0)
 			s.BroadcastScriptEvent(n, eventGrown, n.ObjectID(), 700)
 			if s.Rnd(100) < 33 {
-				castByType(n, n, npc.SkillTypeSelfBuff)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 			base.Created(s, e)
 		},
@@ -417,14 +417,14 @@ func WarriorGrowthStep4Aggressive() script.Script {
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if attacker.Playable() && script.Same(top, attacker) && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if called.LifeTime() > 7 && attacker.Playable() && script.Same(called.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+				called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

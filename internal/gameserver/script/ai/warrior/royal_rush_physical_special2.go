@@ -29,13 +29,13 @@ func RoyalRushWarriorPhysicalSpecial2() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) && n.Distance2D(attacker) < 100 && n.Int(script.SlotIntAI0) == 0 {
-						addCastByType(n, attacker, npc.SkillTypePhysicalSpecial2, 1000000)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 					}
 					if s.Rnd(100) < 33 && n.Int(script.SlotIntAI0) == 1 {
 						n.RechargeShots(true, false)
 					}
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) && n.Distance2D(attacker) > 100 {
-						addCastByType(n, attacker, npc.SkillTypePhysicalSpecial2, 1000000)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 					}
 				}
 			}
@@ -45,11 +45,11 @@ func RoyalRushWarriorPhysicalSpecial2() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 && called.Distance2D(attacker) > 100 {
-					addCastByType(called, attacker, npc.SkillTypePhysicalSpecial1, 1000000)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 				if s.Rnd(100) < 33 && called.Distance2D(attacker) < 100 {
 					if called.Int(script.SlotIntAI0) == 0 {
-						addCastByType(called, attacker, npc.SkillTypePhysicalSpecial2, 1000000)
+						called.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 					} else {
 						called.RechargeShots(true, false)
 					}

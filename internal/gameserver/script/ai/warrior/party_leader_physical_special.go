@@ -18,7 +18,7 @@ func PartyLeaderPhysicalSpecial() script.Script {
 // target and marks the strike done in i_ai0, whether or not the template
 // lists such a skill.
 func strikeOnce(n *script.NPC, target script.Creature) {
-	addCastByType(n, target, npc.SkillTypePhysicalSpecial, 1000000)
+	n.CastByType(target, npc.SkillTypePhysicalSpecial, 1000000)
 	n.SetInt(script.SlotIntAI0, 1)
 }
 
@@ -110,8 +110,8 @@ func PartyLeaderCouplePhysicalSpecial() script.Script {
 		OnPartyDied: func(s *script.Script, e script.PartyDied) {
 			called := e.Called
 			if called.IsMaster() && e.Caller.Distance2D(called) < 100 {
-				addCastByType(called, called, npc.SkillTypeMagicHeal, 1000000)
-				addCastByType(called, called, npc.SkillTypeSelfBuff, 1000000)
+				called.CastByType(called, npc.SkillTypeMagicHeal, 1000000)
+				called.CastByType(called, npc.SkillTypeSelfBuff, 1000000)
 				if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil {
 					called.RemoveAllAttackDesire()
 					called.AddAttackDesire(topDesireTarget, 1000)

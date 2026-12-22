@@ -17,7 +17,7 @@ func enchant1Of4Buffs() []npc.SkillType {
 // it picked at its creation.
 func enchant1Of4(s *script.Script, n *script.NPC) {
 	if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-		castByType(n, n, enchant1Of4Buffs()[n.Int(script.SlotIntAI0)])
+		n.CastByType(n, enchant1Of4Buffs()[n.Int(script.SlotIntAI0)], 1000000)
 	}
 	n.SetInt(script.SlotIntAI1, 1)
 }

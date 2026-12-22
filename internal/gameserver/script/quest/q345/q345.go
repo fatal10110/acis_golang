@@ -186,7 +186,7 @@ func onMyDying(s *script.Script, e script.MyDying) {
 		return
 	}
 	if s.Rnd(4) == 0 {
-		randomPart := rndBetween(s, victimArmBone, victimSpine)
+		randomPart := int32(s.RndBetween(victimArmBone, victimSpine))
 		if !p.HasItem(randomPart) {
 			s.PlaySound(p, script.SoundItemGet)
 			s.GiveItems(p, randomPart, 1)
@@ -194,9 +194,4 @@ func onMyDying(s *script.Script, e script.MyDying) {
 		}
 	}
 	s.DropItemsAlways(p, uselessBonePieces, 1, 0)
-}
-
-// rndBetween returns a number from lo to hi, both included.
-func rndBetween(s *script.Script, lo, hi int32) int32 {
-	return lo + int32(s.Rnd(int(hi-lo+1)))
 }

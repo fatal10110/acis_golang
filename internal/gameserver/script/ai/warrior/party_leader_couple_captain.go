@@ -31,7 +31,7 @@ func coupleCaptainHooks() script.Hooks {
 				n.SetSlot(script.SlotCreature0, attacker)
 				i6 := s.Rnd(100)
 				if (n.Distance2D(attacker) > 300 && i6 < 20) || (n.Distance2D(attacker) > 100 && i6 < 50) {
-					addCastByType(n, attacker, npc.SkillTypeSummonMagic, 1000000)
+					n.CastByType(attacker, npc.SkillTypeSummonMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -82,10 +82,10 @@ func PartyLeaderCoupleCaptainMaleAggressive() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						addCastByType(n, attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+						n.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 					}
 				}
 			}
@@ -94,7 +94,7 @@ func PartyLeaderCoupleCaptainMaleAggressive() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if e.Attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && s.Rnd(100) < 33 {
-				addCastByType(called, e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				called.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -102,10 +102,10 @@ func PartyLeaderCoupleCaptainMaleAggressive() script.Script {
 			called, target := e.Called, e.Target
 			if target.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					addCastByType(called, target, npc.SkillTypePhysicalSpecial, 1000000)
+					called.CastByType(target, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				if s.Rnd(100) < 33 {
-					addCastByType(called, target, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
+					called.CastByType(target, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 				}
 				base.PartyAttacked(s, e)
 			}
@@ -156,9 +156,9 @@ func nurseCasts(s *script.Script, n *script.NPC, attacker script.Creature) {
 		return
 	}
 	if n.Distance2D(attacker) < 200 && s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-		addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic, 1000000)
+		n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 	}
 	if n.Distance2D(attacker) > 100 && s.Rnd(100) < 20 && script.Same(topDesireTarget, attacker) {
-		addCastByType(n, topDesireTarget, npc.SkillTypeDDMagic, 1000000)
+		n.CastByType(topDesireTarget, npc.SkillTypeDDMagic, 1000000)
 	}
 }

@@ -77,11 +77,6 @@ func New() script.Script {
 	}
 }
 
-// rndBetween returns a random number of [lo, hi].
-func rndBetween(s *script.Script, lo, hi int32) int32 {
-	return lo + int32(s.Rnd(int(hi-lo+1)))
-}
-
 func onAdvEvent(s *script.Script, e script.Event) string {
 	htmltext := e.Name
 	st := s.QuestState(e.Player, questName)
@@ -96,7 +91,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		s.PlaySound(e.Player, script.SoundAccept)
-		s.GiveItems(e.Player, rndBetween(s, 1836, 1839), 1) // Kendell's orders 1 to 4.
+		s.GiveItems(e.Player, int32(s.RndBetween(1836, 1839)), 1) // Kendell's orders 1 to 4.
 	}
 	return htmltext
 }
@@ -131,7 +126,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 			s.TakeItems(p, kendellOrder2, 1)
 			s.TakeItems(p, kendellOrder3, 1)
 			s.TakeItems(p, kendellOrder4, 1)
-			s.GiveItems(p, rndBetween(s, 1840, 1843), 1) // Kendell's orders 5 to 8.
+			s.GiveItems(p, int32(s.RndBetween(1840, 1843)), 1) // Kendell's orders 5 to 8.
 		case 3:
 			htmltext = "30218-07.htm"
 		case 4:

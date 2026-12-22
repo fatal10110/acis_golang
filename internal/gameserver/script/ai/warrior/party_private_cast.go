@@ -28,10 +28,10 @@ func PartyPrivateCast3SkillsMagical() script.Script {
 			if attacker.Playable() && n.Distance2D(attacker) > 100 {
 				if script.Same(n.MostHated(), attacker) {
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic1)
+						n.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic2)
+						n.CastByType(attacker, npc.SkillTypeDDMagic2, 1000000)
 					}
 					maybeDebuff(s, n, attacker, npc.SkillTypeDebuff)
 				}
@@ -43,10 +43,10 @@ func PartyPrivateCast3SkillsMagical() script.Script {
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if called.Distance2D(attacker) > 100 {
 					if s.Rnd(100) < 33 {
-						castByType(called, attacker, npc.SkillTypeDDMagic1)
+						called.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(called, attacker, npc.SkillTypeDDMagic2)
+						called.CastByType(attacker, npc.SkillTypeDDMagic2, 1000000)
 					}
 				}
 				maybeDebuff(s, called, attacker, npc.SkillTypeDebuff)
@@ -179,11 +179,11 @@ func PartyPrivateCastDDHeal() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if s.Rnd(100) < 33 && n.HPRatio() < 0.7 {
-				castByType(n, n, npc.SkillTypeMagicHeal)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			if attacker.Playable() && n.Distance2D(attacker) > 100 {
 				if script.Same(n.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypeDDMagic)
+					n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -191,10 +191,10 @@ func PartyPrivateCastDDHeal() script.Script {
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			caller, called, target := e.Caller, e.Called, e.Target
 			if !script.Same(caller, called) && s.Rnd(100) < 33 && caller.HPRatio() < 0.7 {
-				castByType(called, caller, npc.SkillTypeMagicHeal)
+				called.CastByType(caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			if target.Playable() && called.Distance2D(target) > 100 && s.Rnd(100) < 33 {
-				castByType(called, target, npc.SkillTypeDDMagic)
+				called.CastByType(target, npc.SkillTypeDDMagic, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -221,7 +221,7 @@ func PartyPrivateCastDDMagicCurseStone() script.Script {
 				}
 			}
 			if s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeDDMagic)
+				n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -234,7 +234,7 @@ func PartyPrivateCastDDMagicCurseStone() script.Script {
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			called, target := e.Called, e.Target
 			if s.Rnd(100) < 33 && called.Intention() != script.IntentionAttack {
-				castByType(called, target, npc.SkillTypeDDMagic)
+				called.CastByType(target, npc.SkillTypeDDMagic, 1000000)
 			}
 			if target.Playable() {
 				if mostHated := called.MostHated(); mostHated != nil {

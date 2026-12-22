@@ -110,13 +110,13 @@ func bossType2Hooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			if e.Target.Playable() && s.Rnd(150) < 1 {
-				castByType(e.Called, e.Target, npc.SkillTypeRangeDDMagicA)
+				e.Called.CastByType(e.Target, npc.SkillTypeRangeDDMagicA, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			if s.Rnd(150) < 1 {
-				castByType(e.NPC, e.Caster, npc.SkillTypeRangeDDMagicA)
+				e.NPC.CastByType(e.Caster, npc.SkillTypeRangeDDMagicA, 1000000)
 			}
 			base.SeeSpell(s, e)
 		},

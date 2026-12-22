@@ -56,7 +56,7 @@ func slowTypeHooks() script.Hooks {
 				}
 				if n.Int(script.SlotIntAI1) == 0 {
 					if mostHated := n.MostHated(); mostHated != nil && s.Rnd(100) < 50 {
-						castByType(n, mostHated, npc.SkillTypeDDMagicSlow)
+						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
 				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
@@ -67,7 +67,7 @@ func slowTypeHooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if e.Attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && s.Rnd(100) < 10 {
-				castByType(called, e.Attacker, npc.SkillTypeDDMagicSlow)
+				called.CastByType(e.Attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -102,7 +102,7 @@ func slowType1Hooks() script.Hooks {
 			}
 			// A creature hated by none takes no cast desire.
 			if dist < 200 && s.Rnd(100) < 10 && mostHated != nil {
-				castByType(n, mostHated, npc.SkillTypeDDMagicSlow)
+				n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -129,7 +129,7 @@ func slowType1AggressiveHooks() script.Hooks {
 			}
 			if n.LifeTime() > 7 && n.Intention() != script.IntentionAttack && n.InMyTerritory() {
 				if n.Distance2D(c) > 100 && s.Rnd(100) < 10 {
-					castByType(n, c, npc.SkillTypeDDMagicSlow)
+					n.CastByType(c, npc.SkillTypeDDMagicSlow, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)
@@ -151,7 +151,7 @@ func slowType2Hooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			if e.NPC.Distance2D(e.Attacker) > 200 && s.Rnd(100) < 70 {
-				castByType(e.NPC, e.Attacker, npc.SkillTypeDDMagicSlow)
+				e.NPC.CastByType(e.Attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -176,7 +176,7 @@ func slowType2AggressiveHooks() script.Hooks {
 			}
 			if n.LifeTime() > 7 && n.Intention() != script.IntentionAttack && n.InMyTerritory() {
 				if n.Distance2D(c) > 100 && s.Rnd(100) < 10 {
-					castByType(n, c, npc.SkillTypeDDMagicSlow)
+					n.CastByType(c, npc.SkillTypeDDMagicSlow, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)

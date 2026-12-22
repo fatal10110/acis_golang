@@ -28,7 +28,7 @@ func royalRushRoomBossBasicHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if top := n.TopDesireTarget(); top != nil && script.Same(top, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial1)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -66,13 +66,13 @@ func royalRushRoomBoss1Hooks() script.Hooks {
 		OnCreated: func(_ *script.Script, e script.Created) {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
-			castByType(n, n, npc.SkillTypeSelfDebuff1)
+			n.CastByType(n, npc.SkillTypeSelfDebuff1, 1000000)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if top := n.TopDesireTarget(); top != nil && script.Same(top, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypeRangeDDMagic1)
+					n.CastByType(attacker, npc.SkillTypeRangeDDMagic1, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -83,11 +83,11 @@ func royalRushRoomBoss1Hooks() script.Hooks {
 				// take their own count.
 				switch called.AddInt(script.SlotIntAI0, 1) - 1 {
 				case 2:
-					castByType(called, called, npc.SkillTypeSelfDebuff1)
+					called.CastByType(called, npc.SkillTypeSelfDebuff1, 1000000)
 				case 4:
-					castByType(called, called, npc.SkillTypeSelfDebuff2)
+					called.CastByType(called, npc.SkillTypeSelfDebuff2, 1000000)
 				case 6:
-					castByType(called, called, npc.SkillTypeSelfDebuff3)
+					called.CastByType(called, npc.SkillTypeSelfDebuff3, 1000000)
 				}
 			}
 			base.ClanDied(s, e)
@@ -118,14 +118,14 @@ func RoyalRushRoomBoss4() script.Script {
 	return script.Script{Dir: royalRushRoomBossDir, Behavior: true, NPCs: ids, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			castByType(n, n, npc.SkillTypeClanBuff1)
+			n.CastByType(n, npc.SkillTypeClanBuff1, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if top := n.TopDesireTarget(); top != nil && script.Same(top, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypeRangeDDMagic1)
+					n.CastByType(attacker, npc.SkillTypeRangeDDMagic1, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -133,10 +133,10 @@ func RoyalRushRoomBoss4() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if s.Rnd(100) < 33 && !script.Same(called.TopDesireTarget(), attacker) {
-				castByType(called, attacker, npc.SkillTypeRangeDDMagic1)
+				called.CastByType(attacker, npc.SkillTypeRangeDDMagic1, 1000000)
 			}
 			if s.Rnd(100) < 10 {
-				castByType(called, e.Caller, npc.SkillTypeClanBuff1)
+				called.CastByType(e.Caller, npc.SkillTypeClanBuff1, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -157,13 +157,13 @@ func RoyalRushRoomBoss5() script.Script {
 			if attacker.Playable() {
 				if top := n.TopDesireTarget(); top != nil {
 					if s.Rnd(100) < 33 && !script.Same(top, attacker) {
-						castByType(n, n, npc.SkillTypeSelfRangeDDMagic1)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 && script.Same(top, attacker) {
-						castByType(n, attacker, npc.SkillTypeDebuff)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 					if s.Rnd(100) < 33 && script.Same(top, attacker) {
-						castByType(n, attacker, npc.SkillTypeDDMagic)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
 			}

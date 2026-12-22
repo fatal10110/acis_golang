@@ -312,13 +312,8 @@ func onMyDying(s *script.Script, e script.MyDying) {
 	for _, d := range droplist() {
 		if d.npcID == e.NPC.NpcID() {
 			s.DropItemsAlways(p, d.itemID, 1, -1)
-			s.DropItems(p, rndBetween(s, 1848, 1851), 1, 0, d.chance)
+			s.DropItems(p, int32(s.RndBetween(1848, 1851)), 1, 0, d.chance)
 			break
 		}
 	}
-}
-
-// rndBetween returns a random number of [lo, hi].
-func rndBetween(s *script.Script, lo, hi int32) int32 {
-	return lo + int32(s.Rnd(int(hi-lo+1)))
 }

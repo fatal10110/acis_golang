@@ -17,14 +17,6 @@ func Elcroki() script.Script {
 	return script.Script{Dir: partyLeaderDir, Behavior: true, NPCs: []int32{22214}, Hooks: elcrokiHooks()}
 }
 
-// castByType makes n want to cast at target, with weight, the skill its
-// template lists under t; a template that lists none casts nothing.
-func castByType(n *script.NPC, target script.Creature, t npc.SkillType, weight float64) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, weight)
-	}
-}
-
 // castOrAttack makes n want to cast, weight 1000000, the skill its template
 // lists under t at target, when it has the MP and HP the cast takes;
 // unchecked, the desire skips the reuse and cost checks. Otherwise n gives
@@ -51,7 +43,7 @@ func elcrokiSpells(n *script.NPC, c script.Creature) {
 	if n.Distance3D(c) > float64(n.IntParamOr("LongRangeSkillDist", 100)) {
 		castOrAttack(n, c, npc.SkillTypeLongRangeDDMagic1, false)
 	} else {
-		castByType(n, c, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+		n.CastByType(c, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 	}
 }
 
@@ -111,10 +103,10 @@ func elcrokiHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			hpRatio := n.HPRatio()
 			if n.Int(npc.IntQuest0) == 0 && hpRatio*100 <= float64(n.IntParamOr("HpChkRate3", 60)) {
-				castByType(n, n, npc.SkillTypeSelfRangeBuff1, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfRangeBuff1, 1000000)
 			}
 			if hpRatio*100 <= float64(n.IntParamOr("HpChkRate5", 30)) && int32(s.Rnd(100)) < n.IntParamOr("ProbSelfRangeDeBuff1", 30) {
-				castByType(n, n, npc.SkillTypeSelfRangeDebuff1, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfRangeDebuff1, 1000000)
 			}
 			if int32(s.Rnd(100)) <= n.IntParamOr("ProbCond4", 30) {
 				s.BroadcastScriptEvent(n, eventMasterTarget, n.ObjectID(), int(n.IntParamOr("BroadCastRange", 300)))
@@ -128,7 +120,7 @@ func elcrokiHooks() script.Hooks {
 							castOrAttack(n, attacker, npc.SkillTypeLongRangeDDMagic1, false)
 						}
 					} else if hated || s.Rnd(100) < 2 {
-						castByType(n, attacker, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+						n.CastByType(attacker, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 					} else if s.Rnd(100) < 2 {
 						castOrAttack(n, attacker, npc.SkillTypeSelfRangeDDMagic1, false)
 					}
@@ -167,7 +159,7 @@ func elcrokiHooks() script.Hooks {
 					if n.Distance3D(mostHatedHI) > float64(n.IntParamOr("LongRangeSkillDist", 100)) {
 						castOrAttack(n, mostHatedHI, npc.SkillTypeLongRangeDDMagic1, false)
 					}
-					castByType(n, mostHatedHI, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+					n.CastByType(mostHatedHI, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 				}
 			}
 		},
@@ -219,7 +211,7 @@ func elcrokiHooks() script.Hooks {
 			if n.Distance3D(c) > float64(n.IntParamOr("LongRangeSkillDist", 100)) {
 				castOrAttack(n, c, npc.SkillTypeLongRangeDDMagic1, false)
 			}
-			castByType(n, c, npc.SkillTypeSelfRangeDDMagic1, 1000000)
+			n.CastByType(c, npc.SkillTypeSelfRangeDDMagic1, 1000000)
 			hateList.AddDefault(c)
 			base.SeeCreature(s, e)
 		},

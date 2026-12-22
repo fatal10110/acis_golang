@@ -24,7 +24,7 @@ func SaintNinja() script.Script {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			n.SetInt(script.SlotIntAI0, 0)
-			addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			if n.IntParam("IsMainForm") == 0 {
 				s.StartTimer("2000", n, nil, 60000*5*time.Millisecond)
 			}
@@ -53,7 +53,7 @@ func SaintNinja() script.Script {
 				s.StartTimer("2000", n, nil, 60000*5*time.Millisecond)
 			} else if strings.EqualFold(e.Name, "2001") {
 				if n.Intention() != script.IntentionAttack {
-					addCastByType(n, n, npc.SkillTypeTeleportEffect, 1000000)
+					n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 				}
 				s.StartTimer("2001", n, nil, 60000*5*time.Millisecond)
 			}
@@ -64,7 +64,7 @@ func SaintNinja() script.Script {
 			if called.Intention() != script.IntentionAttack && called.Distance2D(attacker) > 300 {
 				called.AbortAll()
 				called.TeleportTo(attacker)
-				addCastByType(called, attacker, npc.SkillTypeTeleportEffect, 1000000)
+				called.CastByType(attacker, npc.SkillTypeTeleportEffect, 1000000)
 				if attacker.Playable() {
 					f0 := damageHate(called, float64(e.Damage), defaultnpc.HateRatio(called, attacker))
 					called.AddAttackDesire(attacker, float64(int(f0*30)))

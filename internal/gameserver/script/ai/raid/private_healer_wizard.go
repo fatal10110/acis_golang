@@ -58,7 +58,7 @@ func privateHealerHooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			if strings.EqualFold(e.Name, "1001") {
 				if s.Rnd(3) < 1 {
-					castByType(e.NPC, e.NPC, npc.SkillTypeSelfRangeBuffA)
+					e.NPC.CastByType(e.NPC, npc.SkillTypeSelfRangeBuffA, 1000000)
 				}
 			}
 			return base.Timer(s, e)
@@ -134,11 +134,11 @@ func privateWizardHooks() script.Hooks {
 			n.SetSlot(script.SlotCreature0, attacker)
 			if n.HasMaster() && n.Master().Dead() {
 				if attacker.Playable() && s.Rnd(30) < 1 {
-					castByType(n, attacker, npc.SkillTypeDDMagicA)
+					n.CastByType(attacker, npc.SkillTypeDDMagicA, 1000000)
 				}
 				debuff, _ := n.SkillByType(npc.SkillTypeDebuffA)
 				if s.AbnormalLevel(attacker, debuff) == -1 && s.Rnd(75) < 1 {
-					castByType(n, attacker, npc.SkillTypeDebuffA)
+					n.CastByType(attacker, npc.SkillTypeDebuffA, 1000000)
 				}
 			}
 			leavePeace(n)
@@ -148,27 +148,27 @@ func privateWizardHooks() script.Hooks {
 			debuff, _ := called.SkillByType(npc.SkillTypeDebuffA)
 			if target.Level() >= called.Level()+8 {
 				if target.Playable() && s.Rnd(300) < 1 {
-					castByType(called, target, npc.SkillTypeDDMagicA)
+					called.CastByType(target, npc.SkillTypeDDMagicA, 1000000)
 				}
 				if s.AbnormalLevel(target, debuff) == -1 && s.Rnd(750) < 1 {
-					castByType(called, target, npc.SkillTypeDebuffA)
+					called.CastByType(target, npc.SkillTypeDebuffA, 1000000)
 				}
 			} else if target.Playable() && s.Rnd(30) < 1 {
-				castByType(called, target, npc.SkillTypeDDMagicA)
+				called.CastByType(target, npc.SkillTypeDDMagicA, 1000000)
 			}
 			if s.AbnormalLevel(target, debuff) == -1 && s.Rnd(75) < 1 {
-				castByType(called, target, npc.SkillTypeDebuffA)
+				called.CastByType(target, npc.SkillTypeDebuffA, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			n, caster := e.NPC, e.Caster
 			if s.Rnd(30) < 1 {
-				castByType(n, caster, npc.SkillTypeDDMagicA)
+				n.CastByType(caster, npc.SkillTypeDDMagicA, 1000000)
 			}
 			debuff, _ := n.SkillByType(npc.SkillTypeDebuffA)
 			if s.AbnormalLevel(caster, debuff) == -1 && s.Rnd(75) < 1 {
-				castByType(n, caster, npc.SkillTypeDebuffA)
+				n.CastByType(caster, npc.SkillTypeDebuffA, 1000000)
 			}
 			base.SeeSpell(s, e)
 		},

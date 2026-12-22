@@ -59,16 +59,16 @@ func UseBowNotFleeAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.HPRatio() < 0.33 {
-				addCastByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			if s.Rnd(100) < 33 && script.Same(n.TopDesireTarget(), e.Attacker) {
-				addCastByType(n, e.Attacker, npc.SkillTypeLongRangePhysicalSpecial, 1000000)
+				n.CastByType(e.Attacker, npc.SkillTypeLongRangePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			if e.Caller.HPRatio() < 0.33 {
-				addCastByType(e.Called, e.Caller, npc.SkillTypeMagicHeal, 1000000)
+				e.Called.CastByType(e.Caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

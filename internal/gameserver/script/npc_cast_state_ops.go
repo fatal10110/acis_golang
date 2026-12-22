@@ -26,6 +26,15 @@ func (n *NPC) AttackingNow() bool { return n.hostile("check its attack").Attacki
 // hostile one does. Nothing is shown to anyone.
 func (n *NPC) StopAttack() { n.fighter("stop its attack").StopAttack() }
 
+// CastByType asks the NPC to cast, at target and with weight, the skill its
+// template lists under t, as AddCastDesire does; it asks nothing when the
+// template lists none.
+func (n *NPC) CastByType(target Creature, t npc.SkillType, weight float64) {
+	if ref, ok := n.SkillByType(t); ok {
+		n.AddCastDesire(target, ref, weight)
+	}
+}
+
 // MaxMP returns the NPC's maximum MP.
 func (n *NPC) MaxMP() int32 { return int32(n.hostile("read its mana").MaxMPValue()) }
 

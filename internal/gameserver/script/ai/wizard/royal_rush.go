@@ -142,10 +142,10 @@ func RoyalRushDDMagic2Hold() script.Script {
 			isNullHate := n.HateList().Empty()
 			if n.Distance2D(attacker) > 100 && s.Rnd(100) < 80 {
 				if !isNullHate || s.Rnd(100) < 2 {
-					castByType(n, attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					n.CastByType(attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				}
 			} else if !isNullHate || s.Rnd(100) < 2 {
-				castByType(n, attacker, npc.SkillTypeWShortRangeDDMagic, 1000000)
+				n.CastByType(attacker, npc.SkillTypeWShortRangeDDMagic, 1000000)
 			}
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
@@ -154,9 +154,9 @@ func RoyalRushDDMagic2Hold() script.Script {
 			hateList.Refresh()
 			if attacker.Playable() && called.LifeTime() > 7 && hateList.Empty() {
 				if caller.Distance2D(attacker) > 100 {
-					castByType(called, attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					called.CastByType(attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				} else {
-					castByType(called, attacker, npc.SkillTypeWShortRangeDDMagic, 1000000)
+					called.CastByType(attacker, npc.SkillTypeWShortRangeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -168,9 +168,9 @@ func RoyalRushDDMagic2Hold() script.Script {
 				return
 			}
 			if n.Distance2D(mostHatedHI) > 100 {
-				castByType(n, mostHatedHI, npc.SkillTypeWLongRangeDDMagic, 1000000)
+				n.CastByType(mostHatedHI, npc.SkillTypeWLongRangeDDMagic, 1000000)
 			} else {
-				castByType(n, mostHatedHI, npc.SkillTypeWShortRangeDDMagic, 1000000)
+				n.CastByType(mostHatedHI, npc.SkillTypeWShortRangeDDMagic, 1000000)
 			}
 		},
 	})}

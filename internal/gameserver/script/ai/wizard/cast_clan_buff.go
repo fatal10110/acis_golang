@@ -118,7 +118,7 @@ func CastClanBuffRangeDDCurseStoneAggressive() script.Script {
 				return
 			}
 			if top := n.TopDesireTarget(); top != nil && !script.Same(top, attacker) && s.Rnd(100) < 3 {
-				castByType(n, attacker, npc.SkillTypeRangeDD, 1000000)
+				n.CastByType(attacker, npc.SkillTypeRangeDD, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -158,8 +158,8 @@ func alliedWithFaction(n *script.NPC, p *script.Player) bool {
 // sets slot to 1.
 func buffOnce(s *script.Script, n *script.NPC, slot script.IntSlot) {
 	if n.Int(slot) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-		castByType(n, n, npc.SkillTypeBuff1, 1000000)
-		castByType(n, n, npc.SkillTypeBuff2, 1000000)
+		n.CastByType(n, npc.SkillTypeBuff1, 1000000)
+		n.CastByType(n, npc.SkillTypeBuff2, 1000000)
 		n.SetInt(slot, 1)
 	}
 }
