@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -117,10 +118,10 @@ func (l *GameClientLink) handleTradeRequest(live *livePlayer, req clientpackets.
 // request because target blocks everything or has live on its block list,
 // or 0 when target's block settings let the request through.
 func (l *GameClientLink) blockRefusal(live, target *livePlayer) int {
-	switch {
-	case target.BlockingAll():
+	switch l.relations.BlockCause(target.ObjectID(), live.ObjectID(), target.BlockingAll()) {
+	case relation.BlocksEverything:
 		return serverpackets.SystemMessageS1BlockedEverything
-	case l.relations != nil && l.relations.IsBlocked(target.ObjectID(), live.ObjectID()):
+	case relation.BlocksSender:
 		return serverpackets.SystemMessageS1HasAddedYouToIgnoreList
 	default:
 		return 0

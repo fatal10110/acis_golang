@@ -1,5 +1,7 @@
 package chat
 
+import "github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
+
 // Punished is the punishment state of a player that chats or is whispered to.
 type Punished interface {
 	ChatBanned() bool
@@ -20,9 +22,10 @@ type Recipient interface {
 	BlockingAll() bool
 }
 
-// BlockList reports whether owner's block list holds target.
+// BlockList answers what in owner's block settings refuses sender, as
+// relation.Manager.BlockCause does.
 type BlockList interface {
-	IsBlocked(owner, target int32) bool
+	BlockCause(owner, sender int32, blocksEverything bool) relation.BlockCause
 }
 
 // TellRefusal is why a whisper is not delivered, in the order the refusals
@@ -48,9 +51,11 @@ func CheckTell(speakerID int32, gm bool, to Recipient, blocks BlockList) TellRef
 		return TellRecipientPunished
 	case gm:
 		return TellAllowed
-	case to.BlockingAll():
+	}
+	switch blocks.BlockCause(to.ObjectID(), speakerID, to.BlockingAll()) {
+	case relation.BlocksEverything:
 		return TellRecipientBlockingAll
-	case blocks.IsBlocked(to.ObjectID(), speakerID):
+	case relation.BlocksSender:
 		return TellSpeakerBlocked
 	default:
 		return TellAllowed

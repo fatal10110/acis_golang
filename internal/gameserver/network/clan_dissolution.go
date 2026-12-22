@@ -77,10 +77,10 @@ func (l *GameClientLink) DissolveDue(cl *clan.Clan) {
 // its siege state cleared and its clan tab cleared, the leader losing its
 // siege skills; the clan warehouse's items are destroyed. An offline
 // member of a clan holding a castle has its circlets put back in its
-// inventory (unequipLeaverCirclets). A member in the world keeps them on:
-// its items would pass a check made while it still holds the clan, but
-// here the clan has already left the table, so a check would wrongly
-// take them off. actor is the player whose queue the caller
+// inventory (unequipAbsentLeaver). A member in the world keeps them on
+// (keepWorn): its items would pass a check made while it still holds the
+// clan, but here the clan has already left the table, so a check would
+// wrongly take them off. actor is the player whose queue the caller
 // runs on, nil for none; its own leave runs inline, every other member's
 // on its own queue.
 func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool) {
@@ -104,14 +104,7 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	for _, m := range out.Members {
 		live, ok := l.livePlayerByID(m.ObjectID)
 		if !m.Online || !ok {
-			// A member whose selection already loaded what it wears keeps
-			// it, and takes the leave as it enters the world. So does one
-			// listed online but out of the world on its way out, whose last
-			// inventory save stored it worn: the leave was handed to it
-			// (clan.Service.Leave).
-			if !m.Online && !m.Entering {
-				l.unequipLeaverCirclets(cl, m.ObjectID)
-			}
+			l.unequipAbsentLeaver(cl, m)
 			continue
 		}
 		leavers = append(leavers, leaver{live, m})
@@ -127,11 +120,12 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	for _, lv := range leavers {
 		onMemberQueue(actor, lv.live, func() {
 			leader := lv.m.ObjectID == out.LeaderID
-			l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
-			if leader {
-				l.takeSiegeSkills(lv.live)
-			}
-			l.sendLeftClan(lv.live, cl)
+			l.leaveClan(lv.live, cl, keepWorn, func() {
+				l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
+				if leader {
+					l.takeSiegeSkills(lv.live)
+				}
+			})
 		})
 	}
 }

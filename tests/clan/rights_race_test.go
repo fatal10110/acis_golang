@@ -13,6 +13,7 @@ import (
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -150,7 +151,7 @@ func TestRightsRaceOustRevokedMidRequest(t *testing.T) {
 	startInWorld(t, third)
 	// The leader's invitation of the recruit still holds it from inviting
 	// again, so Third joins through the service.
-	if got := w.srv.Clans.Join(w.cl, w.leaderID, w.character(t, thirdID), false, clan.SubunitMain, time.Now()); got != clan.JoinAllowed {
+	if got := w.srv.Clans.Join(w.cl, w.leaderID, w.character(t, thirdID), relation.NotBlocked, clan.SubunitMain, time.Now()); got != clan.JoinAllowed {
 		t.Fatalf("Third's join = %d, want allowed", got)
 	}
 

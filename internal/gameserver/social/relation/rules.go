@@ -20,31 +20,58 @@ const (
 	InviteAlreadyFriends
 )
 
+// BlockCause is what in a player's block settings refuses another player.
+// Each channel words it its own way and places it among its own checks.
+type BlockCause int
+
+const (
+	NotBlocked BlockCause = iota
+	// BlocksEverything: the player blocks everything.
+	BlocksEverything
+	// BlocksSender: the sender is on the player's block list.
+	BlocksSender
+)
+
+// BlockCause returns what in owner's block settings refuses sender.
+// blocksEverything is whether owner blocks everything, which is answered
+// before its block list.
+func (m *Manager) BlockCause(owner, sender int32, blocksEverything bool) BlockCause {
+	switch {
+	case blocksEverything:
+		return BlocksEverything
+	case m.IsBlocked(owner, sender):
+		return BlocksSender
+	default:
+		return NotBlocked
+	}
+}
+
 // InviteParties describes the two sides of a friend invitation as the
 // network sees them.
 type InviteParties struct {
-	RequesterID   int32
-	RequesterGM   bool
-	TargetOnline  bool
-	TargetID      int32
-	TargetGM      bool
-	TargetBlocked bool // the target blocks everything
+	RequesterID            int32
+	RequesterGM            bool
+	TargetOnline           bool
+	TargetID               int32
+	TargetGM               bool
+	TargetBlocksEverything bool
 }
 
 // CheckInvite returns the first refusal p meets, or InviteAllowed. Whether
 // the target is busy with another request is decided when the invitation
 // takes the target's request slot, after every check here passes.
 func (m *Manager) CheckInvite(p InviteParties) InviteRefusal {
+	block := m.BlockCause(p.TargetID, p.RequesterID, p.TargetBlocksEverything)
 	switch {
 	case !p.TargetOnline:
 		return InviteTargetOffline
 	case p.TargetID == p.RequesterID:
 		return InviteSelf
-	case p.TargetBlocked:
+	case block == BlocksEverything:
 		return InviteTargetBlockingAll
 	case !p.RequesterGM && p.TargetGM:
 		return InviteTargetGM
-	case m.IsBlocked(p.TargetID, p.RequesterID):
+	case block == BlocksSender:
 		return InviteBlocked
 	case m.AreFriends(p.RequesterID, p.TargetID):
 		return InviteAlreadyFriends

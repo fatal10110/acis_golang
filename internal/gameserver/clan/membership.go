@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
 // minCreateLevel is the character level a clan founder needs.
@@ -129,12 +130,12 @@ const (
 )
 
 // CheckJoin reports whether inviterID may invite target into cl's sub-unit
-// pledgeType now. blocksInviter reports whether target's block list holds
-// the inviter.
-func (s *Service) CheckJoin(cl *Clan, inviterID int32, target *player.Character, blocksInviter bool, pledgeType int, now time.Time) JoinRefusal {
+// pledgeType now. block is what in target's block settings refuses the
+// inviter.
+func (s *Service) CheckJoin(cl *Clan, inviterID int32, target *player.Character, block relation.BlockCause, pledgeType int, now time.Time) JoinRefusal {
 	cl.mu.RLock()
 	defer cl.mu.RUnlock()
-	return cl.checkJoinLocked(inviterID, target, blocksInviter, pledgeType, now)
+	return cl.checkJoinLocked(inviterID, target, block, pledgeType, now)
 }
 
 // checkJoinLocked runs the invitation rules. An invitation into a sub-unit
@@ -143,16 +144,16 @@ func (s *Service) CheckJoin(cl *Clan, inviterID int32, target *player.Character,
 // Destroy sets the flag under mu before it empties the roster, so a join
 // answered while it runs, or later on a stale *Clan, is refused rather than
 // left on a roster nothing removes.
-func (cl *Clan) checkJoinLocked(inviterID int32, target *player.Character, blocksInviter bool, pledgeType int, now time.Time) JoinRefusal {
+func (cl *Clan) checkJoinLocked(inviterID int32, target *player.Character, block relation.BlockCause, pledgeType int, now time.Time) JoinRefusal {
 	nowMs := now.UnixMilli()
 	switch {
 	case cl.destroyed, !cl.hasPrivilegeLocked(inviterID, PrivInvite):
 		return JoinNotAuthorized
 	case inviterID == target.ID:
 		return JoinInviteSelf
-	case target.BlockingAll():
+	case block == relation.BlocksEverything:
 		return JoinTargetBlockingAll
-	case blocksInviter:
+	case block == relation.BlocksSender:
 		return JoinTargetBlocksInviter
 	case target.ClanID() != 0:
 		return JoinTargetInClan
@@ -183,11 +184,11 @@ func academyAge(c *player.Character) bool {
 }
 
 // Join puts c into cl's sub-unit pledgeType on inviterID's invitation,
-// re-checking the invitation rules first; blocksInviter reports whether c's
-// block list holds the inviter. A recruit takes rank 6 in the main clan, 7
+// re-checking the invitation rules first; block is what in c's block settings
+// refuses the inviter. A recruit takes rank 6 in the main clan, 7
 // in a royal guard, 8 in a knight order and 9 in the academy, which also
 // records the level it joined at. The recruit's title is cleared.
-func (s *Service) Join(cl *Clan, inviterID int32, c *player.Character, blocksInviter bool, pledgeType int, now time.Time) JoinRefusal {
+func (s *Service) Join(cl *Clan, inviterID int32, c *player.Character, block relation.BlockCause, pledgeType int, now time.Time) JoinRefusal {
 	m := LiveMember(c)
 	m.Title = ""
 	m.PledgeType = pledgeType
@@ -197,7 +198,7 @@ func (s *Service) Join(cl *Clan, inviterID int32, c *player.Character, blocksInv
 	}
 	m.Online = true
 	cl.mu.Lock()
-	if refusal := cl.checkJoinLocked(inviterID, c, blocksInviter, pledgeType, now); refusal != JoinAllowed {
+	if refusal := cl.checkJoinLocked(inviterID, c, block, pledgeType, now); refusal != JoinAllowed {
 		cl.mu.Unlock()
 		return refusal
 	}
