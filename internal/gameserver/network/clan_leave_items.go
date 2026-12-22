@@ -38,16 +38,16 @@ type departure struct {
 }
 
 // leaveClan takes live, a member in the world whose roster entry m is
-// already gone, out of cl; it runs on live's
-// queue and is the one sequence every way out of a clan goes through. What
-// live may no longer wear comes off first, judged as, live still in cl
-// (checkLeaverItems): its ConditionActor while the clan registry holds cl,
-// ConditionActorIn for a dispersed one. What that check refreshes still shows
-// live in cl: its clan fields and its relation (departure). apply then clears live's clan state,
-// along with whatever else its way out takes. Last, live sees itself out: its
-// open warehouse closed, cl's skills taken, its skill list, its status and
-// its clan window closed. unequipAbsentLeaver is the counterpart for a member
-// not in the world.
+// already gone, out of cl; it runs on live's queue and is the one sequence
+// every way out of a clan goes through. What live may no longer wear comes off
+// first, judged as, live still in cl (checkLeaverItems): its ConditionActor
+// while the clan registry holds cl, ConditionActorIn for a dispersed one. What
+// that check refreshes still shows live in cl: its clan fields and its
+// relation (departure). apply then clears live's clan state, along with
+// whatever else its way out takes. Last, live sees itself out: its open
+// warehouse closed, cl's skills taken, its skill list, its status and its clan
+// window closed. unequipAbsentLeaver is the counterpart for a member not in
+// the world.
 func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, m clan.Member, as conditions.Actor, apply func()) {
 	sim.AssertOwner(live.Queue())
 	live.leaving.Store(&departure{cl: cl, m: m})

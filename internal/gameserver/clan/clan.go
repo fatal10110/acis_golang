@@ -340,23 +340,31 @@ func (cl *Clan) RankPrivileges(rank int) int32 {
 	return cl.privileges[rank]
 }
 
-// MemberPrivileges returns the privilege mask objectID holds: every
-// privilege for the leader, its rank's otherwise, none for a non-member.
-func (cl *Clan) MemberPrivileges(objectID int32) int32 {
+// PrivilegesAt returns the privilege mask objectID holds at power grade
+// rank: every privilege for the leader, the rank's otherwise. It takes the
+// rank from the caller, so it also answers for a member the roster no longer
+// lists.
+func (cl *Clan) PrivilegesAt(objectID int32, rank int) int32 {
 	cl.mu.RLock()
 	defer cl.mu.RUnlock()
-	return cl.memberPrivilegesLocked(objectID)
+	return cl.privilegesAtLocked(objectID, rank)
 }
 
-func (cl *Clan) memberPrivilegesLocked(objectID int32) int32 {
+func (cl *Clan) privilegesAtLocked(objectID int32, rank int) int32 {
 	if objectID == cl.leaderID {
 		return int32(PrivAll)
 	}
+	return cl.privileges[rank]
+}
+
+// memberPrivilegesLocked is privilegesAtLocked at the rank the roster holds
+// for objectID; none for a non-member.
+func (cl *Clan) memberPrivilegesLocked(objectID int32) int32 {
 	m, ok := cl.members[objectID]
-	if !ok {
+	if !ok && objectID != cl.leaderID {
 		return int32(PrivNone)
 	}
-	return cl.privileges[m.PowerGrade]
+	return cl.privilegesAtLocked(objectID, m.PowerGrade)
 }
 
 // HasPrivilege reports whether objectID holds p. It takes cl.mu for

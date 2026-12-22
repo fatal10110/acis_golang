@@ -33,18 +33,11 @@ func (l *GameClientLink) clanFields(live *livePlayer) serverpackets.ClanFields {
 	if info.AllyID == 0 {
 		info.AllyCrestID = 0
 	}
-	leader := info.LeaderID == live.ObjectID()
-	// The leader holds every privilege whatever its rank; anyone else holds
-	// its rank's, which outlives its roster entry.
-	privileges := int32(clan.PrivAll)
-	if !leader {
-		privileges = cl.RankPrivileges(m.PowerGrade)
-	}
 	return serverpackets.ClanFields{
 		CrestID: info.CrestID, CrestLargeID: info.CrestLarge,
 		AllyID: info.AllyID, AllyCrestID: info.AllyCrestID,
-		Leader:     leader,
-		Privileges: privileges,
+		Leader:     info.LeaderID == live.ObjectID(),
+		Privileges: cl.PrivilegesAt(live.ObjectID(), m.PowerGrade),
 		PledgeType: int32(m.PledgeType),
 	}
 }
