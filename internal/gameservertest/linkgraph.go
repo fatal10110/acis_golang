@@ -92,7 +92,7 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 	validator, state, levels := v.Sessions, v.State, v.Data.Levels
 	chars, items, shortcuts, hennas := v.Characters, v.Items, v.Shortcuts, v.Hennas
 	recipeBooks, subclasses, relations := v.RecipeBooks, v.Subclasses, v.Friends
-	crests, cursed, cursedState := b.crests, v.Data.CursedWeapons, v.CursedWeapons
+	crests, cursedState := b.crests, v.CursedWeapons
 	effectEnv, groundItems, clock, playerClock := v.EffectEnv, v.Ground, v.GameClock, v.PlayerClock
 	shadowItems, templates := v.ShadowItems, v.Data.Players
 	var worldObjects *gamemanager.WorldObjects
@@ -173,7 +173,6 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 		Spellbooks:       v.Spellbooks,
 		SignsPriest:      &signsPriest,
 		SkillTrees:       v.Data.Trees,
-		CursedWeapons:    cursed,
 		World:            state,
 		NPCs:             o.npcs, // nil without WithNPCs, unlike the roster's table
 		Geo:              bootGeo(o.geo),

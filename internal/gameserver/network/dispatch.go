@@ -43,7 +43,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/armorset"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/augmentation"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/fish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/observer"
@@ -329,16 +328,15 @@ type GameClientLink struct {
 	templates     *player.TemplateTable
 	itemTemplates *item.Table
 	// armorSets is the loaded armor set data //item set lists and grants.
-	armorSets     *armorset.Table
-	html          *datacache.HTML
-	crests        *datacache.Crests
-	skills        *skillstate.Persistence
-	spellbooks    modelskill.BookPolicy
-	skillTrees    *modelskill.Trees
-	cursedWeapons *entity.CursedWeaponTable
-	cursed        *cursedweapon.Manager // the cursed weapons' lifecycle; nil when disabled
-	world         *world.State
-	npcs          *npc.Table
+	armorSets  *armorset.Table
+	html       *datacache.HTML
+	crests     *datacache.Crests
+	skills     *skillstate.Persistence
+	spellbooks modelskill.BookPolicy
+	skillTrees *modelskill.Trees
+	cursed     *cursedweapon.Manager // the cursed weapons' lifecycle; nil when disabled
+	world      *world.State
+	npcs       *npc.Table
 	// movies holds the camera shots //sequence records for //movie, shared
 	// by every game master.
 	movies movieBoard
@@ -594,7 +592,6 @@ type GameClientLinkConfig struct {
 	Skills        *skillstate.Persistence
 	Spellbooks    modelskill.BookPolicy
 	SkillTrees    *modelskill.Trees
-	CursedWeapons *entity.CursedWeaponTable
 	CursedRuntime *cursedweapon.Manager // the cursed weapons' lifecycle; nil when disabled
 	World         *world.State
 	NPCs          *npc.Table
@@ -896,7 +893,6 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		skills:        cfg.Skills,
 		spellbooks:    cfg.Spellbooks,
 		skillTrees:    cfg.SkillTrees,
-		cursedWeapons: cfg.CursedWeapons,
 		cursed:        cfg.CursedRuntime,
 		world:         cfg.World,
 		npcs:          cfg.NPCs,

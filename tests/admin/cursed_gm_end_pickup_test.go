@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"encoding/binary"
+	"sync/atomic"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
@@ -123,4 +125,75 @@ func TestAdminReloadCursedWeaponHeldByPickup(t *testing.T) {
 		t.Fatal("//reload cw did not announce Akamanah gone")
 	}
 	pickUpDeadAkamanah(t, srv, gmID, ground)
+}
+
+// TestAdminReloadDroppingCursedWeaponHeldByPickup: //reload cw drops
+// Akamanah from the weapons while a pickup holds its ground item. The picker
+// is left no copy of the weapon the reload ended.
+func TestAdminReloadDroppingCursedWeaponHeldByPickup(t *testing.T) {
+	t.Parallel()
+	fresh := cursedWeaponTable(t, zaricheID)
+	srv, gmID := bootCursedAdmin(t, 0, gameservertest.WithDataReloads(network.DataReloads{
+		CursedWeapons: func() (*entity.CursedWeaponTable, error) { return fresh, nil },
+	}))
+	gm := srv.Client
+	enterWorld(t, gm)
+	ground := heldAkamanah(t, srv, gmID)
+
+	exchange(t, gm, encodeBuildCmd("reload cw"))
+	settle(t, gm)
+	if srv.CursedWeapons.IsCursed(akamanahID) {
+		t.Fatal("Akamanah is still cursed after the reload dropped it")
+	}
+	pickUpDeadAkamanah(t, srv, gmID, ground)
+}
+
+// TestReloadDroppingCursedWeaponDuringARefusedPickup: the weapons drop
+// Akamanah while a pickup that will take nothing holds its ground item. The
+// pickup lets go of an item no longer cursed, which still leaves the world.
+func TestReloadDroppingCursedWeaponDuringARefusedPickup(t *testing.T) {
+	t.Parallel()
+	srv, gmID := bootCursedAdmin(t, 0)
+	gm := srv.Client
+	enterWorld(t, gm)
+	fresh := cursedWeaponTable(t, zaricheID)
+	drop, ok := srv.CursedWeapons.RollDrop(func(int) int { return 0 })
+	if !ok || drop.ItemID != akamanahID {
+		t.Fatalf("drop = %d %v, want Akamanah", drop.ItemID, ok)
+	}
+	// Another player's loot, so the click is refused under its claim.
+	x, y, z := srv.PlayerPosition(t, gmID)
+	srv.SeedGroundItem(t, gmID+1000, akamanahID, 1, x, y, z)
+	var ground *grounditem.Item
+	for _, obj := range srv.State.Objects() {
+		if g, ok := obj.(*grounditem.Item); ok && g.ItemID() == akamanahID {
+			ground = g
+		}
+	}
+	if ground == nil || !srv.CursedWeapons.PlaceOnGround(drop, ground, location.Location{X: x, Y: y, Z: z}) {
+		t.Fatal("Akamanah not laid on the ground")
+	}
+	var reloaded atomic.Bool
+	srv.ObserveSends(t, func(payload []byte) {
+		if len(payload) < 5 || payload[0] != serverpackets.OpcodeSystemMessage ||
+			binary.LittleEndian.Uint32(payload[1:5]) != uint32(serverpackets.SystemMessageFailedToPickupS1) {
+			return
+		}
+		if reloaded.CompareAndSwap(false, true) {
+			srv.CursedWeapons.Reload(fresh)
+		}
+	})
+
+	gm.Send(encodeAction(ground.ObjectID()))
+	srv.AdvanceUntil(t, "ended weapon's item gone", func() bool {
+		_, lying := srv.State.Object(ground.ObjectID())
+		return !lying
+	})
+	settle(t, gm)
+	if !reloaded.Load() {
+		t.Fatal("the pickup was never refused")
+	}
+	if held := onlineCharacter(t, srv, gmID).Inventory().ItemByTemplateID(akamanahID); held != nil {
+		t.Fatal("the refused pickup took Akamanah")
+	}
 }

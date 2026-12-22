@@ -1236,7 +1236,6 @@ type Server struct {
 	groundStore   *gamesql.GroundItemStore
 	spawnStore    *gamesql.SpawnStore
 	serverCrash   *gamesql.ServerCrashStore
-	cursedWeapons *entity.CursedWeaponTable
 	autosave      *task.Autosave
 	gameClock     *task.GameClock
 	autosaveClock *autosaveClock
@@ -1787,19 +1786,9 @@ func (s *Server) FlushItems(tb testing.TB) {
 // mid-test instead of tearing the server down.
 func (s *Server) FlushGroundItems(tb testing.TB) {
 	tb.Helper()
-	if err := s.groundStore.Save(context.Background(), s.GroundItems.Snapshots(s.skipCursedGroundItem)); err != nil {
+	if err := s.groundStore.Save(context.Background(), s.GroundItems.Snapshots(s.CursedWeapons.IsCursed)); err != nil {
 		tb.Fatalf("save ground items: %v", err)
 	}
-}
-
-// skipCursedGroundItem excludes cursed weapon item ids from ground-item
-// persistence, matching Java's ItemsOnGroundTaskManager.save() skip.
-func (s *Server) skipCursedGroundItem(itemID int32) bool {
-	if s.cursedWeapons == nil {
-		return false
-	}
-	_, ok := s.cursedWeapons.Weapon(itemID)
-	return ok
 }
 
 // shutdownDrainTimeout bounds each final flush Shutdown runs, mirroring the
@@ -1829,7 +1818,7 @@ func (s *Server) Drain(tb testing.TB) {
 	if err := s.persist.Flush(ctx); err != nil {
 		tb.Fatalf("shutdown persistence flush: %v", err)
 	}
-	if err := s.groundStore.Save(ctx, s.GroundItems.Snapshots(s.skipCursedGroundItem)); err != nil {
+	if err := s.groundStore.Save(ctx, s.GroundItems.Snapshots(s.CursedWeapons.IsCursed)); err != nil {
 		tb.Fatalf("shutdown ground-item save: %v", err)
 	}
 	if s.spawnStore != nil {
@@ -2257,7 +2246,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	o.skills = graph.Skills
 	relationRows := graph.Relations
 	relations := graph.Friends
-	cursed := graph.Data.CursedWeapons
 	cursedState := graph.CursedWeapons
 
 	loginLink := bl.loginLink
@@ -2653,7 +2641,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		login:               login,
 		groundStore:         groundStore,
 		serverCrash:         gamesql.NewServerCrashStore(db),
-		cursedWeapons:       cursed,
 		autosave:            autosave,
 		gameClock:           clock,
 		autosaveClock:       taskClocks.autosave,

@@ -241,7 +241,4 @@ func (l *GameClientLink) replaceCursedWeapons(fresh *entity.CursedWeaponTable) {
 	for _, end := range l.cursed.Reload(fresh) {
 		l.endCursedWeapon(end, nil)
 	}
-	if l.cursedWeapons != nil {
-		l.cursedWeapons.Replace(fresh)
-	}
 }

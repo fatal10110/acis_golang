@@ -22,7 +22,7 @@ import (
 // field for both.
 var linkConfigFields = []string{
 	"Flow", "Belongings", "Combat", "Summoning", "Enchanting", "LoginLink", "Roster", "Subclasses", "Recipes", "Merchant",
-	"Multisells", "Templates", "ItemTemplates", "HTML", "Crests", "Skills", "Spellbooks", "SkillTrees", "CursedWeapons",
+	"Multisells", "Templates", "ItemTemplates", "HTML", "Crests", "Skills", "Spellbooks", "SkillTrees",
 	"CursedRuntime", "World", "NPCs", "Doors", "Geo", "GeoBugs", "Zones", "IDs", "Fences", "Effects", "Positions", "GameClock",
 	"SevenSigns", "Festival", "SignsPriest", "Water", "ShadowItems", "Persist", "ItemWrites", "PersistWait", "CharacterSaves",
 	"Olympiad", "Heroes", "RaidPoints", "Queues", "Restarts", "ClanHallData", "CastleData", "Observers", "Levels", "Admin",
