@@ -135,6 +135,9 @@ var HexID = []byte{0x01, 0x02, 0x03, 0x04}
 type Option func(*options)
 
 type options struct {
+	// linkIDs wraps the client link's object id allocator
+	// (WithLinkObjectIDs); nil leaves it the server's own.
+	linkIDs func(next func() (int32, error)) func() (int32, error)
 	// trustGameServer makes the login server trust this game server
 	// (WithTrustedGameServer).
 	trustGameServer bool
