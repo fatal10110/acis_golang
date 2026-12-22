@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -119,9 +120,9 @@ func TestFestivalChallengeAndMonsterReach(t *testing.T) {
 	x, y, z := f.srv.PlayerPosition(t, f.players[2].id)
 	stray := f.srv.SpawnHostileNPCKindAt(t, "FestivalMonster", location.Location{X: x + 40, Y: y, Z: z})
 	f.quiet(t)
-	f.players[2].c.Send(encodeAction(stray.ObjectID(), x, y, z))
+	f.players[2].c.Send(clientwire.Action(stray.ObjectID(), int32(x), int32(y), int32(z), false))
 	assertOpcodes(t, drainFrames(t, f.players[2].c), []byte{serverpackets.OpcodeActionFailed}, "non-participant selecting a festival monster")
-	f.players[0].c.Send(encodeAction(stray.ObjectID(), x, y, z))
+	f.players[0].c.Send(clientwire.Action(stray.ObjectID(), int32(x), int32(y), int32(z), false))
 	if _, ok := firstFrame(drainFrames(t, f.players[0].c), serverpackets.OpcodeMyTargetSelected); !ok {
 		t.Fatal("a participant could not select a festival monster")
 	}

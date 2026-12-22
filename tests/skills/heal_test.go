@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -200,7 +201,7 @@ func TestHealOtherPlayerSendsStatusBeforeRestoredBy(t *testing.T) {
 
 	before, maxHP := damageToHealHeadroom(t, srv, patientID, headroom)
 	x, y, z := srv.PlayerPosition(t, patientID)
-	healer.Send(encodeAction(patientID, int32(x), int32(y), int32(z), false))
+	healer.Send(clientwire.Action(patientID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, healer)
 	drainUntilQuiet(t, patient)
 
@@ -485,7 +486,7 @@ func TestHealEffectOtherCastSendsHPRestoredByHealer(t *testing.T) {
 
 	before, maxHP := damageToHealHeadroom(t, srv, patientID, headroom)
 	x, y, z := srv.PlayerPosition(t, patientID)
-	healer.Send(encodeAction(patientID, int32(x), int32(y), int32(z), false))
+	healer.Send(clientwire.Action(patientID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, healer)
 	drainUntilQuiet(t, patient)
 

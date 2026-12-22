@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -30,7 +31,7 @@ func TestMovementUpdatesWorldState(t *testing.T) {
 
 	target := location.Location{X: 80, Y: 70, Z: 30}
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(target, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, spawn, 1))
 	expectGroundClickAck(t, c)
 	reply := c.Read()
 	if reply[0] != serverpackets.OpcodeMoveToLocation {
@@ -69,7 +70,7 @@ func TestSwimmingPlayerRisesPastWaterSurface(t *testing.T) {
 	drainQuiet(t, c)
 	objID := srv.SoleObjectID(t)
 	target := location.Location{X: 300, Y: 200, Z: 200}
-	c.Send(encodeMoveBackwardToLocation(target, target, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, target, 1))
 	expectGroundClickAck(t, c)
 	reply := c.Read()
 	if reply[0] != serverpackets.OpcodeMoveToLocation {
@@ -96,7 +97,7 @@ func TestMoveBackwardToLocationRejectsBeyond9900Units(t *testing.T) {
 
 	origin := location.Location{X: 0, Y: 0, Z: 0}
 	target := location.Location{X: 10000, Y: 0, Z: 0} // 10000 > 9900 cap
-	c.Send(encodeMoveBackwardToLocation(target, origin, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, origin, 1))
 	reply := c.Read()
 	if reply[0] != serverpackets.OpcodeActionFailed {
 		t.Fatalf("opcode = %#x, want ActionFailed (%#x)", reply[0], serverpackets.OpcodeActionFailed)
@@ -124,7 +125,7 @@ func TestBlockedWalkBroadcastsSameCellMoveToLocation(t *testing.T) {
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
 	target := location.Location{X: 80, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(target, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(target, spawn, 1))
 	expectGroundClickAck(t, c)
 	reply := c.Read()
 	if reply[0] != serverpackets.OpcodeMoveToLocation {
@@ -177,7 +178,7 @@ func TestRunStartsAtWalkSpeed(t *testing.T) {
 	}
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation (%#x)", reply[0], serverpackets.OpcodeMoveToLocation)
@@ -254,7 +255,7 @@ func TestRunStartWalkFloorAllowsMillisecondTruncation(t *testing.T) {
 	walk := character.WalkSpeed()
 
 	spawn := location.Location{X: 10, Y: 20, Z: 30}
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: 3_000, Y: 20, Z: 30}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation (%#x)", reply[0], serverpackets.OpcodeMoveToLocation)

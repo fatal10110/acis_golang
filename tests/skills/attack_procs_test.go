@@ -12,12 +12,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The fixture weapons: the suite catalog's Sword (30), Bow (14) and Wooden
@@ -83,10 +82,7 @@ func bootArmedOpts(t *testing.T, opts []gameservertest.Option, defs []modelskill
 	}
 	startInWorld(t, c)
 	for _, objectID := range objects {
-		w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-		w.WriteInt32(objectID)
-		w.WriteInt32(0)
-		c.Send(w.Bytes())
+		c.Send(clientwire.UseItem(objectID, false))
 		srv.InventoryUpdates.Tick()
 		drainUntilQuiet(t, c)
 	}
@@ -432,7 +428,7 @@ func landMDAM(t *testing.T, srv *gameservertest.Server, objID int32, hostile *np
 	c := srv.Client
 	full := hostile.CurrentHP()
 	px, py, pz := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, c)
 	c.Send(encodeRequestMagicSkillUse(mdamSkill, false, false))
 	srv.AdvanceUntil(t, "MDAM lands", func() bool { return hostile.CurrentHP() < full })

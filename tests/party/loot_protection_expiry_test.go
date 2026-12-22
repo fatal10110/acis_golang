@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -79,7 +80,7 @@ func TestLootProtectionLiftsAtItsDeadline(t *testing.T) {
 
 			g.srv.Advance(t, tc.protect-time.Millisecond)
 			g.quiet(t)
-			g.players[1].c.Send(encodeAction(drop.ObjectID, drop.X, drop.Y, drop.Z))
+			g.players[1].c.Send(clientwire.Action(drop.ObjectID, int32(drop.X), int32(drop.Y), int32(drop.Z), false))
 			g.srv.Settle(t)
 			requireMessage(t, "Looter", drainFrames(t, g.players[1].c), serverpackets.SystemMessageFailedToPickupS1, lootPotionID)
 			if got := g.carried(t, 1, lootPotionID); got != 0 {
@@ -87,7 +88,7 @@ func TestLootProtectionLiftsAtItsDeadline(t *testing.T) {
 			}
 
 			g.srv.Advance(t, time.Millisecond)
-			g.players[1].c.Send(encodeAction(drop.ObjectID, drop.X, drop.Y, drop.Z))
+			g.players[1].c.Send(clientwire.Action(drop.ObjectID, int32(drop.X), int32(drop.Y), int32(drop.Z), false))
 			g.srv.SettlePickup(t, g.players[1].id)
 			requireNoMessage(t, "Looter", drainFrames(t, g.players[1].c), serverpackets.SystemMessageFailedToPickupS1)
 			if got := g.carried(t, 1, lootPotionID); got != 1 {

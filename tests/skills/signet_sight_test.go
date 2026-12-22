@@ -10,6 +10,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -186,12 +188,12 @@ func TestSignetPointClickAnswersActionFailed(t *testing.T) {
 		name  string
 		frame []byte
 	}{
-		{"plain", encodeAction(point.ObjectID(), 0, 0, 0, false)},
-		{"shift", encodeAction(point.ObjectID(), 0, 0, 0, true)},
+		{"plain", clientwire.Action(point.ObjectID(), 0, 0, 0, false)},
+		{"shift", clientwire.Action(point.ObjectID(), 0, 0, 0, true)},
 		{"forced", encodeAttackRequestOn(point.ObjectID())},
 		// A second plain click would act on a selected point; it is not
 		// selected, so it is refused like the first.
-		{"again", encodeAction(point.ObjectID(), 0, 0, 0, false)},
+		{"again", clientwire.Action(point.ObjectID(), 0, 0, 0, false)},
 	} {
 		c.Send(click.frame)
 		failed := 0
@@ -224,15 +226,10 @@ func selectedTarget(t *testing.T, srv *gameservertest.Server, objID int32) world
 
 // encodeMoveFrom is MoveBackwardToLocation to target, sent from origin.
 func encodeMoveFrom(target, origin [3]int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range target {
-		w.WriteInt32(v)
+	at := func(p [3]int32) location.Location {
+		return location.Location{X: int(p[0]), Y: int(p[1]), Z: int(p[2])}
 	}
-	for _, v := range origin {
-		w.WriteInt32(v)
-	}
-	w.WriteInt32(1)
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(at(target), at(origin), 1)
 }
 
 // encodeAttackRequestOn is an AttackRequest on objectID.

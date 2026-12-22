@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -156,7 +157,7 @@ func bootPVPPair(t *testing.T, strike modelskill.Definition, victimLevel int) *p
 	drainUntilQuiet(t, vc)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(victim.ID, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(victim.ID, hostileX, hostileY, hostileZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeValidateLocation, "click ValidateLocation")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMyTargetSelected, "MyTargetSelected")
 	drainUntilQuiet(t, c)

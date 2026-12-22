@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -52,7 +53,7 @@ func TestReviveInWaterRestartsBreathOnNextMove(t *testing.T) {
 
 	x, y, z := srv.PlayerPosition(t, objID)
 	from := location.Location{X: x, Y: y, Z: z}
-	srv.Client.Send(encodeMoveBackwardToLocation(location.Location{X: x + 500, Y: y, Z: z}, from, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(location.Location{X: x + 500, Y: y, Z: z}, from, 1))
 	expectGroundClickAck(t, srv.Client)
 	if reply := srv.Client.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("move opcode = %#x, want MoveToLocation", reply[0])

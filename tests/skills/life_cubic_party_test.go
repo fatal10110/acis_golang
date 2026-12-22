@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -51,7 +52,7 @@ func TestLifeCubicHealsWoundedPartyMember(t *testing.T) {
 	startInWorldAmongPlayers(t, member)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodePartyInvite("Member"))
+	c.Send(clientwire.JoinParty("Member", 0))
 	drainUntilQuiet(t, c)
 	member.Send(encodePartyAnswer(1))
 	drainUntilQuiet(t, member)
@@ -102,13 +103,6 @@ func TestLifeCubicHealsWoundedPartyMember(t *testing.T) {
 	if hp := srv.PlayerCurrentHP(t, ownerID); hp != ownerHP {
 		t.Fatalf("owner HP = %d, want untouched %d", hp, ownerHP)
 	}
-}
-
-func encodePartyInvite(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func encodePartyAnswer(response int32) []byte {

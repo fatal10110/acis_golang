@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -90,7 +91,7 @@ func bootUnlockOpts(t *testing.T, extra []gameservertest.Option, def modelskill.
 // selectTarget clicks objectID and drains the selection answer.
 func selectTarget(t *testing.T, c *testsupport.ScriptedClient, objectID int32) {
 	t.Helper()
-	c.Send(encodeAction(objectID, 0, 0, 0, false))
+	c.Send(clientwire.Action(objectID, 0, 0, 0, false))
 	for range 10 {
 		frame := c.Read()
 		if frame[0] == serverpackets.OpcodeMyTargetSelected {

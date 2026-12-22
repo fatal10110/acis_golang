@@ -160,7 +160,7 @@ func partyPair(t *testing.T, leaderCond, mateCond string, opts ...gameservertest
 	srv.ReadQueued(t, mateClient)
 	srv.ReadQueued(t, srv.Client)
 
-	srv.Client.Send(encodeJoinParty("Mate"))
+	srv.Client.Send(clientwire.JoinParty("Mate", 0))
 	srv.ReadQueued(t, mateClient)
 	mateClient.Send(encodeAnswerJoinParty(1))
 	srv.ReadQueued(t, mateClient)
@@ -322,13 +322,6 @@ func TestClanLeaderLookups(t *testing.T) {
 			t.Errorf("the leader's state with no NPC: cond %d", got)
 		}
 	})
-}
-
-func encodeJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func encodeAnswerJoinParty(response int32) []byte {

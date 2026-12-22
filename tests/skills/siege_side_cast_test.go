@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -118,7 +119,7 @@ func bootSiegeSideScene(t *testing.T, def modelskill.Definition, knightsSide, ri
 		}
 	}
 	x, y, z := srv.PlayerPosition(t, s.strangerID)
-	s.caster.Send(encodeAction(s.strangerID, int32(x), int32(y), int32(z), false))
+	s.caster.Send(clientwire.Action(s.strangerID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, s.caster)
 	return s
 }

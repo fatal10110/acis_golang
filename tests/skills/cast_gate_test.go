@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -227,11 +228,11 @@ func TestWalkingInsufficientMPTargetedCastLeavesHeading(t *testing.T) {
 	drainUntilQuiet(t, patient)
 
 	px, py, pz := srv.PlayerPosition(t, patientID)
-	caster.Send(encodeAction(patientID, int32(px), int32(py), int32(pz), false))
+	caster.Send(clientwire.Action(patientID, int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, caster)
 	drainUntilQuiet(t, patient)
 
-	caster.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	caster.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, caster)
 	assertFrameOpcode(t, caster.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 	drainUntilQuiet(t, patient)

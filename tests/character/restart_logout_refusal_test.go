@@ -7,16 +7,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
-
-func encodeUseItemForEnchant(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
-}
 
 func enterWorld(t *testing.T, c *testsupport.ScriptedClient) {
 	t.Helper()
@@ -53,7 +47,7 @@ func TestEnchantSelectionBlocksRestartAndLogout(t *testing.T) {
 
 	enterWorld(t, c)
 
-	c.Send(encodeUseItemForEnchant(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSelectItemToEnchant)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeChooseInventoryItem {
 		t.Fatalf("opcode = %#x, want ChooseInventoryItem (%#x)", reply[0], serverpackets.OpcodeChooseInventoryItem)

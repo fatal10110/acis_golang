@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Owner decision on #5062 (a deliberate divergence from the reference,
@@ -161,7 +162,7 @@ func TestSummonFriendSummonerLeavingDropsRequest(t *testing.T) {
 		third, thirdID := w.enterThirdCaster(t)
 
 		x, y, z := w.srv.PlayerPosition(t, w.targetID)
-		third.Send(encodeAction(w.targetID, int32(x), int32(y), int32(z), false))
+		third.Send(clientwire.Action(w.targetID, int32(x), int32(y), int32(z), false))
 		drainUntilQuiet(t, third)
 		drainUntilQuiet(t, w.target)
 		third.Send(encodeRequestMagicSkillUse(summonConfirmSkill, false, false))

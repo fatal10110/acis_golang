@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q350"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -144,7 +145,7 @@ func (w *dialogWorld) chargeCrystalThen(t *testing.T, crystal int32, full bool, 
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.Client.Send(encodeTutorialAction(mob.ObjectID(), w.at))
 	w.srv.ReadQueued(t, w.srv.Client)
-	w.srv.Client.Send(encodeUseItem(crystal))
+	w.srv.Client.Send(clientwire.UseItem(crystal, false))
 	started := false
 	w.srv.AdvanceUntil(t, "Soul Crystal cast starts", func() bool {
 		started = started || w.srv.PlayerCastingNow(t, w.player)

@@ -7,10 +7,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // poleBandDoorX puts the door's center past the pole's 66-unit range plus
@@ -49,10 +48,7 @@ func TestPoleSwingReachesDoorByItsRadius(t *testing.T) {
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeCharSelected, "CharSelected")
 	c.Send(encodeEnterWorld())
 	drainUntilQuiet(t, c)
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(pole)
-	w.WriteInt32(0)
-	c.Send(w.Bytes())
+	c.Send(clientwire.UseItem(pole, false))
 	srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, c)
 

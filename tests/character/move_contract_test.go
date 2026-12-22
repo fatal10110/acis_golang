@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -90,7 +91,7 @@ func TestMoveBackwardToLocationZeroSpeedRejected(t *testing.T) {
 		{X: 3_100, Y: y, Z: z - collision},
 		{X: 3_000 + 9_900, Y: y, Z: z - collision},
 	} {
-		frames := framesBeforeItemList(t, srv.Client, encodeMoveBackwardToLocation(target, here, 1))
+		frames := framesBeforeItemList(t, srv.Client, clientwire.MoveBackwardToLocation(target, here, 1))
 		if len(frames) != 2 || frames[0][0] != serverpackets.OpcodeActionFailed || frames[1][0] != serverpackets.OpcodeSystemMessage {
 			ops := make([]byte, len(frames))
 			for i, f := range frames {

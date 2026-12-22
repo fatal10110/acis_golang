@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -105,7 +106,7 @@ func TestScriptActiveWeaponItemID(t *testing.T) {
 	if got := weapon(); got != x1Fists {
 		t.Fatalf("ActiveWeaponItemID() with an empty right hand = %d, want the fists %d", got, x1Fists)
 	}
-	srv.Client.Send(encodeUseItem(sword))
+	srv.Client.Send(clientwire.UseItem(sword, false))
 	srv.AdvanceUntil(t, "the sword is the active weapon", func() bool { return weapon() == swordID })
 }
 

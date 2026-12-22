@@ -289,10 +289,10 @@ func (w *q620World) talk(t *testing.T, who string, obj int32, events ...string) 
 		c.Send(encodeTutorialAction(obj, w.at))
 		w.srv.ReadQueued(t, c)
 	}
-	c.Send(encodeBypass(fmt.Sprintf("npc_%d_Quest", obj)))
+	c.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest", obj)))
 	out := w.lines(t, who)
 	for _, ev := range events {
-		c.Send(encodeBypass("Quest " + q620Name + " " + ev))
+		c.Send(clientwire.Bypass("Quest " + q620Name + " " + ev))
 		out = w.lines(t, who)
 	}
 	return out
@@ -306,7 +306,7 @@ func (w *q620World) arrive(t *testing.T) {
 	for _, id := range w.ids {
 		x, y, z := w.srv.PlayerPosition(t, id)
 		from := location.Location{X: x, Y: y, Z: z}
-		w.clients[id].Send(encodeMoveBackwardToLocation(location.Location{X: x + 30, Y: y, Z: z}, from))
+		w.clients[id].Send(clientwire.MoveBackwardToLocation(location.Location{X: x + 30, Y: y, Z: z}, from, 1))
 	}
 	w.srv.Advance(t, 5*time.Second)
 	for _, c := range w.clients {

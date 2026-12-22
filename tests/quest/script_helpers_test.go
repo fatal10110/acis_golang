@@ -14,10 +14,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The drop goldens' quest item, and the shared catalog's weapons and
@@ -397,7 +396,7 @@ func TestScriptTakeUnequipsAWornItem(t *testing.T) {
 	wear := func(itemID int32) *item.Instance {
 		t.Helper()
 		inst := inv.ItemByTemplateID(itemID)
-		srv.Client.Send(encodeUseItem(inst.ObjectID))
+		srv.Client.Send(clientwire.UseItem(inst.ObjectID, false))
 		srv.ReadQueued(t, srv.Client)
 		if !inst.Equipped() {
 			t.Fatalf("item %d was not put on", itemID)
@@ -538,13 +537,6 @@ func TestQuestAbortTakesQuestItems(t *testing.T) {
 	if got := itemRows(t, srv, objID); len(got) != 0 {
 		t.Fatalf("item rows after the abort = %v", got)
 	}
-}
-
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 // itemRows returns ownerID's inventory rows as item id to count, summed.

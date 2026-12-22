@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -127,7 +128,7 @@ func TestRecommendationFlow(t *testing.T) {
 		t.Fatalf("unknown target message %d, want 242", got.id)
 	}
 
-	giver.Send(encodeAction(takerID, 0, 0, 0, false))
+	giver.Send(clientwire.Action(takerID, 0, 0, 0, false))
 	drainQuiet(t, giver)
 	drainQuiet(t, taker)
 
@@ -159,14 +160,14 @@ func TestRecommendationFlow(t *testing.T) {
 		t.Fatalf("repeat message %d, want 832", got.id)
 	}
 	// The taker selects itself and is refused before its level is checked.
-	taker.Send(encodeAction(takerID, 0, 0, 0, false))
+	taker.Send(clientwire.Action(takerID, 0, 0, 0, false))
 	drainQuiet(t, taker)
 	taker.Send(encodeRequestEvaluate(takerID))
 	if got := parseSystemMessage(t, taker.Read()); got.id != 829 {
 		t.Fatalf("self message %d, want 829", got.id)
 	}
 	// The level-1 taker cannot recommend the giver.
-	taker.Send(encodeAction(giverID, 0, 0, 0, false))
+	taker.Send(clientwire.Action(giverID, 0, 0, 0, false))
 	drainQuiet(t, taker)
 	drainQuiet(t, giver)
 	taker.Send(encodeRequestEvaluate(giverID))
@@ -192,7 +193,7 @@ func TestRecommendationFlow(t *testing.T) {
 	drainQuiet(t, taker)
 	enterWorldQuiet(t, giver)
 	drainQuiet(t, taker)
-	giver.Send(encodeAction(takerID, 0, 0, 0, false))
+	giver.Send(clientwire.Action(takerID, 0, 0, 0, false))
 	drainQuiet(t, giver)
 	giver.Send(encodeRequestEvaluate(takerID))
 	if got := parseSystemMessage(t, giver.Read()); got.id != 832 {

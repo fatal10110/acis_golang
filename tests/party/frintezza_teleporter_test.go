@@ -24,6 +24,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/frintezza"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -298,7 +299,7 @@ func (w *fztWorld) talk(t *testing.T, i int) []string {
 	f := w.teleporter(t)
 	x, y, z := w.srv.PlayerPosition(t, p.id)
 	for range 2 {
-		p.c.Send(encodeAction(f.ObjectID(), x, y, z))
+		p.c.Send(clientwire.Action(f.ObjectID(), int32(x), int32(y), int32(z), false))
 		w.srv.Settle(t)
 		if pages := fztPageNames(drainFrames(t, p.c)); len(pages) > 0 {
 			return pages
@@ -315,9 +316,7 @@ func (w *fztWorld) bypass(t *testing.T, i int, event string) [][][]byte {
 	if got := w.talk(t, i); !slices.Equal(got, []string{"frintessa_teleporter001.htm"}) {
 		t.Fatalf("%s: first talk pages = %q, want frintessa_teleporter001.htm", w.players[i].name, got)
 	}
-	cmd := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	cmd.WriteString("Quest FrintezzaTeleporter " + event)
-	w.players[i].c.Send(cmd.Bytes())
+	w.players[i].c.Send(clientwire.Bypass("Quest FrintezzaTeleporter " + event))
 	w.srv.Settle(t)
 	out := make([][][]byte, len(w.players))
 	for j, p := range w.players {

@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/thirdclass"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // The saga evidence the traced scenarios cannot give: the sixth tablet's
@@ -78,7 +79,7 @@ func TestQ070DefenderFirstTalkPages(t *testing.T) {
 	// gets 10-04 and no second fight.
 	mateWorld := &dialogWorld{srv: w.srv, player: mate, at: w.at, roles: w.roles, npcs: w.npcs}
 	wantLines(t, "the mate's window", mateWorld.talkAs(t, mateClient, "tablet6"), w.sagaPage(t, "tablet6", "10-01.htm"))
-	mateClient.Send(encodeBypass("Quest " + q070Name + " 10-1"))
+	mateClient.Send(clientwire.Bypass("Quest " + q070Name + " 10-1"))
 	wantLines(t, "the mate's 10-1", w.render(t, w.srv.ReadQueued(t, mateClient)), w.sagaPage(t, "tablet6", "10-04.htm"))
 	if n := len(npcsOf(w.srv, defenderID)) + len(npcsOf(w.srv, attackerID)); n != 2 {
 		t.Fatalf("%d fight NPCs after the mate's 10-1, want the player's two", n)
@@ -122,7 +123,7 @@ func TestQ070DefenderFirstTalkPages(t *testing.T) {
 	other("another's fight won", "4-07.htm")
 
 	// 4-07 offers 4-2.
-	mateClient.Send(encodeBypass("Quest " + q070Name + " 4-2"))
+	mateClient.Send(clientwire.Bypass("Quest " + q070Name + " 4-2"))
 	wantLines(t, "4-2", w.render(t, w.srv.ReadQueued(t, mateClient)),
 		"S SystemMessage id=54 3:7423", w.sagaPage(t, "defender", "4-011.htm"))
 	if vars := w.srv.QuestVars(t, mate, q070Name); vars["<cond>"] != "18" || vars["attacks"] != "" {

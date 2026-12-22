@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -16,7 +17,7 @@ func TestAcceptAfterInviterLeftFormsNothing(t *testing.T) {
 	g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}, {"Third", 40}})
 	leader, member, third := g.players[0], g.players[1], g.players[2]
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, leader.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Member")
 	assertFrameOpcode(t, member.c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 
@@ -33,7 +34,7 @@ func TestAcceptAfterInviterLeftFormsNothing(t *testing.T) {
 	assertSilent(t, third.c, "bystander")
 
 	// In no party and holding no request: a fresh invitation reaches it.
-	third.c.Send(encodeJoinParty("Member", 0))
+	third.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, third.c.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "Member")
 	assertFrameOpcode(t, member.c.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 	member.c.Send(encodeAnswerJoinParty(1))

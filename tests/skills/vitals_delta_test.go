@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -59,7 +60,7 @@ func TestCPPotionThenRealDamageLeaveExactVitals(t *testing.T) {
 
 	maxCP := srv.PlayerMaxCP(t, objID)
 	want := min(maxCP, cpGaugePotionPower)
-	c.Send(encodeUseItem(potion))
+	c.Send(clientwire.UseItem(potion, false))
 	statuses, msg := selfStatusesThenMessage(t, c, objID, int32(serverpackets.SystemMessageS1CPWillBeRestored), 1)
 	assertRestoredNumber(t, msg, int32(want))
 	if cp := srv.PlayerCurrentCP(t, objID); cp != want {

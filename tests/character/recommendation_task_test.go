@@ -13,6 +13,7 @@ import (
 	scripttask "github.com/fatal10110/acis_golang/internal/gameserver/script/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
 
@@ -70,7 +71,7 @@ func bootRecommendationTask(t *testing.T, extra ...gameservertest.Option) *recom
 	w.taker = srv.DialClient(t, "player2", 1)
 	enterWorldQuiet(t, w.giver)
 	enterWorldQuiet(t, w.taker)
-	w.giver.Send(encodeAction(w.takerID, 0, 0, 0, false))
+	w.giver.Send(clientwire.Action(w.takerID, 0, 0, 0, false))
 	drainQuiet(t, w.giver)
 	drainQuiet(t, w.taker)
 	return w

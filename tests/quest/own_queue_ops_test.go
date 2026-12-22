@@ -162,7 +162,7 @@ func bootOps(t *testing.T) *opsWorld {
 func TestQuestEventInstantTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootOps(t)
-	w.srv.Client.Send(encodeBypass("Quest " + opsQuest + " jump"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + opsQuest + " jump"))
 	got := opsFrames(w.srv.ReadQueued(t, w.srv.Client))
 	want := []string{"TeleportToLocation", "NpcHtmlMessage", "ActionFailed"}
 	if !slices.Equal(got, want) {
@@ -180,7 +180,7 @@ func TestQuestEventInstantTeleportLandsBeforeThePage(t *testing.T) {
 func TestQuestEventCallSkillCastsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootOps(t)
-	w.srv.Client.Send(encodeBypass("Quest " + opsQuest + " cast"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + opsQuest + " cast"))
 	got := opsFrames(w.srv.ReadQueued(t, w.srv.Client))
 	want := append(append([]string{"MagicSkillUse"}, abortAndTeleport[:len(abortAndTeleport)-1]...), "NpcHtmlMessage", "ActionFailed")
 	if !slices.Equal(got, want) {
@@ -208,7 +208,7 @@ func TestStoredHandleOpsPostFromAnotherQueue(t *testing.T) {
 		t.Run(tc.hook, func(t *testing.T) {
 			t.Parallel()
 			w := bootOps(t)
-			w.srv.Client.Send(encodeBypass("Quest " + opsQuest + " " + tc.hook))
+			w.srv.Client.Send(clientwire.Bypass("Quest " + opsQuest + " " + tc.hook))
 			w.srv.ReadQueued(t, w.srv.Client)
 			w.srv.AdvanceUntil(t, "the engine timer fires", func() bool { return w.fired.Load() > 0 })
 			if w.moved[tc.hook].Load() {

@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -50,7 +51,7 @@ func TestWeaponOnMagicProcKillIsAnOverhit(t *testing.T) {
 	// A real M.Def keeps the cast's own power-1 MDAM from killing it.
 	hostile.AddStatFuncs([]effect.Mod{{Stat: stat.MagicDefence, Op: effect.OpSet, Value: 100}})
 	px, py, pz := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, c)
 
 	c.Send(encodeRequestMagicSkillUse(overhitCastSkill, false, false))

@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestSelectedThroneClickInteractsWithoutSitting pins StaticObject.onAction
@@ -22,7 +23,7 @@ func TestSelectedThroneClickInteractsWithoutSitting(t *testing.T) {
 	drainQuiet(t, c)
 	chair := spawnChair(t, srv, c, nil)
 
-	c.Send(encodeAction(chair.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
+	c.Send(clientwire.Action(chair.ObjectID(), int32(spawnOrigin.X), int32(spawnOrigin.Y), int32(spawnOrigin.Z), false))
 	mustReadOpcode(t, c, serverpackets.OpcodeMyTargetSelected, "select throne")
 	drainQuiet(t, c)
 	frames := clickStatic(t, c, chair, false)

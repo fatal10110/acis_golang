@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -169,7 +170,7 @@ func readDoorHit(t *testing.T, c *testsupport.ScriptedClient, objID int32, gate 
 func attackDoor(t *testing.T, c *testsupport.ScriptedClient, gate *door.Object) {
 	t.Helper()
 	selectTarget(t, c, gate.ObjectID())
-	c.Send(encodeAction(gate.ObjectID(), 0, 0, 0, false))
+	c.Send(clientwire.Action(gate.ObjectID(), 0, 0, 0, false))
 }
 
 func TestAutoAttackLowersDoorHPUnderSiege(t *testing.T) {

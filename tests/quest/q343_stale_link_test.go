@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q343"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 const (
@@ -45,7 +46,7 @@ func TestQ343CemaBuyBackWithNoOrb(t *testing.T) {
 	wantLines(t, "window", w.talk(t, "cema"), w.page(t, "cema", q343Name, "30834-07.htm"))
 
 	w.srv.RunScript(t, w.player, q343Name, func(sc *script.Script, p *script.Player) { sc.TakeItems(p, nebulite, -1) })
-	got := w.send(t, encodeBypass("Quest "+q343Name+" 30834-08.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q343Name+" 30834-08.htm"))
 	wantLines(t, "no orb", got, w.page(t, "cema", q343Name, "30834-08a.htm"))
 	if n := w.srv.PlayerItemCount(t, w.player, 57); n != 0 {
 		t.Fatalf("adena after the refusal = %d, want 0", n)

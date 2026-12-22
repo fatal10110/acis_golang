@@ -380,13 +380,7 @@ func TestTutorialHearsAdenaPickup(t *testing.T) {
 }
 
 func encodeTutorialAction(objectID int32, at location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
 // TestMemosSurviveRelog: a memo the tutorial quest sets is saved as a

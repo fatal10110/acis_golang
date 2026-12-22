@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q021"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Hidden Truth's duke and page (Q021_HiddenTruth onAdvEvent "31523-03.htm",
@@ -69,7 +70,7 @@ func TestQ021DukeCallsThePageWhoLeadsThePlayer(t *testing.T) {
 	if got := w.talk(t, "tombstone"); !shows(got, "31523-01.htm") {
 		t.Fatalf("tombstone: got %q, want 31523-01.htm", got)
 	}
-	got := w.send(t, encodeBypass("Quest "+q021Name+" 31523-03.htm"))
+	got := w.send(t, clientwire.Bypass("Quest "+q021Name+" 31523-03.htm"))
 	duke := w.spawned(t, "duke", q021Duke)
 	// The duke speaks before he is named: he reads as his object id.
 	wantLines(t, "the wake", got, say(strconv.Itoa(int(duke.ObjectID())), q021Duke, 2150),
@@ -87,7 +88,7 @@ func TestQ021DukeCallsThePageWhoLeadsThePlayer(t *testing.T) {
 	if got := w.talk(t, "duke"); !shows(got, "31524-01.htm") {
 		t.Fatalf("duke: got %q, want 31524-01.htm", got)
 	}
-	got = w.send(t, encodeBypass("Quest "+q021Name+" 31524-06.htm"))
+	got = w.send(t, clientwire.Bypass("Quest "+q021Name+" 31524-06.htm"))
 	if !shows(got, "31524-06.htm") {
 		t.Fatalf("the call: got %q, want 31524-06.htm", got)
 	}
@@ -106,7 +107,7 @@ func TestQ021DukeCallsThePageWhoLeadsThePlayer(t *testing.T) {
 	if got := w.talk(t, "bookshelf"); !shows(got, "31526-01.htm") {
 		t.Fatalf("bookshelf: got %q, want 31526-01.htm", got)
 	}
-	w.send(t, encodeBypass("Quest "+q021Name+" 31526-08.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q021Name+" 31526-08.htm"))
 	if n := len(npcsOf(w.srv, q021Page)); n != 0 {
 		t.Fatalf("%d pages after the bookshelf sent it away, want 0", n)
 	}

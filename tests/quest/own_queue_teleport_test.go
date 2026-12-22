@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -150,7 +151,7 @@ var abortAndTeleport = []string{
 func TestQuestEventTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
-	w.srv.Client.Send(encodeBypass("Quest " + teleportQuest + " go"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " go"))
 	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
 	want := append(slices.Clone(abortAndTeleport), "NpcHtmlMessage", "ActionFailed")
 	if !slices.Equal(got, want) {
@@ -170,7 +171,7 @@ func TestQuestEventTeleportLandsBeforeThePage(t *testing.T) {
 func TestOwnTimerTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
-	w.srv.Client.Send(encodeBypass("Quest " + teleportQuest + " own"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " own"))
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the player's timer fires", func() bool { return w.fired.Load() > 0 })
 	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
@@ -189,7 +190,7 @@ func TestOwnTimerTeleportLandsBeforeThePage(t *testing.T) {
 func TestAfterTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
-	w.srv.Client.Send(encodeBypass("Quest " + teleportQuest + " after"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " after"))
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the After closure runs", func() bool { return w.fired.Load() > 0 })
 	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
@@ -215,7 +216,7 @@ func TestItemUseTeleportLandsBeforeThePage(t *testing.T) {
 	if potion == nil {
 		t.Fatal("the potion was not given")
 	}
-	w.srv.Client.Send(encodeUseItem(potion.ObjectID))
+	w.srv.Client.Send(clientwire.UseItem(potion.ObjectID, false))
 	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
 	// The use's own answer, as for any item nothing else uses, goes first.
 	want := append(append([]string{"ActionFailed"}, abortAndTeleport...), "NpcHtmlMessage", "ActionFailed")
@@ -237,7 +238,7 @@ func TestItemUseTeleportLandsBeforeThePage(t *testing.T) {
 func TestStoredHandleTeleportPostsFromAnotherQueue(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
-	w.srv.Client.Send(encodeBypass("Quest " + teleportQuest + " stored"))
+	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " stored"))
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the engine timer fires", func() bool { return w.fired.Load() > 0 })
 	if w.moved["stored"].Load() {

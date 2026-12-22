@@ -12,6 +12,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -42,13 +43,6 @@ func shortcutPotionSkills(t *testing.T) *skillstate.Persistence {
 			SkillType: "DUMMY", StaticHitTime: true, StaticReuse: true, ReuseDelay: shortcutPotionSkillReuse,
 		},
 	}), gamesql.NewCharacterSkillStore(db))
-}
-
-func encodeShortcutUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 // itemShortcutReuse is the reuse part of one item shortcut entry.
@@ -157,7 +151,7 @@ func TestItemShortcutCarriesItemSkillReuse(t *testing.T) {
 
 	// The use arms a 10 s timer (the potion's reuse_delay); the shortcut's
 	// second field is the item skill's 3 s.
-	c.Send(encodeShortcutUseItem(potion))
+	c.Send(clientwire.UseItem(potion, false))
 	srv.Advance(t, time.Second)
 	drainQuiet(t, c)
 	if got := itemShortcutReuseIn(t, registerItemShortcut(t, c, 4, potion), potion); got.remaining < 8 || got.remaining > 9 ||

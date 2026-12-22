@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -138,7 +139,7 @@ func bootAssault(t *testing.T, setup assaultSetup) (*gameservertest.Server, int3
 	}
 	enterBesieged(t, srv.Client)
 	if setup.armed {
-		srv.Client.Send(encodeUseItem(sword))
+		srv.Client.Send(clientwire.UseItem(sword, false))
 		srv.InventoryUpdates.Tick()
 		drainUntilQuiet(t, srv.Client)
 	}

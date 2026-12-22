@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -15,32 +16,32 @@ func TestInviteRefusals(t *testing.T) {
 	t.Parallel()
 	t.Run("unknown name", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
-		g.players[0].c.Send(encodeJoinParty("Nobody", 0))
+		g.players[0].c.Send(clientwire.JoinParty("Nobody", 0))
 		assertStaticSystemMessage(t, g.players[0].c.Read(), serverpackets.SystemMessageFirstSelectUserToInviteToParty)
 		assertSilent(t, g.players[1].c, "bystander")
 	})
 	t.Run("self", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
-		g.players[0].c.Send(encodeJoinParty("Leader", 0))
+		g.players[0].c.Send(clientwire.JoinParty("Leader", 0))
 		assertStaticSystemMessage(t, g.players[0].c.Read(), serverpackets.SystemMessageYouHaveInvitedTheWrongTarget)
 	})
 	t.Run("target in a party", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}, {"Third", 40}})
 		g.invite(t, 0, 1, 0)
-		g.players[2].c.Send(encodeJoinParty("Member", 0))
+		g.players[2].c.Send(clientwire.JoinParty("Member", 0))
 		assertSystemMessageText(t, g.players[2].c.Read(), serverpackets.SystemMessageS1IsAlreadyInParty, "Member")
 		assertSilent(t, g.players[1].c, "target already in a party")
 	})
 	t.Run("not the leader", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}, {"Third", 40}})
 		g.invite(t, 0, 1, 0)
-		g.players[1].c.Send(encodeJoinParty("Third", 0))
+		g.players[1].c.Send(clientwire.JoinParty("Third", 0))
 		assertStaticSystemMessage(t, g.players[1].c.Read(), serverpackets.SystemMessageOnlyLeaderCanInvite)
 		assertSilent(t, g.players[2].c, "target of a member's invitation")
 	})
 	t.Run("unknown loot rule", func(t *testing.T) {
 		g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}})
-		g.players[0].c.Send(encodeJoinParty("Member", 5))
+		g.players[0].c.Send(clientwire.JoinParty("Member", 5))
 		assertSilent(t, g.players[0].c, "inviter offering no such rule")
 		assertSilent(t, g.players[1].c, "target of a rule-less invitation")
 	})
@@ -55,13 +56,13 @@ func TestInviteWaitsForReply(t *testing.T) {
 	g := bootGroup(t, []seat{{"Leader", 20}, {"Member", 30}, {"Third", 40}})
 	leader, member, third := g.players[0], g.players[1], g.players[2]
 
-	leader.c.Send(encodeJoinParty("Member", 0))
+	leader.c.Send(clientwire.JoinParty("Member", 0))
 	leader.c.Read()
 	member.c.Read()
 
-	leader.c.Send(encodeJoinParty("Third", 0))
+	leader.c.Send(clientwire.JoinParty("Third", 0))
 	assertStaticSystemMessage(t, leader.c.Read(), serverpackets.SystemMessageWaitingForAnotherReply)
-	third.c.Send(encodeJoinParty("Member", 0))
+	third.c.Send(clientwire.JoinParty("Member", 0))
 	assertSystemMessageText(t, third.c.Read(), serverpackets.SystemMessageS1IsBusyTryLater, "Member")
 
 	w := wire.NewPacketWriter(clientpackets.OpcodeTradeRequest)
@@ -94,7 +95,7 @@ func TestPartyFull(t *testing.T) {
 		g.invite(t, 0, i, 0)
 	}
 	g.quiet(t)
-	g.players[0].c.Send(encodeJoinParty("Mnine", 0))
+	g.players[0].c.Send(clientwire.JoinParty("Mnine", 0))
 	assertStaticSystemMessage(t, skipPositions(g.players[0].c), serverpackets.SystemMessagePartyFull)
 	assertSilent(t, g.players[9].c, "target of a full party's invitation")
 }

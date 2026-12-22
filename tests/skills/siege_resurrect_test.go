@@ -18,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -246,7 +247,7 @@ func (s *siegeResScene) killStranger(t *testing.T) {
 	drainUntilQuiet(t, s.caster)
 	drainUntilQuiet(t, s.stranger)
 	x, y, z := s.srv.PlayerPosition(t, s.strangerID)
-	s.caster.Send(encodeAction(s.strangerID, int32(x), int32(y), int32(z), false))
+	s.caster.Send(clientwire.Action(s.strangerID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, s.caster)
 }
 
@@ -332,7 +333,7 @@ func TestSiegeResurrectScrollGate(t *testing.T) {
 			}
 			s.killStranger(t)
 
-			s.caster.Send(encodeUseItem(s.held[resurrectionScrollID]))
+			s.caster.Send(clientwire.UseItem(s.held[resurrectionScrollID], false))
 			frames := collectUntilQuiet(t, s.caster)
 			if hq {
 				if !slices.Contains(opcodes(frames), serverpackets.OpcodeMagicSkillUse) {

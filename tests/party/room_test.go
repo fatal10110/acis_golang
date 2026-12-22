@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -277,7 +278,7 @@ func TestPartyRoomFollowsParty(t *testing.T) {
 	g.enterRoom(t, third, 1)
 	g.invite(t, 0, 2, 0)
 	// Fourth, in no room, is pulled in by joining the party.
-	leader.c.Send(encodeJoinParty("Fourth", 0))
+	leader.c.Send(clientwire.JoinParty("Fourth", 0))
 	g.quiet(t)
 	fourth.c.Send(encodeAnswerJoinParty(1))
 	frames = drainFrames(t, fourth.c)

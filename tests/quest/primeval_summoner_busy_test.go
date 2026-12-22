@@ -32,7 +32,7 @@ func TestPrimevalSummonerBusyKeepsTheSecondPayersFee(t *testing.T) {
 	v.srv.ReadQueued(t, v.srv.Client)
 
 	v.joinParty(t)
-	v.srv.Client.Send(encodeJoinParty("Second"))
+	v.srv.Client.Send(clientwire.JoinParty("Second", 0))
 	v.srv.ReadQueued(t, sc)
 	sc.Send(encodeAnswerJoinParty(1))
 	v.srv.ReadQueued(t, sc)
@@ -50,7 +50,7 @@ func TestPrimevalSummonerBusyKeepsTheSecondPayersFee(t *testing.T) {
 		sc.Send(encodeTutorialAction(obj, v.at))
 		v.srv.ReadQueued(t, sc)
 	}
-	sc.Send(encodeBypass(fmt.Sprintf("npc_%d_Quest PrimevalSummoner", obj)))
+	sc.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest PrimevalSummoner", obj)))
 	busy := []string{pageLine(t, "vervato005.htm"), "S ActionFailed", "S ActionFailed"}
 	if got := v.summonLines(t, v.srv.ReadQueued(t, sc)); !slices.Equal(got, busy) {
 		t.Fatalf("Second asking during the summon = %q, want %q", got, busy)

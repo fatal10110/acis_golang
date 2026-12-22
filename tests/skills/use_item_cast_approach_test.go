@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -66,7 +67,7 @@ func TestWeaponUseItemDropsGroundCastApproach(t *testing.T) {
 			_, dest, _ := gameservertest.ReadMoveToLocationCoords(t, walk)
 
 			if tc.toggle {
-				c.Send(encodeSignetUseItem(sword))
+				c.Send(clientwire.UseItem(sword, false))
 				srv.Settle(t)
 				if worn := srv.PlayerInventory(t, objID).ItemAt(itemcontainer.RHand); worn == nil || worn.ObjectID != sword {
 					t.Fatalf("right hand after the mid-walk UseItem = %v, want the sword", worn)
@@ -125,7 +126,7 @@ func TestWeaponUseItemDropsBlockedGroundCastApproach(t *testing.T) {
 	c.Send(encodeRequestExMagicSkillUseGround(200, 20, 30, 5, false, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "cast approach")
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	drainUntilQuiet(t, c)
 	if worn := srv.PlayerInventory(t, objID).ItemAt(itemcontainer.RHand); worn == nil || worn.ObjectID != sword {

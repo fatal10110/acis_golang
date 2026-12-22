@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -62,7 +63,7 @@ func folkCaster(t *testing.T, def modelskill.Definition, dx int, opts ...gameser
 	at := location.Location{X: x + dx, Y: y, Z: z}
 	folk = srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("Merchant", 30001), at)
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(folk.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+	c.Send(clientwire.Action(folk.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 	log := readFrameLog(c)
 	status := log.index(func(frame []byte) bool {
 		_, ok := statusValue(frame, folk.ObjectID(), serverpackets.StatusMaxHP)

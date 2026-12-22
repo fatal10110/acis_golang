@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -94,7 +95,7 @@ func riseUnderADeck(t *testing.T, seabedNSWE block.NSWE) func(location.Location)
 	// Clicks carry floor-level heights; the server adds the head height.
 	risen := location.Location{X: deckCellX, Y: deckCellY, Z: deckRisen}
 	at := mover.Position()
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: risen.X, Y: risen.Y, Z: risen.Z - head}, location.Location{X: at.X, Y: at.Y, Z: at.Z - head}, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: risen.X, Y: risen.Y, Z: risen.Z - head}, location.Location{X: at.X, Y: at.Y, Z: at.Z - head}, 1))
 	expectGroundClickAck(t, c)
 	waitForWorldPosition(t, srv, objID, risen)
 	readUntilQuiet(c)
@@ -104,7 +105,7 @@ func riseUnderADeck(t *testing.T, seabedNSWE block.NSWE) func(location.Location)
 
 	return func(target location.Location) (dest, at location.Location) {
 		t.Helper()
-		c.Send(encodeMoveBackwardToLocation(target, location.Location{X: risen.X, Y: risen.Y, Z: risen.Z - head}, 1))
+		c.Send(clientwire.MoveBackwardToLocation(target, location.Location{X: risen.X, Y: risen.Y, Z: risen.Z - head}, 1))
 		frames := testsupport.SyncBarrierFrames(t, c, func() { c.Send(encodeSingleOpcode(clientpackets.OpcodeRequestItemList)) }, serverpackets.OpcodeItemList)
 		i := firstOpcode(frames, serverpackets.OpcodeMoveToLocation)
 		if i < 0 {

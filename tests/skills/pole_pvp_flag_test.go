@@ -8,10 +8,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Reference: CreatureAttack.onHitTimer calls Player.updatePvPStatus once per
@@ -83,10 +82,7 @@ func TestPoleSwingPvPFlagFollowsTheMainTarget(t *testing.T) {
 			pole := srv.GiveItem(t, objID, poleWeaponID, 1)
 			seedKnownSkill(t, srv, objID, poleCountSkillID, 1)
 			startInWorld(t, c)
-			use := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-			use.WriteInt32(pole)
-			use.WriteInt32(0)
-			c.Send(use.Bytes())
+			c.Send(clientwire.UseItem(pole, false))
 			srv.InventoryUpdates.Tick()
 			drainUntilQuiet(t, c)
 			steadyHits(t, srv, objID)
@@ -133,7 +129,7 @@ func TestPoleSwingPvPFlagFollowsTheMainTarget(t *testing.T) {
 			drainUntilQuiet(t, c)
 			mainHP, splashHP := main.hp(srv, t), splash.hp(srv, t)
 
-			c.Send(encodeAction(main.id, int32(px), int32(py), int32(pz), false))
+			c.Send(clientwire.Action(main.id, int32(px), int32(py), int32(pz), false))
 			drainUntilQuiet(t, c)
 			c.Send(encodeAttackRequestOn(main.id))
 			srv.AdvanceUntil(t, "the swing landing on its main target", func() bool { return main.hp(srv, t) < mainHP })

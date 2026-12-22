@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/geo/block"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -106,7 +107,7 @@ func TestSwimStepsStayOverTheFloor(t *testing.T) {
 
 	mover := srv.PlayerMove(t, objID)
 	target := location.Location{X: 600, Y: 64, Z: 0}
-	srv.Client.Send(encodeMoveBackwardToLocation(target, mover.Position(), 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(target, mover.Position(), 1))
 	expectGroundClickAck(t, srv.Client)
 	if frame := srv.Client.Read(); frame[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("swim opcode = %#x, want MoveToLocation (%#x)", frame[0], serverpackets.OpcodeMoveToLocation)
@@ -185,7 +186,7 @@ func bootSwimmerAt(t *testing.T, zones *zone.Index, region *block.Region, start 
 	}
 	return func(target location.Location) location.Location {
 		t.Helper()
-		c.Send(encodeMoveBackwardToLocation(target, target, 1))
+		c.Send(clientwire.MoveBackwardToLocation(target, target, 1))
 		expectGroundClickAck(t, c)
 		frame := c.Read()
 		if frame[0] != serverpackets.OpcodeMoveToLocation {

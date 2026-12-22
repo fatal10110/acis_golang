@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/geo/dynamic"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
@@ -72,7 +73,7 @@ func bootAtClosedGludioStationDoor(t *testing.T) (*gameservertest.Server, int32)
 func walkFromGludioStation(t *testing.T, srv *gameservertest.Server, target location.Location) location.Location {
 	t.Helper()
 	start := gludioStationStart
-	srv.Client.Send(encodeMoveBackwardToLocation(target, start, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(target, start, 1))
 	expectGroundClickAck(t, srv.Client)
 	frame := srv.Client.Read()
 	if frame[0] != serverpackets.OpcodeMoveToLocation {

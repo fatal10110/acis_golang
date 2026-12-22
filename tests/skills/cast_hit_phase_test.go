@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -226,7 +227,7 @@ func TestFusionCastLandsForceBeforeMagicSkillUse(t *testing.T) {
 			drainUntilQuiet(t, patient)
 
 			px, py, pz := srv.PlayerPosition(t, patientID)
-			caster.Send(encodeAction(patientID, int32(px), int32(py), int32(pz), false))
+			caster.Send(clientwire.Action(patientID, int32(px), int32(py), int32(pz), false))
 			drainUntilQuiet(t, caster)
 			drainUntilQuiet(t, patient)
 

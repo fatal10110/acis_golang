@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -56,7 +57,7 @@ func TestZoneEnterWaitsForFifthPositionUpdate(t *testing.T) {
 	srv, character, objID := bootBesideWater(t)
 	spawn := besideWaterSpawn
 	mover := srv.PlayerMove(t, objID)
-	srv.Client.Send(encodeMoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
 	expectGroundClickAck(t, srv.Client)
 	if reply := srv.Client.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])
@@ -93,7 +94,7 @@ func TestZoneEnterOnArrivalBeforeFifthUpdate(t *testing.T) {
 	spawn := besideWaterSpawn
 	mover := srv.PlayerMove(t, objID)
 	dest := location.Location{X: spawn.X + 12, Y: spawn.Y, Z: spawn.Z}
-	srv.Client.Send(encodeMoveBackwardToLocation(dest, spawn, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(dest, spawn, 1))
 	expectGroundClickAck(t, srv.Client)
 	if reply := srv.Client.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])
@@ -123,7 +124,7 @@ func TestZoneEnterOnStopBeforeFifthUpdate(t *testing.T) {
 	spawn := besideWaterSpawn
 	mover := srv.PlayerMove(t, objID)
 	c := srv.Client
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])
@@ -179,7 +180,7 @@ func TestZoneEnterOnRegionCrossingBeforeFifthUpdate(t *testing.T) {
 		t.Fatalf("after the teleport: at %+v, in water %v; want at X %d, out of the zone", from, character.InWater(), start)
 	}
 
-	srv.Client.Send(encodeMoveBackwardToLocation(location.Location{X: start + 3_000, Y: y, Z: z}, from, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(location.Location{X: start + 3_000, Y: y, Z: z}, from, 1))
 	expectGroundClickAck(t, srv.Client)
 	if reply := srv.Client.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])
@@ -219,7 +220,7 @@ func TestTeleportMidWalkEntersNoZoneBeforeLeaving(t *testing.T) {
 	spawn := besideWaterSpawn
 	mover := srv.PlayerMove(t, objID)
 	c := srv.Client
-	c.Send(encodeMoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
+	c.Send(clientwire.MoveBackwardToLocation(location.Location{X: spawn.X + 3_000, Y: spawn.Y, Z: spawn.Z}, spawn, 1))
 	expectGroundClickAck(t, c)
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeMoveToLocation {
 		t.Fatalf("walk opcode = %#x, want MoveToLocation", reply[0])

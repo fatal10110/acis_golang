@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -35,7 +36,7 @@ func instantTeleportPlayer(t *testing.T, srv *gameservertest.Server, objID int32
 // position update, returning the frames its client gets.
 func stepToward(t *testing.T, srv *gameservertest.Server, from, to location.Location) [][]byte {
 	t.Helper()
-	srv.Client.Send(encodeMoveBackwardToLocation(to, from, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(to, from, 1))
 	srv.Settle(t)
 	srv.TickPositions()
 	return readUntilQuiet(srv.Client)

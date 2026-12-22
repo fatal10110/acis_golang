@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -102,7 +103,7 @@ func TestWeaponUseItemMidWalkWalksOnAfresh(t *testing.T) {
 	c := srv.Client
 	x, y, z := srv.PlayerPosition(t, objID)
 
-	c.Send(encodeMoveBackwardToLocation(int32(x+400), int32(y), int32(z)))
+	c.Send(encodeWalk(int32(x+400), int32(y), int32(z)))
 	expectGroundClickAck(t, c)
 	walk := c.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToLocation, "walk")
@@ -112,7 +113,7 @@ func TestWeaponUseItemMidWalkWalksOnAfresh(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	ax, ay, az := srv.PlayerPosition(t, objID)
 	log := readFrameLog(c)
@@ -163,7 +164,7 @@ func TestWeaponUseItemMidPickupWalkWalksOnAfresh(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(snaps[0].ObjectID, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(snaps[0].ObjectID, int32(x), int32(y), int32(z), false))
 	var dest location.Location
 	for frame := c.Read(); ; frame = c.Read() {
 		if frame[0] == serverpackets.OpcodeMoveToLocation {
@@ -176,7 +177,7 @@ func TestWeaponUseItemMidPickupWalkWalksOnAfresh(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	log := readFrameLog(c)
 	equipped := log.index(isSystemMessage(serverpackets.SystemMessageS1Equipped))
@@ -211,7 +212,7 @@ func TestWeaponUseItemLeftCurrentRetogglesOnThink(t *testing.T) {
 	c := srv.Client
 	dest := startGroundCastApproach(t, srv, objID)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	assertRightHand(t, srv, objID, sword, "after the mid-walk UseItem")
 	drainUntilQuiet(t, c)
@@ -243,11 +244,11 @@ func TestWeaponUseItemReplacedStopsRetoggling(t *testing.T) {
 	c := srv.Client
 	startGroundCastApproach(t, srv, objID)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	drainUntilQuiet(t, c)
 	x, y, z := srv.PlayerPosition(t, objID)
-	c.Send(encodeMoveBackwardToLocation(int32(x), int32(y+300), int32(z)))
+	c.Send(encodeWalk(int32(x), int32(y+300), int32(z)))
 	expectGroundClickAck(t, c)
 	walk := c.Read()
 	for walk[0] != serverpackets.OpcodeMoveToLocation {
@@ -283,7 +284,7 @@ func TestWeaponUseItemAfterCastStaysCurrent(t *testing.T) {
 	c.Send(encodeRequestMagicSkillUse(intentionCastSkillID, false, false))
 	for frame := c.Read(); frame[0] != serverpackets.OpcodeMagicSkillUse; frame = c.Read() {
 	}
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	assertRightHand(t, srv, objID, 0, "mid-cast")
 
@@ -312,7 +313,7 @@ func TestThinkMidWalkWalksOnAfresh(t *testing.T) {
 	c := srv.Client
 	x, y, z := srv.PlayerPosition(t, objID)
 
-	c.Send(encodeMoveBackwardToLocation(int32(x+400), int32(y), int32(z)))
+	c.Send(encodeWalk(int32(x+400), int32(y), int32(z)))
 	expectGroundClickAck(t, c)
 	walk := c.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToLocation, "walk")
@@ -366,13 +367,13 @@ func TestWeaponUseItemAfterDeathMidWalkWalksNowhere(t *testing.T) {
 	c := srv.Client
 	x, y, z := srv.PlayerPosition(t, objID)
 
-	c.Send(encodeMoveBackwardToLocation(int32(x+2000), int32(y), int32(z)))
+	c.Send(encodeWalk(int32(x+2000), int32(y), int32(z)))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 	dieAndRevive(t, srv, objID)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	log := readFrameLog(c)
 	if log.index(isSystemMessage(serverpackets.SystemMessageS1Equipped)) < 0 {
@@ -405,13 +406,13 @@ func TestWeaponUseItemAfterDeathMidPickupWalkWalksNowhere(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(snaps[0].ObjectID, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(snaps[0].ObjectID, int32(x), int32(y), int32(z), false))
 	for frame := c.Read(); frame[0] != serverpackets.OpcodeMoveToLocation; frame = c.Read() {
 	}
 	dieAndRevive(t, srv, objID)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	log := readFrameLog(c)
 	if log.index(isSystemMessage(serverpackets.SystemMessageS1Equipped)) < 0 {
@@ -444,7 +445,7 @@ func TestWeaponUseItemMidWalkFacesFromCaughtUpCell(t *testing.T) {
 	c := srv.Client
 	x, y, z := srv.PlayerPosition(t, objID)
 
-	c.Send(encodeMoveBackwardToLocation(int32(x+400), int32(y+137), int32(z)))
+	c.Send(encodeWalk(int32(x+400), int32(y+137), int32(z)))
 	expectGroundClickAck(t, c)
 	walk := c.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToLocation, "walk")
@@ -455,7 +456,7 @@ func TestWeaponUseItemMidWalkFacesFromCaughtUpCell(t *testing.T) {
 	bx, by, bz := srv.PlayerPosition(t, objID)
 	before := location.Location{X: bx, Y: by, Z: bz}
 
-	c.Send(encodeSignetUseItem(sword))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	ax, ay, az := srv.PlayerPosition(t, objID)
 	after := location.Location{X: ax, Y: ay, Z: az}

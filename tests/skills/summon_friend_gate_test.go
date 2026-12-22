@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -116,14 +117,14 @@ func (w summonWorld) drain(t *testing.T) {
 func (w summonWorld) selectTarget(t *testing.T, objID int32) {
 	t.Helper()
 	x, y, z := w.srv.PlayerPosition(t, objID)
-	w.caster.Send(encodeAction(objID, int32(x), int32(y), int32(z), false))
+	w.caster.Send(clientwire.Action(objID, int32(x), int32(y), int32(z), false))
 	w.drain(t)
 }
 
 // formParty invites the friend into the caster's party.
 func (w summonWorld) formParty(t *testing.T) {
 	t.Helper()
-	w.caster.Send(encodePartyInvite(summonTargetName))
+	w.caster.Send(clientwire.JoinParty(summonTargetName, 0))
 	w.drain(t)
 	w.target.Send(encodePartyAnswer(1))
 	w.drain(t)

@@ -9,10 +9,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestObserverLeavesItsParty pins observer entry from a party of three:
@@ -37,13 +37,13 @@ func TestObserverLeavesItsParty(t *testing.T) {
 	g.quiet(t)
 
 	// Select, talk, open group 618 (free seats), then take seat 632.
-	third.c.Send(encodeAction(tower.ObjectID(), x, y, z))
-	third.c.Send(encodeAction(tower.ObjectID(), x, y, z))
+	third.c.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
+	third.c.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainFrames(t, third.c)
-	third.c.Send(encodeBypass(tower, "observe_group 618"))
+	third.c.Send(encodeFolkBypass(tower, "observe_group 618"))
 	drainFrames(t, third.c)
 	g.quiet(t)
-	third.c.Send(encodeBypass(tower, "observe 632"))
+	third.c.Send(encodeFolkBypass(tower, "observe 632"))
 
 	mine := drainFrames(t, third.c)
 	assertOpcodes(t, mine[:2], []byte{serverpackets.OpcodeSystemMessage, serverpackets.OpcodePartySmallWindowDeleteAll}, "observer")
@@ -75,10 +75,9 @@ func TestObserverLeavesItsParty(t *testing.T) {
 	}
 }
 
-func encodeBypass(f *npc.Folk, command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString("npc_" + strconv.Itoa(int(f.ObjectID())) + "_" + command)
-	return w.Bytes()
+// encodeFolkBypass is the bypass a link in f's dialog sends for command.
+func encodeFolkBypass(f *npc.Folk, command string) []byte {
+	return clientwire.Bypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_" + command)
 }
 
 func firstFrame(frames [][]byte, opcode byte) ([]byte, bool) {

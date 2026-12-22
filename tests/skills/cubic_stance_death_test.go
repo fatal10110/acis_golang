@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -65,7 +66,7 @@ func summonStormCubic(t *testing.T, srv *gameservertest.Server, c *testsupport.S
 func enterStanceOn(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objID int32, hostile *npc.Hostile) {
 	t.Helper()
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	srv.AdvanceUntil(t, "opening swing", func() bool { return hostile.CurrentHP() < hostile.MaxHP() })
 	if !inAttackStance(t, srv, objID) {
 		t.Fatal("a landed swing left the player out of attack stance")
@@ -118,7 +119,7 @@ func TestStormCubicKeepsFiringAcrossTeleportUntilStanceExpires(t *testing.T) {
 	}
 	// Leaving the old neighborhood dropped the selection; pick the monster
 	// again without attacking it.
-	c.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainUntilQuiet(t, c)
 	srv.Advance(t, (lifeCubicInterval+1)*time.Second)
 	if n := cubicFires(t, queueFrames(t, c)); n == 0 {

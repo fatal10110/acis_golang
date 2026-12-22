@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -24,7 +25,7 @@ func TestMoveToLocationOnRealGeodataBroadcastsRequestedZ(t *testing.T) {
 
 	// Open ground on the station's own floor, short of the door.
 	open := location.Location{X: start.X + 5, Y: start.Y, Z: start.Z}
-	srv.Client.Send(encodeMoveBackwardToLocation(open, start, 1))
+	srv.Client.Send(clientwire.MoveBackwardToLocation(open, start, 1))
 	expectGroundClickAck(t, srv.Client)
 	frame := srv.Client.Read()
 	if frame[0] != serverpackets.OpcodeMoveToLocation {

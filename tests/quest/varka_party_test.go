@@ -84,7 +84,7 @@ func formParty(t *testing.T, srv *gameservertest.Server, leaderName string, mate
 		c.Send(clientwire.SingleOpcode(clientpackets.OpcodeEnterWorld))
 		srv.ReadQueued(t, c)
 		srv.ReadQueued(t, srv.Client)
-		srv.Client.Send(encodeJoinParty(m.name))
+		srv.Client.Send(clientwire.JoinParty(m.name, 0))
 		srv.ReadQueued(t, c)
 		c.Send(encodeAnswerJoinParty(1))
 		srv.ReadQueued(t, c)

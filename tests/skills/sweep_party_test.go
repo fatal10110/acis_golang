@@ -8,8 +8,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -61,13 +61,6 @@ func requireLootMessage(t *testing.T, who string, frames [][]byte, id int, param
 	}
 }
 
-func encodeJoinPartyWithLoot(name string, loot party.LootRule) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(int32(loot))
-	return w.Bytes()
-}
-
 // TestPartySweepFollowsTheSpoilTurn has Caster sweep a corpse its party
 // member Mate spoiled, under the by-turn rule that includes spoil: the
 // potions go to Mate, whose turn comes first, the weapon to Caster, and
@@ -75,7 +68,7 @@ func encodeJoinPartyWithLoot(name string, loot party.LootRule) []byte {
 func TestPartySweepFollowsTheSpoilTurn(t *testing.T) {
 	t.Parallel()
 	s := bootSocialScene(t, sweeperSkill())
-	s.caster.Send(encodeJoinPartyWithLoot("Mate", party.LootByTurnIncludingSpoil))
+	s.caster.Send(clientwire.JoinParty("Mate", int32(party.LootByTurnIncludingSpoil)))
 	drainUntilQuiet(t, s.caster)
 	s.mate.Send(encodePartyAnswer(1))
 	s.quiet(t)
@@ -136,7 +129,7 @@ func TestPartySweepFollowsTheSpoilTurn(t *testing.T) {
 func TestPartySweepWithoutSpoilRuleKeepsItAll(t *testing.T) {
 	t.Parallel()
 	s := bootSocialScene(t, sweeperSkill())
-	s.caster.Send(encodeJoinPartyWithLoot("Mate", party.LootByTurn))
+	s.caster.Send(clientwire.JoinParty("Mate", int32(party.LootByTurn)))
 	drainUntilQuiet(t, s.caster)
 	s.mate.Send(encodePartyAnswer(1))
 	s.quiet(t)

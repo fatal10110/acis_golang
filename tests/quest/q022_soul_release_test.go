@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestQ022SoulOfTheWellFreedWhateverKilledIt pins the owner-approved
@@ -70,7 +71,7 @@ func TestQ022SoulOfTheWellFreedWhateverKilledIt(t *testing.T) {
 			if got := w.talk(t, "well"); !shows(got, "31527-01.htm") {
 				t.Fatalf("well: got %q, want 31527-01.htm", got)
 			}
-			w.send(t, encodeBypass("Quest "+q022Name+" 31527-02.htm"))
+			w.send(t, clientwire.Bypass("Quest "+q022Name+" 31527-02.htm"))
 			var alive int
 			for _, n := range npcsOf(w.srv, q022Soul) {
 				if !n.Dead() {

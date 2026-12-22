@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q226"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -118,7 +119,7 @@ func (w *dialogWorld) talkEvent(t *testing.T, role, page, event string) []string
 	if got := w.talk(t, role); !shows(got, page) {
 		t.Fatalf("%s: got %q, want %s", role, got, page)
 	}
-	return w.send(t, encodeBypass("Quest "+q226Name+" "+event))
+	return w.send(t, clientwire.Bypass("Quest "+q226Name+" "+event))
 }
 
 // TestQ226PerrinCallsOneTatoma: Perrin's dialog sets cond 2 and calls

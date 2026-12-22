@@ -113,7 +113,7 @@ func TestWalkingCorpseMobRejectionStopsMovement(t *testing.T) {
 	mob.SetCorpseDeadline(time.Now().Add(time.Second))
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeMoveBackwardToLocation(200, 70, 30))
+	c.Send(encodeWalk(200, 70, 30))
 	expectGroundClickAck(t, c)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToLocation, "walk")
 

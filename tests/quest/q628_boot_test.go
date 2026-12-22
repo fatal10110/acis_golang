@@ -114,7 +114,7 @@ func TestQ628AbercrombieOffersItsListToASoldierOnly(t *testing.T) {
 			t.Parallel()
 			w := q628Boot(t, tc.cond, tc.badge)
 			w.interact(t, w.npcs["abercrombie"])
-			w.srv.Client.Send(encodeBypass("Quest " + q628Name + " " + tc.event))
+			w.srv.Client.Send(clientwire.Bypass("Quest " + q628Name + " " + tc.event))
 			frames := w.srv.ReadQueued(t, w.srv.Client)
 			if got := slices.Contains(q628Opcodes(frames), serverpackets.OpcodeMultiSellList); got != tc.list {
 				t.Fatalf("MultiSellList sent = %v, want %v (opcodes %x)", got, tc.list, q628Opcodes(frames))
@@ -154,7 +154,7 @@ func TestQ628SwampMonstersDropToAPartyMemberWithTheQuest(t *testing.T) {
 	fc.Send(clientwire.SingleOpcode(clientpackets.OpcodeEnterWorld))
 	w.srv.ReadQueued(t, fc)
 	w.srv.ReadQueued(t, w.srv.Client)
-	w.srv.Client.Send(encodeJoinParty("Mate"))
+	w.srv.Client.Send(clientwire.JoinParty("Mate", 0))
 	w.srv.ReadQueued(t, fc)
 	fc.Send(encodeAnswerJoinParty(1))
 	w.srv.ReadQueued(t, fc)

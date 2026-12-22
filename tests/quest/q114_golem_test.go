@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q114"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Resurrection of an Old Manager's guardian (Q114_ResurrectionOfAnOldManager
@@ -73,7 +74,7 @@ func q114World(t *testing.T, cond int, holds ...int32) *dialogWorld {
 func (w *dialogWorld) wakeGuardian(t *testing.T) []string {
 	t.Helper()
 	wantQ114Page(t, "Wendy's talk", w.talk(t, "wendy"), "32047-14a.htm")
-	return w.send(t, encodeBypass("Quest "+q114Name+" 32047-15a.htm"))
+	return w.send(t, clientwire.Bypass("Quest "+q114Name+" 32047-15a.htm"))
 }
 
 // q114Page is the start of the rendered stand-in page file of Wendy.
@@ -162,7 +163,7 @@ func TestQ114StonesShowTheDetectorsFind(t *testing.T) {
 	stone := w.spawnFolk(t, "stone", q114Stone, 40, 0, 0)
 
 	w.interact(t, stone.ObjectID())
-	w.srv.Client.Send(encodeBypass("npc_" + strconv.Itoa(int(stone.ObjectID())) + "_Quest"))
+	w.srv.Client.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(stone.ObjectID())) + "_Quest"))
 	frames := w.srv.ReadQueued(t, w.srv.Client)
 
 	screen := []byte{serverpackets.OpcodeExtended, 0x38, 0x00}

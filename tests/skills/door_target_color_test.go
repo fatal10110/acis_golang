@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -31,7 +32,7 @@ func TestSelectDoorColorsByLevelUnderSiege(t *testing.T) {
 				srv.BeginDoorSiege(t, gate.DoorID())
 			}
 			c := srv.Client
-			c.Send(encodeAction(gate.ObjectID(), 0, 0, 0, false))
+			c.Send(clientwire.Action(gate.ObjectID(), 0, 0, 0, false))
 			for range 10 {
 				frame := c.Read()
 				if frame[0] != serverpackets.OpcodeMyTargetSelected {

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -57,7 +58,7 @@ func rangeWalkCaster(t *testing.T, dx int, opts ...gameservertest.Option) (srv *
 	at = location.Location{X: x + dx, Y: y, Z: z}
 	hostile := srv.SpawnHostileNPCAt(t, at)
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainUntilQuiet(t, c)
 	return srv, c, objID, origin, at, hostile.ObjectID()
 }
@@ -205,7 +206,7 @@ func TestMoveReplacesCastApproach(t *testing.T) {
 	c.Send(encodeRequestMagicSkillUse(rangeWalkNukeID, false, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMoveToPawn, "cast approach")
 	dest := location.Location{X: origin.X, Y: origin.Y + 100, Z: origin.Z}
-	c.Send(encodeMoveBackwardToLocation(int32(dest.X), int32(dest.Y), int32(dest.Z)))
+	c.Send(encodeWalk(int32(dest.X), int32(dest.Y), int32(dest.Z)))
 	srv.Advance(t, 10*time.Second)
 
 	log := readFrameLog(c)

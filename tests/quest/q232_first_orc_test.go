@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q232"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Test of the Lord's First Orc (Q232_TestOfTheLord onAdvEvent "30649-07.htm"
@@ -83,7 +84,7 @@ func TestQ232MartankusCallsOneFirstOrc(t *testing.T) {
 	if n := len(npcsOf(w.srv, q232FirstOrc)); n != 0 {
 		t.Fatalf("%d First Orcs before the event, want 0", n)
 	}
-	if got := w.send(t, encodeBypass("Quest "+q232Name+" 30649-07.htm")); !shows(got, "30649-07.htm") {
+	if got := w.send(t, clientwire.Bypass("Quest "+q232Name+" 30649-07.htm")); !shows(got, "30649-07.htm") {
 		t.Fatalf("the event: got %q, want 30649-07.htm", got)
 	}
 	orc := w.calledFolk(t, "orc", q232FirstOrc, q232FirstOrcAt)
@@ -92,7 +93,7 @@ func TestQ232MartankusCallsOneFirstOrc(t *testing.T) {
 	}
 
 	// Another click while it stands calls no second one.
-	w.send(t, encodeBypass("Quest "+q232Name+" 30649-07.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q232Name+" 30649-07.htm"))
 	if n := len(npcsOf(w.srv, q232FirstOrc)); n != 1 {
 		t.Fatalf("%d First Orcs after the second event, want 1", n)
 	}
@@ -107,7 +108,7 @@ func TestQ232MartankusCallsOneFirstOrc(t *testing.T) {
 	if got := w.talk(t, "orc"); !shows(got, "30643-01.htm") {
 		t.Fatalf("the First Orc: got %q, want 30643-01.htm", got)
 	}
-	w.send(t, encodeBypass("Quest "+q232Name+" 30643-02.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q232Name+" 30643-02.htm"))
 	if rows := questRows(t, w.srv, w.player, q232Name); rows["<cond>"] != "7" {
 		t.Fatalf("rows %v, want cond 7", rows)
 	}
@@ -128,7 +129,7 @@ func TestQ232MartankusCallsOneFirstOrc(t *testing.T) {
 	if got := w.talk(t, "martankus"); !shows(got, "30649-08.htm") {
 		t.Fatalf("Martankus: got %q, want 30649-08.htm", got)
 	}
-	w.send(t, encodeBypass("Quest "+q232Name+" 30649-07.htm"))
+	w.send(t, clientwire.Bypass("Quest "+q232Name+" 30649-07.htm"))
 	if n := len(calledAt(w, q232FirstOrc, q232FirstOrcAt)); n != 1 {
 		t.Fatalf("%d First Orcs called after the leave, want 1", n)
 	}

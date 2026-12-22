@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // acceptSite is a quest's accept event, one per shape the accept takes:
@@ -87,7 +88,7 @@ func TestAcceptEventsRefuseOffCreated(t *testing.T) {
 			w := acceptWorld(t, site, site.vars)
 			before := questRows(t, w.srv, w.player, quest)
 			w.offerEvent(t, quest, site.event)
-			if got := w.send(t, encodeBypass("Quest "+quest+" "+site.event)); len(got) != 0 {
+			if got := w.send(t, clientwire.Bypass("Quest "+quest+" "+site.event)); len(got) != 0 {
 				t.Fatalf("accept on %v = %q, want nothing", site.vars, got)
 			}
 			if site.pays != 0 {
@@ -116,7 +117,7 @@ func TestAcceptEventsStartFromCreated(t *testing.T) {
 			quest := strings.TrimPrefix(site.path, "quest.")
 			w := acceptWorld(t, site, nil)
 			w.offerEvent(t, quest, site.event)
-			if got := w.send(t, encodeBypass("Quest "+quest+" "+site.event)); len(got) == 0 {
+			if got := w.send(t, clientwire.Bypass("Quest "+quest+" "+site.event)); len(got) == 0 {
 				t.Fatal("the accept answered nothing")
 			}
 			if site.pays != 0 {

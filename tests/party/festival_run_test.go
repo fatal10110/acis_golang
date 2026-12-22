@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -244,7 +245,7 @@ func (f *festivalRun) commandAt(t *testing.T, i int, guide *npc.Folk, n string) 
 	// A first click only selects the guide; the next one talks.
 	opened := false
 	for range 2 {
-		p.c.Send(encodeAction(guide.ObjectID(), x, y, z))
+		p.c.Send(clientwire.Action(guide.ObjectID(), int32(x), int32(y), int32(z), false))
 		if _, opened = firstFrame(drainFrames(t, p.c), serverpackets.OpcodeNpcHtmlMessage); opened {
 			break
 		}
@@ -252,7 +253,7 @@ func (f *festivalRun) commandAt(t *testing.T, i int, guide *npc.Folk, n string) 
 	if !opened {
 		t.Fatalf("%s: talking to the guide opened no page", p.name)
 	}
-	p.c.Send(encodeBypass(guide, "Festival "+n))
+	p.c.Send(encodeFolkBypass(guide, "Festival "+n))
 	return drainFrames(t, p.c)
 }
 

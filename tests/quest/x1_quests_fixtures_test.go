@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -118,7 +119,7 @@ func keep(got []string, prefixes ...string) []string {
 // deferred updates left out, any other packet the goldens do not render as its opcode.
 func (w *dialogWorld) bypassAll(t *testing.T, command string) []string {
 	t.Helper()
-	w.srv.Client.Send(encodeBypass(command))
+	w.srv.Client.Send(clientwire.Bypass(command))
 	var out []string
 	for _, f := range w.srv.ReadQueued(t, w.srv.Client) {
 		if deferredUpdate(f) {
