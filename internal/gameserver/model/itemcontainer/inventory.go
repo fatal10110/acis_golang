@@ -1258,7 +1258,11 @@ func (inv *Inventory) queueUpdateLocked(inst *item.Instance, state UpdateState) 
 	if inst == nil {
 		return
 	}
-	st := inst.Snapshot()
+	inv.queueStateLocked(inst.Snapshot(), state)
+}
+
+// queueStateLocked queues and logs st changing by state.
+func (inv *Inventory) queueStateLocked(st item.InstanceState, state UpdateState) {
 	inv.logItemLocked(st, state)
 	inv.queueUpdateRecordLocked(NewUpdate(st, state))
 }
