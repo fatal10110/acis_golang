@@ -44,7 +44,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	geodataDir := fs.String("geodata", "", "path to a directory of geodata region files; defaults to -config's GeoDataPath")
 	geoTypeFlag := fs.String("geotype", "", "geodata file format, L2OFF or L2J; defaults to -config's GeoDataType, then L2OFF")
-	configPath := fs.String("config", "", "path to geoengine.properties, for pathfinding weights and geodata defaults")
+	configPath := fs.String("config", "", "path to geoengine.properties, for geo engine options, pathfinding weights and geodata defaults")
 	n := fs.Int("queries", 1000, "number of random queries to generate; ignored when -expected-dump is given")
 	seed := fs.Uint64("seed", 1, "seed for the random query generator, for a reproducible sample")
 	dumpPath := fs.String("dump", "", "path to write the evaluated queries and Go's answers to; defaults to stdout when generating")
@@ -106,7 +106,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	e, err := geodata.LoadEngine(dir, geoType, slog.New(zerolog.NewSlogHandler(zerolog.New(stderr).With().Timestamp().Logger())))
+	engineOptions, err := geoconfig.EngineOptions(props)
+	if err != nil {
+		fmt.Fprintf(stderr, "geoprobe: %v\n", err)
+		return exitError
+	}
+	e, err := geodata.LoadEngine(dir, geoType, slog.New(zerolog.NewSlogHandler(zerolog.New(stderr).With().Timestamp().Logger())), engineOptions)
 	if err != nil {
 		fmt.Fprintf(stderr, "geoprobe: %v\n", err)
 		return exitError
