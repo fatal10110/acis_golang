@@ -1,11 +1,13 @@
 # Zaken (29022), a level 1 grand boss of 440 max HP standing 200 from the level 1 character, hit for 10
-# at a time before any of its timers comes due. Each hit adds damage / max HP / 0.05 * 20000, unrounded,
-# to its attack desire, which makes the character its top desire target at once; then, on a draw of 0
-# of 10, it picks a skill on a draw of 225: under 1 Scatter Enemy (4216), under 2 its mass teleport
-# (4217), under 4 its 4219, under 8 its 4218, under 15 its 4221 on itself only for an attacker within
-# 100 that is not its top desire target (nothing here), and then, the character being its top desire
-# target, its 4220 on a draw of 0 of 2. A draw of 1 of 10 picks nothing. Every hit leaves it over 3 of
-# its 4 HP quarters, so neither game hour moves it.
+# at a time before any of its timers comes due: its check, 1 s after it appears, draws too and casts by
+# the game hour, so the six hits must land within that second, which only the driven clock holds to. Each
+# hit adds damage / max HP / 0.05 * 20000, unrounded, to its attack desire, which makes the character its
+# top desire target at once; then, on a draw of 0 of 10, it picks a skill on a draw of 225: under 1
+# Scatter Enemy (4216), under 2 its mass teleport (4217), under 4 its 4219, under 8 its 4218, under 15
+# its 4221 on itself only for an attacker within 100 that is not its top desire target (nothing here),
+# and then, the character being its top desire target, its 4220 on a draw of 0 of 2. A draw of 1 of 10
+# picks nothing. Every hit leaves it over 3 of its 4 HP quarters, so neither game hour moves it.
+driven
 character Hunter 1
 random 0 0 0 0 1 1 0 2 1 0 4 1 0 8 1 1
 script script.ai.individual.DefaultNpc
