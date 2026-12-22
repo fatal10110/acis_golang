@@ -18,20 +18,25 @@ import (
 // outboundHighWater is how large a Conn's unwritten backlog may grow — its
 // wire bytes plus a queue slot per frame (backlog.charge) — before the peer is
 // treated as stalled and the connection is aborted. Frames are never dropped
-// individually: skipping one would desynchronize the client's cipher. 2 MiB is
-// several thousand typical frames (a character or NPC appearance is a few
-// hundred bytes), well above a healthy burst such as an EnterWorld in a
-// crowded town.
-const outboundHighWater = 2 << 20
+// individually: skipping one would desynchronize the client's cipher. A
+// healthy burst can be tens of thousands of tiny frames queued at once: a
+// client entering a region with a large pile of ground items is sent one
+// 35-byte SpawnItem each, 91 bytes charged with its slot. 4 MiB admits about
+// 46,000 of them.
+const outboundHighWater = 4 << 20
 
-// outboundPinnedLimit bounds the memory the same backlog pins (backlog.pinned).
-// A frame built in a reused pooled writer holds that writer's whole capacity,
-// up to 8 KiB, until it is written, however few bytes it carries. Charging
-// that capacity against outboundHighWater lets pool reuse cut the backlog a
-// healthy burst may reach to a few hundred frames; not bounding it at all
-// lets a peer that stops reading pin hundreds of MiB through a flood of tiny
-// replies. 16 MiB still admits about two thousand frames that each pin a
-// full-size pooled writer.
+// compactBacklogAbove is how much memory a backlog may pin before each further
+// frame holding more than twice its bytes is moved to storage of its own size
+// (wire.Frame.Compact). A frame built in a reused pooled writer holds up to
+// 8 KiB however few bytes it carries, which a burst or a stalled peer
+// multiplies by thousands of frames. A connection that keeps up stays below
+// this, and neither copies nor allocates.
+const compactBacklogAbove = 1 << 20
+
+// outboundPinnedLimit bounds the memory the same backlog pins (backlog.pinned),
+// so a peer that stops reading is aborted within it. Compaction keeps a
+// backlog within compactBacklogAbove plus twice outboundHighWater, 9 MiB, so
+// this stops only one that compaction failed to shrink.
 const outboundPinnedLimit = 16 << 20
 
 // queuedFrameBytes is the queue slot each backlog frame occupies.
@@ -330,8 +335,9 @@ func releaseFrames(frames []wire.Frame) {
 	clear(frames)
 }
 
-// SendFrame queues a frame without blocking and calls release exactly once
-// after the frame is written or dropped. It reports false when the
+// SendFrame queues a frame without blocking and calls release exactly once:
+// after the frame is written or dropped, or as soon as a large backlog has
+// copied it into storage of its own. It reports false when the
 // connection is closed, or when this frame would push the unwritten backlog
 // past outboundHighWater or outboundPinnedLimit — the connection is aborted
 // then, because dropping one ordered frame would desynchronize the client.
@@ -369,6 +375,9 @@ func (c *Conn) enqueue(frame wire.Frame, op byte, last bool) bool {
 		c.mu.Unlock()
 		frame.Release()
 		return false
+	}
+	if c.pending.pinned+frame.Footprint() > compactBacklogAbove {
+		frame = frame.Compact()
 	}
 	if !last && !c.pending.admits(frame) {
 		c.abort(frame, op) // unlocks mu

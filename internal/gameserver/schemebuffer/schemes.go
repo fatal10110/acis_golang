@@ -8,10 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
-	"unicode"
 
-	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/rs/zerolog"
 )
@@ -61,9 +59,6 @@ type Store interface {
 type Writer interface {
 	Enqueue(ownerID int32, job func()) bool
 }
-
-// writeTimeout bounds one player's schemes write.
-const writeTimeout = 10 * time.Second
 
 // Manager holds the buffs the scheme buffer offers and every player's
 // schemes. Its methods are safe for concurrent use.
@@ -175,26 +170,18 @@ func (m *Manager) Forget(ownerID int32) {
 // saveLocked writes ownerID's schemes as they stand, replacing its stored
 // ones, so a change outlives a server stopped before its shutdown save
 // (#4699). Every write of one player goes to that player's lane with the
-// rows taken when it was queued, so the last change lands last.
+// rows taken when it was queued, so the last change lands last. A failing
+// write is retried in place (persist.RetryWrite): it replaces the player's
+// rows in one transaction, so running it again leaves the same rows.
 func (m *Manager) saveLocked(ownerID int32) {
 	if m.store == nil {
 		return
 	}
-	rows, store, log := m.rowsLocked(ownerID), m.store, m.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		if err := store.SaveOwner(ctx, ownerID, rows); err != nil {
-			log.Error().Err(err).Int32("object_id", ownerID).Msg("scheme buffer: failed to save schemes")
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(ownerID, job) {
-		log.Error().Int32("object_id", ownerID).Msg("scheme buffer: failed to save schemes: write dropped")
-	}
+	rows, store := m.rowsLocked(ownerID), m.store
+	log := m.log.With().Int32("object_id", ownerID).Logger()
+	persist.RetryWrite(m.writes, ownerID, log, "scheme buffer: failed to save schemes", func(ctx context.Context) error {
+		return store.SaveOwner(ctx, ownerID, rows)
+	})
 }
 
 // offers reports whether skill id is one of the buffer's buffs.
@@ -267,40 +254,11 @@ func splitSkillList(s string) []string {
 	return parts
 }
 
-// compareIgnoreCase orders a and b by UTF-16 code unit, two units being
-// equal when they match as is, upper-cased or lower-cased; a string that
-// is a prefix of the other sorts first.
-func compareIgnoreCase(a, b string) int {
-	ua, ub := utf16.Units(a), utf16.Units(b)
-	for i := 0; i < len(ua) && i < len(ub); i++ {
-		c1, c2 := rune(ua[i]), rune(ub[i])
-		if c1 == c2 {
-			continue
-		}
-		c1, c2 = toUpper16(c1), toUpper16(c2)
-		if c1 == c2 {
-			continue
-		}
-		c1, c2 = toLower16(c1), toLower16(c2)
-		if c1 != c2 {
-			return int(c1) - int(c2)
-		}
-	}
-	return len(ua) - len(ub)
-}
+// compareIgnoreCase orders a and b ignoring case, character by character in
+// lower case, so '_' and the other marks between the two ASCII cases sort
+// before every letter; a name that is a prefix of the other sorts first.
+func compareIgnoreCase(a, b string) int { return strings.Compare(foldCase(a), foldCase(b)) }
 
-// toUpper16 and toLower16 map one UTF-16 code unit; a mapping leaving the
-// Basic Multilingual Plane keeps the unit.
-func toUpper16(r rune) rune {
-	if u := unicode.ToUpper(r); u <= 0xFFFF {
-		return u
-	}
-	return r
-}
-
-func toLower16(r rune) rune {
-	if u := unicode.ToLower(r); u <= 0xFFFF {
-		return u
-	}
-	return r
-}
+// foldCase is s in the case scheme names are compared in. Upper-casing first
+// matches the lower-case letters that share a capital, such as 's' and 'ſ'.
+func foldCase(s string) string { return strings.ToLower(strings.ToUpper(s)) }

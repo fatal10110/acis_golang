@@ -10,6 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/chat"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/rs/zerolog"
 )
@@ -38,9 +39,6 @@ type IDs interface {
 	NextID() (int32, error)
 	ReleaseID(id int32)
 }
-
-// writeTimeout bounds one queued petition write.
-const writeTimeout = 10 * time.Second
 
 // Store writes one petition at a time.
 type Store interface {
@@ -177,23 +175,14 @@ func (m *Manager) writeDirtyLocked() {
 	}
 }
 
-// write queues fn under petition id.
+// write queues fn under petition id. A failing write is retried in place
+// (persist.RetryWrite): a save upserts the petition and the same chat lines
+// in one transaction and a drop deletes both, so running either again leaves
+// the same rows.
 func (m *Manager) write(id int32, what string, fn func(context.Context, Store) error) {
-	store, log := m.store, m.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		if err := fn(ctx, store); err != nil {
-			log.Error().Err(err).Int32("petition_id", id).Msg("petition: " + what)
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(id, job) {
-		log.Error().Int32("petition_id", id).Msg("petition: " + what + ": write dropped")
-	}
+	store := m.store
+	log := m.log.With().Int32("petition_id", id).Logger()
+	persist.RetryWrite(m.writes, id, log, "petition: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }
 
 // Config returns the petition settings.
