@@ -91,7 +91,7 @@ func fiendArcherSelfBuffHooks() script.Hooks {
 	base := fiendArcherHooks()
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			castByType(e.NPC, e.NPC, npc.SkillTypeSelfBuff, 1000000)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {

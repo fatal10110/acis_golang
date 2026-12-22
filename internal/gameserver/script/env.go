@@ -213,6 +213,10 @@ func (p *Player) character() *player.Character {
 // positive.
 func (s *Script) Rnd(n int) int { return s.env.Rand(n) }
 
+// RndBetween returns a uniform random int in [lo, hi] from one draw; it
+// panics when hi is below lo.
+func (s *Script) RndBetween(lo, hi int) int { return lo + s.Rnd(hi-lo+1) }
+
 // RndBool returns true or false with even odds.
 func (s *Script) RndBool() bool { return s.env.Rand(2) == 0 }
 

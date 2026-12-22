@@ -32,14 +32,14 @@ func Cast3SkillsMagical2Hooks() script.Hooks {
 			if attacker.Playable() && n.Distance2D(attacker) > 100 {
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, attacker) {
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic1)
+						n.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic2)
+						n.CastByType(attacker, npc.SkillTypeDDMagic2, 1000000)
 					}
 					debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-						castByType(n, attacker, npc.SkillTypeDebuff)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 				}
 			}
@@ -50,15 +50,15 @@ func Cast3SkillsMagical2Hooks() script.Hooks {
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if called.Distance2D(attacker) > 100 {
 					if s.Rnd(100) < 33 {
-						castByType(called, attacker, npc.SkillTypeDDMagic1)
+						called.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(called, attacker, npc.SkillTypeDDMagic2)
+						called.CastByType(attacker, npc.SkillTypeDDMagic2, 1000000)
 					}
 				}
 				debuff, _ := called.SkillByType(npc.SkillTypeDebuff)
 				if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-					castByType(called, attacker, npc.SkillTypeDebuff)
+					called.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -81,16 +81,16 @@ func Cast3SkillsMagical2Aggressive() script.Script {
 			if n.LifeTime() > 7 && n.InMyTerritory() {
 				if n.Distance2D(c) > 100 {
 					if s.Rnd(100) < 33 {
-						castByType(n, c, npc.SkillTypeDDMagic1)
+						n.CastByType(c, npc.SkillTypeDDMagic1, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(n, c, npc.SkillTypeDDMagic2)
+						n.CastByType(c, npc.SkillTypeDDMagic2, 1000000)
 					}
 				}
 				if n.Intention() == script.IntentionWander {
 					debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 && s.AbnormalLevel(c, debuff) <= 0 {
-						castByType(n, c, npc.SkillTypeDebuff)
+						n.CastByType(c, npc.SkillTypeDebuff, 1000000)
 					}
 				}
 			}

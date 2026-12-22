@@ -16,7 +16,7 @@ import (
 // Its memory: IntAI0 is set while it walks.
 func TimerBomb() script.Script {
 	base := WarriorHooks()
-	blast := func(n *script.NPC) { addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic, 1000000) }
+	blast := func(n *script.NPC) { n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000) }
 	return script.Script{Dir: "ai/individual/Monster/WarriorBase/Warrior", Behavior: true, NPCs: []int32{18340, 18341}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC

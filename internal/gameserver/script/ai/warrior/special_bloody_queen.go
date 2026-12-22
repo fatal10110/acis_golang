@@ -63,6 +63,6 @@ func SpecialBloodyQueen() script.Script {
 // castDDMagicOnce makes n want to cast its DD magic on target and spends
 // its one cast (i_ai0), even when its template lists no DD magic.
 func castDDMagicOnce(n *script.NPC, target script.Creature) {
-	addCastByType(n, target, npc.SkillTypeDDMagic, 1000000)
+	n.CastByType(target, npc.SkillTypeDDMagic, 1000000)
 	n.SetInt(script.SlotIntAI0, 1)
 }

@@ -148,7 +148,7 @@ func growthAppear(s *script.Script, n *script.NPC) {
 	}
 	n.SetInt(script.SlotIntAI2, 0)
 	if s.Rnd(100) < 33 {
-		castByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 	}
 	growthStrikeFeeder(n)
 }
@@ -281,7 +281,7 @@ func GrowthStep4Aggressive() script.Script {
 			n.SetInt(script.SlotIntAI2, 0)
 			s.BroadcastScriptEvent(n, eventGrown, n.ObjectID(), 700)
 			if s.Rnd(100) < 33 {
-				castByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 			growthStrikeFeeder(n)
 			base.Created(s, e)

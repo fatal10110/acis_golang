@@ -17,7 +17,7 @@ func CastingEnchantSelfAggressive() script.Script {
 			n, c := e.NPC, e.Creature
 			if n.LifeTime() > 7 && n.InMyTerritory() {
 				if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-					addCastByType(n, n, npc.SkillTypeBuff, 1000000)
+					n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				}
 				// Any settled sighting spends the buff, whether or not it was cast.
 				n.SetInt(script.SlotIntAI1, 1)

@@ -41,7 +41,7 @@ func PartyPrivatePhysicalSpecialHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if script.Same(n.TopDesireTarget(), attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -49,7 +49,7 @@ func PartyPrivatePhysicalSpecialHooks() script.Hooks {
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			called, target := e.Called, e.Target
 			if target.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && s.Rnd(100) < 33 {
-				castByType(called, target, npc.SkillTypePhysicalSpecial)
+				called.CastByType(target, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -66,17 +66,17 @@ func PartyPrivatePhysicalSpecialHeal() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.HPRatio() <= 0.5 && s.Rnd(100) < 33 {
-				castByType(n, n, npc.SkillTypeMagicHeal)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			caller, called := e.Caller, e.Called
 			if caller.HPRatio() <= 0.5 && !script.Same(called, caller) && s.Rnd(100) < 33 {
-				castByType(called, caller, npc.SkillTypeMagicHeal)
+				called.CastByType(caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			if master := called.Master(); master != nil && master.HPRatio() <= 0.5 && s.Rnd(100) < 33 {
-				castByType(called, master, npc.SkillTypeMagicHeal)
+				called.CastByType(master, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -161,7 +161,7 @@ func hereticZealotPartyDied(e script.PartyDied) {
 	if script.Same(caller, called.Master()) {
 		called.SetInt(script.SlotIntAI0, 1)
 		if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil {
-			castByType(called, topDesireTarget, npc.SkillTypePhysicalSpecial2)
+			called.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
 		}
 	}
 }
@@ -224,9 +224,9 @@ func PartyPrivateHereticZealot2() script.Script {
 			}
 			if attacker.Playable() && n.Int(script.SlotIntAI0) == 1 {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
-					castByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial2)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
 				} else {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial2)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -239,10 +239,10 @@ func PartyPrivateHereticZealot2() script.Script {
 			if target.Playable() && called.Int(script.SlotIntAI0) == 1 {
 				if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 {
-						castByType(called, topDesireTarget, npc.SkillTypePhysicalSpecial2)
+						called.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
 					}
 				} else if s.Rnd(100) < 33 {
-					castByType(called, target, npc.SkillTypePhysicalSpecial2)
+					called.CastByType(target, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 			}
 			base.PartyAttacked(s, e)

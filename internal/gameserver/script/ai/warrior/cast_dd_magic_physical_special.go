@@ -29,10 +29,10 @@ func castDDMagicPhysicalSpecialHooks() script.Hooks {
 			if attacker.Playable() {
 				if mostHated := n.MostHated(); mostHated != nil {
 					if n.Distance2D(attacker) > 200 && script.Same(mostHated, attacker) {
-						addCastByType(n, attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
+						n.CastByType(attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
 					}
 					if s.Rnd(100) < 33 && !script.Same(mostHated, attacker) && n.Distance2D(attacker) < 200 {
-						addCastByType(n, attacker, npc.SkillTypePhysicalSpecialRange, 1000000)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecialRange, 1000000)
 					}
 				}
 			}
@@ -43,7 +43,7 @@ func castDDMagicPhysicalSpecialHooks() script.Hooks {
 			if called.LifeTime() > 7 && attacker.Playable() {
 				if mostHated := called.MostHated(); mostHated != nil {
 					if called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 && !script.Same(mostHated, attacker) {
-						addCastByType(called, attacker, npc.SkillTypePhysicalSpecialRange, 1000000)
+						called.CastByType(attacker, npc.SkillTypePhysicalSpecialRange, 1000000)
 					}
 				}
 			}
@@ -53,7 +53,7 @@ func castDDMagicPhysicalSpecialHooks() script.Hooks {
 			n := e.NPC
 			if mostHated := n.MostHated(); mostHated != nil {
 				if n.Distance2D(mostHated) > 200 && isPlayer(mostHated) {
-					addCastByType(n, mostHated, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					n.CastByType(mostHated, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				}
 			}
 			base.UseSkillFinished(s, e)
@@ -78,7 +78,7 @@ func CastDDMagicPhysicalSpecialAggressive() script.Script {
 			}
 			if n.LifeTime() > 7 && n.TopDesireTarget() == nil && n.InMyTerritory() {
 				if n.Distance2D(c) > 200 {
-					addCastByType(n, c, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					n.CastByType(c, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				}
 				defaultnpc.TryToAttack(s, n, c)
 				base.SeeCreature(s, e)
@@ -99,7 +99,7 @@ func CastDDMagicPhysicalSpecialBuffAggressive() script.Script {
 	base := castDDMagicPhysicalSpecialHooks()
 	return script.Script{Dir: castDDMagicPhysicalSpecialDir, Behavior: true, NPCs: []int32{21384, 21643}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			addCastByType(e.NPC, e.NPC, npc.SkillTypeBuff, 1000000)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {

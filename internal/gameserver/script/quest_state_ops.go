@@ -17,6 +17,10 @@ func (qs *QuestState) GetBool(key string) bool {
 	return ok && strings.EqualFold(v, "true")
 }
 
+// SetInt sets the variable key to the decimal form of v, the form GetInt
+// reads, and writes it, as Set does.
+func (qs *QuestState) SetInt(key string, v int32) { qs.Set(key, strconv.Itoa(int(v))) }
+
 // memoStateKey is the variable a quest's memo state slot is kept in.
 func memoStateKey(slot int32) string { return "memoState-" + strconv.Itoa(int(slot)) }
 

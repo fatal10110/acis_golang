@@ -26,14 +26,14 @@ func corpseGhostPhysicalSpecialHooks() script.Hooks {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
-			castByType(n, n, npc.SkillTypeSelfBuff)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -42,7 +42,7 @@ func corpseGhostPhysicalSpecialHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -53,7 +53,7 @@ func corpseGhostPhysicalSpecialHooks() script.Hooks {
 				if n.Intention() != script.IntentionAttack {
 					selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff)
 					if s.AbnormalLevel(n, selfBuff) <= 0 {
-						castByType(n, n, npc.SkillTypeSelfBuff)
+						n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 					}
 				}
 			}
@@ -78,7 +78,7 @@ func CorpseGhostPhysicalSpecialAggressive() script.Script {
 			}
 			if n.LifeTime() > 7 && n.InMyTerritory() && n.Intention() == script.IntentionAttack {
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, c) && s.Rnd(100) < 33 {
-					castByType(n, mostHated, npc.SkillTypePhysicalSpecial)
+					n.CastByType(mostHated, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)

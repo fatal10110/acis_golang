@@ -22,7 +22,7 @@ func PartyPrivateCastEnchant() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if e.Attacker.Playable() && n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-				castByType(n, n, npc.SkillTypeBuff)
+				n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			base.Attacked(s, e)
@@ -43,13 +43,13 @@ func PartyPrivateCastHealHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			if n := e.NPC; s.Rnd(100) < 33 && n.HPRatio() < 0.7 {
-				castByType(n, n, npc.SkillTypeMagicHeal)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			if s.Rnd(100) < 33 && e.Caller.HPRatio() < 0.7 {
-				castByType(e.Called, e.Caller, npc.SkillTypeMagicHeal)
+				e.Called.CastByType(e.Caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},

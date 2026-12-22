@@ -26,8 +26,8 @@ func castEnchantPhysicalPoisonHooks() script.Hooks {
 	return base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
-			addCastByType(n, n, npc.SkillTypeBuff1, 1000000)
-			addCastByType(n, n, npc.SkillTypeBuff2, 1000000)
+			n.CastByType(n, npc.SkillTypeBuff1, 1000000)
+			n.CastByType(n, npc.SkillTypeBuff2, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
@@ -39,7 +39,7 @@ func castEnchantPhysicalPoisonHooks() script.Hooks {
 				n.AddCastDesire(n, buff2, 1000000)
 			}
 			if s.Rnd(100) < 33 {
-				addCastByType(n, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			maybeCastDebuffs(s, attacker, n)
 			base.Attacked(s, e)
@@ -121,7 +121,7 @@ func CastDDMagicEnchantPhysicalPoisonAggressive() script.Script {
 				if n.Distance2D(attacker) > 100 {
 					if mostHated := n.MostHated(); mostHated != nil {
 						if script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-							addCastByType(n, attacker, npc.SkillTypeDDMagic, 1000000)
+							n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 						}
 					}
 				}
@@ -132,7 +132,7 @@ func CastDDMagicEnchantPhysicalPoisonAggressive() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if called.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-					addCastByType(called, attacker, npc.SkillTypeDDMagic, 1000000)
+					called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

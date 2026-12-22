@@ -4,7 +4,6 @@
 package q334
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -171,7 +170,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		if p.HasItem(wishPotion) {
 			htmltext = "30738-13.htm"
 			if st.GetInt("wish") != 1 {
-				setInt(st, "wish", 0)
+				st.SetInt("wish", 0)
 			}
 		}
 	case strings.EqualFold(e.Name, "30738-15a.htm"):
@@ -236,7 +235,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 					parts := demonSetPartsRewardList()
 					s.GiveItems(p, parts[s.Rnd(len(parts))], 1)
 				}
-				setInt(st, "wish", 0)
+				st.SetInt("wish", 0)
 				s.PlaySound(p, script.SoundItemGet)
 				e.NPC.DeleteMe()
 			}
@@ -268,7 +267,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 				giveSpellbooks(s, p)
 				s.GiveItems(p, musicalScoreThemeOfLove, 1)
 				s.GiveItems(p, musicalScoreThemeOfBattle, 1)
-				setInt(st, "wish", 0)
+				st.SetInt("wish", 0)
 				e.NPC.DeleteMe()
 			}
 		}
@@ -305,59 +304,59 @@ func onTimer(s *script.Script, e script.Timer) string {
 		case 0:
 			switch wish {
 			case 1:
-				setInt(st, "choice", 0)
+				st.SetInt("choice", 0)
 				spawner.AddSpawn(fairyRupina, p, true, 120000*time.Millisecond)
 			case 2:
-				setInt(st, "choice", 0)
+				st.SetInt("choice", 0)
 				for range 3 {
 					spawner.AddSpawn(grima, p, true, 200000*time.Millisecond)
 				}
 			case 3:
-				setInt(st, "wish", 0)
-				setInt(st, "choice", 0)
+				st.SetInt("wish", 0)
+				st.SetInt("choice", 0)
 				s.PlaySound(p, script.SoundItemGet)
 				s.GiveItems(p, certificateOfRoyalty, 1)
 			case 4:
-				setInt(st, "wish", 0)
-				setInt(st, "choice", 0)
+				st.SetInt("wish", 0)
+				st.SetInt("choice", 0)
 				s.PlaySound(p, script.SoundItemGet)
 				giveSpellbooks(s, p)
 			}
 		case 1:
 			switch wish {
 			case 1:
-				setInt(st, "choice", 0)
+				st.SetInt("choice", 0)
 				for range 3 {
 					spawner.AddSpawn(succubusOfSeduction, p, true, 200000*time.Millisecond)
 				}
 			case 2:
-				setInt(st, "wish", 0)
-				setInt(st, "choice", 0)
+				st.SetInt("wish", 0)
+				st.SetInt("choice", 0)
 				s.GiveItems(p, adena, 10000)
 			case 3:
-				setInt(st, "choice", 0)
+				st.SetInt("choice", 0)
 				spawner.AddSpawn(alexandroSanches, p, true, 200000*time.Millisecond)
 			case 4:
-				setInt(st, "choice", 1)
+				st.SetInt("choice", 1)
 				spawner.AddSpawn(chestOfWisdom, p, true, 120000*time.Millisecond)
 			}
 		case 2:
 			switch wish {
 			case 2:
-				setInt(st, "wish", 0)
-				setInt(st, "choice", 0)
+				st.SetInt("wish", 0)
+				st.SetInt("choice", 0)
 				s.GiveItems(p, adena, 10000)
 			case 3:
-				setInt(st, "wish", 0)
-				setInt(st, "choice", 0)
+				st.SetInt("wish", 0)
+				st.SetInt("choice", 0)
 				s.PlaySound(p, script.SoundItemGet)
 				s.GiveItems(p, ancientCrown, 1)
 			case 4:
-				setInt(st, "choice", 2)
+				st.SetInt("choice", 2)
 				spawner.AddSpawn(chestOfWisdom, p, true, 120000*time.Millisecond)
 			}
 		}
-		setInt(st, "exchange", 0)
+		st.SetInt("exchange", 0)
 	}
 	return ""
 }
@@ -429,12 +428,12 @@ func onMyDying(s *script.Script, e script.MyDying) {
 	case succubusOfSeduction:
 		if st.Cond() == 5 && !p.HasItem(forbiddenLoveScroll) && st.GetInt("wish") == 1 {
 			if s.DropItems(p, forbiddenLoveScroll, 1, 0, 28000) {
-				setInt(st, "wish", 0)
+				st.SetInt("wish", 0)
 			}
 		}
 	case grima:
 		if st.Cond() == 5 && st.GetInt("wish") == 2 && s.Rnd(1000) < 33 {
-			setInt(st, "wish", 0)
+			st.SetInt("wish", 0)
 			s.PlaySound(p, script.SoundItemGet)
 			if s.Rnd(1000) == 0 {
 				s.GiveItems(p, adena, 100000000)
@@ -449,7 +448,7 @@ func onMyDying(s *script.Script, e script.MyDying) {
 	case ramsebalius:
 		checkRewardOrSpawn(s, p, e.NPC, greatDemonKing, sayRamsebaliusDies)
 	case greatDemonKing:
-		setInt(st, "wish", 0)
+		st.SetInt("wish", 0)
 		s.PlaySound(p, script.SoundItemGet)
 		s.GiveItems(p, adena, 1406956)
 	}
@@ -481,7 +480,7 @@ func checkRewardOrSpawn(s *script.Script, p *script.Player, npc *script.NPC, npc
 		if s.RndBool() {
 			s.Spawner().AddSpawn(npcID, p, true, 200000*time.Millisecond)
 		} else {
-			setInt(st, "wish", 0)
+			st.SetInt("wish", 0)
 			s.PlaySound(p, script.SoundItemGet)
 			parts := demonSetPartsRewardList()
 			s.GiveItems(p, parts[s.Rnd(len(parts))], 1)
@@ -524,8 +523,8 @@ func exchangeWishPotion(s *script.Script, st *script.QuestState, e script.Event,
 		return "30738-20.htm"
 	}
 	s.TakeItems(e.Player, wishPotion, 1)
-	setInt(st, "wish", wish)
-	setInt(st, "exchange", wish)
+	st.SetInt("wish", wish)
+	st.SetInt("exchange", wish)
 	s.StartTimer("timer_1", e.NPC, e.Player, 3000*time.Millisecond)
 	return e.Name
 }
@@ -545,14 +544,9 @@ func wishPending(s *script.Script, n *script.NPC, p *script.Player) bool {
 // can wish again (#5169).
 func dropStaleWish(s *script.Script, st *script.QuestState, n *script.NPC, p *script.Player) {
 	if st.GetInt("exchange") != 0 && !wishPending(s, n, p) {
-		setInt(st, "exchange", 0)
-		setInt(st, "wish", 0)
+		st.SetInt("exchange", 0)
+		st.SetInt("wish", 0)
 	}
-}
-
-// setInt sets the quest variable key to the number n.
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
 }
 
 // Items the wishes give: demon set patterns, skill books and spellbooks.

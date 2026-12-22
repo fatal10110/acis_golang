@@ -25,7 +25,7 @@ func bombHooks() script.Hooks {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.Distance2D(e.Attacker) < 200 {
-				castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+				n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 			}
 			base.Attacked(s, e)
 		},
@@ -87,7 +87,7 @@ func TeleportBombAggressive() script.Script {
 			n := e.NPC
 			if i0 := s.ElapsedTicks(n.Int(script.SlotIntAI0)); i0 >= 10 && n.Int(script.SlotIntAI1) == 0 {
 				n.TeleportTo(s.Spawner().DrawSpawnLocation(n))
-				castByType(n, n, npc.SkillTypeTeleportEffect)
+				n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 				n.SetInt(script.SlotIntAI0, s.CurrentTick())
 			}
 		},
@@ -96,7 +96,7 @@ func TeleportBombAggressive() script.Script {
 			if n.Int(script.SlotIntAI1) == 0 && c.Playable() {
 				n.SetInt(script.SlotIntAI1, 1)
 				n.TeleportTo(script.LocOf(c))
-				castByType(n, n, npc.SkillTypeTeleportEffect)
+				n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 			}
 		},
 		OnClanAttacked: func(_ *script.Script, e script.ClanAttacked) {
@@ -104,7 +104,7 @@ func TeleportBombAggressive() script.Script {
 			if called.Int(script.SlotIntAI1) == 0 && attacker.Playable() {
 				called.SetInt(script.SlotIntAI1, 1)
 				called.TeleportTo(script.LocOf(attacker))
-				castByType(called, called, npc.SkillTypeTeleportEffect)
+				called.CastByType(called, npc.SkillTypeTeleportEffect, 1000000)
 			}
 		},
 		OnUseSkillFinished: func(s *script.Script, e script.UseSkillFinished) {
@@ -124,11 +124,11 @@ func TeleportBombAggressive() script.Script {
 				n := e.NPC
 				switch i0 := s.Rnd(100); {
 				case i0 < 33:
-					castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				case i0 < 66:
-					castByType(n, n, npc.SkillTypeSelfRangeDDMagic2)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic2, 1000000)
 				default:
-					castByType(n, n, npc.SkillTypeSelfRangeDDMagic3)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic3, 1000000)
 				}
 			}
 			return ""

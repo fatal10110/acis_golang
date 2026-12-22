@@ -53,10 +53,10 @@ func physicalSpecial2Strikes(s *script.Script, n *script.NPC, attacker script.Cr
 		return
 	}
 	if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) && n.Distance2D(attacker) >= 40 {
-		addCastByType(n, attacker, npc.SkillTypePhysicalSpecial2, 1000000)
+		n.CastByType(attacker, npc.SkillTypePhysicalSpecial2, 1000000)
 	}
 	if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) && n.Distance2D(attacker) < 40 {
-		addCastByType(n, attacker, npc.SkillTypePhysicalSpecial, 1000000)
+		n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 	}
 }
 
@@ -109,8 +109,8 @@ func PartyLeaderHeretic2Aggressive() script.Script {
 			}
 			defaultnpc.TryToAttack(s, n, c)
 			if !script.Same(c, n) {
-				addCastByType(n, c, npc.SkillTypeSpecialAttack, 1000000)
-				addCastByType(n, n, npc.SkillTypeSelfMagicHeal, 1000000)
+				n.CastByType(c, npc.SkillTypeSpecialAttack, 1000000)
+				n.CastByType(n, npc.SkillTypeSelfMagicHeal, 1000000)
 			}
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {

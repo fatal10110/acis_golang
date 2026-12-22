@@ -21,7 +21,7 @@ const cast3ApproachDir = "ai/individual/Monster/WarriorBase/Warrior/WarriorCast3
 func selfBuffCreated(s *script.Script, n *script.NPC) {
 	s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
 	if n.IntParam("IsTransform") == 0 {
-		castByType(n, n, npc.SkillTypeSelfBuff)
+		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 		return
 	}
 	s.StartTimer("2002", n, nil, 3000*time.Millisecond)
@@ -40,11 +40,11 @@ func selfBuffTimer(s *script.Script, e script.Timer) {
 	if strings.EqualFold(e.Name, "2001") {
 		if n.Intention() != script.IntentionAttack {
 			if selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff); s.AbnormalLevel(n, selfBuff) <= 0 {
-				castByType(n, n, npc.SkillTypeSelfBuff)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 		}
 	} else if strings.EqualFold(e.Name, "2002") {
-		castByType(n, n, npc.SkillTypeSelfBuff)
+		n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 	}
 }
 
@@ -79,7 +79,7 @@ func Cast3SkillsApproachHooks() script.Hooks {
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) {
 					if n.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-						castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 					if s.Rnd(100) < 33 {
 						castPhysicalSpecial(n, attacker)
@@ -92,7 +92,7 @@ func Cast3SkillsApproachHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 {
 				if script.Same(called.MostHated(), attacker) && called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-					castByType(called, called, npc.SkillTypeSelfRangeDDMagic)
+					called.CastByType(called, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				}
 				if s.Rnd(100) < 33 {
 					castPhysicalSpecial(called, attacker)

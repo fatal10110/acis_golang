@@ -83,10 +83,6 @@ func New() script.Script {
 	}
 }
 
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
-}
-
 func onAdvEvent(s *script.Script, e script.Event) string {
 	htmltext := e.Name
 	st := s.QuestState(e.Player, questName)
@@ -134,15 +130,15 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		s.TakeItems(p, zimenfPay, -1)
 		s.GiveItems(p, zimenfPotion-random, 1)
 	case strings.EqualFold(e.Name, "30519-07.htm"):
-		setInt(st, "id", st.GetInt("id")+1)
+		st.SetInt("id", st.GetInt("id")+1)
 	case strings.EqualFold(e.Name, "30519-09.htm"):
 		id := st.GetInt("id")
 		switch {
 		case id/10 < 2:
 			htmltext = "30519-07.htm"
-			setInt(st, "id", id+1)
+			st.SetInt("id", id+1)
 		case id/10 == 2:
-			setInt(st, "id", id+1)
+			st.SetInt("id", id+1)
 		case id/10 >= 3:
 			htmltext = "30519-10.htm"
 			st.SetCond(4)
@@ -249,7 +245,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 					st.SetCond(3)
 					s.PlaySound(p, script.SoundMiddle)
 				}
-				setInt(st, "id", id+10)
+				st.SetInt("id", id+10)
 				s.TakeItems(p, shariAxe, 1)
 				s.GiveItems(p, shariPay, 1)
 			case p.HasItem(shariPay):
@@ -266,7 +262,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 					st.SetCond(3)
 					s.PlaySound(p, script.SoundMiddle)
 				}
-				setInt(st, "id", id+10)
+				st.SetInt("id", id+10)
 				s.TakeItems(p, bronkIngot, 1)
 				s.GiveItems(p, bronkPay, 1)
 			case p.HasItem(bronkPay):
@@ -283,7 +279,7 @@ func onTalk(s *script.Script, e script.Talk) string {
 					st.SetCond(3)
 					s.PlaySound(p, script.SoundMiddle)
 				}
-				setInt(st, "id", id+10)
+				st.SetInt("id", id+10)
 				s.TakeItems(p, zimenfPotion, 1)
 				s.GiveItems(p, zimenfPay, 1)
 			case p.HasItem(zimenfPay):
@@ -361,10 +357,10 @@ func onMyDying(s *script.Script, e script.MyDying) {
 					s.Spawner().AddSpawn(honeyBear, e.NPC, false, honeyBearLife)
 					st.Unset("step")
 				} else {
-					setInt(st, "step", step+1)
+					st.SetInt("step", step+1)
 				}
 			} else {
-				setInt(st, "step", step+1)
+				st.SetInt("step", step+1)
 			}
 		}
 	case honeyBear:

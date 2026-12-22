@@ -97,7 +97,7 @@ func RoyalRushWarriorStone() script.Script {
 	base := PhysicalSpecialHooks()
 	return script.Script{Dir: physicalSpecialDir, Behavior: true, NPCs: []int32{18243}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			addCastByType(e.NPC, e.NPC, npc.SkillTypeSelfBuff1, 1000000)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuff1, 1000000)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -114,13 +114,13 @@ func RoyalRushWarriorStone() script.Script {
 			if attacker.Playable() {
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, attacker, npc.SkillTypeDebuff, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic, 1000000)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 					if s.Rnd(100) < 33 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, n, npc.SkillTypeSelfBuff2, 1000000)
+						n.CastByType(n, npc.SkillTypeSelfBuff2, 1000000)
 					}
 				}
 			}
@@ -129,7 +129,7 @@ func RoyalRushWarriorStone() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if called.LifeTime() > 7 && e.Attacker.Playable() && called.Intention() != script.IntentionAttack && s.Rnd(100) < 33 {
-				addCastByType(called, called, npc.SkillTypeSelfBuff2, 1000000)
+				called.CastByType(called, npc.SkillTypeSelfBuff2, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

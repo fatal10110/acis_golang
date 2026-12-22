@@ -44,15 +44,15 @@ func Cast3SkillsMagicalHooks() script.Hooks {
 					if n.Int(script.SlotIntAI0) == 0 {
 						n.SetInt(script.SlotIntAI0, 1)
 					} else if n.Int(script.SlotIntAI0) == 1 && s.Rnd(100) < 30 && n.HPRatio() > 0.1 {
-						castByType(n, attacker, npc.SkillTypeSleepMagic)
+						n.CastByType(attacker, npc.SkillTypeSleepMagic, 1000000)
 					}
 				case n.Distance2D(attacker) > 100:
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				case n.Int(script.SlotIntAI1) == 0 && s.Rnd(200) < 1 && n.HPRatio() > 0.06:
 					if unmarked(s, n, attacker, npc.SkillTypeSleepMagic, npc.SkillTypeCheckMagic, npc.SkillTypeCheckMagic1, npc.SkillTypeCheckMagic2) {
-						castByType(n, attacker, npc.SkillTypeCancelMagic)
+						n.CastByType(attacker, npc.SkillTypeCancelMagic, 1000000)
 						n.SetInt(script.SlotIntAI1, 1)
 					}
 				}
@@ -62,7 +62,7 @@ func Cast3SkillsMagicalHooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && called.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypeDDMagic)
+				called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -100,7 +100,7 @@ func Cast3SkillsMagicalAggressiveHooks() script.Hooks {
 			}
 			if n.LifeTime() > 7 && n.Intention() != script.IntentionAttack && n.InMyTerritory() {
 				if n.Distance2D(c) > 100 && s.Rnd(100) < 33 {
-					castByType(n, c, npc.SkillTypeDDMagic)
+					n.CastByType(c, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)
@@ -179,7 +179,7 @@ func Cast3SkillsCurseHooks() script.Hooks {
 					n.SetInt(script.SlotIntAI4, 0)
 				case 0:
 					if mostHated := n.MostHated(); mostHated != nil {
-						castByType(n, mostHated, npc.SkillTypeDebuff)
+						n.CastByType(mostHated, npc.SkillTypeDebuff, 1000000)
 						n.SetSlot(script.SlotCreature2, mostHated)
 					}
 				}

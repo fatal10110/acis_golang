@@ -35,7 +35,7 @@ func CastingEnchantHooks() script.Hooks {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if e.Attacker.Playable() && n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-				addCastByType(n, n, npc.SkillTypeBuff, 1000000)
+				n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			base.Attacked(s, e)
@@ -104,7 +104,7 @@ func CastingEnchantClanAggressiveHooks() script.Hooks {
 			n, c := e.NPC, e.Creature
 			if n.LifeTime() > 7 && n.InMyTerritory() {
 				if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 {
-					addCastByType(n, n, npc.SkillTypeBuff, 1000000)
+					n.CastByType(n, npc.SkillTypeBuff, 1000000)
 				}
 				n.SetInt(script.SlotIntAI1, 1)
 			}

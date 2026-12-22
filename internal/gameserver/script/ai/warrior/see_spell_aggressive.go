@@ -22,7 +22,7 @@ func SeeSpellAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff); s.AbnormalLevel(n, selfBuff) <= 0 {
-				castByType(n, n, npc.SkillTypeSelfBuff)
+				n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			}
 			if attacker.Playable() {
 				if mostHated := n.MostHated(); mostHated != nil {

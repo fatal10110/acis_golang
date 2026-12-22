@@ -22,14 +22,6 @@ func bossType1IDs() []int32 {
 	}
 }
 
-// castByType has n want the skill its template lists under t on target at
-// 1000000; nothing when it lists none.
-func castByType(n *script.NPC, target script.Creature, t npc.SkillType) {
-	if k, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, k, 1000000)
-	}
-}
-
 // specials has n answer c, a playable that hit it or a caster it saw: its
 // physical special on c when c is its top desire target, one time in 15;
 // else, within 150, its ranged physical special around itself one time in
@@ -38,13 +30,13 @@ func specials(s *script.Script, n *script.NPC, c script.Creature) {
 	top := n.TopDesireTarget()
 	distance := n.Distance2D(c)
 	if script.Same(c, top) && s.Rnd(15) < 1 {
-		castByType(n, c, npc.SkillTypePhysicalSpecialA)
+		n.CastByType(c, npc.SkillTypePhysicalSpecialA, 1000000)
 	}
 	if !script.Same(c, top) && distance < 150 && s.Rnd(375) < 1 {
-		castByType(n, n, npc.SkillTypeSelfRangePhysicalSpecialA)
+		n.CastByType(n, npc.SkillTypeSelfRangePhysicalSpecialA, 1000000)
 	}
 	if distance < 150 && s.Rnd(750) < 1 {
-		castByType(n, n, npc.SkillTypeSelfRangeCancelA)
+		n.CastByType(n, npc.SkillTypeSelfRangeCancelA, 1000000)
 	}
 }
 
@@ -58,7 +50,7 @@ func BossType1Hooks() script.Hooks {
 		OnTimer: func(s *script.Script, e script.Timer) string {
 			if strings.EqualFold(e.Name, "1001") {
 				if s.Rnd(5) < 1 {
-					castByType(e.NPC, e.NPC, npc.SkillTypeSelfBuffA)
+					e.NPC.CastByType(e.NPC, npc.SkillTypeSelfBuffA, 1000000)
 				}
 			}
 			return base.Timer(s, e)

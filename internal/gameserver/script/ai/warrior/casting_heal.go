@@ -23,14 +23,14 @@ func castingHealHooks() script.Hooks {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if s.Rnd(100) < 33 && n.HPRatio() < 0.7 {
-				addCastByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called := e.Called
 			if s.Rnd(100) < 33 && called.Intention() != script.IntentionAttack {
-				addCastByType(called, e.Caller, npc.SkillTypeMagicHeal, 1000000)
+				called.CastByType(e.Caller, npc.SkillTypeMagicHeal, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -64,7 +64,7 @@ func CastingHealSleep() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if mostHated := n.MostHated(); !script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypeMagicSleep)
+					n.CastByType(attacker, npc.SkillTypeMagicSleep, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -72,7 +72,7 @@ func CastingHealSleep() script.Script {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if mostHated := called.MostHated(); mostHated != nil && script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypeMagicSleep)
+				called.CastByType(attacker, npc.SkillTypeMagicSleep, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

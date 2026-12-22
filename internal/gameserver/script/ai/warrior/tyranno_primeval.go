@@ -65,7 +65,7 @@ func tyrannoPrimevalHooks() script.Hooks {
 				}
 				n.SetInt(npc.IntQuest1, 0)
 				if n.Int(script.SlotIntAI3) > 1 {
-					addCastByType(n, n, npc.SkillTypeSelfBuff1, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfBuff1, 1000000)
 					n.SetInt(script.SlotIntAI3, 1)
 				}
 				if n.IntParam("mobile_type") == 0 {
@@ -138,7 +138,7 @@ func tyrannoPrimevalHooks() script.Hooks {
 			n, ref := e.NPC, e.Skill
 			if ref.ID == captureSkillA || ref.ID == captureSkillB || ref.ID == captureSkillC {
 				if ref.Level == 0 && n.Int(npc.IntQuest0) > 0 {
-					addCastByType(n, n, npc.SkillTypeCaptureCancelAll, 10000000)
+					n.CastByType(n, npc.SkillTypeCaptureCancelAll, 10000000)
 					if !n.Dead() {
 						n.SetInt(npc.IntQuest0, 0)
 					}
@@ -147,21 +147,21 @@ func tyrannoPrimevalHooks() script.Hooks {
 					if i0 != n.Int(npc.IntQuest1) {
 						switch i0 {
 						case 0:
-							addCastByType(n, n, npc.SkillTypeCaptureCancelA, 10000000)
+							n.CastByType(n, npc.SkillTypeCaptureCancelA, 10000000)
 						case 1:
-							addCastByType(n, n, npc.SkillTypeCaptureCancelB, 10000000)
+							n.CastByType(n, npc.SkillTypeCaptureCancelB, 10000000)
 						case 2:
-							addCastByType(n, n, npc.SkillTypeCaptureCancelC, 10000000)
+							n.CastByType(n, npc.SkillTypeCaptureCancelC, 10000000)
 						}
 						n.SetSlot(script.SlotCreature0, e.Caster)
 					} else if ref.Level == 1 && n.Int(npc.IntQuest0) == 0 {
-						addCastByType(n, n, npc.SkillTypeDebuff1, 10000000)
+						n.CastByType(n, npc.SkillTypeDebuff1, 10000000)
 						if !n.Dead() {
 							n.SetInt(npc.IntQuest0, 1)
 						}
 						s.StartTimer("9001", n, nil, captureCycle(s, n))
 					} else if ref.Level >= 2 && n.Int(npc.IntQuest0) >= 1 {
-						addCastByType(n, n, npc.SkillTypeDebuff2, 10000000)
+						n.CastByType(n, npc.SkillTypeDebuff2, 10000000)
 						if !n.Dead() {
 							n.SetInt(npc.IntQuest0, 1)
 						}
@@ -192,20 +192,20 @@ func tyrannoPrimevalHooks() script.Hooks {
 			multiplier := n.Int(script.SlotIntAI3)
 			if n.Distance3D(attacker) > float64(n.IntParamOr("LongRangeSkillDist", 0)) {
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbLongRangeDDMagic1", 0)*multiplier {
-					addCastByType(n, attacker, npc.SkillTypeLongRangeDDMagic1, 1000000)
+					n.CastByType(attacker, npc.SkillTypeLongRangeDDMagic1, 1000000)
 				}
 			} else if topDesireTarget != nil && !script.Same(topDesireTarget, n) {
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbLongRangeDDMagic1", 0)*multiplier {
-					addCastByType(n, topDesireTarget, npc.SkillTypeLongRangeDDMagic1, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypeLongRangeDDMagic1, 1000000)
 				}
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbPhysicalSpecial1", 0)*multiplier {
-					addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 1000000)
 				}
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbPhysicalSpecial2", 0)*multiplier {
-					addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 1000000)
 				}
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbPhysicalSpecial3", 0)*multiplier {
-					addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial3, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial3, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -228,7 +228,7 @@ func tyrannoPrimevalHooks() script.Hooks {
 			n, c := e.NPC, e.Creature
 			n.SetInt(script.SlotIntAI4, s.CurrentTick())
 			if isPlayer(c) && !n.InCombat() && n.IntParamOr("ag_type", 0) == 1 {
-				addCastByType(n, c, npc.SkillTypeLongRangeDDMagic1, 1000000)
+				n.CastByType(c, npc.SkillTypeLongRangeDDMagic1, 1000000)
 			}
 			defaultnpc.TryToAttack(s, n, c)
 			base.SeeCreature(s, e)
@@ -259,7 +259,7 @@ func captureCycle(s *script.Script, n *script.NPC) time.Duration {
 // breakCapture makes n want to cancel every capture on it, resets its
 // capture stage and plays one of its three social animations, drawn.
 func breakCapture(s *script.Script, n *script.NPC) {
-	addCastByType(n, n, npc.SkillTypeCaptureCancelAll, 10000000)
+	n.CastByType(n, npc.SkillTypeCaptureCancelAll, 10000000)
 	if !n.Dead() {
 		n.SetInt(npc.IntQuest0, 0)
 	}
@@ -286,7 +286,7 @@ func dropTargetToBuff(n *script.NPC, top script.Creature, t npc.SkillType) {
 		n.SetSlot(script.SlotCreature1, top)
 	}
 	n.RemoveAllAttackDesire()
-	addCastByType(n, n, t, 1000000)
+	n.CastByType(n, t, 1000000)
 }
 
 // resumeDroppedTarget makes n attack again the playable it dropped to buff

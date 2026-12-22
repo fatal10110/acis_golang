@@ -29,14 +29,14 @@ func corpseGhostDDMagicHooks() script.Hooks {
 		OnCreated: func(s *script.Script, e script.Created) {
 			n := e.NPC
 			s.StartTimerAtFixedRate("2001", n, nil, 10000*time.Millisecond, 10000*time.Millisecond)
-			castByType(n, n, npc.SkillTypeSelfBuff)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) && n.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypeDDMagic)
+					n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -44,7 +44,7 @@ func corpseGhostDDMagicHooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && called.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypeDDMagic)
+				called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},
@@ -54,7 +54,7 @@ func corpseGhostDDMagicHooks() script.Hooks {
 				if n.Intention() != script.IntentionAttack {
 					selfBuff, _ := n.SkillByType(npc.SkillTypeSelfBuff)
 					if s.AbnormalLevel(n, selfBuff) <= 0 {
-						castByType(n, n, npc.SkillTypeSelfBuff)
+						n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 					}
 				}
 			}
@@ -77,7 +77,7 @@ func CorpseGhostDDMagicAggressive() script.Script {
 			}
 			if n.LifeTime() > 7 && n.Intention() != script.IntentionAttack && n.InMyTerritory() {
 				if s.Rnd(100) < 33 && n.Distance2D(c) > 100 {
-					castByType(n, c, npc.SkillTypeDDMagic)
+					n.CastByType(c, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)

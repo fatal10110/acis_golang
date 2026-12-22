@@ -25,7 +25,7 @@ func CastSelfRangeDDMagicAggressive() script.Script {
 			}
 			if n.LifeTime() > 7 && n.InMyTerritory() && n.TopDesireTarget() == nil {
 				if n.Distance2D(c) > 200 {
-					addCastByType(n, c, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					n.CastByType(c, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				}
 				defaultnpc.TryToAttack(s, n, c)
 				base.SeeCreature(s, e)
@@ -40,7 +40,7 @@ func CastSelfRangeDDMagicAggressive() script.Script {
 						if n.CanAttack(topDesireTarget) {
 							n.AddAttackDesire(attacker, damageHate(n, damage, defaultnpc.HateRatio(n, attacker))*100)
 						} else if !n.CanAttack(topDesireTarget) && dist < 600 {
-							addCastByType(n, topDesireTarget, npc.SkillTypeWLongRangeDDMagic, 1000000)
+							n.CastByType(topDesireTarget, npc.SkillTypeWLongRangeDDMagic, 1000000)
 						} else {
 							n.StopHate(topDesireTarget)
 							n.AddAttackDesire(attacker, damageHate(n, damage, defaultnpc.HateRatio(n, attacker))*100)
@@ -48,10 +48,10 @@ func CastSelfRangeDDMagicAggressive() script.Script {
 					}
 					dist = n.Distance2D(attacker)
 					if dist > 200 && dist < 600 && script.Same(topDesireTarget, attacker) {
-						addCastByType(n, attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
+						n.CastByType(attacker, npc.SkillTypeWLongRangeDDMagic, 1000000)
 					}
 					if dist < 200 && !script.Same(topDesireTarget, attacker) && s.Rnd(100) < 33 {
-						addCastByType(n, attacker, npc.SkillTypeSelfRangeDDMagic, 1000000)
+						n.CastByType(attacker, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 				}
 			}
@@ -62,7 +62,7 @@ func CastSelfRangeDDMagicAggressive() script.Script {
 			if attacker.Playable() && called.LifeTime() > 7 {
 				if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil && !script.Same(topDesireTarget, attacker) {
 					if called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-						addCastByType(called, called, npc.SkillTypeSelfRangeDDMagic, 1000000)
+						called.CastByType(called, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 				}
 			}
@@ -72,7 +72,7 @@ func CastSelfRangeDDMagicAggressive() script.Script {
 			n := e.NPC
 			if topDesireTarget := n.TopDesireTarget(); isPlayer(topDesireTarget) {
 				if n.Distance2D(topDesireTarget) > 200 {
-					addCastByType(n, topDesireTarget, npc.SkillTypeWLongRangeDDMagic, 1000000)
+					n.CastByType(topDesireTarget, npc.SkillTypeWLongRangeDDMagic, 1000000)
 				}
 			}
 			base.UseSkillFinished(s, e)
@@ -91,7 +91,7 @@ func CastSelfRangeDDMagicBuffAggressive() script.Script {
 	base := WarriorHooks()
 	return script.Script{Dir: "ai/individual/Monster/WarriorBase/Warrior", Behavior: true, NPCs: []int32{21390, 21391}, Hooks: base.With(script.Hooks{
 		OnCreated: func(s *script.Script, e script.Created) {
-			addCastByType(e.NPC, e.NPC, npc.SkillTypeBuff, 1000000)
+			e.NPC.CastByType(e.NPC, npc.SkillTypeBuff, 1000000)
 			base.Created(s, e)
 		},
 		OnSeeCreature: func(s *script.Script, e script.SeeCreature) {
@@ -113,7 +113,7 @@ func CastSelfRangeDDMagicBuffAggressive() script.Script {
 				}
 				if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil && !script.Same(topDesireTarget, attacker) {
 					if s.Rnd(100) < 33 && n.Distance2D(attacker) < 200 {
-						addCastByType(n, n, npc.SkillTypeSelfRangeDDMagic, 1000000)
+						n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 				}
 			}
@@ -124,7 +124,7 @@ func CastSelfRangeDDMagicBuffAggressive() script.Script {
 			if attacker.Playable() && called.LifeTime() > 7 {
 				if topDesireTarget := called.TopDesireTarget(); topDesireTarget != nil && !script.Same(topDesireTarget, attacker) {
 					if called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-						addCastByType(called, called, npc.SkillTypeSelfRangeDDMagic, 1000000)
+						called.CastByType(called, npc.SkillTypeSelfRangeDDMagic, 1000000)
 					}
 				}
 				if !fighting(called.Intention()) {

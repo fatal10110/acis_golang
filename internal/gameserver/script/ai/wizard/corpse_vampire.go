@@ -34,10 +34,10 @@ func corpseVampireBasicHooks() script.Hooks {
 				if top := n.TopDesireTarget(); top != nil {
 					hpRatio := n.HPRatio()
 					if hpRatio > 0.9 && n.Intention() != script.IntentionAttack {
-						castByType(n, attacker, npc.SkillTypeDebuff, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 					if script.Same(top, attacker) && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 33 && hpRatio < 0.5 {
-						castByType(n, attacker, npc.SkillTypeDDMagic, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 						n.SetInt(script.SlotIntAI0, 1)
 					}
 				}
@@ -95,13 +95,13 @@ func CorpseVampireCurseAggressive() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if n.Int(script.SlotIntAI4) == 0 {
-					castByType(n, attacker, npc.SkillTypeDebuff1, 1000000)
+					n.CastByType(attacker, npc.SkillTypeDebuff1, 1000000)
 					n.SetInt(script.SlotIntAI4, 1)
 					n.SetSlot(script.SlotCreature0, attacker)
 				}
 				if n.Int(script.SlotIntAI4) == 1 {
 					if c0 := n.Slot(script.SlotCreature0); c0 != nil && n.HPRatio() < 0.1 && n.Distance2D(c0) < 100 {
-						castByType(n, c0, npc.SkillTypeCancel, 1000000)
+						n.CastByType(c0, npc.SkillTypeCancel, 1000000)
 						n.SetInt(script.SlotIntAI4, 2)
 					}
 				}
@@ -183,7 +183,7 @@ func CorpseVampireTeleport() script.Script {
 				if n.Distance2D(c) > 200 {
 					n.AbortAll()
 					n.TeleportTo(c)
-					castByType(n, n, npc.SkillTypeTeleportEffect, 1000000)
+					n.CastByType(n, npc.SkillTypeTeleportEffect, 1000000)
 				}
 				if n.InMyTerritory() {
 					n.AddAttackDesire(c, 200)

@@ -5,7 +5,6 @@
 package q348
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -123,15 +122,6 @@ func New() script.Script {
 	}
 }
 
-// rndBetween returns a random number of [lo, hi].
-func rndBetween(s *script.Script, lo, hi int) int {
-	return lo + s.Rnd(hi-lo+1)
-}
-
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
-}
-
 // mark shows m on p's radar.
 func mark(p *script.Player, m marker) { p.AddRadarMarker(m.x, m.y, m.z) }
 
@@ -151,7 +141,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 		st.SetStatus(questlog.StatusStarted)
 		st.SetCond(1)
 		st.SetCond(2)
-		setInt(st, "points", 0)
+		st.SetInt("points", 0)
 		s.PlaySound(p, script.SoundAccept)
 	case strings.EqualFold(e.Name, "30864-09.htm"):
 		st.SetCond(4)
@@ -166,7 +156,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 	case strings.EqualFold(e.Name, "30864-36.htm"):
 		st.SetCond(24)
 		s.PlaySound(p, script.SoundMiddle)
-		s.RewardItems(p, 57, int32(rndBetween(s, 1, 2)*12000))
+		s.RewardItems(p, 57, int32(s.RndBetween(1, 2)*12000))
 	case strings.EqualFold(e.Name, "30864-37.htm"):
 		st.SetCond(25)
 		s.PlaySound(p, script.SoundMiddle)
@@ -221,42 +211,42 @@ func (q quest) onTalk(s *script.Script, e script.Talk) string {
 			if cond == 27 {
 				switch {
 				case p.ItemCount(bloodedFabric) >= 3 && st.GetInt("gustav") == 0:
-					setInt(st, "gustav", 1)
+					st.SetInt("gustav", 1)
 					htmltext = "30760-01.htm"
 					s.TakeItems(p, bloodedFabric, 3)
 				case st.GetInt("gustav") == 1:
 					htmltext = "30760-02.htm"
 				default:
 					htmltext = "30760-03.htm"
-					setInt(st, "usedonbaium", 1)
+					st.SetInt("usedonbaium", 1)
 				}
 			}
 		case hardin:
 			if cond == 27 {
 				switch {
 				case p.HasItem(bloodedFabric) && st.GetInt("hardin") == 0:
-					setInt(st, "hardin", 1)
+					st.SetInt("hardin", 1)
 					htmltext = "30832-01.htm"
 					s.TakeItems(p, bloodedFabric, 1)
 				case st.GetInt("hardin") == 1:
 					htmltext = "30832-02.htm"
 				default:
 					htmltext = "30832-03.htm"
-					setInt(st, "usedonbaium", 1)
+					st.SetInt("usedonbaium", 1)
 				}
 			}
 		case iasonHeine:
 			if cond == 27 {
 				switch {
 				case p.ItemCount(bloodedFabric) >= 6 && st.GetInt("iason") == 0:
-					setInt(st, "iason", 1)
+					st.SetInt("iason", 1)
 					htmltext = "30969-01.htm"
 					s.TakeItems(p, bloodedFabric, 6)
 				case st.GetInt("iason") == 1:
 					htmltext = "30969-02.htm"
 				default:
 					htmltext = "30969-03.htm"
-					setInt(st, "usedonbaium", 1)
+					st.SetInt("usedonbaium", 1)
 				}
 			}
 		case harne:
@@ -526,10 +516,10 @@ func bloodFabric(s *script.Script, p *script.Player, st *script.QuestState, npcI
 		limit = 80000
 	}
 	if points <= limit {
-		setInt(st, "points", points)
+		st.SetInt("points", points)
 		return
 	}
-	setInt(st, "points", 0)
+	st.SetInt("points", 0)
 	s.TakeItems(p, whiteFabric, 1)
 	s.GiveItems(p, bloodedFabric, 1)
 	if cond != 24 {
@@ -567,7 +557,7 @@ func onAttacked(s *script.Script, e script.Attacked) {
 			e.NPC.Say(script.NpcString(sayAngelKillerDefeated))
 			e.NPC.DeleteMe()
 			st.SetCond(19)
-			setInt(st, "angelkiller", 1)
+			st.SetInt("angelkiller", 1)
 			s.PlaySound(p, script.SoundMiddle)
 			mark(p, guardianCorpseLoc())
 		}

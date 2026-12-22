@@ -36,15 +36,15 @@ func bossType4Answer(s *script.Script, n *script.NPC, c script.Creature) {
 	if !script.Same(c, top) && n.Distance2D(c) < 150 && n.Distance2D(top) < 150 {
 		debuff, _ := n.SkillByType(npc.SkillTypeSelfRangeDebuffA)
 		if s.AbnormalLevel(c, debuff) == -1 && s.AbnormalLevel(top, debuff) == -1 && s.Rnd(2) < 1 {
-			castByType(n, n, npc.SkillTypeSelfRangeDebuffA)
+			n.CastByType(n, npc.SkillTypeSelfRangeDebuffA, 1000000)
 		}
 		another, _ := n.SkillByType(npc.SkillTypeSelfRangeDebuffAnotherA)
 		if s.AbnormalLevel(c, another) == -1 && s.AbnormalLevel(top, another) == -1 && s.Rnd(5) < 1 {
-			castByType(n, n, npc.SkillTypeSelfRangeDebuffAnotherA)
+			n.CastByType(n, npc.SkillTypeSelfRangeDebuffAnotherA, 1000000)
 		}
 	}
 	if s.Rnd(75) < 1 {
-		castByType(n, c, npc.SkillTypeDDMagicA)
+		n.CastByType(c, npc.SkillTypeDDMagicA, 1000000)
 	}
 }
 

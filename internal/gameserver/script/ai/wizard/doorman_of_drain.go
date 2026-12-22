@@ -113,7 +113,7 @@ func DoormanOfDrain() script.Script {
 			}
 			switch {
 			case p.HasItem(drainPass1) || p.HasItem(drainPass2) || p.HasItem(drainPass3):
-				castByType(n, p, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(p, npc.SkillTypeMagicHeal, 1000000)
 				n.RemoveAttackDesire(p)
 				n.HateList().StopHate(p)
 			case n.LifeTime() > 7 && n.InMyTerritory():

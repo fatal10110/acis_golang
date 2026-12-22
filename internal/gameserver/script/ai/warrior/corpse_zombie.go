@@ -64,7 +64,7 @@ func corpseZombieHooks() script.Hooks {
 		OnMyDying: func(s *script.Script, e script.MyDying) {
 			n := e.NPC
 			if s.Rnd(100) < 10 {
-				castByType(n, n, npc.SkillTypeSelfRangeDebuff)
+				n.CastByType(n, npc.SkillTypeSelfRangeDebuff, 1000000)
 			}
 			base.MyDying(s, e)
 		},
@@ -80,7 +80,7 @@ func corpseZombieHooks() script.Hooks {
 				}
 			}
 			if n.HPRatio() < 0.1 && n.Int(script.SlotIntAI0) == 0 && s.Rnd(100) < 10 {
-				castByType(n, n, npc.SkillTypeSelfRangeDebuff)
+				n.CastByType(n, npc.SkillTypeSelfRangeDebuff, 1000000)
 				n.SetInt(script.SlotIntAI0, 1)
 			}
 			base.Attacked(s, e)
@@ -119,7 +119,7 @@ func corpseZombieDDMagicHooks() script.Hooks {
 			if attacker.Playable() && n.Distance2D(attacker) > 100 {
 				if top := n.TopDesireTarget(); top != nil && script.Same(top, attacker) {
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypeDDMagic)
+						n.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
 			}
@@ -129,7 +129,7 @@ func corpseZombieDDMagicHooks() script.Hooks {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack {
 				if called.Distance2D(attacker) > 100 && s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypeDDMagic)
+					called.CastByType(attacker, npc.SkillTypeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -156,7 +156,7 @@ func CorpseZombieDDMagicAggressive() script.Script {
 				}
 				if n.InMyTerritory() {
 					if n.Distance2D(c) > 100 && s.Rnd(100) < 33 {
-						castByType(n, c, npc.SkillTypeDDMagic)
+						n.CastByType(c, npc.SkillTypeDDMagic, 1000000)
 					}
 				}
 			}
@@ -208,7 +208,7 @@ func corpseZombiePhysicalSpecialHooks() script.Hooks {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) && s.Rnd(100) < 33 {
-					castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+					n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -216,7 +216,7 @@ func corpseZombiePhysicalSpecialHooks() script.Hooks {
 		OnClanAttacked: func(s *script.Script, e script.ClanAttacked) {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 && called.Intention() != script.IntentionAttack && s.Rnd(100) < 33 {
-				castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+				called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.ClanAttacked(s, e)
 		},

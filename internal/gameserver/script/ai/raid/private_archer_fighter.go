@@ -56,7 +56,7 @@ func privateArcherHooks() script.Hooks {
 			if e.Target.Playable() {
 				if top := e.Called.TopDesireTarget(); top != nil {
 					if script.Same(e.Target, top) && s.Rnd(20) < 1 {
-						castByType(e.Called, e.Target, npc.SkillTypeLongRangePhysicalSpecialA)
+						e.Called.CastByType(e.Target, npc.SkillTypeLongRangePhysicalSpecialA, 1000000)
 					}
 				}
 			}
@@ -64,7 +64,7 @@ func privateArcherHooks() script.Hooks {
 		},
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			if top := e.NPC.TopDesireTarget(); top != nil && script.Same(e.Caster, top) && s.Rnd(20) < 1 {
-				castByType(e.NPC, e.Caster, npc.SkillTypeLongRangePhysicalSpecialA)
+				e.NPC.CastByType(e.Caster, npc.SkillTypeLongRangePhysicalSpecialA, 1000000)
 			}
 			base.SeeSpell(s, e)
 		},
@@ -100,7 +100,7 @@ func privateFighterHooks() script.Hooks {
 			if e.Target.Playable() {
 				if top := e.Called.TopDesireTarget(); top != nil {
 					if script.Same(e.Target, top) && s.Rnd(15) < 1 {
-						castByType(e.Called, e.Target, npc.SkillTypePhysicalSpecialA)
+						e.Called.CastByType(e.Target, npc.SkillTypePhysicalSpecialA, 1000000)
 					}
 				}
 			}
@@ -109,7 +109,7 @@ func privateFighterHooks() script.Hooks {
 		OnSeeSpell: func(s *script.Script, e script.SeeSpell) {
 			if top := e.NPC.TopDesireTarget(); top != nil {
 				if script.Same(e.Caster, top) && s.Rnd(15) < 1 {
-					castByType(e.NPC, e.Caster, npc.SkillTypePhysicalSpecialA)
+					e.NPC.CastByType(e.Caster, npc.SkillTypePhysicalSpecialA, 1000000)
 				}
 			}
 			base.SeeSpell(s, e)

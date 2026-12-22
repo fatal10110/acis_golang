@@ -85,7 +85,7 @@ func runAwayPhysicalSpecialHooks() script.Hooks {
 				return
 			}
 			if attacker.Playable() && script.Same(mostHated, attacker) && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},

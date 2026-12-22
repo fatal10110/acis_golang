@@ -110,7 +110,7 @@ Quest.rewardItems script.Script.RewardItems
 Quest.takeItems script.Script.TakeItems,script.Script.TakeHeldItems,script.Script.TakeAllItems
 QuestState.getCond script.QuestState.Cond
 QuestState.getPlayer script.QuestState.Player
-Rnd.get script.Script.Rnd
+Rnd.get script.Script.Rnd,script.Script.RndBetween
 Rnd.nextBoolean script.Script.RndBool
 
 # Dialog path and the first quest (E5). The quest list and the player's
@@ -166,7 +166,7 @@ ClassId.getId inline
 ItemContainer.hasItem script.Player.HasItem
 Location.equals inline
 Location.new inline
-MemoSet.set script.QuestState.Set
+MemoSet.set script.QuestState.Set,script.QuestState.SetInt
 Player.getClassId script.Player.ClassID
 Player.getInventory inline
 Player.getRace script.Player.Race

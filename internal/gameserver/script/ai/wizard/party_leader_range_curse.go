@@ -36,7 +36,7 @@ func PartyLeaderRangeCurseAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker := e.NPC, e.Attacker
 			if n.Int(script.SlotIntAI1) == 1 {
-				castByType(n, n, npc.SkillTypeRangeBuff, 1000000)
+				n.CastByType(n, npc.SkillTypeRangeBuff, 1000000)
 				n.SetInt(script.SlotIntAI1, 0)
 			}
 			if n.Int(script.SlotIntAI4) == 0 {
@@ -69,7 +69,7 @@ func PartyLeaderRangeCurseAggressive() script.Script {
 					n.SetInt(script.SlotIntAI4, 0)
 				case 0:
 					if top := n.TopDesireTarget(); top != nil {
-						castByType(n, top, npc.SkillTypeDebuff, 9999999)
+						n.CastByType(top, npc.SkillTypeDebuff, 9999999)
 						n.SetSlot(script.SlotCreature2, top)
 					}
 				}

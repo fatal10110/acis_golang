@@ -36,7 +36,7 @@ func PartyLeaderSaintAggressive() script.Script {
 			n := e.NPC
 			if strings.EqualFold(e.Name, "1005") {
 				if n.Intention() != script.IntentionAttack || s.Rnd(100) < 33 {
-					castByType(n, n, npc.SkillTypeSelfRangeBuff, 1000000)
+					n.CastByType(n, npc.SkillTypeSelfRangeBuff, 1000000)
 				}
 				s.StartTimer("1005", n, nil, 120000*time.Millisecond)
 			}
@@ -98,7 +98,7 @@ func PartyLeaderSaintAggressive() script.Script {
 			if s.Rnd(100) < 80 {
 				castUncheckedByType(called, target, npc.SkillTypeWLongRangeDDMagic2)
 			} else {
-				castByType(called, target, npc.SkillTypeRangeDebuff, 1000000)
+				called.CastByType(target, npc.SkillTypeRangeDebuff, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},

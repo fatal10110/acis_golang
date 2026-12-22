@@ -61,7 +61,7 @@ func castSummonPCHooks() script.Hooks {
 				n.SetInt(script.SlotIntAI1, 0)
 			}
 			if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, c0) && s.Rnd(100) < 33 {
-				addCastByType(n, c0, npc.SkillTypePhysicalSpecial, 1000000)
+				n.CastByType(c0, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 		},
 	}).Named("WarriorCastSummonPC")

@@ -21,7 +21,7 @@ func PartyLeaderCastSplashAggressive() script.Script {
 			n, attacker := e.NPC, e.Attacker
 			if attacker.Playable() {
 				if script.Same(n.MostHated(), attacker) && n.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-					castByType(n, n, npc.SkillTypeSelfRangeDDMagic)
+					n.CastByType(n, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				}
 			}
 			base.Attacked(s, e)
@@ -30,7 +30,7 @@ func PartyLeaderCastSplashAggressive() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if attacker.Playable() && called.LifeTime() > 7 {
 				if script.Same(called.MostHated(), attacker) && called.Distance2D(attacker) < 200 && s.Rnd(100) < 33 {
-					castByType(called, called, npc.SkillTypeSelfRangeDDMagic)
+					called.CastByType(called, npc.SkillTypeSelfRangeDDMagic, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -50,15 +50,15 @@ func PartyLeaderPabelgolemAggressive() script.Script {
 			player := script.ActingPlayer(attacker)
 			inParty := player != nil && player.InParty()
 			if !inParty && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			} else if inParty && s.Rnd(100) < 33 {
-				castByType(n, attacker, npc.SkillTypeSelfRangePhysicalSpecial)
+				n.CastByType(attacker, npc.SkillTypeSelfRangePhysicalSpecial, 1000000)
 			}
 			base.Attacked(s, e)
 		},
 		OnPartyAttacked: func(s *script.Script, e script.PartyAttacked) {
 			if s.Rnd(100) < 20 {
-				castByType(e.Called, e.Target, npc.SkillTypeDebuff)
+				e.Called.CastByType(e.Target, npc.SkillTypeDebuff, 1000000)
 			}
 			base.PartyAttacked(s, e)
 		},
@@ -84,13 +84,13 @@ func PartyLeaderPatrolPhysicalSpecialStoneAggressive() script.Script {
 				if mostHated := n.MostHated(); mostHated != nil && script.Same(mostHated, attacker) {
 					debuff, _ := n.SkillByType(npc.SkillTypeDebuff)
 					if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-						castByType(n, attacker, npc.SkillTypeDebuff)
+						n.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 					}
 					if s.Rnd(100) < 33 {
-						castByType(n, attacker, npc.SkillTypePhysicalSpecial)
+						n.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 					}
 					if n.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && n.HPRatio() > 0.5 {
-						castByType(n, n, npc.SkillTypeBuff)
+						n.CastByType(n, npc.SkillTypeBuff, 1000000)
 					}
 				}
 			}
@@ -103,11 +103,11 @@ func PartyLeaderPatrolPhysicalSpecialStoneAggressive() script.Script {
 			}
 			if called.LifeTime() > 7 && attacker.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, attacker, npc.SkillTypePhysicalSpecial)
+					called.CastByType(attacker, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				debuff, _ := called.SkillByType(npc.SkillTypeDebuff)
 				if s.Rnd(100) < 33 && s.AbnormalLevel(attacker, debuff) <= 0 {
-					castByType(called, attacker, npc.SkillTypeDebuff)
+					called.CastByType(attacker, npc.SkillTypeDebuff, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)
@@ -116,14 +116,14 @@ func PartyLeaderPatrolPhysicalSpecialStoneAggressive() script.Script {
 			called, target := e.Called, e.Target
 			if called.LifeTime() > 7 && target.Playable() && called.Intention() != script.IntentionAttack {
 				if s.Rnd(100) < 33 {
-					castByType(called, target, npc.SkillTypePhysicalSpecial)
+					called.CastByType(target, npc.SkillTypePhysicalSpecial, 1000000)
 				}
 				debuff, _ := called.SkillByType(npc.SkillTypeDebuff)
 				if s.Rnd(100) < 33 && s.AbnormalLevel(target, debuff) <= 0 {
-					castByType(called, target, npc.SkillTypeDebuff)
+					called.CastByType(target, npc.SkillTypeDebuff, 1000000)
 				}
 				if called.Int(script.SlotIntAI1) == 0 && s.Rnd(100) < 33 && called.HPRatio() > 0.5 {
-					castByType(called, e.Caller, npc.SkillTypeBuff)
+					called.CastByType(e.Caller, npc.SkillTypeBuff, 1000000)
 				}
 			}
 			base.PartyAttacked(s, e)
@@ -168,7 +168,7 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 			n, c := e.NPC, e.Creature
 			if c.Playable() && n.LifeTime() > 7 && n.InMyTerritory() {
 				if n.Intention() != script.IntentionAttack && n.Distance2D(c) > 100 && s.Rnd(100) < 10 {
-					castByType(n, c, npc.SkillTypeDDMagicSlow)
+					n.CastByType(c, npc.SkillTypeDDMagicSlow, 1000000)
 				}
 			}
 			base.SeeCreature(s, e)
@@ -186,7 +186,7 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 				}
 			}
 			if n.Distance2D(attacker) < 200 && s.Rnd(100) < 10 {
-				castByType(n, attacker, npc.SkillTypeDDMagicSlow)
+				n.CastByType(attacker, npc.SkillTypeDDMagicSlow, 1000000)
 			}
 			if n.Int(script.SlotIntAI0) == 1 {
 				if mostHated != nil && script.Same(mostHated, attacker) {
@@ -208,7 +208,7 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 				}
 				if n.Int(script.SlotIntAI1) == 0 {
 					if mostHated := n.MostHated(); mostHated != nil && s.Rnd(100) < 50 {
-						castByType(n, mostHated, npc.SkillTypeDDMagicSlow)
+						n.CastByType(mostHated, npc.SkillTypeDDMagicSlow, 1000000)
 					}
 				}
 				s.StartTimer("2001", n, nil, 5000*time.Millisecond)
@@ -220,7 +220,7 @@ func PartyLeaderSlowTypeAggressive() script.Script {
 			called, attacker := e.Called, e.Attacker
 			if isPlayer(attacker) && called.LifeTime() > 7 {
 				if called.Intention() != script.IntentionAttack && s.Rnd(100) < 10 {
-					castByType(called, attacker, npc.SkillTypeDDMagicSlow)
+					called.CastByType(attacker, npc.SkillTypeDDMagicSlow, 1000000)
 				}
 			}
 			base.ClanAttacked(s, e)

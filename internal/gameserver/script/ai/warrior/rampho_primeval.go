@@ -53,23 +53,23 @@ func RamphoPrimeval() script.Script {
 			}
 			if hpRatio*100 <= float64(n.IntParamOr("HpChkRate5", 30)) {
 				if n.Int(script.SlotIntAI2) == 0 {
-					addCastByType(n, n, npc.SkillTypeSelfBuff1, 10000000)
+					n.CastByType(n, npc.SkillTypeSelfBuff1, 10000000)
 					n.SetInt(script.SlotIntAI2, 1)
 				}
 			}
 			topDesireTarget := n.TopDesireTarget()
 			if n.Distance2D(attacker) < float64(n.IntParamOr("LongRangeSkillDist", 100)) {
 				if int32(s.Rnd(100)) <= n.IntParamOr("ProbLongRangeDDMagic1", 0)*n.Int(script.SlotIntAI3) {
-					addCastByType(n, attacker, npc.SkillTypeLongRangeDDMagic1, 10000000)
+					n.CastByType(attacker, npc.SkillTypeLongRangeDDMagic1, 10000000)
 				} else if topDesireTarget != nil {
 					if int32(s.Rnd(100)) <= n.IntParamOr("ProbLongRangeDDMagic1", 0)*n.Int(script.SlotIntAI3) {
-						addCastByType(n, topDesireTarget, npc.SkillTypeLongRangeDDMagic1, 10000000)
+						n.CastByType(topDesireTarget, npc.SkillTypeLongRangeDDMagic1, 10000000)
 					}
 					if int32(s.Rnd(100)) <= n.IntParamOr("ProbPhysicalSpecial1", 0)*n.Int(script.SlotIntAI3) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial1, 10000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial1, 10000000)
 					}
 					if int32(s.Rnd(100)) <= n.IntParamOr("ProbPhysicalSpecial2", 0)*n.Int(script.SlotIntAI3) {
-						addCastByType(n, topDesireTarget, npc.SkillTypePhysicalSpecial2, 10000000)
+						n.CastByType(topDesireTarget, npc.SkillTypePhysicalSpecial2, 10000000)
 					}
 				}
 			}
@@ -95,9 +95,9 @@ func RamphoPrimeval() script.Script {
 			if s.Skill(e.Skill).AggroPoints() > 0 && int32(s.Rnd(100)) <= n.IntParamOr("ProbCond4", 30) {
 				if len(e.Targets) > 0 && isPlayer(e.Targets[0]) {
 					if s.Rnd(2) == 1 {
-						addCastByType(n, e.Caster, npc.SkillTypePhysicalSpecial1, 10000000)
+						n.CastByType(e.Caster, npc.SkillTypePhysicalSpecial1, 10000000)
 					}
-					addCastByType(n, e.Caster, npc.SkillTypePhysicalSpecial2, 10000000)
+					n.CastByType(e.Caster, npc.SkillTypePhysicalSpecial2, 10000000)
 				}
 			}
 			base.SeeSpell(s, e)
@@ -110,19 +110,11 @@ func RamphoPrimeval() script.Script {
 			}
 			if n.IntParamOr("ag_type", 0) == 1 && isPlayer(c) {
 				if !n.InCombat() {
-					addCastByType(n, c, npc.SkillTypeLongRangeDDMagic1, 10000000)
+					n.CastByType(c, npc.SkillTypeLongRangeDDMagic1, 10000000)
 				}
 			}
 			defaultnpc.TryToAttack(s, n, c)
 			base.SeeCreature(s, e)
 		},
 	})}
-}
-
-// addCastByType makes n want to cast its template's skill of type t on
-// target with weight; a template that lists none casts nothing.
-func addCastByType(n *script.NPC, target script.Creature, t npc.SkillType, weight float64) {
-	if ref, ok := n.SkillByType(t); ok {
-		n.AddCastDesire(target, ref, weight)
-	}
 }

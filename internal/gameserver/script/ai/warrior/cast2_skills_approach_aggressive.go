@@ -54,7 +54,7 @@ func Cast2SkillsApproachAggressive() script.Script {
 		OnNoDesire: func(*script.Script, script.NoDesire) {},
 		OnSeeCreature: func(_ *script.Script, e script.SeeCreature) {
 			n, c := e.NPC, e.Creature
-			addCastByType(n, n, npc.SkillTypeSelfBuff, 1000000)
+			n.CastByType(n, npc.SkillTypeSelfBuff, 1000000)
 			if !c.Playable() {
 				return
 			}
@@ -103,7 +103,7 @@ func Cast2SkillsApproachAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if s.Rnd(100) < 33 {
-				addCastByType(n, e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
+				n.CastByType(e.Attacker, npc.SkillTypePhysicalSpecial, 1000000)
 			}
 			if topDesireTarget := n.TopDesireTarget(); topDesireTarget != nil {
 				n.SetSlot(script.SlotCreature1, topDesireTarget)

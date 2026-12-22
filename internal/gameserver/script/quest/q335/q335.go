@@ -372,7 +372,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "30744-09a.htm"
 		} else {
 			// Start Grey's test 2.
-			setInt(st, "grey2", 1)
+			st.SetInt("grey2", 1)
 			s.GiveItems(p, testInstructions2, 1)
 			s.PlaySound(p, script.SoundMiddle)
 		}
@@ -422,7 +422,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			// would hand out an arbitrary item.
 			return ""
 		}
-		setInt(st, "tor", request)
+		st.SetInt("tor", request)
 		s.GiveItems(p, request, 1)
 		htmltext = "30745-" + e.Name + ".htm"
 	// Cybellin
@@ -441,7 +441,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			s.GiveItems(p, bloodCrystal01, 1)
 			sound = true
 		}
-		setInt(st, "cybellin", 1)
+		st.SetInt("cybellin", 1)
 		if sound {
 			s.PlaySound(p, script.SoundMiddle)
 		}
@@ -488,7 +488,7 @@ func torOffer(s *script.Script, p *script.Player, st *script.QuestState, menu []
 		}
 		// Store new offer.
 		offer = reply0 | reply1<<4 | reply2<<8 | reply3<<12 | reply4<<16
-		setInt(st, "torOffer", offer)
+		st.SetInt("torOffer", offer)
 	} else {
 		// Parse options.
 		reply0 = offer & 0x0F
@@ -672,8 +672,8 @@ func onTalk(s *script.Script, e script.Talk) string {
 				} else {
 					htmltext = "30745-06b.htm"
 				}
-				setInt(st, "tor", 0)
-				setInt(st, "torOffer", 0)
+				st.SetInt("tor", 0)
+				st.SetInt("torOffer", 0)
 				s.TakeItems(p, request, -1)
 				s.TakeItems(p, reward.item, -1)
 				s.GiveItems(p, laurelLeafPin, 1)
@@ -877,11 +877,6 @@ func containsMonster(ids []int32, id int32) bool {
 		}
 	}
 	return false
-}
-
-// setInt sets the quest variable key to the number n.
-func setInt(st *script.QuestState, key string, n int32) {
-	st.Set(key, strconv.Itoa(int(n)))
 }
 
 // torRewards are the requests, each with the item to collect, how many of it, and the adena paid.

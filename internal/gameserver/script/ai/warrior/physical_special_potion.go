@@ -23,13 +23,13 @@ func PhysicalSpecialPotionAggressive() script.Script {
 			n := e.NPC
 			switch {
 			case n.HPRatio() < 0.8 && n.Int(script.SlotIntAI1) != 3 && s.Rnd(100) < 33:
-				addCastByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 				n.SetInt(script.SlotIntAI1, 1)
 			case n.HPRatio() < 0.5 && n.Int(script.SlotIntAI1) != 3 && s.Rnd(100) < 33:
-				addCastByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 				n.SetInt(script.SlotIntAI1, 2)
 			case n.HPRatio() < 0.33 && n.Int(script.SlotIntAI1) != 3 && s.Rnd(100) < 33:
-				addCastByType(n, n, npc.SkillTypeMagicHeal, 1000000)
+				n.CastByType(n, npc.SkillTypeMagicHeal, 1000000)
 				n.SetInt(script.SlotIntAI1, 3)
 			}
 			if s.Rnd(100) < 33 {
@@ -72,7 +72,7 @@ func PhysicalSpecialSpoilAggressive() script.Script {
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n := e.NPC
 			if n.Int(script.SlotIntAI1) == 0 {
-				addCastByType(n, e.Attacker, npc.SkillTypeEffectSkill, 1000000)
+				n.CastByType(e.Attacker, npc.SkillTypeEffectSkill, 1000000)
 				n.SetInt(script.SlotIntAI1, 1)
 			}
 			if s.Rnd(100) < 33 {

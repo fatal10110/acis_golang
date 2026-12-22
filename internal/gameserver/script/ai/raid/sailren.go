@@ -46,7 +46,7 @@ func sailrenHooks() script.Hooks {
 					n.RandomizeAttack()
 				}
 				if s.Rnd(5) < 1 {
-					castByType(n, n, npc.SkillTypeSelfBuffA)
+					n.CastByType(n, npc.SkillTypeSelfBuffA, 1000000)
 				}
 			case strings.EqualFold(e.Name, "3000"):
 				n.AddSocialDesire(2, 3000, 50)

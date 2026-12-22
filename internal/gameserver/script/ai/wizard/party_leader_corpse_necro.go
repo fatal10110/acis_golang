@@ -34,7 +34,7 @@ func PartyLeaderCorpseNecroAggressive() script.Script {
 				if mostHated := n.MostHated(); mostHated != nil {
 					at := script.LocOf(c)
 					s.Spawner().CreateOnePrivateEx(n, n.IntParam("SummonPrivate"), script.Loc{X: at.X, Y: at.Y, Z: at.Z}, 0, script.Params{P1: 1000, P2: mostHated.ObjectID()})
-					castByType(n, c, npc.SkillTypeClearCorpse, 1000000)
+					n.CastByType(c, npc.SkillTypeClearCorpse, 1000000)
 				}
 			}
 			base.SeeCreature(s, e)
@@ -51,7 +51,7 @@ func PartyLeaderCorpseNecroAggressive() script.Script {
 			if attacker.Playable() {
 				if mostHatedHI := n.HateList().MostHated(); mostHatedHI != nil && n.Int(script.SlotIntAI0) == 0 {
 					if script.Same(n.TopDesireTarget(), attacker) && s.Rnd(100) < 33 && n.HPRatio() < 0.4 {
-						castByType(n, attacker, npc.SkillTypeDDMagic1, 1000000)
+						n.CastByType(attacker, npc.SkillTypeDDMagic1, 1000000)
 					}
 				}
 			}
