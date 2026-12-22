@@ -116,7 +116,7 @@ func TestRestoreRoster(t *testing.T) {
 		t.Error("a member of a missing clan was placed on a roster")
 	}
 	if !cl.HasPrivilege(11, PrivInvite) || cl.HasPrivilege(11, PrivDismiss) {
-		t.Errorf("rank 6 privileges = %d, want invite only", cl.MemberPrivileges(11))
+		t.Errorf("rank 6 privileges = %d, want invite only", cl.RankPrivileges(6))
 	}
 }
 

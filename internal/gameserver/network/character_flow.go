@@ -666,7 +666,7 @@ func (l *GameClientLink) userInfoSnapshot(live *livePlayer) serverpackets.UserIn
 		Items:              live.inventoryItems(),
 		IsGM:               live.accessLevel().IsGM,
 		SpawnProtectedTeam: l.spawnProtectedTeam(live),
-		Clan:               l.clanFields(live.Character),
+		Clan:               l.clanFields(live),
 		HeroAura:           l.heroAura(live),
 		Player:             live.Character.UserInfo(),
 	}

@@ -131,7 +131,7 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 			leader := lv.m.ObjectID == out.LeaderID
 			as := standing
 			as.Leader = leader
-			l.leaveClan(lv.live, cl, lv.live.ConditionActorIn(as), func() {
+			l.leaveClan(lv.live, cl, lv.m, lv.live.ConditionActorIn(as), func() {
 				l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
 				if leader {
 					l.takeSiegeSkills(lv.live)

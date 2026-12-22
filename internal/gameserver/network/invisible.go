@@ -27,7 +27,7 @@ func (l *GameClientLink) broadcastCharInfo(live *livePlayer, items []*item.Insta
 	if l.world == nil {
 		return
 	}
-	info := serverpackets.CharInfoSnapshot{Items: items, Clan: l.clanFields(live.Character), HeroAura: l.heroAura(live), SpawnProtectedTeam: l.spawnProtectedTeam(live)}
+	info := serverpackets.CharInfoSnapshot{Items: items, Clan: l.clanFields(live), HeroAura: l.heroAura(live), SpawnProtectedTeam: l.spawnProtectedTeam(live)}
 	pet := l.summonOf(live)
 	frames := [2]fanout{
 		newFanout(func() wire.Frame {
