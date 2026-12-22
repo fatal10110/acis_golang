@@ -63,7 +63,7 @@ func TestClientLinkDBCallTimeoutRepliesAsDBFailure(t *testing.T) {
 		// to PlayOk.
 		wantFail serverpackets.LoginFailReason
 	}{
-		{"account lookup counts as an unknown account", "Account", "player1", false, serverpackets.LoginFailUserOrPassWrong},
+		{"account lookup counts as an unknown account", "Account", "player1", false, serverpackets.LoginFailPasswordWrong},
 		{"account creation", "CreateAccount", "newbie", true, serverpackets.LoginFailAccessFailed},
 		{"last-active write", "SetLastActive", "player1", false, serverpackets.LoginFailAccessFailed},
 		{"last-server write is only logged", "SetLastServer", "player1", false, 0},

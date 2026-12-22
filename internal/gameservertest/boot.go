@@ -1797,7 +1797,8 @@ const shutdownDrainTimeout = 10 * time.Second
 
 // Drain runs the production stop hooks' final saves without stopping the
 // server — pending item mutations through one final ItemInstances save,
-// sealed quest journals and every persistence lane, tracked ground items
+// sealed quest journals and every persistence lane with one more attempt at
+// the held writes, tracked ground items
 // back into items_on_ground, spawn data, then the server_memo crash flag
 // cleared — while connected players stay in game, so none of their logout
 // saves has written anything yet.
@@ -1818,6 +1819,9 @@ func (s *Server) Drain(tb testing.TB) {
 	if err := s.persist.Flush(ctx); err != nil {
 		tb.Fatalf("shutdown persistence flush: %v", err)
 	}
+	// The worker's close, which gives the held writes their last attempt in
+	// production, waits for the end of the test here.
+	s.RetryHeldWrites(tb)
 	if err := s.groundStore.Save(ctx, s.GroundItems.Snapshots(s.CursedWeapons.IsCursed)); err != nil {
 		tb.Fatalf("shutdown ground-item save: %v", err)
 	}
@@ -1948,6 +1952,28 @@ func (s *Server) FlushPersistence(tb testing.TB) {
 		tb.Fatalf("flush persistence: %v", err)
 	}
 }
+
+// RetryHeldWrites runs the production retry tick of the writes the database
+// refused (persist.Worker.RetryHeld) and waits until the round is over: every
+// held write landed, or one more retry landed none. Boot does not start the
+// ticker.
+func (s *Server) RetryHeldWrites(tb testing.TB) {
+	tb.Helper()
+	for {
+		before := s.persist.Held()
+		s.persist.RetryHeld()
+		s.FlushPersistence(tb)
+		if after := s.persist.Held(); after == 0 || after >= before {
+			// What a landed write queued on another lane.
+			s.FlushPersistence(tb)
+			return
+		}
+	}
+}
+
+// HeldWrites is how many writes the database refused wait for their next
+// retry.
+func (s *Server) HeldWrites() int { return s.persist.Held() }
 
 func (s *Server) flushPersistence() error {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)

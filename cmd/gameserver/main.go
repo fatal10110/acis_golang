@@ -45,18 +45,18 @@ const (
 		network.LivePlayerPersistWait + // listener: each connection's exit waits for its player's saves, in parallel
 		debugHTTPStopTimeout +
 		shutdownSaveTimeout + // spawn_data
-		shutdownSaveTimeout + // character_relations
-		shutdownSaveTimeout + // petition, petition_message
 		shutdownSaveTimeout + // seven signs stop: a period change under way waiting on its saves
 		shutdownSaveTimeout + // seven_signs, seven_signs_status
 		simPoolStopTimeout +
 		task.ItemInstanceSaveTimeout + // item ticker: its stop cancels an in-flight save, so this is headroom, not task.ItemInstanceTickBudget
-		3*task.ItemInstanceSaveTimeout + // drainItemInstances: save, persistence-worker drain, save
+		3*task.ItemInstanceSaveTimeout + // drainItemInstances: save, persistence-worker drain with the held writes' last attempt, save
+		shutdownSaveTimeout + // buffer_schemes, behind the drain: no older queued or held write may land after it
+		shutdownSaveTimeout + // petition, petition_message, likewise
+		shutdownSaveTimeout + // character_relations, likewise
 		app.PersistCloseTimeout +
 		shutdownSaveTimeout + // items_on_ground
 		2*olympiad.TaskTimeout + // the Olympiad's queued olympiad_nobles and server_memo writes, then its final save
 		shutdownSaveTimeout + // grandboss_list
-		shutdownSaveTimeout + // buffer_schemes
 		shutdownSaveTimeout + // mods_wedding
 		fishchamp.TaskTimeout + shutdownSaveTimeout + // fishing_championship and its server_memo end, behind a save already running
 		castlemanor.TaskTimeout + shutdownSaveTimeout + // castle_manor_production and castle_manor_procure, behind a save already running
@@ -111,7 +111,7 @@ func newGameServerAppOptions(paths app.Paths) []fx.Option {
 		fx.Invoke(reportConfigKeys),
 		fx.Invoke(buildScripts),
 		fx.Invoke(startClanDissolutions, startClanHallFunctions, startClanHalls, startSieges, startCastleManor),
-		fx.Invoke(startPvPFlags, startGroundItems, startGroundItemPersistence, startPlayerClock, startGameClock, startSevenSigns, startWalker, startWater, startShadowItems, startAutosave, startDecay, startAttackStance, startDoorTask, startDoorRegen, startWorldObjects, startBoats, startRespawnTask, startAI, startPositionUpdates, startInventoryUpdates, startItemInstances, startBuyListRestock, startSimPool, stopSevenSigns, startEffects, startNPCRegen, startNpcs, startObserverTowers, startCastleArtifacts, startNpcPersistence, startRelationPersistence, startPetitionPersistence, startAnnouncements, startHeroes, startOlympiad, startRaidPoints, startCursedWeapons, startBossZones, startSchemeBuffer, startWedding, startLottery, startFishingChampionship, startDerbyTrack, startDebugHTTP, startSchedule, markServerSession, startGameServer),
+		fx.Invoke(startPvPFlags, startGroundItems, startGroundItemPersistence, startPlayerClock, startGameClock, startSevenSigns, startWalker, startWater, startShadowItems, startAutosave, startDecay, startAttackStance, startDoorTask, startDoorRegen, startWorldObjects, startBoats, startRespawnTask, startAI, startPositionUpdates, startInventoryUpdates, startRelationPersistence, startPetitionPersistence, startSchemeBuffer, startItemInstances, startBuyListRestock, startSimPool, stopSevenSigns, startEffects, startNPCRegen, startNpcs, startObserverTowers, startCastleArtifacts, startNpcPersistence, startAnnouncements, startHeroes, startOlympiad, startRaidPoints, startCursedWeapons, startBossZones, startWedding, startLottery, startFishingChampionship, startDerbyTrack, startDebugHTTP, startSchedule, markServerSession, startGameServer),
 	)...)
 }
 

@@ -48,27 +48,31 @@ func NewRoster(cfg ServerConfig, data *Data, store manager.CharacterStore, subcl
 }
 
 // NewCharacterSaves holds the character saves a session's end could not
-// land, written again through roster on the characters' persistence lanes.
+// land, written again through roster on the characters' persistence lanes. It
+// also learns of every save of roster's that lands.
 func NewCharacterSaves(roster *manager.Roster, worker *persist.Worker, log zerolog.Logger) *manager.CharacterSaves {
-	return manager.NewCharacterSaves(roster, worker, log)
+	saves := manager.NewCharacterSaves(roster, worker, log)
+	roster.SetSaved(saves.Written)
+	return saves
 }
 
 // NewSkillPersistence returns the saved skill state over the game database.
-func NewSkillPersistence(db *sql.DB, data *Data, gameplay GameplayConfig, worker *persist.Worker, log zerolog.Logger) (*skillstate.Persistence, error) {
+func NewSkillPersistence(db *sql.DB, data *Data, gameplay GameplayConfig, worker *persist.Worker, held *manager.CharacterSaves, log zerolog.Logger) (*skillstate.Persistence, error) {
 	skills := skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), data.Skills, gamesql.NewCharacterSkillStore(db))
-	if err := ConfigureSkillPersistence(skills, data, gameplay, worker, log); err != nil {
+	if err := ConfigureSkillPersistence(skills, data, gameplay, worker, held, log); err != nil {
 		return nil, err
 	}
 	return skills, nil
 }
 
 // ConfigureSkillPersistence gives skills the server's settings, its
-// persistence worker, and the augmentation and armor set tables.
-func ConfigureSkillPersistence(skills *skillstate.Persistence, data *Data, gameplay GameplayConfig, worker *persist.Worker, log zerolog.Logger) error {
+// persistence worker, held to tell of the paid writes that landed, and the augmentation and armor set tables.
+func ConfigureSkillPersistence(skills *skillstate.Persistence, data *Data, gameplay GameplayConfig, worker *persist.Worker, held *manager.CharacterSaves, log zerolog.Logger) error {
 	skills.SetStoreSkillCooltime(gameplay.StoreSkillCooltime)
 	// A learn, enchant or level refresh runs on the player's queue; its
 	// character_skills write must not block that queue.
 	skills.SetPersistWorker(worker, log)
+	skills.SetPaidWritten(held.Written)
 	if err := skills.SetAugmentations(data.Augmentations); err != nil {
 		return err
 	}

@@ -92,10 +92,10 @@ func relationTrigger(t *testing.T, p *pair, name, body string) func() {
 	return drop
 }
 
-// TestFailingRelationWriteIsGivenUp pins that a row the database keeps
-// refusing is written three times and logged, and that its lane then carries
-// the next write.
-func TestFailingRelationWriteIsGivenUp(t *testing.T) {
+// TestFailingRelationWriteIsHeld pins that a row the database keeps refusing
+// is written three times and logged, and that the pair's next writes land
+// after it.
+func TestFailingRelationWriteIsHeld(t *testing.T) {
 	p := bootPair(t, gameservertest.WithCapturedLog())
 	p.enterAll(t)
 	drop := relationTrigger(t, p, "character_relations_refused_row",

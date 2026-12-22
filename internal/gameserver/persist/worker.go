@@ -38,9 +38,9 @@ type Worker struct {
 	done  sync.WaitGroup
 }
 
-// lane is one FIFO of jobs. mu guards jobs, closed and the owed set; cond
-// wakes the lane goroutine when jobs or closed change, and settled wakes a
-// Flush waiting for owed work.
+// lane is one FIFO of jobs. mu guards every field below it; cond wakes the
+// lane goroutine when jobs or closed change, and settled wakes a Flush
+// waiting for owed work.
 type lane struct {
 	mu      sync.Mutex
 	cond    sync.Cond
@@ -54,6 +54,18 @@ type lane struct {
 	// while such work is still queued behind its own marker.
 	owed     map[uint64]struct{}
 	nextOwed uint64
+	// held is each owner's writes that wait to be run again, in the order
+	// they were made (see QueueWrite). An owner with none has no entry.
+	// Only the lane goroutine changes it.
+	held map[int32][]*heldWrite
+	// unwritten is every accepted write that has not landed, held or still
+	// queued, for the shutdown to name.
+	unwritten map[*heldWrite]struct{}
+	nextWrite uint64
+	// retrying is set while a RetryHeld round is under way.
+	retrying bool
+	// exited is set once the lane goroutine is done and takes no more writes.
+	exited bool
 }
 
 // New starts a worker's lane goroutines. Close stops them.
@@ -125,6 +137,11 @@ func (o Owed) Settle() {
 // Flush waits until every job enqueued before the call on the lanes of
 // ownerIDs has run and every piece of work those lanes already owed (Owe) has
 // settled, or ctx ends. With no ownerIDs it waits on every lane.
+//
+// The writes held for ownerIDs (QueueWrite) are run once more first. One that
+// fails again stays held and does not fail the Flush: a write the database
+// keeps refusing must not hold its owner, or the owners it shares a lane
+// with, for good.
 func (w *Worker) Flush(ctx context.Context, ownerIDs ...int32) error {
 	if w == nil {
 		return nil
@@ -132,6 +149,8 @@ func (w *Worker) Flush(ctx context.Context, ownerIDs ...int32) error {
 	var lanes [Lanes]bool
 	for _, id := range ownerIDs {
 		lanes[LaneIndex(id)] = true
+		// Refused only once the lane closes, whose drain runs them anyway.
+		w.lane(id).push(func() { w.WriteHeld(id) })
 	}
 	var pending sync.WaitGroup
 	for i := range w.lanes {
@@ -160,8 +179,9 @@ func (w *Worker) Flush(ctx context.Context, ownerIDs ...int32) error {
 	return wait(ctx, &pending)
 }
 
-// Close refuses new jobs, runs every job already enqueued, and waits for the
-// lane goroutines to exit, or for ctx to end.
+// Close refuses new jobs, runs every job already enqueued, gives every held
+// write one last attempt, and waits for the lane goroutines to exit, or for
+// ctx to end. A held write that fails its last attempt is logged as lost.
 func (w *Worker) Close(ctx context.Context) error {
 	if w == nil {
 		return nil
@@ -237,9 +257,17 @@ func (w *Worker) run(l *lane) {
 		}
 		jobs := l.jobs
 		l.jobs = nil
+		if len(jobs) == 0 && len(l.held) == 0 {
+			l.exited = true
+			l.mu.Unlock()
+			return
+		}
 		l.mu.Unlock()
 		if len(jobs) == 0 {
-			return
+			// Closing, with writes still held. One at a time, so a job a
+			// landing write queues runs before the next.
+			w.runJob(l.writeLast)
+			continue
 		}
 		for _, job := range jobs {
 			w.runJob(job)

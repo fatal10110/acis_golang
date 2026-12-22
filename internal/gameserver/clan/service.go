@@ -2,24 +2,14 @@ package clan
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 	"unicode"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/rs/zerolog"
-)
-
-// A clan change shows in memory before its row is written, so a row given up
-// on is lost at the next restart: a slow database has to delay the write, not
-// fail it, and a write that fails is run again in place, ahead of every later
-// write of its lane.
-const (
-	// writeTimeout bounds one attempt at a clan write.
-	writeTimeout = 10 * time.Second
-	// writeAttempts is how many times a failing clan write is run before it
-	// is given up.
-	writeAttempts = 3
 )
 
 // Config is the clans.properties knobs the clan core reads.
@@ -117,7 +107,8 @@ func NewService(table *Table, store Store, writes Writer, ids IDAllocator, cfg C
 }
 
 // SetHeldSaves has the removal of a member write the member's held row save
-// ahead of it. Call it before the service is in use.
+// ahead of it, and a paid level-up learn of the saves that landed after it.
+// Call it before the service is in use.
 func (s *Service) SetHeldSaves(held HeldSaves) { s.held = held }
 
 // Table is the registry the service runs on.
@@ -130,52 +121,39 @@ func (s *Service) Invites() *Invites { return s.invites }
 // its mu, so the jobs on one lane follow the order the changes were made in and
 // an older row snapshot never lands after a newer one. Enqueue only appends
 // to the lane, so holding mu across it blocks nothing.
+//
+// A clan change shows in memory before its row is written, so a write that
+// keeps failing is held and run again until it lands (persist.QueueWrite). fn
+// may therefore run more than once, so running it again after it failed, or
+// after it landed unreported, must leave the same rows.
 func (s *Service) write(ownerID int32, what string, fn func(context.Context, Store) error) {
-	s.queue(ownerID, what, nil, fn)
+	if !s.queue(ownerID, what, fn) {
+		s.log.Error().Int32("owner_id", ownerID).Msg("clan: " + what + ": write dropped")
+	}
 }
 
 // writeRow is write for an edit of objectID's character row that a retry
 // of the row save its last session's end could not land would undo: that
-// save, if held, is written first.
+// save, if held, is written first, and the edit waits for it.
 func (s *Service) writeRow(objectID int32, what string, fn func(context.Context, Store) error) {
-	s.queue(objectID, what, s.held, fn)
+	held := s.held
+	s.write(objectID, what, func(ctx context.Context, st Store) error {
+		if held != nil {
+			if err := held.WriteFirst(objectID); err != nil {
+				return fmt.Errorf("held save of character %d: %w", objectID, err)
+			}
+		}
+		return fn(ctx, st)
+	})
 }
 
-// queue queues fn on ownerID's lane, after ahead writes ownerID's held row
-// save when ahead is not nil. fn may run more than once, so running it again
-// after it failed, or after it landed unreported, must leave the same rows.
-func (s *Service) queue(ownerID int32, what string, ahead HeldSaves, fn func(context.Context, Store) error) {
+// queue is write, reporting false when the lane refused fn.
+func (s *Service) queue(ownerID int32, what string, fn func(context.Context, Store) error) bool {
 	if s.store == nil {
-		return
+		return true
 	}
-	store, log := s.store, s.log
-	job := func() {
-		if ahead != nil {
-			ahead.WriteAhead(ownerID)
-		}
-		attempt := func() error {
-			ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-			defer cancel()
-			return fn(ctx, store)
-		}
-		for n := 1; ; n++ {
-			err := attempt()
-			if err == nil {
-				return
-			}
-			log.Error().Err(err).Int32("owner_id", ownerID).Int("attempt", n).Msg("clan: " + what)
-			if n == writeAttempts {
-				return
-			}
-		}
-	}
-	if s.writes == nil {
-		job()
-		return
-	}
-	if !s.writes.Enqueue(ownerID, job) {
-		log.Error().Int32("owner_id", ownerID).Msg("clan: " + what + ": write dropped")
-	}
+	store, log := s.store, s.log.With().Int32("owner_id", ownerID).Logger()
+	return persist.QueueWrite(s.writes, ownerID, log, "clan: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }
 
 // updateClanLocked queues cl's clan_data row as it stands; cl.mu is held.

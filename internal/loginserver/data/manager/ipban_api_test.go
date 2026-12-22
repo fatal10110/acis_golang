@@ -37,10 +37,7 @@ func TestIPBanListAddRemoveList(t *testing.T) {
 	if len(got) != 1 || got[0].Addr != netip.MustParseAddr("203.0.113.2") || !got[0].Permanent() {
 		t.Fatalf("List after expiry = %v, want only the permanent ban", got)
 	}
-	// The expired entry is still held: Ban keeps it, Add replaces it.
-	if l.Ban(net.ParseIP("203.0.113.1"), time.Minute) {
-		t.Fatal("Ban replaced an expired entry")
-	}
+	// The expired entry is still held: Add replaces it.
 	if !l.Add(temp, time.Minute) {
 		t.Fatal("Add did not replace an expired entry")
 	}

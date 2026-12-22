@@ -221,8 +221,8 @@ func TestClientLinkLoginUnknownAccountAutoCreateOff(t *testing.T) {
 	if reply[0] != serverpackets.OpcodeLoginFail {
 		t.Fatalf("opcode = %#x, want LoginFail (%#x)", reply[0], serverpackets.OpcodeLoginFail)
 	}
-	if reason := loginFailReason(t, reply); reason != serverpackets.LoginFailUserOrPassWrong {
-		t.Fatalf("reason = %d, want REASON_USER_OR_PASS_WRONG (%d)", reason, serverpackets.LoginFailUserOrPassWrong)
+	if reason := loginFailReason(t, reply); reason != serverpackets.LoginFailPasswordWrong {
+		t.Fatalf("reason = %d, want REASON_PASS_WRONG (%d)", reason, serverpackets.LoginFailPasswordWrong)
 	}
 	c.expectClosed()
 
@@ -332,7 +332,7 @@ var errStoreDown = errors.New("account store unavailable")
 
 // A lookup that fails for any reason other than a missing row is treated as
 // an unknown account: with auto-creation off every attempt is refused with
-// REASON_USER_OR_PASS_WRONG and counts toward the IP ban.
+// REASON_PASS_WRONG and counts toward the IP ban.
 func TestClientLinkLookupFailureAutoCreateOffCountsAsUnknownAccount(t *testing.T) {
 	accounts := newFakeAccountStore(model.NewAccount("player1", mustHashPassword(t, "s3cret"), 0, 1))
 	accounts.accountErr = errStoreDown
@@ -346,7 +346,7 @@ func TestClientLinkLookupFailureAutoCreateOffCountsAsUnknownAccount(t *testing.T
 		c := dialLoginClient(t, addr)
 		c.gameGuard()
 		c.send(encodeRequestAuthLogin(&l.loginKeyPair().Private.PublicKey, "player1", "s3cret"))
-		c.expectLoginFail(serverpackets.LoginFailUserOrPassWrong)
+		c.expectLoginFail(serverpackets.LoginFailPasswordWrong)
 	}
 	if !bans.IsBanned(ip) {
 		t.Fatal("failed lookups did not count toward the IP ban")

@@ -12,10 +12,11 @@ import (
 )
 
 // startRelationPersistence writes the friend and block list changes made
-// during the run once more at shutdown, after the game listener has stopped
-// and every player has left: a final flush of what the persistence lanes
-// already carry. A change still queued there holds the pair's last flags
-// too, so either write may land last.
+// during the run once more at shutdown: a final flush of what the persistence
+// lanes already carry. It is invoked before startItemInstances, so it stops
+// after the persistence worker's drain: a change still queued or held there may
+// be older than the pair's last flags, and landing after this flush it would
+// put them back.
 func startRelationPersistence(lc fx.Lifecycle, relations *relation.Manager, store *gamesql.RelationStore, log zerolog.Logger) {
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {
@@ -27,11 +28,9 @@ func startRelationPersistence(lc fx.Lifecycle, relations *relation.Manager, stor
 	})
 }
 
-// startPetitionPersistence writes every petition once more at shutdown,
-// after the game listener has stopped and every player has left: a final
-// flush of what the persistence lanes already carry. A petition's write
-// still queued there holds its last state too, so either write may land
-// last, and a dropped petition is in neither.
+// startPetitionPersistence writes every petition once more at shutdown: a
+// final flush of what the persistence lanes already carry, after their drain
+// for the reason startRelationPersistence gives.
 func startPetitionPersistence(lc fx.Lifecycle, petitions *petition.Manager, store *gamesql.PetitionStore, log zerolog.Logger) {
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {

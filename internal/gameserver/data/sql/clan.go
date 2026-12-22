@@ -111,10 +111,11 @@ func closeRows(rows *sql.Rows) error {
 	return err
 }
 
-// InsertClan stores a newly founded clan.
+// InsertClan stores a newly founded clan. A row an earlier run already stored
+// keeps what other writes have changed in it since.
 func (s *ClanStore) InsertClan(ctx context.Context, r clan.Row) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO clan_data (clan_id,clan_name,clan_level,hasCastle,ally_id,ally_name,leader_id,new_leader_id,crest_id,crest_large_id,ally_crest_id)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+		VALUES (?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE clan_id=clan_id`,
 		r.ID, r.Name, r.Level, r.CastleID, r.AllyID, nullString(r.AllyName), r.LeaderID, r.NewLeaderID, r.CrestID, r.CrestLargeID, r.AllyCrestID)
 	if err != nil {
 		return fmt.Errorf("insert clan %d: %w", r.ID, err)

@@ -330,12 +330,12 @@ func TestClientLinkBanSweepDropsExpiredBansWithoutReconnect(t *testing.T) {
 		t.Fatal("threshold failures did not ban")
 	}
 
-	l.bans.SweepExpired(now.Add(DefaultLoginBlockAfterBan-time.Second), l.hasLiveConnection)
+	l.bans.SweepExpired(now.Add(DefaultLoginBlockAfterBan - time.Second))
 	if !bans.IsBanned(banned[1]) {
 		t.Fatal("sweep before the ban duration elapsed removed the ban")
 	}
 
-	l.bans.SweepExpired(now.Add(DefaultLoginBlockAfterBan+time.Second), l.hasLiveConnection)
+	l.bans.SweepExpired(now.Add(DefaultLoginBlockAfterBan + time.Second))
 	for _, ip := range banned {
 		if bans.IsBanned(ip) {
 			t.Fatalf("expired ban for %v survived the sweep", ip)
@@ -346,11 +346,10 @@ func TestClientLinkBanSweepDropsExpiredBansWithoutReconnect(t *testing.T) {
 	}
 }
 
-// Connections opened before their address was banned keep the expired ban
-// alive through sweeps, so their failures after it expires change nothing,
-// as without any sweep: the threshold-crossing ban lands on the expired
-// entry, has no effect, and the next check lifts the entry.
-func TestClientLinkBanSweepKeepsExpiredBanForOpenConnections(t *testing.T) {
+// Connections opened before their address was banned reach the threshold
+// after that ban ran out: the new ban replaces the expired entry and takes
+// effect.
+func TestClientLinkBanReplacesExpiredBanOnOpenConnections(t *testing.T) {
 	accounts := newFakeAccountStore(model.NewAccount("player1", mustHashPassword(t, "s3cret"), 0, 1))
 	addr, l, _, _, bans := newTestClientLink(t, accounts, false)
 	ip := net.ParseIP("127.0.0.1")
@@ -361,30 +360,17 @@ func TestClientLinkBanSweepKeepsExpiredBanForOpenConnections(t *testing.T) {
 		clients[i].gameGuard()
 	}
 
-	bans.Ban(ip, time.Nanosecond) // a ban that has already run out
-	sweepAt := time.Now().Add(time.Second)
-	if !l.hasLiveConnection(ip.String()) {
-		t.Fatal("open connections are not tracked")
-	}
-	l.bans.SweepExpired(sweepAt, l.hasLiveConnection)
+	// A ban that has run out by the time the failures arrive. Nothing
+	// checks the address in between, so its entry is still there.
+	bans.Ban(ip, time.Nanosecond)
 
-	for i, c := range clients {
+	for _, c := range clients {
 		c.send(encodeRequestAuthLogin(&l.loginKeyPair().Private.PublicKey, "player1", "wrong"))
-		if reply := c.read(); reply[0] != serverpackets.OpcodeLoginFail {
-			t.Fatalf("attempt %d opcode = %#x, want LoginFail (%#x)", i+1, reply[0], serverpackets.OpcodeLoginFail)
-		}
-		c.expectClosed()
+		c.expectLoginFail(serverpackets.LoginFailPasswordWrong)
 	}
 
-	if bans.IsBanned(ip) {
-		t.Fatal("threshold ban took effect over an expired entry the sweep should have kept")
-	}
-	deadline := time.Now().Add(2 * time.Second)
-	for l.hasLiveConnection(ip.String()) {
-		if time.Now().After(deadline) {
-			t.Fatal("closed connections are still tracked")
-		}
-		time.Sleep(5 * time.Millisecond)
+	if !bans.IsBanned(ip) {
+		t.Fatal("threshold ban did not replace the expired entry")
 	}
 }
 
@@ -414,27 +400,18 @@ func TestClientLinkPurgeLoopSweepsExpiredBans(t *testing.T) {
 }
 
 func TestClientLinkBanSweepConcurrentAccess(t *testing.T) {
-	l, bans := newFailedAttemptLink()
+	_, bans := newFailedAttemptLink()
 	var wg sync.WaitGroup
 	for g := range 8 {
 		wg.Go(func() {
 			for i := range 200 {
 				ip := net.IPv4(10, 4, byte(g), byte(i))
-				l.trackConnection(ip)
 				_ = bans.IsBanned(ip)
 				bans.Ban(ip, time.Nanosecond)
-				l.untrackConnection(ip)
-				bans.SweepExpired(time.Now().Add(time.Second), l.hasLiveConnection)
+				bans.Ban(ip, time.Hour)
+				bans.SweepExpired(time.Now().Add(time.Second))
 			}
 		})
 	}
 	wg.Wait()
-	bans.SweepExpired(time.Now().Add(time.Second), l.hasLiveConnection)
-	for g := range 8 {
-		for i := range 200 {
-			if l.hasLiveConnection(net.IPv4(10, 4, byte(g), byte(i)).String()) {
-				t.Fatal("connection count leaked")
-			}
-		}
-	}
 }

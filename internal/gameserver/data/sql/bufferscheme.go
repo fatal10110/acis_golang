@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/go-sql-driver/mysql"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 )
 
@@ -46,10 +48,10 @@ func (s *BufferSchemeStore) Load(ctx context.Context) ([]schemebuffer.Row, error
 }
 
 // Save replaces every stored scheme with rows in one transaction. A row the
-// table refuses (a name its collation reads as a duplicate, or a character
-// it cannot hold) is skipped and reported, and every other row is still
-// stored. A save that cannot delete, begin or commit keeps the schemes
-// stored before it.
+// table refuses for what it holds (a name its collation reads as a
+// duplicate, a value too long for its column) is skipped and every other row
+// is still stored; the error then wraps schemebuffer.ErrRowsRefused. A save
+// that fails in any other way keeps the schemes stored before it.
 func (s *BufferSchemeStore) Save(ctx context.Context, rows []schemebuffer.Row) error {
 	return s.replace(ctx, "save buffer schemes", "DELETE FROM buffer_schemes", nil, rows)
 }
@@ -80,7 +82,7 @@ func (s *BufferSchemeStore) replace(ctx context.Context, what, del string, args 
 		defer stmt.Close()
 		for _, row := range rows {
 			if _, err := stmt.ExecContext(ctx, row.OwnerID, row.Name, row.Skills); err != nil {
-				if ctx.Err() != nil {
+				if !duplicateKey(err) && !refusedData(err) {
 					return fmt.Errorf("%s: %w", what, err)
 				}
 				skipped = append(skipped, fmt.Errorf("skip buffer scheme %q of %d: %w", row.Name, row.OwnerID, err))
@@ -90,5 +92,15 @@ func (s *BufferSchemeStore) replace(ctx context.Context, what, del string, args 
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("%s: %w", what, err)
 	}
-	return errors.Join(skipped...)
+	if len(skipped) > 0 {
+		return fmt.Errorf("%s: %w: %w", what, schemebuffer.ErrRowsRefused, errors.Join(skipped...))
+	}
+	return nil
+}
+
+// duplicateKey reports whether err is the database refusing a row whose key
+// is stored already.
+func duplicateKey(err error) bool {
+	var me *mysql.MySQLError
+	return errors.As(err, &me) && me.Number == 1062
 }
