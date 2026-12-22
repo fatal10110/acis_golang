@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
+	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
@@ -87,18 +88,11 @@ func startGroundItems(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.G
 // startGroundItemPersistence saves every currently tracked ground item back
 // to items_on_ground at shutdown. Cursed weapons are skipped to avoid a
 // duplicate save.
-func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.GroundItemStore, data *app.Data, log zerolog.Logger) {
-	skip := func(itemID int32) bool {
-		if data.CursedWeapons == nil {
-			return false
-		}
-		_, ok := data.CursedWeapons.Weapon(itemID)
-		return ok
-	}
+func startGroundItemPersistence(lc fx.Lifecycle, items *task.GroundItems, store *gamesql.GroundItemStore, weapons *cursedweapon.Manager, log zerolog.Logger) {
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {
 			saveOnStop(ctx, shutdownSaveTimeout, log, "save ground items", func(ctx context.Context) error {
-				return store.Save(ctx, items.Snapshots(skip))
+				return store.Save(ctx, items.Snapshots(weapons.IsCursed))
 			})
 			return nil
 		},

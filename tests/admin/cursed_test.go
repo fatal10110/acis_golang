@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -450,10 +451,7 @@ func TestAdminCursedWeaponsOnGround(t *testing.T) {
 func TestAdminReloadCursedWeapons(t *testing.T) {
 	t.Parallel()
 	fresh := cursedWeaponTable(t, zaricheID)
-	// The definitions the link and the ground-item protection read, kept
-	// so the test sees them switch to the reloaded weapons.
-	defs := cursedWeaponTable(t, zaricheID, akamanahID)
-	srv, gmID := bootCursedAdmin(t, 0, gameservertest.WithCursedWeapons(defs), gameservertest.WithDataReloads(network.DataReloads{
+	srv, gmID := bootCursedAdmin(t, 0, gameservertest.WithDataReloads(network.DataReloads{
 		CursedWeapons: func() (*entity.CursedWeaponTable, error) { return fresh, nil },
 	}))
 	gm := srv.Client
@@ -486,11 +484,8 @@ func TestAdminReloadCursedWeapons(t *testing.T) {
 		t.Fatalf("//cw page after the reload = %q\nwant %q", got, want)
 	}
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("cw set 8689")), "Unknown cursed weapon ID.")
-	if _, ok := defs.Weapon(akamanahID); ok {
-		t.Fatal("Akamanah is still a cursed weapon definition after the reload")
-	}
-	if _, ok := defs.Weapon(zaricheID); !ok || defs.Count() != 1 {
-		t.Fatalf("definitions after the reload = %v, want only Zariche", defs.IDs())
+	if ids := srv.CursedWeapons.IDs(); !slices.Equal(ids, []int32{zaricheID}) || srv.CursedWeapons.IsCursed(akamanahID) {
+		t.Fatalf("weapons after the reload = %v, want only Zariche", ids)
 	}
 }
 

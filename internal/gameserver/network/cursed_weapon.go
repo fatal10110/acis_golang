@@ -136,7 +136,7 @@ func (l *GameClientLink) newCursedGroundItem(itemID int32) (*grounditem.Item, bo
 // the weapon and is healed in full; every player then hears in which
 // region the weapon's owner appeared.
 func (l *GameClientLink) obtainCursedWeapon(live *livePlayer, itemID int32) {
-	if l.cursed == nil || !l.cursed.IsCursed(itemID) {
+	if l.cursed == nil {
 		return
 	}
 	inv := live.Inventory()
@@ -391,10 +391,16 @@ func (l *GameClientLink) releaseCursedHolder(live *livePlayer, end cursedweapon.
 // mercenary ticket its castle's owner removal passed over, leave the world
 // instead: nothing else takes them off the ground.
 func (l *GameClientLink) releaseGround(ground *grounditem.Item) {
-	if l.cursed != nil && l.isCursedWeapon(ground.ItemID()) {
+	if l.isCursedWeapon(ground.ItemID()) {
 		if l.cursed.LetGo(ground) {
 			l.despawnGround(ground)
 		}
+		return
+	}
+	// A reload may have dropped the weapon from the list while the pickup
+	// held its item.
+	if l.cursed.TakeDead(ground.ObjectID()) {
+		l.despawnGround(ground)
 		return
 	}
 	if l.sieges != nil {
@@ -526,11 +532,8 @@ func (l *GameClientLink) StartCursedWeapons(log zerolog.Logger) *scheduler.Ticke
 	return scheduler.Start(cursedTickPeriod, func() { l.TickCursedWeapons(time.Now()) }, log)
 }
 
-// isCursedWeapon reports whether itemID is a configured cursed weapon.
+// isCursedWeapon reports whether itemID is a cursed weapon. It takes no
+// lock.
 func (l *GameClientLink) isCursedWeapon(itemID int32) bool {
-	if l.cursedWeapons == nil {
-		return false
-	}
-	_, ok := l.cursedWeapons.Weapon(itemID)
-	return ok
+	return l.cursed.IsCursed(itemID)
 }
