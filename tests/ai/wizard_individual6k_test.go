@@ -399,16 +399,7 @@ func TestWizardSaintBasicAttacksOnceItGaveUp(t *testing.T) {
 	h := w.i6kArmed(t, i6kSaintPlainID, 300, 0)
 	w.i6eSettled(t, h)
 	w.hit(t, h, 10)
-	for i := 0; h.AI().CurrentIntention() != actorai.IntentionCast; i++ {
-		if i == 5 {
-			t.Fatal("setup: the saint does not cast")
-		}
-		w.ticks(t, 1)
-	}
-	w.onQueue(t, h, func() { h.Scratch().SetInt(npc.IntAI0, 1); h.AI().Desires().Clear() })
-
-	w.srv.Advance(t, time.Second)
-	w.srv.Settle(t)
+	w.i6lCastEnds(t, h, func() { h.Scratch().SetInt(npc.IntAI0, 1) })
 	if got := i6cAttackWeight(h, w.player.ObjectID()); got != 1000 {
 		t.Fatalf("attack desire on the character after the cast = %v, want 1000", got)
 	}

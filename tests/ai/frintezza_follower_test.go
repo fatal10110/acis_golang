@@ -601,13 +601,21 @@ func (w *frWorld) moveCharacter(t *testing.T, h *npc.Hostile, dx, dy int) {
 // 100), passes on the no-charge case (2000 of 10000) and, on 499 of 10000,
 // wants the anti-gravity on the character at 10000. The follower is a plain
 // monster here, which tells its see-creature hooks about a playable once as
-// it comes in sight.
+// it comes in sight. Two things would bring a second attack choice: the end
+// of the anti-gravity cast, which here takes a minute, and the look around
+// its 1 s timer takes, which has passed, the character out of sight, before
+// the draws are set.
 func TestFollowerOfFrintezzaScoresWhatItSees(t *testing.T) {
 	t.Parallel()
-	w := bootFollower(t, frLiveRow(5), "Monster")
+	slow := ind1Skill(5016, 600, false)
+	slow.HitTime = int(time.Minute / time.Millisecond)
+	w := bootFollowerWith(t, frLiveRow(5), "Monster", raidBoot{opts: []gameservertest.Option{
+		gameservertest.WithNpcSpawnSkills(modelskill.NewTable([]modelskill.Definition{slow})),
+	}})
 	f := w.follower(t)
 	n := script.NPCOf(f)
 	w.moveCharacter(t, f, 3000, 0)
+	w.srv.Advance(t, time.Second)
 	w.onQueue(t, f, func() { f.AI().Desires().Clear() })
 	for _, slot := range []script.IntSlot{npc.IntQuest2, npc.IntQuest3, npc.IntQuest4} {
 		n.SetInt(slot, 0)
