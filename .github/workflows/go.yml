@@ -45,6 +45,13 @@ jobs:
         #
         # `parallel` sets a pool shard's -parallel (16 when unset); see the
         # real-pool step.
+        #
+        # `mariadb` is the one database release every shard runs against. It
+        # names both the service image and the shard cache keys: the cache
+        # holds test results, and the Go test cache cannot see the server's
+        # version, so a new release must start from no cache. Change it
+        # together with docker-compose.test.yml.
+        mariadb: ["11.8.10"]
         shard:
           - name: skills-pets
             cache: skills-pets
@@ -107,7 +114,7 @@ jobs:
       STATIC_TESTS: '^(TestScriptHandleOpsAreCurrent|TestFindResultsMatchCapturedFingerprint|TestProductionFilesHaveNoProvenanceMarkers|TestReadKeysHaveAReader)$'
     services:
       mariadb:
-        image: mariadb:11
+        image: mariadb:${{ matrix.mariadb }}
         env:
           MARIADB_ROOT_PASSWORD: test
         ports:
@@ -135,10 +142,10 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ matrix.shard.name }}-${{ github.sha }}
+          key: go-${{ runner.os }}-mariadb${{ matrix.mariadb }}-${{ matrix.shard.name }}-${{ github.sha }}
           restore-keys: |
-            go-${{ runner.os }}-${{ matrix.shard.name }}-
-            go-${{ runner.os }}-${{ matrix.shard.cache }}-
+            go-${{ runner.os }}-mariadb${{ matrix.mariadb }}-${{ matrix.shard.name }}-
+            go-${{ runner.os }}-mariadb${{ matrix.mariadb }}-${{ matrix.shard.cache }}-
 
       # main saves only the build cache entries its own run used, so the cache
       # does not carry every earlier build forward and grow without bound. Go
@@ -254,7 +261,7 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ matrix.shard.name }}-${{ github.sha }}
+          key: go-${{ runner.os }}-mariadb${{ matrix.mariadb }}-${{ matrix.shard.name }}-${{ github.sha }}
 
   # Runs the linters and the gofumpt formatter from .golangci.yml.
   lint:

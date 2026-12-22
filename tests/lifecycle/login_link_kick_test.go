@@ -89,6 +89,11 @@ func TestKickForAccountNotHereChangesNothing(t *testing.T) {
 	}
 }
 
+// heldAnswerTimeout is the session validation wait of a test that holds the
+// login server's answers: long enough that no slow run expires a held check,
+// which would close its client with no frame.
+const heldAnswerTimeout = time.Hour
+
 // TestKickStopsLoginStillValidating has the login server kick an account
 // whose only connection here still waits on its session check: that
 // connection is refused with AuthLoginFail and closed. The login server's
@@ -97,7 +102,7 @@ func TestKickForAccountNotHereChangesNothing(t *testing.T) {
 // login server never issued.
 func TestKickStopsLoginStillValidating(t *testing.T) {
 	t.Parallel()
-	srv := gameservertest.Boot(t)
+	srv := gameservertest.Boot(t, gameservertest.WithSessionValidationTimeout(heldAnswerTimeout))
 	const account = "lateapproval"
 	loginAddr := srv.StartLoginClients(t)
 	hold := srv.HoldLoginAnswers()
