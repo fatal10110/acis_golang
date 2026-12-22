@@ -520,8 +520,7 @@ func fields(command string) []string {
 	return strings.FieldsFunc(command, func(r rune) bool { return r == ' ' })
 }
 
-// equalIgnoreCase reports whether a and b match ignoring case, unit by
-// UTF-16 unit.
+// equalIgnoreCase reports whether a and b match ignoring case.
 func equalIgnoreCase(a, b string) bool { return compareIgnoreCase(a, b) == 0 }
 
 // isCtrlOrSpace is the set trimmed around a scheme name: every character up to

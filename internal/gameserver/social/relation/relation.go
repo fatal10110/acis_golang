@@ -19,13 +19,10 @@ import (
 	"context"
 	"slices"
 	"sync"
-	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/rs/zerolog"
 )
-
-// writeTimeout bounds one queued relation write.
-const writeTimeout = 10 * time.Second
 
 // Store writes relation rows: a row with flags is inserted or has its flags
 // replaced, a row with none (Relation 0) is deleted.
@@ -279,27 +276,19 @@ func (m *Manager) update(a, b, flag int32, set bool) bool {
 // Every change of k queues under k's lower id while holding mu, so k's
 // writes land in the order the changes were made and an older row never
 // lands after a newer one. Enqueue only appends to the lane, so holding mu
-// across it blocks nothing.
+// across it blocks nothing. A failing write is retried in place
+// (persist.RetryWrite): the row is one upsert or delete, so running it again
+// leaves the same row.
 func (m *Manager) writeLocked(k pair, rel int32) {
 	if m.store == nil {
 		return
 	}
 	row := Row{CharID: k.low, FriendID: k.high, Relation: rel}
-	store, log := m.store, m.log
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
-		defer cancel()
-		if err := store.Save(ctx, []Row{row}); err != nil {
-			log.Error().Err(err).Int32("char_id", row.CharID).Int32("friend_id", row.FriendID).Msg("relation: write character relation")
-		}
-	}
-	if m.writes == nil {
-		job()
-		return
-	}
-	if !m.writes.Enqueue(k.low, job) {
-		log.Error().Int32("char_id", row.CharID).Int32("friend_id", row.FriendID).Msg("relation: write character relation: write dropped")
-	}
+	store := m.store
+	log := m.log.With().Int32("char_id", row.CharID).Int32("friend_id", row.FriendID).Logger()
+	persist.RetryWrite(m.writes, k.low, log, "relation: write character relation", func(ctx context.Context) error {
+		return store.Save(ctx, []Row{row})
+	})
 }
 
 // Changes returns every pair whose flags changed since load, lower id
