@@ -286,6 +286,10 @@ func (s *Service) Choose(c *player.Character, list *modelmultisell.List, npcID i
 		}
 	}
 
+	if !stackChange(inv, entry, amount, keep).Fits(inv) {
+		return Outcome{Notices: []any{QuantityExceeded{}}}
+	}
+
 	// The products' ids are taken before any ingredient, so that running out
 	// of ids refuses the exchange instead of taking its price.
 	ids, err := itemcontainer.ReserveIDs(newIDs, s.nextID)
@@ -320,6 +324,27 @@ func taken(e modelmultisell.Ingredient, amount int, keep bool) int {
 		return e.Count
 	}
 	return e.Count * amount
+}
+
+// stackChange sums what an exchange of amount units of entry does to inv's
+// stacks: the stacking ingredients it takes and the stacking products it
+// gives.
+func stackChange(inv *itemcontainer.Inventory, entry modelmultisell.Entry, amount int, keep bool) itemcontainer.Incoming {
+	change := itemcontainer.Incoming{}
+	for _, e := range entry.Ingredients {
+		if e.ItemID == clanReputationID || (keep && e.MaintainIngredient) {
+			continue
+		}
+		if tmpl, ok := inv.Templates().Get(e.ItemID); ok && tmpl.Stackable {
+			change.Add(e.ItemID, -e.Count*amount)
+		}
+	}
+	for _, p := range entry.Products {
+		if p.ItemID != clanReputationID && p.Stackable() {
+			change.Add(p.ItemID, p.Count*amount)
+		}
+	}
+	return change
 }
 
 // mergeIngredients adds up the ingredients sharing an item id and enchant
