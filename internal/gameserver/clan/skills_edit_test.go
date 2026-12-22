@@ -128,14 +128,15 @@ func (f downSkillStore) SaveSkill(context.Context, int32, Skill) error {
 }
 
 // TestFailingSkillWriteIsGivenUpAfterItsAttempts bounds the rewrites of a row
-// that never lands, so it cannot hold its lane for good.
+// that never lands on a service with no persistence lanes, which has nowhere
+// to hold it: the caller is not kept for good.
 func TestFailingSkillWriteIsGivenUpAfterItsAttempts(t *testing.T) {
 	saves := 0
 	s, cl, _ := crestedClanService(t, downSkillStore{fakeStore: &fakeStore{}, saves: &saves}, nil)
 	if !s.SetSkill(cl, Skill{ID: 370, Level: 1}) {
 		t.Fatal("SetSkill = false, want true")
 	}
-	if saves != writeAttempts {
-		t.Fatalf("SaveSkill ran %d times, want %d", saves, writeAttempts)
+	if saves != 3 {
+		t.Fatalf("SaveSkill ran %d times, want 3", saves)
 	}
 }

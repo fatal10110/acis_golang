@@ -276,9 +276,9 @@ func (m *Manager) update(a, b, flag int32, set bool) bool {
 // Every change of k queues under k's lower id while holding mu, so k's
 // writes land in the order the changes were made and an older row never
 // lands after a newer one. Enqueue only appends to the lane, so holding mu
-// across it blocks nothing. A failing write is retried in place
-// (persist.RetryWrite): the row is one upsert or delete, so running it again
-// leaves the same row.
+// across it blocks nothing. A failing write is held and run again until it
+// lands (persist.RetryWrite): the row is one upsert or delete, so running it
+// again leaves the same row.
 func (m *Manager) writeLocked(k pair, rel int32) {
 	if m.store == nil {
 		return

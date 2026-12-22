@@ -71,7 +71,7 @@ func (s *ClanStore) SetMentor(ctx context.Context, objectID, apprentice, sponsor
 
 // InsertSubunit stores a newly founded sub-unit.
 func (s *ClanStore) InsertSubunit(ctx context.Context, r clan.SubunitRow) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO clan_subpledges (clan_id,sub_pledge_id,name,leader_id) VALUES (?,?,?,?)`,
+	_, err := s.db.ExecContext(ctx, `INSERT INTO clan_subpledges (clan_id,sub_pledge_id,name,leader_id) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name), leader_id=VALUES(leader_id)`,
 		r.ClanID, r.ID, r.Name, r.LeaderID)
 	if err != nil {
 		return fmt.Errorf("insert clan %d sub-unit %d: %w", r.ClanID, r.ID, err)

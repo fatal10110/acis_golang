@@ -175,10 +175,11 @@ func (m *Manager) writeDirtyLocked() {
 	}
 }
 
-// write queues fn under petition id. A failing write is retried in place
-// (persist.RetryWrite): a save upserts the petition and the same chat lines
-// in one transaction and a drop deletes both, so running either again leaves
-// the same rows.
+// write queues fn under petition id. A failing write is held and run again
+// until it lands, ahead of the petition's later ones (persist.RetryWrite), so
+// the chat lines a failed save carried, which no later save repeats, are not
+// lost. A save upserts the petition and the same chat lines in one transaction
+// and a drop deletes both, so running either again leaves the same rows.
 func (m *Manager) write(id int32, what string, fn func(context.Context, Store) error) {
 	store := m.store
 	log := m.log.With().Int32("petition_id", id).Logger()

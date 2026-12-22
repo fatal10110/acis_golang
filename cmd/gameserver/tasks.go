@@ -217,7 +217,7 @@ func startInventoryUpdates(lc fx.Lifecycle, updates *task.InventoryUpdates, log 
 // one final save of whatever is still pending. Beside it, the quest
 // journals that left the world still owing writes get their last drain, and
 // the held character saves their last retry, both of which the persistence
-// worker's close runs.
+// worker's close runs; it gives the held writes their last attempt too.
 func startItemInstances(lc fx.Lifecycle, items *task.ItemInstances, journals *script.Quests, held *manager.CharacterSaves, worker *persist.Worker, log zerolog.Logger) {
 	// Appended first so fx's reverse stop order runs it after the ticker
 	// has stopped: the final save then sees a pending set nothing else is
@@ -231,6 +231,7 @@ func startItemInstances(lc fx.Lifecycle, items *task.ItemInstances, journals *sc
 	})
 	startTicker(lc, log, items.Start)
 	startTicker(lc, log, held.Start)
+	startTicker(lc, log, worker.StartHeldRetry)
 }
 
 // drainItemInstances runs the shutdown item flush: a final save, a drain of

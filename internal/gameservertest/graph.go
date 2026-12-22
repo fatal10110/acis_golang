@@ -296,7 +296,7 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 		func(store *gamesql.CharacterStore) gamemanager.CharacterStore {
 			return holdingCharacterStore{CharacterStore: store, hold: o.selectionHold, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}
 		},
-		func(shared *skillstate.Persistence, db *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, log zerolog.Logger) (*skillstate.Persistence, error) {
+		func(shared *skillstate.Persistence, db *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, held *gamemanager.CharacterSaves, log zerolog.Logger) (*skillstate.Persistence, error) {
 			skills := o.skills
 			if skills == nil {
 				if o.slowStores <= 0 {
@@ -305,7 +305,7 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 				known := slowCharacterSkillStore{CharacterSkillStore: gamesql.NewCharacterSkillStore(db), delay: o.slowStores}
 				skills = skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), data.Skills, known)
 			}
-			return skills, app.ConfigureSkillPersistence(skills, data, gameplay, worker, log)
+			return skills, app.ConfigureSkillPersistence(skills, data, gameplay, worker, held, log)
 		},
 		func(flusher task.ItemFlusher) task.ItemFlusher {
 			if o.itemFlushFault == nil {

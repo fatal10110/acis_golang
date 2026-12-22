@@ -30,11 +30,16 @@ func NewPersistWorker(lc fx.Lifecycle, _ *sql.DB, log zerolog.Logger) *persist.W
 }
 
 // ClosePersistWorker waits at most budget of the stop context for the
-// persistence worker to drain. Lanes a slow database has backed up would
+// persistence worker to drain, and logs the writes it had to leave behind.
+// Lanes a slow database has backed up would
 // otherwise hold the rest of the stop budget, and fx would then skip the
 // ground-item save that stops after this hook.
 func ClosePersistWorker(ctx context.Context, worker *persist.Worker, budget time.Duration) error {
 	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
-	return worker.Close(ctx)
+	err := worker.Close(ctx)
+	if err != nil {
+		worker.LogUnwritten()
+	}
+	return err
 }
