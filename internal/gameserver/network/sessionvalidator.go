@@ -65,6 +65,12 @@ func NewSessionValidator() *SessionValidator {
 	return newSessionValidator(DefaultValidationTimeout)
 }
 
+// NewSessionValidatorWithTimeout is NewSessionValidator with timeout in
+// place of DefaultValidationTimeout.
+func NewSessionValidatorWithTimeout(timeout time.Duration) *SessionValidator {
+	return newSessionValidator(timeout)
+}
+
 func newSessionValidator(timeout time.Duration) *SessionValidator {
 	return &SessionValidator{pending: make(map[string][]*authRequest), timeout: timeout}
 }
