@@ -7,9 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/rs/zerolog"
+	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 )
 
 // storedClan is the clan_data columns the fake store keeps.
@@ -271,7 +273,7 @@ func TestJoinRacingOustKeepsExpelledMemberOut(t *testing.T) {
 		})
 	}
 
-	if res := s.Join(cl, orderLeaderID, recruit, false, SubunitMain, time.Now()); res != JoinAllowed {
+	if res := s.Join(cl, orderLeaderID, recruit, relation.NotBlocked, SubunitMain, time.Now()); res != JoinAllowed {
 		t.Fatalf("join = %v, want JoinAllowed", res)
 	}
 	<-done

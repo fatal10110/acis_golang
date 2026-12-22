@@ -249,8 +249,7 @@ func (l *GameClientLink) mailRecipient(live *livePlayer, name string, found mail
 	if target, online := l.livePlayerByID(ref.ID); online {
 		r.Online = true
 		r.AccessLevel = target.accessLevel().Level
-		r.BlockingAll = target.BlockingAll()
-		r.BlocksSender = l.relations.IsBlocked(ref.ID, live.ObjectID())
+		r.Block = l.relations.BlockCause(ref.ID, live.ObjectID(), target.BlockingAll())
 	}
 	return r
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -122,7 +123,8 @@ func (l *GameClientLink) derbyBypass(live *livePlayer, f *npc.Folk, command stri
 		return true
 	}
 	pages := l.pages()
-	reply := l.derby.Bypass(pages, f.NpcID(), f.ObjectID(), &live.derbyPicks, derbyHolder{live}, command)
+	holder := &derbyHolder{link: l, live: live}
+	reply := l.derby.Bypass(pages, f.NpcID(), f.ObjectID(), &live.derbyPicks, holder, command)
 	if reply.Aborted {
 		return false
 	}
@@ -130,7 +132,7 @@ func (l *GameClientLink) derbyBypass(live *livePlayer, f *npc.Folk, command stri
 		live.SendFrame(serverpackets.FrameSystemMessage(reply.Notice))
 	}
 	if buy := reply.Buy; buy != nil {
-		l.giveDerbyTicket(live, buy)
+		l.giveDerbyTicket(live, buy, holder.ids)
 	}
 	if redeem := reply.Redeem; redeem != nil {
 		l.redeemDerbyTicket(live, redeem)
@@ -145,22 +147,20 @@ func (l *GameClientLink) derbyBypass(live *livePlayer, f *npc.Folk, command stri
 	return true
 }
 
-// giveDerbyTicket hands live the ticket of buy, paid for and staked, tells
-// live it was acquired and stores its lane's stake off the queue.
-func (l *GameClientLink) giveDerbyTicket(live *livePlayer, buy *derby.Purchase) {
+// giveDerbyTicket hands live the ticket of buy, paid for and staked, under
+// the object id of ids, tells live it was acquired and stores its lane's
+// stake off the queue.
+func (l *GameClientLink) giveDerbyTicket(live *livePlayer, buy *derby.Purchase, ids *itemcontainer.ReservedIDs) {
 	inv := live.Inventory()
 	if inv == nil {
 		l.log.Error().Msg("derby: allocate race ticket")
 		return
 	}
-	ticket, err := inv.AddCreated(derby.TicketItemID, 1, l.nextObjectID)
-	if ticket == nil {
+	marks := itemcontainer.Marks{Enchant: buy.Race, CustomType1: buy.Lane, CustomType2: buy.Price / 100}
+	if ticket, err := inv.AddMarked(derby.TicketItemID, marks, ids.Next); ticket == nil {
 		l.log.Error().Err(err).Msg("derby: create race ticket")
 		return
 	}
-	inv.SetEnchantLevel(ticket, buy.Race)
-	ticket.SetCustomType1(buy.Lane)
-	ticket.SetCustomType2(buy.Price / 100)
 	live.SendFrame(serverpackets.FrameSystemMessageNumberItemName(serverpackets.SystemMessageAcquiredS1S2, int32(buy.Race), derby.TicketItemID))
 	// The stake is stored off the queue (deferLookup).
 	track, lane := l.derby, buy.Lane
@@ -193,13 +193,35 @@ func (l *GameClientLink) redeemDerbyTicket(live *livePlayer, redeem *derby.Redem
 }
 
 // derbyHolder reads a player's inventory for a race manager.
-type derbyHolder struct{ live *livePlayer }
+type derbyHolder struct {
+	link *GameClientLink
+	live *livePlayer
+	// ids holds the object id of the ticket Pay took the price of.
+	ids *itemcontainer.ReservedIDs
+}
 
 // Pay takes the ticket price with its notices, under the track's lock
-// (#5119).
-func (h derbyHolder) Pay(price int) bool { return reduceAdena(h.live, price) }
+// (#5119). The ticket's object id is taken before the price, so an exhausted
+// id factory refuses the sale instead of charging for no ticket.
+func (h *derbyHolder) Pay(price int) bool {
+	// A better who cannot pay is refused before any id is taken: an id
+	// once taken is never handed out again.
+	if inv := h.live.Inventory(); inv == nil || price > inv.Adena() {
+		h.live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageYouNotEnoughAdena))
+		return false
+	}
+	ids, err := itemcontainer.ReserveIDs(1, h.link.nextObjectID)
+	if err != nil {
+		// Nothing more is said: the sale has no refusal of its own for
+		// this, and the picks stay for another try.
+		h.link.log.Error().Err(err).Msg("derby: no object id for a race ticket")
+		return false
+	}
+	h.ids = ids
+	return reduceAdena(h.live, price)
+}
 
-func (h derbyHolder) Tickets() []derby.Ticket {
+func (h *derbyHolder) Tickets() []derby.Ticket {
 	inv := h.live.Inventory()
 	if inv == nil {
 		return nil
@@ -211,7 +233,7 @@ func (h derbyHolder) Tickets() []derby.Ticket {
 	return out
 }
 
-func (h derbyHolder) Item(objectID int32) (derby.Ticket, bool) {
+func (h *derbyHolder) Item(objectID int32) (derby.Ticket, bool) {
 	inv := h.live.Inventory()
 	if inv == nil {
 		return derby.Ticket{}, false

@@ -52,7 +52,8 @@ func (b *WarehouseBank) RestoreWarehouse(clanID int32) bool {
 
 // TakeAdena destroys adena from the warehouse of the clan clanID,
 // restoring it first when no member opened it, and reports false, with
-// nothing taken, when it holds less or cannot be read. It also returns the
+// nothing taken, when it holds less or cannot be read. A fee of nothing is
+// covered by any warehouse and returns no write. Otherwise it returns the
 // write that lands the warehouse's adena row as the fee left it. The fee's
 // own row write is queued as every item operation's is; the landing writes
 // the same row now, in its place in the row's write order, for a caller
@@ -66,12 +67,12 @@ func (b *WarehouseBank) TakeAdena(clanID int32, adena int) (Landing, bool) {
 	}
 	end := b.items.BeginOperation(clanID)
 	defer end()
-	if adena > wh.Adena() {
+	paid, ok := wh.PayAdena(adena)
+	if !ok {
 		return nil, false
 	}
-	paid := wh.DestroyByTemplateID(item.AdenaID, adena)
 	if paid == nil {
-		return nil, false
+		return nil, true // A fee of nothing: no row changed to land.
 	}
 	b.items.Destroyed(clanID, paid)
 	return b.items.Land(paid), true
