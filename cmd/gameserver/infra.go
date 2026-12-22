@@ -32,12 +32,15 @@ func provideGameServerLogger(lc fx.Lifecycle, paths app.Paths) (zerolog.Logger, 
 	return rt.Logger, app.GMAuditLog(rt.GMAudit), app.ChatLog(rt.Chat), app.ItemLog(rt.Item), nil
 }
 
-// provideGameServerDatabase opens the pool, reaches the database once and
-// adds the indexes the shipped schema lacks, within the boot deadline. A
-// server that cannot reach it refuses to boot: its object ids would be handed
-// out from an empty used set, and its empty clan, castle and hero tables
-// would later be written over the stored ones. One that cannot add an index
-// refuses too, naming it, rather than scan whole tables at every login.
+// provideGameServerDatabase opens the pool, reaches the database once,
+// checks its tables and columns and adds the indexes the shipped schema
+// lacks, within the boot deadline. A server that cannot reach it refuses to
+// boot: its object ids would be handed out from an empty used set, and its
+// empty clan, castle and hero tables would later be written over the stored
+// ones. One whose database lacks a table or column the server uses refuses
+// too, naming all of them, rather than fail on each as play reaches it. So
+// does one that cannot add an index, naming it, rather than scan whole tables
+// at every login.
 func provideGameServerDatabase(lc fx.Lifecycle, ctx app.BootContext, cfg app.ServerConfig) (*sql.DB, error) {
 	pool, err := db.Open(cfg.Database)
 	if err != nil {
@@ -46,6 +49,11 @@ func provideGameServerDatabase(lc fx.Lifecycle, ctx app.BootContext, cfg app.Ser
 	if err := pool.PingContext(ctx); err != nil {
 		_ = pool.Close()
 		return nil, fmt.Errorf("reach database: %w", err)
+	}
+	// Before the indexes: adding them reads columns this check reports.
+	if err := gamesql.CheckSchema(ctx, pool); err != nil {
+		_ = pool.Close()
+		return nil, err
 	}
 	if err := gamesql.EnsureIndexes(ctx, pool); err != nil {
 		_ = pool.Close()
