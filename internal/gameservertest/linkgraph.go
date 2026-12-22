@@ -178,7 +178,7 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 		NPCs:             o.npcs, // nil without WithNPCs, unlike the roster's table
 		Geo:              bootGeo(o.geo),
 		GeoBugs:          o.geoBugs,
-		IDs:              ids,
+		IDs:              b.linkIDs(ids),
 		Positions:        positions,
 		GameClock:        clock,
 		SevenSigns:       sevenSigns,
@@ -507,4 +507,13 @@ func (b *bootLink) npcSeam() fx.Option {
 			Start:        func(*gamemanager.Npcs) {},
 		}
 	})
+}
+
+// linkIDs is the client link's object id allocator: ids, wrapped as
+// WithLinkObjectIDs asked.
+func (b *bootLink) linkIDs(ids *sequentialIDs) interface{ NextID() (int32, error) } {
+	if b.o.linkIDs == nil {
+		return ids
+	}
+	return idFunc(b.o.linkIDs(ids.NextID))
 }
