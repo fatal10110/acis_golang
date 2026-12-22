@@ -72,21 +72,29 @@ func queryRows[T any](ctx context.Context, db *sql.DB, query string, scan func(*
 func (s *ForumStore) InsertForum(ctx context.Context, f bbs.Forum) error {
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_forum (id,type,access,owner_id) VALUES (?,?,?,?)`,
 		f.ID, f.Type.String(), f.Access.String(), f.OwnerID); err != nil {
-		return fmt.Errorf("insert forum %d: %w", f.ID, err)
+		return fmt.Errorf("insert forum %d: %w", f.ID, refusedRow(err, bbs.ErrRowRefused))
 	}
 	return nil
 }
 
 // InsertTopic stores a new topic, then its first post; a topic that
-// cannot be stored stores no post.
+// cannot be stored stores no post. bbs_topic and bbs_post have no key, so
+// each row is inserted only when it is not stored yet: running the insert
+// again stores nothing twice.
 func (s *ForumStore) InsertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_topic (id,forum_id,name,date,owner_name,owner_id) VALUES (?,?,?,?,?,?)`,
-		t.ID, t.ForumID, t.Name, t.Date, t.OwnerName, t.OwnerID); err != nil {
-		return fmt.Errorf("insert topic %d of forum %d: %w", t.ID, t.ForumID, err)
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_topic (id,forum_id,name,date,owner_name,owner_id)
+		SELECT ?,?,?,?,?,? FROM DUAL WHERE NOT EXISTS
+		(SELECT 1 FROM bbs_topic WHERE id=? AND forum_id=? AND date=? AND owner_id=?)`,
+		t.ID, t.ForumID, t.Name, t.Date, t.OwnerName, t.OwnerID,
+		t.ID, t.ForumID, t.Date, t.OwnerID); err != nil {
+		return fmt.Errorf("insert topic %d of forum %d: %w", t.ID, t.ForumID, refusedRow(err, bbs.ErrRowRefused))
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_post (id,owner_name,owner_id,date,topic_id,forum_id,txt) VALUES (?,?,?,?,?,?,?)`,
-		first.ID, first.OwnerName, first.OwnerID, first.Date, first.TopicID, first.ForumID, first.Text); err != nil {
-		return fmt.Errorf("insert post of topic %d of forum %d: %w", t.ID, t.ForumID, err)
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_post (id,owner_name,owner_id,date,topic_id,forum_id,txt)
+		SELECT ?,?,?,?,?,?,? FROM DUAL WHERE NOT EXISTS
+		(SELECT 1 FROM bbs_post WHERE id=? AND topic_id=? AND forum_id=? AND date=? AND owner_id=?)`,
+		first.ID, first.OwnerName, first.OwnerID, first.Date, first.TopicID, first.ForumID, first.Text,
+		first.ID, first.TopicID, first.ForumID, first.Date, first.OwnerID); err != nil {
+		return fmt.Errorf("insert post of topic %d of forum %d: %w", t.ID, t.ForumID, refusedRow(err, bbs.ErrRowRefused))
 	}
 	return nil
 }
@@ -106,7 +114,7 @@ func (s *ForumStore) DeleteTopic(ctx context.Context, forumID, topicID int32) er
 func (s *ForumStore) UpdatePostText(ctx context.Context, p bbs.Post) error {
 	if _, err := s.db.ExecContext(ctx, `UPDATE bbs_post SET txt=? WHERE id=? AND topic_id=? AND forum_id=?`,
 		p.Text, p.ID, p.TopicID, p.ForumID); err != nil {
-		return fmt.Errorf("update post %d of topic %d of forum %d: %w", p.ID, p.TopicID, p.ForumID, err)
+		return fmt.Errorf("update post %d of topic %d of forum %d: %w", p.ID, p.TopicID, p.ForumID, refusedRow(err, bbs.ErrRowRefused))
 	}
 	return nil
 }
@@ -154,7 +162,7 @@ func (s *FavoriteStore) Load(ctx context.Context) ([]bbs.Favorite, error) {
 func (s *FavoriteStore) InsertFavorite(ctx context.Context, f bbs.Favorite) error {
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_favorite (id,player_id,title,bypass,date) VALUES (?,?,?,?,?)`,
 		f.ID, f.PlayerID, f.Title, f.Bypass, f.Date.Local().Format(favoriteDateLayout)); err != nil {
-		return fmt.Errorf("insert favorite %d: %w", f.ID, err)
+		return fmt.Errorf("insert favorite %d: %w", f.ID, refusedRow(err, bbs.ErrRowRefused))
 	}
 	return nil
 }
