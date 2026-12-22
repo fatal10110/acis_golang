@@ -10,9 +10,9 @@ import (
 // LockTable write-locks table from a database connection of its own, so
 // every other statement on the table waits until release runs; cleanup
 // releases it too. A suite holds a read the server makes open with it and
-// pins what runs meanwhile. While a lock is held, a sent EnterWorld does not
-// wait for the server to handle it (see awaitEnterWorld): the login may read
-// the locked table.
+// pins what runs meanwhile. While a lock is held, a sent RequestGameStart or
+// EnterWorld does not wait for the server to handle it (see awaitLoginStep):
+// the login may read the locked table.
 func (s *Server) LockTable(tb testing.TB, table string) (release func()) {
 	tb.Helper()
 	return s.lockTable(tb, table, "WRITE")

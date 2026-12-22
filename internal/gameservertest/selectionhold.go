@@ -2,6 +2,7 @@ package gameservertest
 
 import (
 	"context"
+	"sync/atomic"
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -13,7 +14,9 @@ import (
 // selected character is restored and attached as a live player and before
 // it is registered in the world: in the write that marks its row online. A
 // suite uses it to act in that window, from the selecting connection's own
-// goroutine.
+// goroutine. On the real pool a sent RequestGameStart or EnterWorld does not
+// wait for the server to handle it while a hold runs (see awaitLoginStep), so
+// a hold may wait for the test to act after its send.
 func WithSelectionHold(hold func(objectID int32)) Option {
 	return func(o *options) { o.selectionHold = hold }
 }
@@ -41,6 +44,7 @@ func WithCharacterLoadHold(hold func(objectID int32)) Option {
 type holdingCharacterStore struct {
 	*gamesql.CharacterStore
 	hold       func(objectID int32)
+	holding    *atomic.Int32 // counts the hold calls running now
 	createHold func(name string) error
 	loadHold   func(objectID int32)
 }
@@ -63,7 +67,14 @@ func (s holdingCharacterStore) CreateWithStarters(ctx context.Context, c *player
 
 func (s holdingCharacterStore) SetOnline(ctx context.Context, objectID int32, lastAccess int64) error {
 	if s.hold != nil {
-		s.hold(objectID)
+		s.runHold(objectID)
 	}
 	return s.CharacterStore.SetOnline(ctx, objectID, lastAccess)
+}
+
+// runHold runs the selection hold, counted while it runs.
+func (s holdingCharacterStore) runHold(objectID int32) {
+	s.holding.Add(1)
+	defer s.holding.Add(-1)
+	s.hold(objectID)
 }
