@@ -15,7 +15,7 @@ import (
 func TestClaimGroundRejectionKeepsTheClaim(t *testing.T) {
 	templates := testTemplates()
 	petInv := itemcontainer.NewPetInventory(2, templates)
-	petInv.SlotLimit = 1
+	petInv.SetLimiter(slotLimitOf(1))
 	petInv.AddNew(20, 1, 600)
 	pet := mustTestPet(t, summon.PetConfig{ObjectID: 2, NPCID: 12077, Inventory: petInv, Owner: &pickupTestOwner{id: 1}})
 	tmpl, ok := templates.Get(item.AdenaID)

@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
@@ -85,8 +86,9 @@ func (a *AI) Add(actor AIActor) {
 func (a *AI) cycleOf(actor AIActor) func() {
 	return func() {
 		actor.Tick()
+		// A think's only errors are movement ones.
 		if err := actor.TickThink(); err != nil {
-			a.log.Warn().Err(err).Int32("actor_id", actor.ObjectID()).Msg("ai: think")
+			move.TraceError(&a.log, actor.ObjectID(), "ai tick", err)
 		}
 	}
 }

@@ -456,6 +456,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 		} else if controller, err := move.NewController(actor.Move(), actor, sink, l.positions); err != nil {
 			l.log.Warn().Err(err).Msg("summon: attach movement controller")
 		} else {
+			controller.SetLogger(&l.log)
 			moveController = controller
 			sink.move = controller
 		}
@@ -469,7 +470,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	sink.brain = brain
 	sink.attack = attackController
 	actor.SetRaidCursesDisabled(l.disableRaidCurse)
-	// SetLogger records broadcast errors from TryToAttack/TryToFollow/TryToIdle/Think
+	// SetLogger traces the movement errors from TryToAttack/TryToFollow/TryToIdle/Think
 	// that have no caller left to return them to; left unset, they're silently
 	// discarded through the zero-value zerolog.Logger.
 	brain.SetLogger(l.log)

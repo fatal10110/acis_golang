@@ -58,6 +58,9 @@ type playerStorage struct {
 	// accountChars are the account's other characters, in the order the
 	// recipient list shows them.
 	accountChars []serverpackets.PackageRecipient
+	// freightTowns is the town each freight above was last opened or sent to
+	// at this session, by the freight owner's id; one not listed has none.
+	freightTowns map[int32]int
 	// active is the warehouse the player last opened.
 	active activeStore
 }
@@ -71,24 +74,14 @@ type activeStore struct {
 	private bool
 	// clanID is the clan whose warehouse store is, 0 for any other store.
 	clanID int32
-	// fits reports whether slots more stacks fit in store.
-	fits func(slots int) bool
-}
-
-// fitsLimit reports whether slots more stacks fit beside size held ones
-// under limit; adding nothing always fits.
-func fitsLimit(size, slots, limit int) bool {
-	return slots == 0 || size+slots <= limit
 }
 
 // activatePrivateWarehouse makes live's private warehouse the active
-// store, limited to live's warehouse size.
+// store.
 func activatePrivateWarehouse(live *livePlayer) *itemcontainer.Container {
 	sim.AssertOwner(live.Queue())
 	wh := live.storage.warehouse
-	live.storage.active = activeStore{store: wh, private: true, fits: func(slots int) bool {
-		return fitsLimit(wh.Size(), slots, live.Character.WarehouseLimit())
-	}}
+	live.storage.active = activeStore{store: wh, private: true}
 	return wh
 }
 
@@ -100,31 +93,19 @@ func (l *GameClientLink) openScriptWithdraw(live *livePlayer) {
 	l.sendWithdrawList(live, serverpackets.WarehousePrivate, wh.Items())
 }
 
-// activateOwnFreight makes live's own freight the active store, limited to
-// live's freight size.
-func activateOwnFreight(live *livePlayer) *itemcontainer.Freight {
+// activateFreight makes f, used from town, live's active store, and keeps
+// town as the one f was last used at.
+func activateFreight(live *livePlayer, f *itemcontainer.Freight, town int) activeStore {
 	sim.AssertOwner(live.Queue())
-	f := live.storage.freight
-	live.storage.active = activeStore{store: f, fits: func(slots int) bool {
-		return fitsLimit(f.VisibleSize(), slots, live.Character.FreightLimit())
-	}}
-	return f
+	live.storage.freightTowns[f.OwnerID()] = town
+	live.storage.active = activeStore{store: f.At(town)}
+	return live.storage.active
 }
 
-// activateDeposit makes the freight of the account's character id the
-// active store, or reports false when it is not loaded. Another
-// character's freight holds the configured base size.
-func (l *GameClientLink) activateDeposit(live *livePlayer, id int32) (*itemcontainer.Freight, bool) {
-	sim.AssertOwner(live.Queue())
-	f := live.storage.deposits[id]
-	if f == nil {
-		return nil, false
-	}
-	limit := l.playerConfig().StorageSlots.BaseFreight()
-	live.storage.active = activeStore{store: f, fits: func(slots int) bool {
-		return fitsLimit(f.VisibleSize(), slots, limit)
-	}}
-	return f, true
+// depositFreightSlots is the size of the freight a package goes into:
+// another character's freight holds the configured base size.
+func (l *GameClientLink) depositFreightSlots() int {
+	return l.playerConfig().StorageSlots.BaseFreight()
 }
 
 // itemHolder reads what live is using its items for right now. A request
@@ -177,13 +158,13 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply np
 		// The size is read with the town the freight was last opened at,
 		// before this keeper's town is selected.
 		own := live.storage.freight
-		if own.VisibleSize() <= 0 {
+		if own.VisibleSize(live.storage.freightTowns[own.OwnerID()]) <= 0 {
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNoItemDepositedInWH))
 			return true
 		}
-		own.ActiveLocation = freightLocation(f, freight)
-		activateOwnFreight(live)
-		l.sendWithdrawList(live, serverpackets.WarehouseFreight, own.VisibleItems())
+		town := freightLocation(f, freight)
+		activateFreight(live, own, town)
+		l.sendWithdrawList(live, serverpackets.WarehouseFreight, own.VisibleItems(town))
 	case npc.DepositFreight:
 		if !freight.Allow {
 			return true
@@ -205,11 +186,11 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply np
 		// Only the account's own characters have a freight to open here;
 		// one naming any other character opens nothing (parity exception
 		// #4826).
-		target, ok := l.activateDeposit(live, int32(id))
-		if !ok {
+		target := live.storage.deposits[int32(id)]
+		if target == nil {
 			return true
 		}
-		target.ActiveLocation = freightLocation(f, freight)
+		activateFreight(live, target, freightLocation(f, freight))
 		live.SendFrame(serverpackets.FrameActionFailed())
 		live.tempInventoryDisable()
 		l.sendDepositList(live, serverpackets.WarehouseFreight, false)
@@ -334,7 +315,7 @@ func (l *GameClientLink) requestWarehouseDeposit(live *livePlayer, req clientpac
 		return
 	}
 	res, outcome, err := l.inventory.Deposit(live.Inventory(), active.store, storeMoves(req.Items), l.itemHolder(live),
-		active.private, len(req.Items)*depositFeePerItem, active.fits, live.accessLevel())
+		active.private, len(req.Items)*depositFeePerItem, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("warehouse deposit")
 	}
@@ -380,11 +361,13 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	if live == nil || len(req.Items) == 0 || !freight.Allow {
 		return
 	}
-	target, ok := l.activateDeposit(live, req.ObjectID)
-	if !ok {
+	target := live.storage.deposits[req.ObjectID]
+	if target == nil {
 		return
 	}
-	active := live.storage.active
+	// The target is the active store from here, whatever refuses the
+	// package, at the town it was last used at.
+	activateFreight(live, target, live.storage.freightTowns[req.ObjectID])
 	f := live.currentFolk.Load()
 	keeper := f != nil && f.Warehouse()
 	// The reach refusal stays silent ahead of the access refusal;
@@ -402,20 +385,20 @@ func (l *GameClientLink) requestPackageSend(live *livePlayer, req clientpackets.
 	if !l.playerConfig().KarmaPlayerCanUseWareHouse && live.Karma() > 0 {
 		return
 	}
+	var town int
 	switch {
 	case keeper:
-		target.ActiveLocation = freightLocation(f, freight)
+		town = freightLocation(f, freight)
 	case freight.RegionBased:
 		x, y, _ := live.Position()
-		target.ActiveLocation = world.RegionKey(x, y)
-	default:
-		target.ActiveLocation = 0
+		town = world.RegionKey(x, y)
 	}
+	active := activateFreight(live, target, town)
 	inv := live.Inventory()
 	end := l.belongings.itemInstances.BeginOperation(live.ObjectID(), active.store.OwnerID())
 	defer end()
 	res, outcome, err := l.inventory.SendPackage(inv, active.store, storeMoves(req.Items), l.itemHolder(live),
-		len(req.Items)*freight.Price, active.fits, atKeeper, live.accessLevel())
+		len(req.Items)*freight.Price, atKeeper, live.accessLevel())
 	if err != nil {
 		l.log.Error().Err(err).Msg("package send")
 	}
@@ -464,9 +447,10 @@ func storeMoves(rows []clientpackets.ItemRequest) []invops.Move {
 // a package to it is refused this session.
 func (l *GameClientLink) restoreStorage(ctx context.Context, chars []*player.Character, c *player.Character, rows []*item.Instance) playerStorage {
 	st := playerStorage{
-		warehouse: itemcontainer.NewContainerWithPersister(c.ID, item.LocationWarehouse, l.itemTemplates, l.itemPersister(c.ID)),
-		freight:   itemcontainer.NewFreightWithPersister(c.ID, l.itemTemplates, l.itemPersister(c.ID)),
-		deposits:  map[int32]*itemcontainer.Freight{},
+		warehouse:    itemcontainer.NewContainerWithPersister(c.ID, item.LocationWarehouse, l.itemTemplates, l.itemPersister(c.ID), c.WarehouseLimit),
+		freight:      itemcontainer.NewFreightWithPersister(c.ID, l.itemTemplates, l.itemPersister(c.ID), c.FreightLimit),
+		deposits:     map[int32]*itemcontainer.Freight{},
+		freightTowns: map[int32]int{},
 	}
 	st.warehouse.Restore(rows)
 	st.freight.Restore(rows)
@@ -519,7 +503,7 @@ func (l *GameClientLink) restoreDepositedFreight(ctx context.Context, id int32) 
 		l.log.Error().Err(err).Int32("object_id", id).Msg("enter world: read account character freight")
 		return nil
 	}
-	f := itemcontainer.NewFreightWithPersister(id, l.itemTemplates, l.itemPersister(id))
+	f := itemcontainer.NewFreightWithPersister(id, l.itemTemplates, l.itemPersister(id), l.depositFreightSlots)
 	f.Restore(l.restoreRows(id, rows, func(loc item.Location) bool { return loc == item.LocationFreight }))
 	return f
 }

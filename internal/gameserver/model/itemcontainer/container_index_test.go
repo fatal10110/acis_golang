@@ -209,14 +209,12 @@ func TestInventoryIndex_RestoreAndDestroyAll(t *testing.T) {
 func TestFreightIndex_FollowsAdd(t *testing.T) {
 	t.Parallel()
 	f := newFreight(0x10000001, freightTestTemplates())
-	f.ActiveLocation = 1
-	f.AddNew(freightTestItemID, 1, 0x20000001)
-	if _, err := f.AddCreated(freightTestStackableID, 5, func() (int32, error) { return 0x20000002, nil }); err != nil {
+	f.AddNew(1, freightTestItemID, 1, 0x20000001)
+	if _, err := f.AddCreated(1, freightTestStackableID, 5, func() (int32, error) { return 0x20000002, nil }); err != nil {
 		t.Fatalf("AddCreated() error = %v", err)
 	}
-	f.ActiveLocation = 2
-	f.Add(&item.Instance{ObjectID: 0x20000003, TemplateID: freightTestItemID, Count: 1})
-	f.AddNew(freightTestStackableID, 3, 0x20000004) // a stack at another town stays separate
+	f.Add(2, &item.Instance{ObjectID: 0x20000003, TemplateID: freightTestItemID, Count: 1})
+	f.AddNew(2, freightTestStackableID, 3, 0x20000004) // a stack at another town stays separate
 
 	assertHolds(t, f.Container, freightTestItemID, true)
 	assertHolds(t, f.Container, freightTestStackableID, true)

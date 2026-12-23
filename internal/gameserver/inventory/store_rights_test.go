@@ -12,18 +12,17 @@ import (
 func TestStoreTransfersRefuseForbiddenRights(t *testing.T) {
 	svc := NewService(&testIDs{next: 900})
 	forbidden := admin.AccessLevel{AllowTransaction: false}
-	fits := func(int) bool { return true }
 	for _, tc := range []struct {
 		name string
 		run  func(rights admin.AccessLevel) StoreOutcome
 		gate bool
 	}{
 		{"private deposit", func(r admin.AccessLevel) StoreOutcome {
-			_, out, _ := svc.Deposit(nil, nil, nil, Holder{}, true, 0, fits, r)
+			_, out, _ := svc.Deposit(nil, nil, nil, Holder{}, true, 0, r)
 			return out
 		}, false},
 		{"shared deposit", func(r admin.AccessLevel) StoreOutcome {
-			_, out, _ := svc.Deposit(nil, nil, nil, Holder{}, false, 0, fits, r)
+			_, out, _ := svc.Deposit(nil, nil, nil, Holder{}, false, 0, r)
 			return out
 		}, true},
 		{"private withdrawal", func(r admin.AccessLevel) StoreOutcome {
@@ -35,7 +34,7 @@ func TestStoreTransfersRefuseForbiddenRights(t *testing.T) {
 			return out
 		}, true},
 		{"package", func(r admin.AccessLevel) StoreOutcome {
-			_, out, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, fits, true, r)
+			_, out, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, true, r)
 			return out
 		}, true},
 	} {

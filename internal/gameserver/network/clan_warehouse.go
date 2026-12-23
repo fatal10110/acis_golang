@@ -45,7 +45,7 @@ func (l *GameClientLink) clanWarehouse(clanID int32) (*itemcontainer.Container, 
 // not kept: the next use reads again.
 func (l *GameClientLink) restoreClanWarehouse(ctx context.Context, clanID int32) (*itemcontainer.Container, error) {
 	return l.clanWarehouses.Restore(ctx, clanID, func(ctx context.Context) (*itemcontainer.Container, error) {
-		wh := itemcontainer.NewContainerWithPersister(clanID, item.LocationClanWarehouse, l.itemTemplates, l.itemPersister(clanID))
+		wh := itemcontainer.NewContainerWithPersister(clanID, item.LocationClanWarehouse, l.itemTemplates, l.itemPersister(clanID), l.clanWarehouseSlots)
 		if l.belongings.items != nil {
 			ctx, cancel := context.WithTimeout(ctx, clanWarehouseRestoreTimeout)
 			defer cancel()
@@ -85,20 +85,21 @@ func (l *GameClientLink) clanWarehouseReady(live *livePlayer, clanID int32, reru
 	return false
 }
 
+// clanWarehouseSlots is the configured size of a clan warehouse.
+func (l *GameClientLink) clanWarehouseSlots() int {
+	return l.playerConfig().StorageSlots.ClanWarehouseSlots()
+}
+
 // activateClanWarehouse makes the warehouse of live's clan cl, which
-// clanWarehouseReady found in memory, the active store, limited to the
-// configured clan warehouse size, or reports false when it is gone: its
-// clan was dissolved meanwhile.
+// clanWarehouseReady found in memory, the active store, or reports false when
+// it is gone: its clan was dissolved meanwhile.
 func (l *GameClientLink) activateClanWarehouse(live *livePlayer, cl *clan.Clan) (*itemcontainer.Container, bool) {
 	sim.AssertOwner(live.Queue())
 	wh := l.clanWarehouses.Restored(cl.ID())
 	if wh == nil {
 		return nil, false
 	}
-	limit := l.playerConfig().StorageSlots.ClanWarehouseSlots()
-	live.storage.active = activeStore{store: wh, clanID: cl.ID(), fits: func(slots int) bool {
-		return fitsLimit(wh.Size(), slots, limit)
-	}}
+	live.storage.active = activeStore{store: wh, clanID: cl.ID()}
 	return wh, true
 }
 

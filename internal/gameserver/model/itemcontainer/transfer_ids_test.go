@@ -26,18 +26,16 @@ func (s *idSource) next() (int32, error) {
 
 // TestFreightTransferSplitTagsActiveTown: units split into a freight that
 // holds no visible stack start one under the one id taken, tagged with the
-// active town; a hidden other-town stack is not merged into.
+// town; a hidden other-town stack is not merged into.
 func TestFreightTransferSplitTagsActiveTown(t *testing.T) {
 	src := NewContainer(0x10000001, 0, freightTestTemplates())
 	dst := newFreight(0x10000002, freightTestTemplates())
 
-	dst.ActiveLocation = 1
-	townOne := dst.AddNew(freightTestStackableID, 10, 0x20000002)
-	dst.ActiveLocation = 2
+	townOne := dst.AddNew(1, freightTestStackableID, 10, 0x20000002)
 	inst := src.AddNew(freightTestStackableID, 5, 0x20000001)
 
 	ids := &idSource{ids: []int32{0x30000001}}
-	result, _, freed, err := src.Transfer(inst.ObjectID, 3, dst, ids.next)
+	result, _, freed, err := src.Transfer(inst.ObjectID, 3, dst.At(2), ids.next)
 	if err != nil || result == nil || result == townOne {
 		t.Fatalf("Transfer() = %+v, %v, want a new town-2 stack", result, err)
 	}
@@ -47,7 +45,7 @@ func TestFreightTransferSplitTagsActiveTown(t *testing.T) {
 	}
 
 	// The rest joins that stack and takes no id.
-	result, freedID, freed, err := src.Transfer(inst.ObjectID, 2, dst, ids.next)
+	result, freedID, freed, err := src.Transfer(inst.ObjectID, 2, dst.At(2), ids.next)
 	if err != nil || result == nil || result.ObjectID != 0x30000001 || result.Count != 5 {
 		t.Fatalf("merge Transfer() = %+v, %v, want the town-2 stack at 5", result, err)
 	}
