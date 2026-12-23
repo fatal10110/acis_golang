@@ -19,8 +19,8 @@ import (
 // then the move it makes. A sign-up, a turn-in or a payout queues the save
 // of live's sign-up row on live's persistence lane, behind the items the
 // command took, so the reward a crash would otherwise restore, and the
-// sign-up it would otherwise lose, are written right behind the change. It reports false when the command
-// aborted, so that nothing more is sent.
+// sign-up it would otherwise lose, are written right behind the change. It
+// reports false when the command aborted, so that nothing more is sent.
 func (l *GameClientLink) sevenSignsBypass(live *livePlayer, f *npc.Folk, command string, dawn bool) bool {
 	if l.signsPriest == nil {
 		l.log.Debug().Str("command", command).Msg("bypass: seven signs priest without a Seven Signs state")
@@ -38,19 +38,18 @@ func (l *GameClientLink) sevenSignsBypass(live *livePlayer, f *npc.Folk, command
 		return false
 	}
 	if reply.Save {
-		state, itemInstances, taken, signUp, log := l.sevenSigns, l.belongings.itemInstances, reply.Taken, reply.SignUp, l.log
-		l.queueRowWrite(live.ObjectID(), "seven signs: save after the priests' dialog", func(ctx context.Context, objectID int32) error {
+		state, itemInstances, taken, signUp := l.sevenSigns, l.belongings.itemInstances, reply.Taken, reply.SignUp
+		l.holdRowWrite(live.ObjectID(), "seven signs: save after the priests' dialog", func(ctx context.Context, objectID int32) error {
 			// A new sign-up's row is inserted first, so the save below has
-			// a row to update. Its failure leaves the sign-up in memory and
-			// is only logged.
+			// a row to update. A run again leaves a row already in alone.
 			if signUp != nil {
 				if err := state.InsertPlayer(ctx, *signUp); err != nil {
-					log.Error().Err(err).Int32("object_id", objectID).Msg("seven signs: insert sign-up")
+					return err
 				}
 			}
-			// The stacks the command took from are written next, and a
-			// failure leaves the row to the next full save: the row never
-			// lands ahead of the items that paid for it.
+			// The stacks the command took from are written next, so the
+			// contribution never lands ahead of the items that paid for it.
+			// Both are written as they stand when the job runs.
 			if itemInstances != nil {
 				if err := itemInstances.UpdateItems(ctx, taken); err != nil {
 					return fmt.Errorf("write the items taken: %w", err)

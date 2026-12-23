@@ -46,11 +46,13 @@ func (s *HennaStore) ListByOwner(ctx context.Context, ownerID int32, classIndex 
 	return out, nil
 }
 
-// Insert writes one equipped dye for ownerID's class index classIndex.
+// Insert writes one equipped dye for ownerID's class index classIndex. The
+// slot's row, when stored already, takes the symbol, so writing one again
+// changes nothing.
 func (s *HennaStore) Insert(ctx context.Context, ownerID int32, classIndex, symbolID, slot int) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO character_hennas (char_obj_id, symbol_id, slot, class_index)
-		 VALUES (?, ?, ?, ?)`,
+		 VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE symbol_id = VALUES(symbol_id)`,
 		ownerID, symbolID, slot, classIndex,
 	)
 	if err != nil {

@@ -94,8 +94,8 @@ func (l *GameClientLink) makeMacro(live *livePlayer, req clientpackets.RequestMa
 	}
 	m = live.macros.Register(m)
 	if l.macros != nil {
-		l.queueRowWrite(live.ObjectID(), "save macro", func(ctx context.Context, ownerID int32) error {
-			return l.macros.Save(ctx, ownerID, m)
+		l.holdRowWrite(live.ObjectID(), "save macro", func(ctx context.Context, ownerID int32) error {
+			return l.dropRefusedRow(ownerID, "save macro", macro.ErrRowRefused, l.macros.Save(ctx, ownerID, m))
 		})
 	}
 	l.sendMacroList(live)
@@ -128,7 +128,7 @@ func (l *GameClientLink) deleteMacro(live *livePlayer, req clientpackets.Request
 	}
 	if l.macros != nil {
 		id := req.ID
-		l.queueRowWrite(live.ObjectID(), "delete macro", func(ctx context.Context, ownerID int32) error {
+		l.holdRowWrite(live.ObjectID(), "delete macro", func(ctx context.Context, ownerID int32) error {
 			return l.macros.Delete(ctx, ownerID, id)
 		})
 	}
