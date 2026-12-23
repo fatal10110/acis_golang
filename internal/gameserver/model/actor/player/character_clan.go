@@ -26,6 +26,9 @@ type clanState struct {
 	// character may not join, respectively found, a clan; zero when free.
 	joinExpiry   atomic.Int64
 	createExpiry atomic.Int64
+	// leavingAlly is the alliance of the clan the character is on its way
+	// out of, while the items it wears are checked; 0 otherwise.
+	leavingAlly atomic.Int32
 }
 
 // ClanID is the id of the character's clan, or 0 when it has none.
@@ -33,6 +36,12 @@ func (c *Character) ClanID() int32 { return c.clan.id.Load() }
 
 // SetClanID records the character's clan, 0 for none.
 func (c *Character) SetClanID(id int32) { c.clan.id.Store(id) }
+
+// SetLeavingAlly records allyID as the alliance the character stays in while
+// the items it wears are checked on its way out of a clan, 0 once they are:
+// a dispersed clan has left the registry by then, so AllyID no longer finds
+// its alliance there.
+func (c *Character) SetLeavingAlly(allyID int32) { c.clan.leavingAlly.Store(allyID) }
 
 // PledgeClass is the clan rank shown in the status window, as last
 // computed by the clan system.

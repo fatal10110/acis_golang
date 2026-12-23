@@ -80,14 +80,16 @@ func (p *livePlayer) sendInfoFrom(obj world.Tracked, onQueue bool) {
 			p.sendVisibilityFrame(serverpackets.FramePcMorphInfo(o.Character.MorphInfo(*form)))
 		} else {
 			hidden := hiddenFrom(o, p)
+			info := o.Character.CharInfo()
+			fields, _ := p.link.clanFields(o, &info.Body)
 			p.sendVisibilityFrame(serverpackets.FrameCharInfo(serverpackets.CharInfoSnapshot{
 				Items:              o.inventoryItems(),
-				Clan:               p.link.clanFields(o),
+				Clan:               fields,
 				Hidden:             hidden,
 				Revealed:           o.Invisible() && !hidden,
 				HeroAura:           p.link.heroAura(o),
 				SpawnProtectedTeam: p.link.spawnProtectedTeam(o),
-				Player:             o.Character.CharInfo(),
+				Player:             info,
 			}))
 			if chairID, ok := o.throneID(); ok {
 				p.sendVisibilityFrame(serverpackets.FrameChairSit(o.ObjectID(), chairID))
@@ -96,8 +98,8 @@ func (p *livePlayer) sendInfoFrom(obj world.Tracked, onQueue bool) {
 		// Both players learn their relation to the other: p gets o's (and
 		// its summon's), o gets p's (and its summon's).
 		if l := p.link; l != nil {
-			l.sendRelations(o, l.summonOf(o), p.Character, p.sendVisibilityFrame)
-			l.sendRelations(p, l.summonOf(p), o.Character, o.SendFrame)
+			l.sendRelations(o, l.summonOf(o), p, p.sendVisibilityFrame)
+			l.sendRelations(p, l.summonOf(p), o, o.SendFrame)
 		}
 		if title, ok := storeTitleFrame(o); ok {
 			p.sendVisibilityFrame(title)

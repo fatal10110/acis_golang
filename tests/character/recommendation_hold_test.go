@@ -49,7 +49,7 @@ func TestRecommendationUpdateHoldsNoQueue(t *testing.T) {
 	clock.Advance(time.Second)
 	// The stored half starts with the table reset: once it waits on the
 	// lock, the online half has posted every UserInfo.
-	awaitStatementOnLock(t, w, "TRUNCATE character_recommends%")
+	awaitStatementOnLock(t, w, "DELETE FROM character_recommends%")
 	for name, c := range map[string]*testsupport.ScriptedClient{"Giver": w.giver, "Taker": w.taker} {
 		if frame := c.Read(); frame[0] != serverpackets.OpcodeUserInfo {
 			t.Fatalf("%s got opcode %#x under the lock, want UserInfo (%#x)", name, frame[0], serverpackets.OpcodeUserInfo)

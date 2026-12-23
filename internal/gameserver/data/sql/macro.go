@@ -47,7 +47,8 @@ func (s *MacroStore) ListByOwner(ctx context.Context, ownerID int32) ([]macro.Ro
 	return out, nil
 }
 
-// Save inserts m for ownerID, or updates the row with its id.
+// Save inserts m for ownerID, or updates the row with its id. An m the
+// columns cannot take fails with macro.ErrRowRefused.
 func (s *MacroStore) Save(ctx context.Context, ownerID int32, m macro.Macro) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO character_macroses (char_obj_id, id, icon, name, descr, acronym, commands)
@@ -55,6 +56,9 @@ func (s *MacroStore) Save(ctx context.Context, ownerID int32, m macro.Macro) err
 		 ON DUPLICATE KEY UPDATE icon=VALUES(icon), name=VALUES(name), descr=VALUES(descr), acronym=VALUES(acronym), commands=VALUES(commands)`,
 		ownerID, m.ID, m.Icon, m.Name, m.Description, m.Acronym, macro.EncodeCommands(m.Commands),
 	)
+	if refusedData(err) {
+		err = fmt.Errorf("%w: %w", macro.ErrRowRefused, err)
+	}
 	if err != nil {
 		return fmt.Errorf("save macro %d for owner %d: %w", m.ID, ownerID, err)
 	}

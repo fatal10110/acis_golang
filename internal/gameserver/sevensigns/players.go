@@ -67,7 +67,8 @@ func (s *State) SignUp(objectID int32, cabal Cabal, seal Seal) (row PlayerRow, i
 	return row, !ok
 }
 
-// InsertPlayer inserts the row SignUp returned for a new sign-up.
+// InsertPlayer inserts the row SignUp returned for a new sign-up. Inserting
+// it again leaves the stored row as it is.
 func (s *State) InsertPlayer(ctx context.Context, row PlayerRow) error {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()

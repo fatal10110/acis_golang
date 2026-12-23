@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
@@ -68,7 +69,7 @@ const (
 func testClans() *clan.Table {
 	table := clan.NewTable()
 	table.Restore(clan.Snapshot{Clans: []clan.Row{
-		{ID: lords, Name: "Lords", Level: 5, CastleID: 1, AllyID: 100},
+		{ID: lords, Name: "Lords", Level: 5, CastleID: 1, AllyID: 100, LeaderID: 77},
 		{ID: rivals, Name: "Rivals", Level: 5},
 		{ID: kings, Name: "Kings", Level: 5, AllyID: 100},
 		{ID: weak, Name: "Weak", Level: 3},
@@ -182,6 +183,15 @@ func msg(m Message) string {
 		s += fmt.Sprintf(" n=%d", m.Number)
 	}
 	return s
+}
+
+// Emit records the castle seized, its one event.
+func (n *recordingNotifier) Emit(ev event.Event) {
+	if e, ok := ev.(event.CastleSeized); ok {
+		n.add("seized by %#x from leader %d", e.ClanID, e.FormerLeaderID)
+		return
+	}
+	n.add("unexpected %T", ev)
 }
 
 func (n *recordingNotifier) Announce(m Message)    { n.add("all %s", msg(m)) }

@@ -3,6 +3,7 @@ package network
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/playerinfo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -10,9 +11,14 @@ import (
 // clanFields is live's clan as UserInfo and CharInfo show it: the one it is
 // a member of, or, while the items it wears are checked on its way out, the
 // one it is leaving (departure).
-func (l *GameClientLink) clanFields(live *livePlayer) serverpackets.ClanFields {
+//
+// body is live's state for the same packet, read before the call. A member
+// already off its clan's roster whose own queue has yet to clear its clan
+// state is out of it (offRoster): body is shown in no clan, and out reports
+// so.
+func (l *GameClientLink) clanFields(live *livePlayer, body *playerinfo.Body) (fields serverpackets.ClanFields, out bool) {
 	if l == nil || l.clans == nil {
-		return serverpackets.ClanFields{}
+		return serverpackets.ClanFields{}, false
 	}
 	var (
 		cl *clan.Clan
@@ -23,7 +29,12 @@ func (l *GameClientLink) clanFields(live *livePlayer) serverpackets.ClanFields {
 	} else {
 		var ok bool
 		if cl, ok = l.clans.ClanOf(live.Character); !ok {
-			return serverpackets.ClanFields{}
+			if body.ClanID == 0 {
+				return serverpackets.ClanFields{}, false
+			}
+			body.ClanID, body.Title = 0, ""
+			body.PledgeClass = l.clans.PledgeClassOf(live.Character)
+			return serverpackets.ClanFields{}, true
 		}
 		m, _ = cl.Member(live.ObjectID())
 	}
@@ -39,7 +50,20 @@ func (l *GameClientLink) clanFields(live *livePlayer) serverpackets.ClanFields {
 		Leader:     info.LeaderID == live.ObjectID(),
 		Privileges: cl.PrivilegesAt(live.ObjectID(), m.PowerGrade),
 		PledgeType: int32(m.PledgeType),
+	}, false
+}
+
+// offRoster reports whether c still carries the id of a clan it is no longer
+// a member of: its removal, run on another player's queue, has taken it off
+// the roster and its own queue has yet to apply the leave. A member on its way
+// out whose items are being checked is off the roster too, and is told apart
+// by its departure.
+func (l *GameClientLink) offRoster(c *player.Character) bool {
+	if l.clans == nil || c.ClanID() == 0 {
+		return false
 	}
+	_, ok := l.clans.ClanOf(c)
+	return !ok
 }
 
 // liveMemberRow is a roster row read off live player c, the way a

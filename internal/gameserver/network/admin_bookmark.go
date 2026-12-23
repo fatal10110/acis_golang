@@ -48,8 +48,8 @@ func (l *GameClientLink) adminBookmark(gm *livePlayer, line string) {
 					return
 				}
 				if l.bookmarks != nil {
-					l.queueRowWrite(gm.ObjectID(), "save bookmark", func(ctx context.Context, ownerID int32) error {
-						return l.bookmarks.Insert(ctx, ownerID, m)
+					l.holdRowWrite(gm.ObjectID(), "save bookmark", func(ctx context.Context, ownerID int32) error {
+						return l.dropRefusedRow(ownerID, "save bookmark", bookmark.ErrRowRefused, l.bookmarks.Insert(ctx, ownerID, m))
 					})
 				}
 				l.sendBookmarks(gm, book, 1)
@@ -75,7 +75,7 @@ func (l *GameClientLink) adminDeleteBookmark(gm *livePlayer, line string) {
 			return
 		}
 		if l.bookmarks != nil {
-			l.queueRowWrite(gm.ObjectID(), "delete bookmark", func(ctx context.Context, ownerID int32) error {
+			l.holdRowWrite(gm.ObjectID(), "delete bookmark", func(ctx context.Context, ownerID int32) error {
 				return l.bookmarks.Delete(ctx, ownerID, name)
 			})
 		}
