@@ -96,8 +96,9 @@ func TestRefusedHallRowsAreReported(t *testing.T) {
 	}
 }
 
-// TestConcurrentTopicInsertsAllLand: topics two lanes insert at once are all
-// stored, though their not-stored-yet checks lock against each other.
+// TestConcurrentTopicInsertsAllLand: topics four lanes insert at once are all
+// stored, none deadlocking against another's not-stored-yet check. InsertTopic
+// runs nothing again, so one deadlock fails the test.
 func TestConcurrentTopicInsertsAllLand(t *testing.T) {
 	ctx := context.Background()
 	db := sqltest.SharedDB(t)
@@ -119,11 +120,13 @@ func TestConcurrentTopicInsertsAllLand(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	var n int
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM bbs_post WHERE forum_id BETWEEN 7100 AND 7103").Scan(&n); err != nil {
-		t.Fatalf("count: %v", err)
-	}
-	if n != lanes*each {
-		t.Fatalf("posts stored = %d, want %d", n, lanes*each)
+	for _, table := range []string{"bbs_topic", "bbs_post"} {
+		var n int
+		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+table+" WHERE forum_id BETWEEN 7100 AND 7103").Scan(&n); err != nil {
+			t.Fatalf("count %s: %v", table, err)
+		}
+		if n != lanes*each {
+			t.Fatalf("%s rows stored = %d, want %d", table, n, lanes*each)
+		}
 	}
 }

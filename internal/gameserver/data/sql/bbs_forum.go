@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
@@ -13,6 +14,11 @@ import (
 // community board's forums.
 type ForumStore struct {
 	db *sql.DB
+	// insertMu runs one InsertTopic at a time. The not-stored-yet check of
+	// its inserts share-locks every row of the keyless table and its end
+	// gap, which each then needs to insert into: two at once deadlock,
+	// whatever forums they write.
+	insertMu sync.Mutex
 }
 
 // NewForumStore returns a ForumStore backed by db.
@@ -80,14 +86,10 @@ func (s *ForumStore) InsertForum(ctx context.Context, f bbs.Forum) error {
 // InsertTopic stores a new topic, then its first post; a topic that
 // cannot be stored stores no post. bbs_topic and bbs_post have no key, so
 // each row is inserted only when it is not stored yet: running the insert
-// again stores nothing twice. That check locks the keyless table's rows and
-// its end gap, so two inserts at once can deadlock; the loser is run again.
+// again stores nothing twice.
 func (s *ForumStore) InsertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
-	return retryLockConflict(ctx, func() error { return s.insertTopic(ctx, t, first) })
-}
-
-// insertTopic is one run of InsertTopic.
-func (s *ForumStore) insertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
+	s.insertMu.Lock()
+	defer s.insertMu.Unlock()
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_topic (id,forum_id,name,date,owner_name,owner_id)
 		SELECT ?,?,?,?,?,? FROM DUAL WHERE NOT EXISTS
 		(SELECT 1 FROM bbs_topic WHERE id=? AND forum_id=? AND date=? AND owner_id=?)`,
