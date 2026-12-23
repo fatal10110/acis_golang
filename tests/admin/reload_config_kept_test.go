@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -82,7 +82,7 @@ func TestAdminReloadConfigTakesPartyRange(t *testing.T) {
 	srv, gmID := bootAdmin(t, adminLevel,
 		gameservertest.WithDataReloads(fixedConfig(network.PlayerConfig{
 			RespawnRestoreHP: 0.7, MaxBuffsAmount: 20, WeightLimitMultiplier: 1,
-			KillRewards: &manager.KillRewardSettings{PartyRange: -1, MultipleItemDrop: true},
+			KillRewards: &killreward.Settings{PartyRange: -1, MultipleItemDrop: true},
 		})))
 	gm := srv.Client
 	enterWorld(t, gm)

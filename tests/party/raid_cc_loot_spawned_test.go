@@ -3,7 +3,7 @@ package party
 import (
 	"testing"
 
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -16,7 +16,7 @@ func TestRaidChannelRightsOnSpawnedBoss(t *testing.T) {
 	t.Parallel()
 	channels := &fakeChannels{byPlayer: map[int32]*fakeChannel{}}
 	g := bootGroup(t, []seat{{"Leader", 40}, {"Member", 40}, {"Rival", 40}, {"Other", 40}},
-		gameservertest.WithLootChannels(func(gamemanager.LootChannels) gamemanager.LootChannels { return channels }),
+		gameservertest.WithLootChannels(func(killreward.LootChannels) killreward.LootChannels { return channels }),
 		gameservertest.WithNpcDropRates(item.Rates{Spoil: 1, Currency: 1, Item: 1, ItemRaid: 1, Herb: 1}))
 	channels.join(g.character(t, ccLeader), 19, g.players[ccLeader].id, g.players[ccMember].id)
 	x, y, z := g.srv.PlayerPosition(t, g.players[0].id)

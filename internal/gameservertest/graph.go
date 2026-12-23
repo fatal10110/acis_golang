@@ -26,6 +26,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
@@ -167,7 +168,7 @@ type graphValues struct {
 
 	SevenSigns  *sevensigns.State
 	Festival    *festival.Manager
-	KillRewards gamemanager.KillRewardConfig
+	KillRewards killreward.Config
 	Pet         petmodel.Config
 	Spellbooks  modelskill.BookPolicy
 	SignsPriest signspriest.Config

@@ -7,7 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 )
 
-// RecordRaidKill implements manager.RaidKillRecorder: every member of the
+// RecordRaidKill implements killreward.RaidKillRecorder: every member of the
 // killer's party, wherever it stands, or the partyless killer alone, earns
 // its own roll of the boss's raid points, and each noble among them gets
 // the kill in its hero diary.

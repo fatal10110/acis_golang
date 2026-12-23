@@ -8,6 +8,7 @@ import (
 	"time"
 
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -82,8 +83,8 @@ const fixturePartyRange = 1500
 // exp/sp rates and level falloff, stock x1 drop rates, MultipleItemDrop (on
 // as shipped unless WithSingleItemDrop), the stock party range and party
 // exp rules, and the suite's drop gates.
-func fixtureKillRewards(o *options) gamemanager.KillRewardSettings {
-	return gamemanager.KillRewardSettings{
+func fixtureKillRewards(o *options) killreward.Settings {
+	return killreward.Settings{
 		Rates:             item.Rates{Spoil: 1, Currency: 1, Item: 1, ItemRaid: 1, Herb: 1},
 		PartyRange:        cmp.Or(o.partyRange, fixturePartyRange),
 		RateXP:            o.rateXP,
@@ -97,18 +98,18 @@ func fixtureKillRewards(o *options) gamemanager.KillRewardSettings {
 	}
 }
 
-// killRewards is the fixture kill-reward config: the settings the server
-// shares with the link and the scripts, the suite's level table, and the
-// server's parties.
-func (s *Server) killRewards() gamemanager.KillRewardConfig {
-	return gamemanager.KillRewardConfig{
+// killRewards pays the fixture hostiles' kills: by the settings the server
+// shares with the link and the scripts, the suite's level table and the
+// server's parties, with every drop placed at the corpse itself.
+func (s *Server) killRewards() *killreward.Rewarder {
+	return killreward.New(killreward.Config{
 		Settings:      s.rewardBook,
 		PlayerLevels:  s.levelTable,
 		Parties:       s.rewardParties,
 		RaidKills:     s.raidKills,
 		Channels:      s.lootChannels,
 		CursedWeapons: s.cursedLink,
-	}
+	}, killreward.Env{World: s.State, IDs: s.ids, Items: s.itemTable, Ground: s.GroundItems})
 }
 
 // spawnHostile builds and world-spawns a stationary hostile NPC from tmpl at
@@ -148,22 +149,17 @@ func (s *Server) spawnHostileInstance(t *testing.T, inst *npc.Instance, at locat
 	}
 	hostile.SetMaxGeoPathFailCount(s.maxGeoPathFail)
 	s.installZones(hostile)
-	rewards, hits := gamemanager.NewHostileRewarder(hostile, tmpl, s.State,
-		s.killRewards(), s.itemTable, s.ids, s.GroundItems)
 	rt := npc.Runtime{
 		World:   s.State,
 		Log:     &s.log,
 		Items:   s.itemTable,
-		Rewards: rewards,
-		Drops:   gamemanager.NewGroundDrops(s.killRewards(), s.itemTable, s.ids, s.GroundItems),
 		Decay:   s.decay,
-		Hits:    hits,
 		Sink:    s.hostileSinks(hostile),
 		Scripts: s.quests.registry,
 		Ground:  s.groundTaker,
 		Regen:   s.playerRules,
-		Party:   s.rewardBook,
 	}
+	s.killRewards().Wire(hostile, &rt)
 	if hostile.SiegeGuard() {
 		rt.Guarded = s.guardedSiege(inst)
 	}
@@ -479,22 +475,17 @@ func (s *Server) spawnMovingHostileInstance(t *testing.T, inst *npc.Instance, at
 	statRef.StatOwner = hostile
 	control.hostile, control.move = hostile, moveCtl
 	s.hostileControls.Store(hostile, control)
-	rewards, hits := gamemanager.NewHostileRewarder(hostile, tmpl, s.State,
-		s.killRewards(), s.itemTable, s.ids, s.GroundItems)
 	rt := npc.Runtime{
 		World:   s.State,
 		Log:     &s.log,
 		Items:   s.itemTable,
-		Rewards: rewards,
-		Drops:   gamemanager.NewGroundDrops(s.killRewards(), s.itemTable, s.ids, s.GroundItems),
 		Decay:   s.decay,
-		Hits:    hits,
 		Sink:    s.hostileSinks(hostile),
 		Scripts: s.quests.registry,
 		Ground:  s.groundTaker,
 		Regen:   s.playerRules,
-		Party:   s.rewardBook,
 	}
+	s.killRewards().Wire(hostile, &rt)
 	// Production takes line of sight from the same geodata (npcs_spawn.go).
 	if los, ok := geo.(npc.LineOfSight); ok {
 		rt.LOS = los

@@ -392,7 +392,3 @@ func (r *hostileRoute) Walk(name string) {
 
 // Leave takes the NPC off its route.
 func (r *hostileRoute) Leave() { r.walker.LeaveRoute(r.ref) }
-
-// deathRewards applies one victim's live death rewards at its position at
-// the moment of death, rather than a position fixed when it spawned —
-// hostile NPCs can move (offensive follow) between spawning and dying.

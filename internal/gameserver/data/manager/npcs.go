@@ -6,12 +6,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -183,42 +183,6 @@ func (m *slotMemory) AIParams() npc.AIParams { return m.params }
 // Scratch returns the slot's script memory.
 func (m *slotMemory) Scratch() *npc.Scratch { return m.scratch }
 
-// KillRewardConfig is what a kill's rewards read besides the NPC: the
-// settings in force and the services the rewards go through.
-type KillRewardConfig struct {
-	// Settings holds the reward settings in force; nil rewards under the
-	// zero settings.
-	Settings *KillRewardBook
-	// PlayerLevels is the exp table a reward levels a player up by.
-	PlayerLevels *player.LevelTable
-	// Parties resolves a rewarded player's party; nil rewards every
-	// attacker alone.
-	Parties RewardParties
-	// RaidKills credits a raid or grand boss kill to the killer's side;
-	// nil credits nobody.
-	RaidKills RaidKillRecorder
-	// Channels resolves the command channel that wins a raid or grand
-	// boss's loot rights; nil lets no channel win them.
-	Channels LootChannels
-	// CursedWeapons rolls a monster kill's cursed weapon drop; nil drops
-	// none.
-	CursedWeapons CursedWeaponDrops
-}
-
-// CursedWeaponDrops rolls whether a monster kill drops a cursed weapon.
-type CursedWeaponDrops interface {
-	// DropCursedWeapon rolls killer's kill of the monster dropperID, which
-	// died at (x, y, z).
-	DropCursedWeapon(killer *player.Character, dropperID int32, x, y, z int)
-}
-
-// RaidKillRecorder credits a raid or grand boss kill.
-type RaidKillRecorder interface {
-	// RecordRaidKill credits the kill of the boss, of npc id bossID and
-	// level bossLevel, by the player killer acts for.
-	RecordRaidKill(killer *player.Character, bossID int32, bossLevel int)
-}
-
 // Npcs owns every live NPC instantiated from the spawn table at boot,
 // indexed by object id, and drives their decay/respawn/AI lifecycle.
 //
@@ -271,13 +235,13 @@ type Npcs struct {
 	ai         *task.AI
 	positions  *task.PositionUpdates
 	items      *item.Table
-	ground     groundPlacer
 	// newSink builds the event sink each spawned NPC reports through; nil
 	// leaves spawned NPCs silent.
 	newSink func(*npc.Hostile) event.Sink
 	// folk places civilian NPCs, walking the route walkers.
-	folk    FolkSpawner
-	rewards KillRewardConfig
+	folk FolkSpawner
+	// rewards pays every hostile's kill and places its scripts' drops.
+	rewards *killreward.Rewarder
 	// spawns is the spawn list the makers come from; RespawnAll replaces
 	// it, under mu.
 	spawns *Spawns
@@ -385,8 +349,8 @@ type NpcsConfig struct {
 	AI        *task.AI
 	Positions *task.PositionUpdates
 	Items     *item.Table
-	Ground    groundPlacer
-	Rewards   KillRewardConfig
+	Ground    killreward.GroundPlacer
+	Rewards   killreward.Config
 	// Now is the clock; nil reads time.Now.
 	Now func() time.Time
 	Log zerolog.Logger
@@ -501,6 +465,7 @@ func NewNpcs(cfg NpcsConfig) (*Npcs, error) {
 		now = time.Now
 	}
 	zones := cfg.Zones
+	rewards := killreward.New(cfg.Rewards, killreward.Env{World: state, IDs: ids, Items: items, Ground: ground, Geo: geo})
 
 	n := &Npcs{
 		templates:           templates,
@@ -519,8 +484,7 @@ func NewNpcs(cfg NpcsConfig) (*Npcs, error) {
 		ai:                  ai,
 		positions:           positions,
 		items:               items,
-		ground:              ground,
-		rewards:             cfg.Rewards,
+		rewards:             rewards,
 		spawns:              spawns,
 		now:                 now,
 		log:                 log,
