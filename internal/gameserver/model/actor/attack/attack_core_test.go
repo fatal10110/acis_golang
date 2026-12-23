@@ -513,6 +513,9 @@ type timingTarget struct {
 	paralyzed   bool
 }
 
+// NotifyAttacked: a timing target does not react to being attacked.
+func (*timingTarget) NotifyAttacked(attackable.Combatant) {}
+
 func (t *timingTarget) ObjectID() int32   { return t.id }
 func (t *timingTarget) SiegeGuard() bool  { return false }
 func (t *timingTarget) AlikeDead() bool   { return t.dead }

@@ -5,6 +5,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -42,6 +43,25 @@ const (
 	ResurrectionScrollOwnerOfferOpen
 )
 
+// offerHolder is an actor a resurrection offer can be open on: ReviveOffer
+// reports an open offer and whether it is for the actor's pet.
+type offerHolder interface {
+	skilltarget.Actor
+	ReviveOffer() (pending, forPet bool)
+}
+
+// scrollPlayerTarget is a player a resurrection scroll is used on, with the
+// siege and festival standing the scroll checks.
+type scrollPlayerTarget interface {
+	offerHolder
+	InSiegeZone() bool
+	SiegeState() int32
+	FestivalParticipant() bool
+}
+
+// Players must match, or a refused scroll would be allowed.
+var _ scrollPlayerTarget = (*player.Character)(nil)
+
 // ResurrectionScrollGate runs a resurrection scroll's own target checks for
 // user against selected. Only a dead player or a dead pet is checked; any
 // other creature is left to the skill's target type. A player's own dead
@@ -56,7 +76,9 @@ func ResurrectionScrollGate(userID int32, selected any) ResurrectionScrollRefusa
 	}
 	switch target.Kind() {
 	case actor.KindPlayer:
-		return deadPlayerRefusal(target)
+		if p, ok := target.(scrollPlayerTarget); ok {
+			return deadPlayerRefusal(p)
+		}
 	case actor.KindSummon:
 		if !target.IsPet() {
 			return ResurrectionScrollAllowed
@@ -70,7 +92,7 @@ func ResurrectionScrollGate(userID int32, selected any) ResurrectionScrollRefusa
 
 // deadPlayerRefusal checks a dead player target. One standing in an active
 // siege zone with no siege state of its own is refused.
-func deadPlayerRefusal(p skilltarget.Actor) ResurrectionScrollRefusal {
+func deadPlayerRefusal(p scrollPlayerTarget) ResurrectionScrollRefusal {
 	if p.InSiegeZone() && p.SiegeState() == 0 {
 		return ResurrectionScrollSiege
 	}
@@ -87,16 +109,16 @@ func deadPlayerRefusal(p skilltarget.Actor) ResurrectionScrollRefusal {
 }
 
 // deadPetRefusal checks a dead pet target through its owner, unless user
-// owns it. A pet's owner is a player, which is always a skill target.
+// owns it. A pet's owner is a player, which always holds its offers.
 func deadPetRefusal(userID int32, owner attackable.Combatant) ResurrectionScrollRefusal {
 	if owner == nil || owner.ObjectID() == userID {
 		return ResurrectionScrollAllowed
 	}
-	player, ok := owner.(skilltarget.Actor)
+	holder, ok := owner.(offerHolder)
 	if !ok {
 		return ResurrectionScrollAllowed
 	}
-	if pending, forPet := player.ReviveOffer(); pending {
+	if pending, forPet := holder.ReviveOffer(); pending {
 		if forPet {
 			return ResurrectionScrollAlreadyProposed
 		}
