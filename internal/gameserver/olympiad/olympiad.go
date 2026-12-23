@@ -337,7 +337,9 @@ func (o *Olympiad) Start() {
 		validation, validationEnd := o.period == Validation, o.periodEnd
 		o.mu.Unlock()
 		if o.election > o.finished.Load() {
-			o.finishEnd()
+			// The records it elects from are the ones just restored.
+			saved := true
+			o.finishEnd(&saved)
 		}
 		switch {
 		case !validation:
@@ -601,31 +603,40 @@ func (o *Olympiad) endOlympiad() {
 	o.stopGames()
 	o.registrationEnd = -1
 	o.out.Announce(NoticeCycleEnded, o.Cycle())
-	o.saveNobles()
+	saved := o.saveNobles()
 	o.mu.Lock()
 	o.period, o.periodEnd = Validation, o.queue.Now().UnixMilli()+validationMillis
 	o.mu.Unlock()
 	o.election++
 	o.saveStatus()
-	o.finishEnd()
+	o.finishEnd(saved)
 }
 
 // finishEnd queues the steps finishing the latest end after its first
 // status save: the election, the month's standings and the status save
-// marking the end finished. The mark is left out when the shutdown gave up
-// on either of the first two, so the next boot runs them again.
-func (o *Olympiad) finishEnd() {
+// marking the end finished. saved, read only by those jobs, tells that the
+// end's records are stored. When the shutdown gave up on their save, the
+// election and the standings would come from older ones, so neither runs. The
+// mark is left out when either did not land, so the next boot runs both
+// again.
+func (o *Olympiad) finishEnd(saved *bool) {
 	heroes, election := o.heroes, o.election
 	// Only the jobs touch these two, one at a time.
 	elected, kept := heroes == nil, false
 	if heroes != nil {
 		o.write("elect heroes", func(context.Context, Store) error {
+			if !*saved {
+				return nil
+			}
 			err := heroes.Elect(election)
 			elected = err == nil
 			return err
 		})
 	}
 	o.write("keep the month's standings", func(ctx context.Context, st Store) error {
+		if !*saved {
+			return nil
+		}
 		err := st.SnapshotMonth(ctx)
 		kept = err == nil
 		return err
@@ -687,17 +698,25 @@ func (o *Olympiad) saveRecords(ids ...int32) {
 }
 
 // saveNobles queues the save of every noble's record as it stands now;
-// none held writes nothing.
-func (o *Olympiad) saveNobles() {
+// none held writes nothing. The result turns true once they are stored; only
+// a later job of the Olympiad's may read it.
+func (o *Olympiad) saveNobles() *bool {
 	o.order.Lock()
 	defer o.order.Unlock()
 	o.mu.Lock()
 	nobles := maps.Clone(o.nobles)
 	o.mu.Unlock()
+	saved := new(bool)
 	if len(nobles) == 0 {
-		return
+		*saved = true
+		return saved
 	}
-	o.write("save nobles", func(ctx context.Context, st Store) error { return st.SaveNobles(ctx, nobles) })
+	o.write("save nobles", func(ctx context.Context, st Store) error {
+		err := st.SaveNobles(ctx, nobles)
+		*saved = err == nil
+		return err
+	})
+	return saved
 }
 
 // deleteNobles removes every noble's record held, and both waiting lists

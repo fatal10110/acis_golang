@@ -234,6 +234,99 @@ func TestElectionLostAtShutdownRunsAtBoot(t *testing.T) {
 	o.Stop(ctx)
 }
 
+// lateNobleStore refuses every save of the nobles' records until two status
+// saves have landed once refusing is set: the end's one and the one marking
+// it finished. The end's own records saves are thus given up at shutdown, and
+// the one the stop queued lands.
+type lateNobleStore struct {
+	olympiad.Store
+	refusing         bool
+	statuses, denied atomic.Int32
+}
+
+func (s *lateNobleStore) SaveStatus(ctx context.Context, st olympiad.Status) error {
+	err := s.Store.SaveStatus(ctx, st)
+	if s.refusing && err == nil {
+		s.statuses.Add(1)
+	}
+	return err
+}
+
+func (s *lateNobleStore) SaveNobles(ctx context.Context, nobles map[int32]olympiad.Noble) error {
+	if s.refusing && s.statuses.Load() < 2 {
+		s.denied.Add(1)
+		return errInjectedRead
+	}
+	return s.Store.SaveNobles(ctx, nobles)
+}
+
+// TestElectionWaitsForTheEndsRecords pins an end whose records save is given
+// up as the server stops, the database back right after (#5734): neither the
+// heroes nor the month's standings come from the older rows, the end is
+// stored unfinished, and the next boot makes both from the records the stop
+// saved.
+func TestElectionWaitsForTheEndsRecords(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := sqltest.SharedDB(t)
+	seedHeroToBe(t, db)
+	start := time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)
+	worker := persist.New(zerolog.Nop())
+	loop := sim.NewInline(start)
+	heroes := hero.New(gamesql.NewHeroStore(db), nil, nil, worker, 5, loop.Now, zerolog.Nop())
+	store := &lateNobleStore{Store: gamesql.NewOlympiadStore(db)}
+	o := olympiad.New(olympiad.DefaultConfig(), store, worker, discard{}, heroes, loop.NewQueue("olympiad"), zerolog.Nop())
+	if err := o.Restore(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The wins are in memory only: by the stored record the noble is no hero.
+	if _, err := db.ExecContext(ctx, "UPDATE olympiad_nobles SET competitions_won = 0 WHERE char_id = 1001"); err != nil {
+		t.Fatal(err)
+	}
+	o.Start()
+	loop.Advance(0)
+	flush(t, worker)
+	store.refusing = true
+	o.SelectHeroes()
+	loop.Run()
+	o.Stop(ctx)
+	if err := worker.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	wins := func(table string) (won int) {
+		t.Helper()
+		if err := db.QueryRowContext(ctx, "SELECT competitions_won FROM "+table+" WHERE char_id = 1001").Scan(&won); err != nil {
+			t.Fatalf("read %s: %v", table, err)
+		}
+		return won
+	}
+	if store.denied.Load() == 0 || wins("olympiad_nobles") != 4 {
+		t.Fatalf("%d records saves refused, %d wins stored; want the stop's save alone to land", store.denied.Load(), wins("olympiad_nobles"))
+	}
+	if got, e := memo(t, db, "olympiad_election"), memo(t, db, "olympiad_electing"); got != "1" || e != "1" {
+		t.Fatalf("stored election = %q, electing %q; want 1 unfinished", got, e)
+	}
+	if got := countRows(t, db, "olympiad_nobles_eom"); got != 0 {
+		t.Fatalf("%d of the month's standings kept from the older records", got)
+	}
+
+	o, loop, worker = heroOlympiad(t, db, start.Add(time.Hour))
+	o.Start()
+	loop.Advance(0)
+	flush(t, worker)
+	if got := heroCount(t, db, 1001); got != 1 {
+		t.Fatalf("hero count of 1001 after the boot = %d, want 1", got)
+	}
+	if got := wins("olympiad_nobles_eom"); got != 4 {
+		t.Fatalf("wins in the month's standings = %d, want 4", got)
+	}
+	if got := memo(t, db, "olympiad_electing"); got != "0" {
+		t.Fatalf("stored electing = %q after the boot, want the end finished", got)
+	}
+	o.Stop(ctx)
+}
+
 // TestPassClaimBehindAHeldSave pins a noblesse pass claim made while an older
 // save of the same record is held (#5734): one given up before its turn pays
 // nothing, stores nothing and stays open; one still waiting when the saves
