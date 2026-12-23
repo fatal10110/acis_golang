@@ -728,7 +728,7 @@ func (i *ItemInstances) mergeBack(round *saveRound, failed []pendingItem, err er
 // except a destroyed pet collar, whose write also deletes its pets row. That
 // one runs on the collar's own lane, where every pets-row save is queued, so
 // a save still waiting there cannot land after the delete and recreate the
-// row. The same argument is why every other destroyed item's write stays on
+// row (deletePetsBehindHeld answers for a held one). The same argument is why every other destroyed item's write stays on
 // its owner's lane, which is where that row's earlier writes are: ownerID
 // comes from the pending entry, not from the instance, whose owner a destroy
 // has already zeroed (see pendingItem).
@@ -801,8 +801,8 @@ func (i *ItemInstances) UpdateItems(ctx context.Context, items []*item.Instance)
 	write, states, deletes, carried := i.placeRows(items)
 	var err error
 	var landed []int32
+	var batch item.FlushBatch
 	write.Run(func(keep []int32) error {
-		var batch item.FlushBatch
 		for _, st := range states {
 			if _, found := slices.BinarySearch(keep, st.ObjectID); !found {
 				continue
@@ -820,8 +820,27 @@ func (i *ItemInstances) UpdateItems(ctx context.Context, items []*item.Instance)
 	})
 	if err == nil {
 		i.Landed(carried, landed)
+		i.deletePetsBehindHeld(batch.PetDeletes)
 	}
 	return err
+}
+
+// deletePetsBehindHeld deletes the pets rows of destroyed collars once more,
+// behind every pets-row save still queued or held for them: a save the
+// database refused is run again later (persist.QueueWrite), after the flush
+// that deleted the row, and would write it back. The delete can run any number
+// of times, and nothing saves the pet of a destroyed collar after it.
+func (i *ItemInstances) deletePetsBehindHeld(collars []int32) {
+	if i.worker == nil {
+		return // Nothing holds a write.
+	}
+	for _, objectID := range collars {
+		log := i.log.With().Int32("item_obj_id", objectID).Logger()
+		// Refused only by a closed worker, which holds no save either.
+		persist.QueueWrite(i.worker, objectID, log, "delete destroyed collar's pet", func(ctx context.Context) error {
+			return i.flusher.Flush(ctx, item.FlushBatch{PetDeletes: []int32{objectID}})
+		})
+	}
 }
 
 // FlushReleased writes the final state of items, the contents of a container

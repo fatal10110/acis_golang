@@ -646,7 +646,9 @@ type petRowDeleter interface {
 // from hunger: its owner loses the collar and the pets row is deleted. The pet has already left the world
 // through the same settle as any other departure (returnPetItems), so its items
 // are already back with its owner and its row was saved; the delete is queued
-// on the collar's persistence lane, behind that save.
+// on the collar's persistence lane, behind that save, held until it lands like
+// the save, so neither lands out of order. Deleting the row again is harmless:
+// a later save of the row waits behind the delete.
 //
 // A corpse whose owner left had its row saved when the owner left, and its
 // items went to the owner as it left the world (settleLeftCorpseItems). The
@@ -672,13 +674,13 @@ func (l *GameClientLink) destroyDecayedPet(actor *summon.Actor) {
 	if !ok || l.persist == nil {
 		return
 	}
-	log := l.log
-	l.persist.Enqueue(itemObjectID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
+	seq := l.summoning.queued.remove(itemObjectID)
+	l.queuePetWrite(itemObjectID, "delete decayed pet", func(ctx context.Context) error {
 		if err := store.DeleteByItemObjectID(ctx, itemObjectID); err != nil {
-			log.Error().Err(err).Int32("item_obj_id", itemObjectID).Msg("delete decayed pet")
+			return err
 		}
+		l.summoning.queued.written(itemObjectID, seq)
+		return nil
 	})
 }
 
