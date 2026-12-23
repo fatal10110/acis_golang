@@ -51,10 +51,12 @@ func (p *Player) HasAtLeastOneItem(itemIDs ...int32) bool {
 // another player's, the death hook, the tutorial events a death, a
 // level-up or an HP loss raise) it runs on the player's own queue: after the
 // calling task on a single loop, possibly beside it on a pool, so the rest of
-// the hook may still read the old position. NPCs see the player gone inside
-// the call either way: every hostile around it has forgotten its hate and
-// damage, and no NPC knows it any more, so the asking NPC's AI cycle drops
-// its desires on the player and takes up nothing against it.
+// the hook may still read the old position. The player is gone from its
+// surroundings inside the call either way: every hostile around it has
+// forgotten its hate and damage, no one around knows it any more or finds it
+// in a scan, and what they broadcast no longer reaches it, so the asking
+// NPC's AI cycle drops its desires on the player and takes up nothing
+// against it.
 //
 // A move refused because the player's own teleport is still landing is
 // made once it lands: what the script took or set for the move stays

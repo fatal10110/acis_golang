@@ -476,11 +476,9 @@ func TestBaiumSleepsAfterThirtyQuietMinutes(t *testing.T) {
 	if x < 120112-900 || x > 120112+900 || y < 18208-900 || y > 18208+900 || z != -5152 {
 		t.Fatalf("the character stands at %d,%d,%d, want within 900 of 120112,18208,-5152", x, y, z)
 	}
-	// The character's teleport runs on its own queue once Baium's hook is
-	// done (docs/script-engine-plan.md section 9, difference 4), so it
-	// still sees Baium leave first.
+	// The reference sends the players away first (Baium.java:804-805): off
+	// their region, they are not shown Baium leaving.
 	wantBaiumFrames(t, "31 minutes", frames, roles,
-		"S TeleportToLocation obj=baium loc=-105200,-253104,-15264 fast=0",
 		fmt.Sprintf("S TeleportToLocation obj=player loc=%d,%d,%d fast=0", x, y, z))
 	if bx, by, bz := boss.Position(); (location.Location{X: bx, Y: by, Z: bz}) != baiumHidden {
 		t.Fatalf("Baium stands at %d,%d,%d, want %v", bx, by, bz, baiumHidden)

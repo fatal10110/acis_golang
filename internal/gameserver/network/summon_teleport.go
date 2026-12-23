@@ -7,18 +7,41 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
-// teleportSummon is a script's ordinary teleport of actor to where j lands
-// (move.Land), on its queue: the summon stops what it was doing and drops
-// its target, lands on the ground unless the landing lies in water, its
-// observers see the jump with its fade, it leaves the world grid and
-// re-enters it at the landing point, follows its owner again, and the NPCs
-// around the landing that see it notice it. A summon in a teleport
-// already, or gone from the world, is left as it is.
-func (l *GameClientLink) teleportSummon(actor *summon.Actor, j location.Jump) {
-	if l.world == nil || !actor.Spawned() {
+// askSummonTeleport has actor teleport to where j lands (move.Land), for a
+// script on any queue. The teleport runs on actor's own queue; what must not
+// wait for it is done inside the call, as leaveAhead does for a player:
+// hostiles around actor forget their threat, and whoever does not see the
+// landing from where it stands stops knowing actor. An actor in a teleport
+// already, or gone from the world, has left those surroundings.
+func (l *GameClientLink) askSummonTeleport(actor *summon.Actor, j location.Jump) {
+	q := actor.Queue()
+	if q == nil || l.world == nil || !actor.Spawned() {
 		return
 	}
 	target := l.landing(j, l.inWater)
+	arrive := func() {}
+	if !actor.Teleporting() {
+		arrive = l.world.DepartTo(actor, target.X, target.Y)
+		npc.DropThreatAround(l.world, actor)
+	}
+	if !q.Post(func() {
+		defer arrive()
+		l.teleportSummon(actor, target)
+	}) {
+		arrive()
+	}
+}
+
+// teleportSummon is a script's ordinary teleport of actor to target, on its
+// queue: the summon stops what it was doing and drops its target, its
+// observers see the jump with its fade, it leaves the world grid and
+// re-enters it at target, follows its owner again, and the NPCs around the
+// landing that see it notice it. A summon in a teleport already, or gone
+// from the world, is left as it is.
+func (l *GameClientLink) teleportSummon(actor *summon.Actor, target location.Location) {
+	if l.world == nil || !actor.Spawned() {
+		return
+	}
 	owner, _ := l.currentSummonOwner(actor)
 	if l.jumpSummon(owner, actor, target) {
 		npc.ForceSeeCreature(l.world, actor)
