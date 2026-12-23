@@ -151,19 +151,30 @@ func storableAccessLevel(level int) bool {
 // storeOfflineAccessLevel writes level as the access level of objectID, a
 // character out of the world, on its persistence lane; its title stays.
 // The write is held until it lands; failed, when given, runs on the lane once,
-// when its first attempt fails (#5129).
+// when the write is held: refused itself, or left waiting for an older save or
+// write of the character that is (#5129).
 func (l *GameClientLink) storeOfflineAccessLevel(objectID int32, level int, failed func()) {
 	if l.accessLevels == nil {
 		return
 	}
 	store := l.accessLevels
+	// Only objectID's lane touches it.
+	landed := false
 	l.holdCharacterWrite(objectID, "store access level", func(ctx context.Context) error {
-		err := store.SetAccessLevelKeepingTitle(ctx, objectID, level)
-		if err != nil && failed != nil {
-			failed()
-			failed = nil
+		if err := store.SetAccessLevelKeepingTitle(ctx, objectID, level); err != nil {
+			return err
 		}
-		return err
+		landed = true
+		return nil
+	})
+	if failed == nil {
+		return
+	}
+	// Queued behind the write's own job, so it runs once that gave up.
+	l.persist.Enqueue(objectID, func() {
+		if !landed {
+			failed()
+		}
 	})
 }
 

@@ -5,9 +5,13 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
+
+// accessHeldText answers an offline access level of Player that is held.
+const accessHeldText = "Player's access level could not be stored yet; it is retried until it is."
 
 // TestHeldOfflineEditsLandInOrder pins #5734 for a GM's edits of a character
 // out of the game: a jail and access levels the database refuses are kept, the
@@ -26,9 +30,13 @@ func TestHeldOfflineEditsLandInOrder(t *testing.T) {
 	allow := srv.RefuseWrites(t, "characters", "UPDATE")
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("jail Player 10")), "Player has been jailed for 10 minutes.")
 	srv.RequireHeld(t, 1)
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("set access Player 3")), "Player's access level is now set to 3.")
-	assertTexts(t, exchange(t, gm, encodeBuildCmd("set access Player 1")), "Player's access level is now set to 1.")
-	srv.RequireHeld(t, 3)
+	for i, level := range []string{"3", "1"} {
+		release := srv.HoldPersistenceLane(t, ch.ID)
+		assertTexts(t, exchange(t, gm, encodeBuildCmd("set access Player "+level)), "Player's access level is now set to "+level+".")
+		release()
+		srv.RequireHeld(t, 2+i)
+		assertTexts(t, srv.ReadQueued(t, gm), accessHeldText)
+	}
 
 	user.Send(encodeSelectSlot0())
 	if got := user.Read(); got[0] != serverpackets.OpcodeCharSelectInfo {
@@ -52,21 +60,49 @@ func TestHeldOfflineEditsLandInOrder(t *testing.T) {
 	}
 }
 
-// TestRefusedOfflineAccessIsAnswered: the first failure of an offline access
-// level is answered, once, and the level still lands later.
+// TestRefusedOfflineAccessIsAnswered: an offline access level that is held is
+// answered, once, and still lands later, whether its own statement is refused
+// or the held logout save it waits for.
 func TestRefusedOfflineAccessIsAnswered(t *testing.T) {
 	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		heldSave bool
+	}{{"its own statement", false}, {"the held logout save", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			testRefusedOfflineAccess(t, tc.heldSave)
+		})
+	}
+}
+
+func testRefusedOfflineAccess(t *testing.T, heldSave bool) {
 	srv, _ := bootAdmin(t, adminLevel)
 	gm := srv.Client
 	enterWorld(t, gm)
 	ch := srv.SeedCharacterFor(t, "player2", "Player", 1, 0)
+	var user *testsupport.ScriptedClient
+	if heldSave {
+		user = srv.DialClient(t, "player2", 1)
+		burst(t, user)
+		drain(t, gm)
+	}
 
 	allow := srv.RefuseWrites(t, "characters", "UPDATE")
+	if heldSave {
+		user.Send(encodeLogout())
+		leftWorld(t, srv, "Player")
+		srv.RequireHeld(t, 0)
+		if _, held := srv.CharacterSaves.Held(ch.ID); !held {
+			t.Fatal("precondition failed: the logout save is not held")
+		}
+		drain(t, gm)
+	}
 	release := srv.HoldPersistenceLane(t, ch.ID)
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("set access Player 3")), "Player's access level is now set to 3.")
 	release()
 	srv.RequireHeld(t, 1)
-	assertTexts(t, srv.ReadQueued(t, gm), "Player's access level could not be stored yet; it is retried until it is.")
+	assertTexts(t, srv.ReadQueued(t, gm), accessHeldText)
 	allow()
 	srv.RetryHeldWrites(t)
 	if got := srv.ReadQueued(t, gm); len(got) != 0 {

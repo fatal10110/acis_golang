@@ -386,7 +386,8 @@ as the worker closes. Its owner's later writes of this kind wait behind it in or
 owners of the lane go on, so a statement the database refuses for good holds back that one owner's
 writes until shutdown. A buffer scheme refused for its data (two names the table's collation reads
 as one) is logged and left out, not held, since a player can cause that at will; so is a board or
-clan hall row whose key is stored already or whose data its columns refuse. A couple's id is freed
+clan hall row whose key is stored already or whose data its columns refuse, and a shortcut with a
+negative slot or action id, which stays on the bar for the session. A couple's id is freed
 once its row's delete has landed, and the adena a clan hall refunds is paid once the row it settles
 is written, however late. The close is bounded: a write that fails its last attempt, or that the
 budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a newer
@@ -400,8 +401,8 @@ fails, since an older copy of it may be among them. Rows are not read or deleted
 while one of the character still fails, a selection answers with the character list, a class change
 ends with its closing `ActionFailed` and no class changed, an immediate deletion fails with
 deletion-failed, and a deletion that falls due leaves the character out of the list and purges it with a
-later one. An offline `//set access` level the database refuses is answered at its first failure and
-still lands later. Pinned by
+later one. An offline `//set access` level that has to be held, refused itself or behind an older
+save or write of the character, is answered then and still lands later. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),

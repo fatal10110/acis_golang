@@ -52,7 +52,8 @@ func (s *ShortcutStore) ListByOwner(ctx context.Context, ownerID int32, classInd
 	return out, nil
 }
 
-// Save inserts or replaces sc for ownerID's class index classIndex.
+// Save inserts or replaces sc for ownerID's class index classIndex. A row the
+// columns cannot take is reported as shortcut.ErrRowRefused.
 func (s *ShortcutStore) Save(ctx context.Context, ownerID int32, classIndex int, sc shortcut.Shortcut) error {
 	return saveShortcut(ctx, s.db, ownerID, classIndex, sc)
 }
@@ -66,7 +67,7 @@ func saveShortcut(ctx context.Context, db execer, ownerID int32, classIndex int,
 		ownerID, sc.Slot, sc.Page, sc.Type.String(), sc.ID, sc.Level, classIndex,
 	)
 	if err != nil {
-		return fmt.Errorf("save shortcut owner %d slot %d page %d: %w", ownerID, sc.Slot, sc.Page, err)
+		return fmt.Errorf("save shortcut owner %d slot %d page %d: %w", ownerID, sc.Slot, sc.Page, refusedRow(err, shortcut.ErrRowRefused))
 	}
 	return nil
 }

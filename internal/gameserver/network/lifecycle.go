@@ -295,15 +295,17 @@ func (l *GameClientLink) finishLiveDetach(live *livePlayer) {
 }
 
 // LivePlayerPersistWait bounds how long a connection waits for a detached
-// player's saves: a detach with an active pet queues three jobs on the
-// player's lane, each under livePlayerDetachSaveTimeout, and one item-tick
-// chunk under task.ItemInstanceSaveTimeout can be running ahead of them.
+// player's saves. It has room for three saves under
+// livePlayerDetachSaveTimeout, the character's among them, behind one
+// item-tick chunk under task.ItemInstanceSaveTimeout.
 //
-// The player's lane also carries the single-row writes its handlers queued
-// (item rows, shortcut rows, character_skills rows), and the item tick's
-// later chunks for every owner on that lane, which together can run for up
-// to task.ItemInstanceTickBudget, so a degraded database can put more than
-// those four jobs in front of this wait. The wait is a
+// A degraded database can put more than that in front of the wait. The
+// writes that are held until they land (persist.RetryWrite) get three
+// attempts of up to 10 seconds each first: the skill state a detach queues
+// behind the character's save, and the pet, shortcut, recipe, memo and
+// learned-skill rows. The lane also carries the item rows its handlers
+// queued and the item tick's later chunks for every owner on it, which
+// together can run for up to task.ItemInstanceTickBudget. The wait is a
 // bound, not a guarantee: awaitPersistence logs a wait it gave up on. The
 // restart and disconnect callers then continue, exactly as they do when the
 // saves themselves fail; character selection refuses, answering with the

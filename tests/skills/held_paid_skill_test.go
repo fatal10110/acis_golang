@@ -4,8 +4,13 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/dbtest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // learnRefused learns skill 3 for the character's 50 SP while the database
@@ -45,6 +50,46 @@ func TestHeldPaidSkillLandsWithItsCost(t *testing.T) {
 	if sp, _ := characterRow(t, srv, objID); sp != 0 {
 		t.Fatalf("stored sp after the retry = %d, want 0, what the payment left", sp)
 	}
+}
+
+// TestUnstorableSkillShortcutIsNotHeld: a skill shortcut in a negative slot,
+// which its column refuses for good, is not held when it is registered, nor
+// when learning the skill's next level re-points it.
+func TestUnstorableSkillShortcutIsNotHeld(t *testing.T) {
+	t.Parallel()
+	const skillID = 3
+	tmpl := gameservertest.ClassTemplate()
+	tmpl.Skills = []player.SkillGrant{
+		{SkillID: skillID, Level: 1, MinLevel: 5, Cost: 50},
+		{SkillID: skillID, Level: 2, MinLevel: 5, Cost: 60},
+	}
+	srv, c, objID := bootLearner(t,
+		gameservertest.WithCharacter("Newbie", 5, 100),
+		gameservertest.WithWantChars(1),
+		gameservertest.WithClassTemplate(tmpl),
+		gameservertest.WithSkills(learnerTable(t,
+			modelskill.Definition{ID: skillID, Level: 1, Activation: modelskill.ActivationActive},
+			modelskill.Definition{ID: skillID, Level: 2, Activation: modelskill.ActivationActive})))
+	seedKnownSkill(t, srv, objID, skillID, 1)
+	startInWorld(t, c)
+	selectTrainer(t, srv, c, objID, 0)
+
+	reg := wire.NewPacketWriter(clientpackets.OpcodeRequestShortCutReg)
+	reg.WriteInt32(int32(serverpackets.ShortcutSkill))
+	reg.WriteInt32(-1)
+	reg.WriteInt32(skillID)
+	reg.WriteInt32(1)
+	c.Send(reg.Bytes())
+	assertShortCutRegister(t, c, -1, skillID, 1)
+	srv.RequireHeld(t, 0)
+
+	c.Send(encodeRequestAcquireSkill(skillID, 2, 0))
+	assertSPStatus(t, c.Read(), objID, 40)
+	assertNumberSystemMessage(t, c.Read(), serverpackets.SystemMessageSPDecreasedS1, 60)
+	assertShortCutRegister(t, c, -1, skillID, 2)
+	drainUntilQuiet(t, c)
+	srv.RequireHeld(t, 0)
+	assertKnownSkills(t, srv, objID, map[int]int{skillID: 2})
 }
 
 // TestHeldPaidSkillKeepsANewerSP: a save of the character that lands while the

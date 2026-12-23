@@ -105,6 +105,52 @@ func TestHeldShortcutsLandInOrder(t *testing.T) {
 	}
 }
 
+// TestUnstorableShortcutsAreNotHeld: a client can register a negative slot or
+// action id, which the columns refuse for good. It is answered and stays on
+// the bar, but no row is held, so the character's later writes land and it can
+// be selected again.
+func TestUnstorableShortcutsAreNotHeld(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		slot, id int32
+	}{
+		{"action id", wireShortcutSlot(1, 2), -1},
+		{"slot", -1, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			srv := gameservertest.Boot(t,
+				gameservertest.WithCharacter("Newbie", 1, 0),
+				gameservertest.WithWantChars(1),
+				gameservertest.WithReuseDelays(0, 0))
+			enterSlot0(t, srv)
+			for range 3 {
+				srv.Client.Send(encodeRequestShortCutReg(int32(serverpackets.ShortcutAction), tc.slot, tc.id, 1))
+				reply := srv.Client.Read()
+				if reply[0] != serverpackets.OpcodeShortCutRegister {
+					t.Fatalf("reply opcode = %#x, want ShortCutRegister", reply[0])
+				}
+				r := wire.NewReader(reply[1:])
+				r.ReadInt32() // type
+				if slot, id := r.ReadInt32(), r.ReadInt32(); slot != tc.slot || id != tc.id {
+					t.Fatalf("registered slot %d id %d, want slot %d id %d", slot, id, tc.slot, tc.id)
+				}
+			}
+			srv.RequireHeld(t, 0)
+
+			srv.Client.Send(encodeRequestShortCutReg(int32(serverpackets.ShortcutAction), wireShortcutSlot(1, 3), 7, 1))
+			expectNextOpcode(t, srv.Client, serverpackets.OpcodeShortCutRegister, "ShortCutRegister")
+			srv.RequireHeld(t, 0)
+			if got := storedActions(t, srv, srv.SoleObjectID(t)); !slices.Contains(got, 7) || slices.Contains(got, tc.id) {
+				t.Fatalf("stored actions = %v, want 7 and not %d", got, tc.id)
+			}
+			toCharacterSelect(t, srv)
+			enterSlot0(t, srv)
+		})
+	}
+}
+
 // TestSelectionWaitsForHeldWrites: while a write of the character is held,
 // its rows lack it, so a selection is refused with the character list; once
 // the database is back, the selection itself writes it and restores it.

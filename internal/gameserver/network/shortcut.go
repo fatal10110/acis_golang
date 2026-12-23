@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"errors"
 
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -134,14 +135,21 @@ func (l *GameClientLink) refreshSkillShortcuts(live *livePlayer, skillID, level 
 // lane, held until it lands (holdRowWrite): the shortcut is registered in
 // memory and ShortCutRegister sent first, so the client's reply never depends
 // on the row landing. The write replaces the slot's row, so running it again
-// leaves the same one.
+// leaves the same one. A row the columns cannot take is logged and given up:
+// a client can name one at will, and held it would keep every later write of
+// the character waiting until shutdown.
 func (l *GameClientLink) saveShortcut(live *livePlayer, sc shortcut.Shortcut, op string) {
 	if l.belongings.shortcuts == nil {
 		return
 	}
 	classIndex := live.ClassIndex()
 	l.holdRowWrite(live.ObjectID(), op, func(ctx context.Context, ownerID int32) error {
-		return l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc)
+		err := l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc)
+		if errors.Is(err, shortcut.ErrRowRefused) {
+			l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op + ": row given up")
+			return nil
+		}
+		return err
 	})
 }
 

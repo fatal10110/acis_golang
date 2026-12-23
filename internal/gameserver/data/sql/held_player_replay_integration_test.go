@@ -3,6 +3,7 @@ package sql
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -49,6 +50,20 @@ func tableRows(t *testing.T, db *sql.DB, query string) [][]string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// TestUnstorableShortcutsAreReported: a shortcut whose slot or id the columns
+// refuse is reported refused, which its caller gives up on.
+func TestUnstorableShortcutsAreReported(t *testing.T) {
+	store := NewShortcutStore(sqltest.SharedDB(t))
+	for _, sc := range []shortcut.Shortcut{
+		{Slot: -1, Type: shortcut.Action, ID: 5},
+		{Slot: 2, Type: shortcut.Action, ID: -1},
+	} {
+		if err := store.Save(context.Background(), 7302, 0, sc); !errors.Is(err, shortcut.ErrRowRefused) {
+			t.Errorf("save slot %d id %d = %v, want %v", sc.Slot, sc.ID, err, shortcut.ErrRowRefused)
+		}
+	}
 }
 
 // TestHeldPlayerWritesRunAgain runs each character write that is held until it
