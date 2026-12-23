@@ -676,13 +676,14 @@ func ReceiverFits(receiver Holdings, offer Offer) bool {
 		if !ok {
 			return false
 		}
+		// Rows of one stacking item land on one stack.
 		if tmpl.Stackable {
-			if receiver.ItemByTemplateID(row.Snapshot.TemplateID) != nil || seenStack[row.Snapshot.TemplateID] {
+			if seenStack[row.Snapshot.TemplateID] {
 				continue
 			}
 			seenStack[row.Snapshot.TemplateID] = true
 		}
-		slots++
+		slots += itemcontainer.SlotsTaken(receiver, row.Snapshot.TemplateID, tmpl.Stackable, row.Count)
 	}
 	return receiver.ValidateCapacity(slots)
 }

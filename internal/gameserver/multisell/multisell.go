@@ -234,15 +234,14 @@ func (s *Service) Choose(c *player.Character, list *modelmultisell.List, npcID i
 		if p.ItemID < 0 {
 			continue
 		}
-		if !p.Stackable() {
-			slots += p.Count * amount
-			newIDs += p.Count * amount
-		} else if inv.ItemByTemplateID(p.ItemID) == nil {
-			slots++
-			if p.ItemID != clanReputationID && !newStacks[p.ItemID] {
-				newStacks[p.ItemID] = true
-				newIDs++
-			}
+		taken := itemcontainer.SlotsTaken(inv, p.ItemID, p.Stackable(), p.Count*amount)
+		slots += taken
+		switch {
+		case !p.Stackable():
+			newIDs += taken
+		case taken > 0 && p.ItemID != clanReputationID && !newStacks[p.ItemID]:
+			newStacks[p.ItemID] = true
+			newIDs++
 		}
 		weight += p.Count * amount * int(p.Weight())
 	}
