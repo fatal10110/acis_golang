@@ -100,8 +100,10 @@ func (s *CharacterSaves) Written(objectID int32) {
 }
 
 // PaidWritten is Written for a write that settled what the character has of
-// level, exp and sp but not the rest of its row: a paid skill, a replaced
-// subclass. Landed counts it, Saved does not.
+// level, exp and sp but not the rest of its row: a replaced subclass, which
+// waits for the character's held writes. A write that may itself be held, a
+// paid skill's, does not call it: it would drop a held save newer than itself.
+// Landed counts it, Saved does not.
 func (s *CharacterSaves) PaidWritten(objectID int32) {
 	if s == nil {
 		return
@@ -176,24 +178,6 @@ func (s *CharacterSaves) WriteFirst(objectID int32) error {
 		return nil
 	}
 	return s.write(h)
-}
-
-// WriteAhead writes objectID's held save, if there is one, ahead of an edit
-// of the character's stored row made while it is out of the game, and
-// drops it whether or not it lands: written after the edit, the older copy
-// would undo it (a ban, a jail, ...). Call it from the edit's job on the
-// character's lane, before the edit.
-func (s *CharacterSaves) WriteAhead(objectID int32) {
-	if s == nil {
-		return
-	}
-	h, ok := s.take(objectID)
-	if !ok {
-		return
-	}
-	if err := s.write(h); err != nil {
-		s.log.Error().Err(err).Int32("object_id", objectID).Msg("write held character save ahead of a row edit; dropped")
-	}
 }
 
 // Held reports objectID's held save.

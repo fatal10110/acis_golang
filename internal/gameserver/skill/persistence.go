@@ -56,9 +56,9 @@ type Persistence struct {
 	worker             *persist.Worker
 	log                zerolog.Logger
 	storeSkillCooltime atomic.Bool
-	// paid learns of every paid skill write that landed; nil tells no one.
-	// Set once at boot, before any character is in the world.
-	paid func(charID int32)
+	// saves tells a held paid write of the full saves that landed meanwhile;
+	// nil for none. Set once at boot, before any character is in the world.
+	saves characterSaves
 	// augments resolves an augmented weapon's stat bonuses; nil grants
 	// none. Set once at boot, before any character is in the world.
 	augments *augmentation.Table
@@ -104,11 +104,17 @@ func (p *Persistence) SetPersistWorker(w *persist.Worker, log zerolog.Logger) {
 	}
 }
 
-// SetPaidWritten has fn learn of every paid skill write that landed: it
-// stored the level, exp and sp of the character's row. fn runs on the
-// character's lane. Call it once at boot, before any character enters the
-// world.
-func (p *Persistence) SetPaidWritten(fn func(charID int32)) { p.paid = fn }
+// characterSaves tells a paid skill write of the character's full saves.
+type characterSaves interface {
+	// Landed changes whenever a write of the character's live state lands. It
+	// is called from the character's lane.
+	Landed(objectID int32) uint64
+}
+
+// SetCharacterSaves has every paid skill write ask saves whether a newer save
+// of the character landed while it was held. Call it once at boot, before any
+// character enters the world.
+func (p *Persistence) SetCharacterSaves(saves characterSaves) { p.saves = saves }
 
 // SetAugmentations makes the bonuses of t's augmentations apply while an
 // augmented weapon is worn. Call it once at boot, before any character
@@ -551,10 +557,6 @@ func (p *Persistence) applyKnownSkill(c *player.Character, skillID, level int, s
 	return nil
 }
 
-// knownSkillWriteTimeout bounds one character_skills write queued off an
-// actor queue.
-const knownSkillWriteTimeout = 2 * time.Second
-
 // persistKnownSkill queues one learned skill level's write through to
 // character_skills, on the character's persistence lane. A non-positive level
 // is a removal, so it deletes the row rather than storing a level of 0, which
@@ -562,15 +564,18 @@ const knownSkillWriteTimeout = 2 * time.Second
 //
 // The write follows the in-memory change and cannot undo it: the skill
 // enters the character's map and its stat functions attach before it is
-// stored, and a failed insert is only logged. A queued write must not decide
-// whether the character learned the skill either, so a failure is logged
-// here too.
+// stored, so a write that fails is held until it lands (persist.RetryWrite).
+// Each writes or deletes one row by its key, so running it again leaves the
+// same rows.
 //
 // A paid write also carries the level, exp and sp of the class that paid,
 // copied now, after the payment: the skill row and its cost then land in one
 // transaction, in the same job, instead of the cost waiting for the next
 // character save (parity exception #4674). Every character save is queued on
-// the same lane, so a later save still lands after this one.
+// the same lane, so a later save still lands after this one, unless this one
+// is held meanwhile. The later save then carries what the payment left and
+// everything since, so the write stores the skill alone rather than put an
+// older level, exp and sp back.
 func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int, paid bool) {
 	if p == nil || p.levels == nil {
 		return
@@ -581,12 +586,16 @@ func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int,
 	switch {
 	case paid && level > 0 && writesPaid:
 		progression := c.ProgressionValues()
+		saved := p.savedSince(charID)
 		write = func(ctx context.Context) error {
-			if err := paidWriter.SetKnownSkillPaid(ctx, charID, classIndex, skillID, level, progression); err != nil {
-				return fmt.Errorf("set paid skill for character %d: %w", charID, err)
+			var err error
+			if writer, ok := p.levels.(skillLevelWriter); ok && saved() {
+				err = writer.SetKnownSkill(ctx, charID, classIndex, skillID, level)
+			} else {
+				err = paidWriter.SetKnownSkillPaid(ctx, charID, classIndex, skillID, level, progression)
 			}
-			if p.paid != nil {
-				p.paid(charID)
+			if err != nil {
+				return fmt.Errorf("set paid skill for character %d: %w", charID, err)
 			}
 			return nil
 		}
@@ -613,13 +622,25 @@ func (p *Persistence) persistKnownSkill(c *player.Character, skillID, level int,
 			return nil
 		}
 	}
-	p.worker.Enqueue(charID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), knownSkillWriteTimeout)
-		defer cancel()
-		if err := write(ctx); err != nil {
-			p.log.Error().Err(err).Int32("char_id", charID).Int("skill_id", skillID).Msg("persist known skill")
-		}
-	})
+	log := p.log.With().Int32("char_id", charID).Int("skill_id", skillID).Logger()
+	persist.RetryWrite(p.worker, charID, log, "persist known skill", write)
+}
+
+// savedSince returns a check for the paid write the caller queues next, run by
+// that write: whether a save of charID made after it has landed while it was
+// held. One the session's end could not land stays held past the paid write
+// and lands over it.
+func (p *Persistence) savedSince(charID int32) func() bool {
+	saves := p.saves
+	if saves == nil {
+		return func() bool { return false }
+	}
+	// Only charID's lane touches it, once this job is queued.
+	var landed uint64
+	if !p.worker.Enqueue(charID, func() { landed = saves.Landed(charID) }) {
+		landed = saves.Landed(charID)
+	}
+	return func() bool { return saves.Landed(charID) != landed }
 }
 
 // EquipItemStats attaches the stat functions inst's template contributes

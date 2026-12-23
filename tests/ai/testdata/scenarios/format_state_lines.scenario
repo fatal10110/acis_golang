@@ -5,6 +5,9 @@
 # desire target, and the shows check of an appearance (LV3Orc, 27294, spawns with its weapon glowing at
 # +10). The monster is WarriorRunAwayPhysicalSpecial (21508), a fixture of 1000 MP, 60 from the
 # character.
+# The swing step reads the NPC while its swing is in flight, about a second before the hit lands: only the driven
+# clock holds the read ahead of it.
+driven
 character Hunter 20
 script script.ai.individual.DefaultNpc
 script script.ai.individual.Monster.MonsterAI

@@ -84,7 +84,7 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 			l.moveToAccessLevel(gm, target, int(level), nil)
 		}, func(objectID int32) {
 			l.storeOfflineAccessLevel(objectID, int(level), func() {
-				sendText(gm, name+"'s access level could not be stored; it is unaltered.")
+				sendText(gm, name+"'s access level could not be stored yet; it is retried until it is.")
 			})
 		}, func(found bool) {
 			if !found {

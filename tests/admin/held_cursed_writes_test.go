@@ -99,8 +99,9 @@ func TestHeldCursedReleaseKeepsNewerKarma(t *testing.T) {
 	holder.Send(encodeLogout())
 	leftWorld(t, srv, "Gone")
 	srv.FlushPersistence(t)
-	if karma, _, weapons, _ := storedHolder(t, srv, holderID); karma != 250 || weapons != 1 || srv.HeldWrites() != 1 {
-		t.Fatalf("after the logout: karma %d weapons %d held %d, want 250, 1, 1", karma, weapons, srv.HeldWrites())
+	// The logout's skill state waits behind the release.
+	if karma, _, weapons, _ := storedHolder(t, srv, holderID); karma != 250 || weapons != 1 || srv.HeldWrites() != 2 {
+		t.Fatalf("after the logout: karma %d weapons %d held %d, want 250, 1, 2", karma, weapons, srv.HeldWrites())
 	}
 
 	if _, err := srv.DB.ExecContext(ctx, "DROP TRIGGER held_cursed_item"); err != nil {

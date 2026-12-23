@@ -462,12 +462,13 @@ func (e *TaskEffects) Save(actor task.AutosaveActor) {
 	}
 
 	worker.Enqueue(live.ObjectID(), func() {
+		worker.WriteHeld(charState.ID)
 		ctx, cancel := context.WithTimeout(context.Background(), autosaveSaveTimeout)
 		defer cancel()
 		if err := roster.Save(ctx, charState); err != nil {
 			log.Error().Err(err).Int32("object_id", charState.ID).Msg("autosave player stats")
 		}
-		if err := skills.Save(ctx, skillState); err != nil {
+		if err := saveSkillState(ctx, worker, skills, charState.ID, skillState); err != nil {
 			log.Error().Err(err).Int32("object_id", charState.ID).Msg("autosave player skill state")
 		}
 	})

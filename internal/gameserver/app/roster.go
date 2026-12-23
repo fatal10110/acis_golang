@@ -66,13 +66,14 @@ func NewSkillPersistence(db *sql.DB, data *Data, gameplay GameplayConfig, worker
 }
 
 // ConfigureSkillPersistence gives skills the server's settings, its
-// persistence worker, held to tell of the paid writes that landed, and the augmentation and armor set tables.
+// persistence worker, held for the paid writes to ask, and the augmentation
+// and armor set tables.
 func ConfigureSkillPersistence(skills *skillstate.Persistence, data *Data, gameplay GameplayConfig, worker *persist.Worker, held *manager.CharacterSaves, log zerolog.Logger) error {
 	skills.SetStoreSkillCooltime(gameplay.StoreSkillCooltime)
 	// A learn, enchant or level refresh runs on the player's queue; its
 	// character_skills write must not block that queue.
 	skills.SetPersistWorker(worker, log)
-	skills.SetPaidWritten(held.PaidWritten)
+	skills.SetCharacterSaves(held)
 	if err := skills.SetAugmentations(data.Augmentations); err != nil {
 		return err
 	}

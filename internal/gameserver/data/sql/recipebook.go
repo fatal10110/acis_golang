@@ -41,10 +41,11 @@ func (s *RecipeBookStore) ListByOwner(ctx context.Context, ownerID int32) ([]int
 	return out, nil
 }
 
-// Insert registers recipeID in ownerID's book.
+// Insert registers recipeID in ownerID's book. The row is its key, so one
+// stored already is the row wanted: a write that runs again leaves it.
 func (s *RecipeBookStore) Insert(ctx context.Context, ownerID int32, recipeID int) error {
 	if _, err := s.db.ExecContext(ctx,
-		`INSERT INTO character_recipebook (charId, recipeId) VALUES (?, ?)`, ownerID, recipeID); err != nil {
+		`INSERT INTO character_recipebook (charId, recipeId) VALUES (?, ?) ON DUPLICATE KEY UPDATE recipeId = VALUES(recipeId)`, ownerID, recipeID); err != nil {
 		return fmt.Errorf("insert recipe %d for owner %d: %w", recipeID, ownerID, err)
 	}
 	return nil
