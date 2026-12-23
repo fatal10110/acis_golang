@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -15,9 +16,10 @@ import (
 // characters' recommendation counters.
 type recommendationStore interface {
 	ListRecommended(ctx context.Context, charID int32) ([]int32, error)
+	Counts(ctx context.Context, charID int32) (have, left, refreshedDay int, err error)
 	Give(ctx context.Context, giverID, targetID int32, giverLeft int) error
 	Receive(ctx context.Context, targetID int32, have int) error
-	RefreshDaily(ctx context.Context, received map[int32]int) error
+	RefreshDaily(ctx context.Context, day int, received map[int32]int) error
 }
 
 // Recommendation messages.
@@ -32,18 +34,30 @@ const (
 	systemMessageTargetRecommendationsCapped = wireconst.SystemMessageTargetRecommendationsCapped // Your target cannot receive any more recommendations.
 )
 
-// restoreRecommended loads whom c recommended since the last daily refresh.
-// A failed read leaves the record empty and is logged.
+// restoreRecommended loads whom c recommended since the last daily refresh
+// and its counters, refreshed as far as its row still lacks it: a refresh the
+// database refused is held (RefreshDailyRecommendations), and c is to hold
+// what the row will. A failed read leaves the counters as they were loaded and
+// the record empty, and is logged.
 func (l *GameClientLink) restoreRecommended(ctx context.Context, c *player.Character) {
 	if l.recommendations == nil {
+		return
+	}
+	today := l.recommendDays.today()
+	have, left, refreshedDay, err := l.recommendations.Counts(ctx, c.ID)
+	if err != nil {
+		l.log.Error().Err(err).Int32("object_id", c.ID).Msg("enter world: read recommendation counts")
 		return
 	}
 	ids, err := l.recommendations.ListRecommended(ctx, c.ID)
 	if err != nil {
 		l.log.Error().Err(err).Int32("object_id", c.ID).Msg("enter world: list recommendations")
-		return
 	}
+	c.SetRecommendationCounts(have, left)
 	c.RestoreRecommended(ids)
+	for range today - refreshedDay {
+		c.RefreshDailyRecommendations()
+	}
 }
 
 // evaluate answers RequestEvaluate: live recommends the online player it
@@ -87,9 +101,7 @@ func (l *GameClientLink) evaluate(live *livePlayer, req clientpackets.RequestEva
 // writes, all under the read side of recommendGate, so the daily refresh
 // sees it either wholly before or wholly after. The giver's record and
 // remaining count go on the giver's persistence lane; the target's count goes
-// on the target's lane, which the target's next login waits for. A write held
-// past the daily refresh stores nothing (recommendLedger): the refresh has
-// stored what is left of it.
+// on the target's lane, which the target's next login waits for.
 func (l *GameClientLink) recommend(live, target *livePlayer) (left, msg int, refused bool) {
 	l.recommendGate.RLock()
 	defer l.recommendGate.RUnlock()
@@ -99,26 +111,58 @@ func (l *GameClientLink) recommend(live, target *livePlayer) (left, msg int, ref
 	have, left := live.Recommend(target.Character)
 	if l.recommendations != nil {
 		targetID := target.ObjectID()
-		ledger := &l.unstoredRecommends
-		day := ledger.receive(targetID, have)
-		l.holdRowWrite(live.ObjectID(), "save recommendation", func(ctx context.Context, ownerID int32) error {
-			if ledger.refreshedSince(day) {
-				return nil
-			}
+		day := l.recommendDays.receive(targetID, have)
+		l.holdRecommendationWrite(live.ObjectID(), "save recommendation", day, func(ctx context.Context, ownerID int32) error {
 			return l.recommendations.Give(ctx, ownerID, targetID, left)
 		})
-		l.holdRowWrite(targetID, "save received recommendation", func(ctx context.Context, ownerID int32) error {
-			if ledger.refreshedSince(day) {
-				return nil
-			}
+		l.holdRecommendationWrite(targetID, "save received recommendation", day, func(ctx context.Context, ownerID int32) error {
 			if err := l.recommendations.Receive(ctx, ownerID, have); err != nil {
 				return err
 			}
-			ledger.stored(ownerID, day, have)
+			l.recommendDays.stored(ownerID, day, have)
 			return nil
 		})
 	}
 	return left, 0, false
+}
+
+// holdRecommendationWrite is holdRowWrite for one half of a recommendation
+// made on day. A write held past the next daily refresh stores nothing: the
+// refresh has stored what is left of it. One made after a refresh that is
+// itself held stores that refresh first, and is held with it while it fails.
+func (l *GameClientLink) holdRecommendationWrite(ownerID int32, op string, day int, write func(ctx context.Context, ownerID int32) error) {
+	days := &l.recommendDays
+	l.holdRowWrite(ownerID, op, func(ctx context.Context, ownerID int32) error {
+		if days.awaitsRefresh(day) {
+			if err := l.storeRecommendationRefreshes(ctx); err != nil {
+				return err
+			}
+		}
+		days.landing.RLock()
+		defer days.landing.RUnlock()
+		if days.refreshedSince(day) {
+			return nil
+		}
+		return write(ctx, ownerID)
+	})
+}
+
+// storeRecommendationRefreshes stores every daily refresh begun and not
+// stored, oldest first, until one fails.
+func (l *GameClientLink) storeRecommendationRefreshes(ctx context.Context) error {
+	days := &l.recommendDays
+	days.landing.Lock()
+	defer days.landing.Unlock()
+	for {
+		day, received, ok := days.owed()
+		if !ok {
+			return nil
+		}
+		if err := l.recommendations.RefreshDaily(ctx, day, received); err != nil {
+			return err
+		}
+		days.refreshed(day)
+	}
 }
 
 func recommendRefusalMessage(r player.RecommendRefusal) (int, bool) {
@@ -151,8 +195,12 @@ func recommendRefusalMessage(r player.RecommendRefusal) (int, bool) {
 // has them queued behind the pause and stored after the reset. A write from
 // before it that is still held (persist.QueueWrite) does not run in the
 // pause: the refresh counts it in from the ledger, and the write stores
-// nothing once the refresh is stored. A refresh that fails changes no row
-// and leaves those writes to land.
+// nothing once the refresh is stored.
+//
+// A refresh that fails is returned as an error and held in turn, outside the
+// pause: it is run again until it lands, stored once however often it runs
+// (recommendationStore.RefreshDaily), and ahead of every recommendation made
+// after it (holdRecommendationWrite).
 func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error {
 	var refreshed []*livePlayer
 	l.recommendGate.Lock()
@@ -166,12 +214,9 @@ func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error 
 			refreshed = append(refreshed, live)
 		}
 	}
-	var (
-		paused *persist.Paused
-		day    int
-	)
+	var paused *persist.Paused
 	if l.recommendations != nil {
-		day = l.unstoredRecommends.nextDay()
+		l.recommendDays.nextDay()
 		paused = l.persist.Pause()
 	}
 	l.recommendGate.Unlock()
@@ -184,11 +229,9 @@ func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error 
 	if paused == nil {
 		return nil
 	}
-	return paused.Run(ctx, func() error {
-		if err := l.recommendations.RefreshDaily(ctx, l.unstoredRecommends.unstoredBefore(day)); err != nil {
-			return err
-		}
-		l.unstoredRecommends.refreshed(day)
-		return nil
-	})
+	if err := paused.Run(ctx, func() error { return l.storeRecommendationRefreshes(ctx) }); err != nil {
+		persist.RetryWrite(l.persist, persist.RecommendationsOwner, l.log, "store recommendation refresh", l.storeRecommendationRefreshes)
+		return fmt.Errorf("stored refresh, to be run again: %w", err)
+	}
+	return nil
 }

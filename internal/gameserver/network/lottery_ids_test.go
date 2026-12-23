@@ -30,7 +30,9 @@ func (drawnRoundStore) FinishRound(context.Context, int32, int32, int32, lottery
 	return nil
 }
 
-func (drawnRoundStore) Tickets(context.Context, int32) ([]lottery.Numbers, error) { return nil, nil }
+func (drawnRoundStore) Tickets(context.Context, int32) ([]lottery.StoredTicket, error) {
+	return nil, nil
+}
 
 func lotteryTestTemplates() *item.Table {
 	etc := func(id int32, name string, stackable bool) *item.Template {

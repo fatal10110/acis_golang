@@ -6,20 +6,26 @@ import (
 )
 
 // recommendLedger orders the recommendations' writes against the daily
-// refresh when a write is held past it. Days are counted by the refreshes
-// begun: a write belongs to the day it was made on, and the refresh that
-// begins a later day settles it once stored.
-//
-// The refresh is stored while every persistence lane is paused, so no write
-// runs between refreshedSince's answer and the write's own statement. mu
-// guards the fields: a recommendation may be entered while the refresh
-// before it is still being stored.
+// refresh when either is held (persist.QueueWrite). Days are counted by the
+// refreshes begun: a write belongs to the day it was made on, and the refresh
+// that begins a later day settles it once stored. Refreshes are stored in
+// order, each once.
 type recommendLedger struct {
+	// landing keeps a refresh from being stored between a write's look at the
+	// day stored and its statement: a refresh is stored under its write side,
+	// a recommendation under its read side. Only database work with a
+	// deadline runs under it.
+	landing sync.RWMutex
+
+	// mu guards the fields below it; a recommendation may be entered while a
+	// refresh is being stored. It is taken after landing, never before.
 	mu sync.Mutex
-	// day is the refreshes begun, storedDay the last one in the database.
-	day, storedDay int
-	// received is the highest count of each target whose write has not
-	// landed.
+	// day is the refreshes begun, storedDay the last one known to be in the
+	// database, triedDay the last one that was sent there. One tried and not
+	// known to be stored may have landed unreported.
+	day, storedDay, triedDay int
+	// received is the last day's highest count of each target whose write
+	// has not landed.
 	received map[int32]receivedCount
 }
 
@@ -58,31 +64,54 @@ func (r *recommendLedger) refreshedSince(day int) bool {
 	return r.storedDay > day
 }
 
-// nextDay begins the day of a new refresh and returns it.
-func (r *recommendLedger) nextDay() int {
+// awaitsRefresh reports whether a write of day must not run before the
+// refreshes still owed: one that began day or an earlier one would subtract
+// from what the write stores, and one that may have landed unreported would
+// have the write put back what it took.
+func (r *recommendLedger) awaitsRefresh(day int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.storedDay < max(day, r.triedDay)
+}
+
+// nextDay begins the day of a new refresh.
+func (r *recommendLedger) nextDay() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.day++
+}
+
+// today returns the refreshes begun.
+func (r *recommendLedger) today() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	return r.day
 }
 
-// unstoredBefore returns the counts entered before day that are not stored.
-func (r *recommendLedger) unstoredBefore(day int) map[int32]int {
+// owed returns the oldest refresh not known to be stored and the counts
+// entered before it that are not stored, or false when every one is. The
+// caller sends it to the database.
+func (r *recommendLedger) owed() (day int, received map[int32]int, ok bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	out := make(map[int32]int)
+	if r.storedDay == r.day {
+		return 0, nil, false
+	}
+	day = r.storedDay + 1
+	r.triedDay = day
+	received = make(map[int32]int)
 	for id, c := range r.received {
 		if c.day < day {
-			out[id] = c.have
+			received[id] = c.have
 		}
 	}
-	return out
+	return day, received, true
 }
 
 // refreshed marks the refresh that began day as stored.
 func (r *recommendLedger) refreshed(day int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.storedDay = max(r.storedDay, day)
+	r.storedDay = day
 	maps.DeleteFunc(r.received, func(_ int32, c receivedCount) bool { return c.day < day })
 }

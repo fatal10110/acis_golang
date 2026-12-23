@@ -25,6 +25,8 @@ var ErrFault = errors.New("dbtest: database fault")
 type Fault struct {
 	armed atomic.Bool
 	nth   nthFault
+	// unreported is set until the commit LoseCommitReply asked for.
+	unreported atomic.Bool
 }
 
 // Arm makes every later operation on f's handles fail until Disarm.
@@ -32,6 +34,10 @@ func (f *Fault) Arm() { f.armed.Store(true) }
 
 // Disarm lets f's handles reach the database again.
 func (f *Fault) Disarm() { f.armed.Store(false) }
+
+// LoseCommitReply takes the database away right after the next commit on f's
+// handles: it lands, reports ErrFault all the same, and leaves f armed.
+func (f *Fault) LoseCommitReply() { f.unreported.Store(true) }
 
 // Wrap returns a second handle on db's database that fails while f is armed.
 // The handle is closed when tb completes.
@@ -223,7 +229,8 @@ func (s faultStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (
 }
 
 // faultTx fails the commit of a transaction begun before the fault was armed,
-// rolling it back so none of its writes land.
+// rolling it back so none of its writes land, and reports one failed that
+// landed (LoseCommitReply).
 type faultTx struct {
 	inner driver.Tx
 	fault *Fault
@@ -234,7 +241,14 @@ func (t faultTx) Commit() error {
 		_ = t.inner.Rollback()
 		return ErrFault
 	}
-	return t.inner.Commit()
+	if err := t.inner.Commit(); err != nil {
+		return err
+	}
+	if t.fault.unreported.CompareAndSwap(true, false) {
+		t.fault.Arm()
+		return ErrFault
+	}
+	return nil
 }
 
 func (t faultTx) Rollback() error { return t.inner.Rollback() }
