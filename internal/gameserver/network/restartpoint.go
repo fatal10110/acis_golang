@@ -4,8 +4,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
-	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
@@ -84,22 +82,11 @@ func (l *GameClientLink) restartOnceLanded(live *livePlayer, requestType int32) 
 // asks, after the siege attacker respawn delay when live attacks the siege
 // in progress where it lies.
 func (l *GameClientLink) restartDeadPlayer(live *livePlayer, requestType int32) {
-	if l.siegeAttackerAt(live) {
+	if l.restartPoints().AwaitsRespawn(live.Character) {
 		l.delaySiegeRestart(live, requestType)
 		return
 	}
 	l.portDeadPlayer(live, requestType)
-}
-
-// siegeAttackerAt reports whether live's clan attacks the siege in progress
-// at live's position.
-func (l *GameClientLink) siegeAttackerAt(live *livePlayer) bool {
-	clanID := live.ClanID()
-	if clanID == 0 {
-		return false
-	}
-	at := live.CurrentLocation()
-	return l.sieges.AttackerAt(clanID, at.X, at.Y, at.Z)
 }
 
 // delaySiegeRestart runs the restart of requestType once the siege
@@ -131,11 +118,12 @@ func (l *GameClientLink) portDeadPlayer(live *livePlayer, requestType int32) {
 	if !allowed {
 		return
 	}
-	dest, outcome := l.restartPointDestination(live, kind)
+	points := l.restartPoints()
+	dest, outcome := points.Resolve(live.Character, kind)
 	switch outcome {
-	case restartRefused:
+	case restartpoint.Refused:
 		return
-	case restartNoPoint:
+	case restartpoint.NoPoint:
 		// This is a data-loading gap (no restart-point table loaded at
 		// all), not a normal rejection: the nearest-town lookup has nothing
 		// to return, and nothing downstream handles that safely.
@@ -149,57 +137,12 @@ func (l *GameClientLink) portDeadPlayer(live *livePlayer, requestType int32) {
 	}
 
 	live.SetIn7sDungeon(false)
-	if restore := l.restartRestoreExp(live, kind); restore > 0 {
+	if restore := points.RestoredExp(live.Character, kind); restore > 0 {
 		live.ReviveRestoringExp(float64(restore))
 	} else {
 		live.Revive()
 	}
 	l.teleportLivePlayer(live, dest, restartTeleportOffset)
-}
-
-// restartRestoreExp is the percentage of the experience its last death took
-// that a restart of kind gives back to live: the level of the
-// restore-exp function its clan's hall rents, for a clan hall restart only,
-// 0 for none. It is restored before the revive.
-func (l *GameClientLink) restartRestoreExp(live *livePlayer, kind restartpoint.Type) int {
-	if kind != restartpoint.ClanHall {
-		return 0
-	}
-	hallID := live.ClanHallID()
-	if hallID == 0 {
-		return 0
-	}
-	return l.hallFunctions.Level(hallID, hallmodel.FuncRestoreExp)
-}
-
-// restartDestination is where a restart, recall or other teleport to town sends
-// live, jailed or not, past the residence branches: during a siege in progress
-// at live's position, while Dawn holds the Seal of Strife in seal validation, a
-// random spawn of the besieged castle, a CHAOTIC one for a player with karma
-// and an OTHER one otherwise; else the restart point the hall siege whose
-// battlefield is on at live's position keeps for live's clan; else live's
-// nearest town restart point. A castle listing no such spawn falls through
-// to the hall siege's point.
-func (l *GameClientLink) restartDestination(live *livePlayer) (location.Location, bool) {
-	if s, ok := l.siegeAt(live); ok && l.dawnHoldsStrife() {
-		kind := residence.SpawnOther
-		if live.Karma() > 0 {
-			kind = residence.SpawnChaotic
-		}
-		if c, ok := l.castleData.Get(s.Castle().ID); ok {
-			if at, ok := randomSpawn(c.Spawns, kind); ok {
-				return at, true
-			}
-		}
-	}
-	pos := live.CurrentLocation()
-	if at, ok := l.halls.ClanRestartPointAt(pos.X, pos.Y, pos.Z, live.ClanID()); ok {
-		return at, true
-	}
-	if l.restarts == nil {
-		return location.Location{}, false
-	}
-	return l.restarts.NearestLocation(live.CurrentLocation(), live.ActiveClassRace(), live.Race, live.Karma())
 }
 
 // teleportLivePlayer relocates live to a scattered point near target, snapped

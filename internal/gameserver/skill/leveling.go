@@ -70,6 +70,16 @@ func (p *Persistence) RewardSkills(c *player.Character, tmpl *player.Template) e
 	return p.correctInvalidSkills(c, tmpl, level)
 }
 
+// RefreshLevelSkills re-derives c's level-unlocked skills: RewardSkills when
+// the server grants every available skill by itself (autoLearn), else
+// GiveSkills.
+func (p *Persistence) RefreshLevelSkills(c *player.Character, tmpl *player.Template, autoLearn bool) error {
+	if autoLearn {
+		return p.RewardSkills(c, tmpl)
+	}
+	return p.GiveSkills(c, tmpl)
+}
+
 // correctInvalidSkills drops or downgrades the profession skills a character
 // at level may no longer hold at the level it holds them. Skills the
 // profession line never grants — item, quest and temporary awards — are left

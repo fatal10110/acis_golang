@@ -338,8 +338,21 @@ func (p *livePlayer) emitStatusEvent(ev event.Event) bool {
 		l.throwStarvedRider(live, e.WasFlying)
 	case event.UserInfoChanged:
 		live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
-	case event.CubicsChanged:
+	case event.CubicsChanged, event.CharacterInfoChanged:
 		l.broadcastCharacterInfo(live)
+	case event.SkillListChanged:
+		live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
+	case event.AutoShotEnded:
+		sendAutoShotOff(live, e.ItemID)
+	case event.ShortcutsReplaced:
+		live.SendFrame(serverpackets.FrameShortCutInit(l.serverShortcutList(live, live.shortcuts.All())))
+	case event.ClassSwitched:
+		l.broadcastLiveFrame(live, func() wire.Frame {
+			return serverpackets.FrameSocialAction(live.ObjectID(), socialActionLevelUp)
+		})
+	case event.SkillReusesReplaced:
+		now := live.Now()
+		live.SendFrame(serverpackets.FrameSkillCoolTime(skillCoolTimeEntries(live.SkillReuseTimers(now), now)))
 	case event.RunSpeedChanged, event.EffectsStripped:
 		l.broadcastFullStatus(live)
 	case event.StatsModified:

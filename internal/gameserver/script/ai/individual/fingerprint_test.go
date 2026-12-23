@@ -26,6 +26,10 @@ func TestMatchesReferenceFingerprints(t *testing.T) {
 	for _, id := range npcStrings {
 		exempt = append(exempt, fmt.Sprintf("number %d", id))
 	}
+	// The reference writes the imperial slave's id at each of its four spawns; Go names it.
+	exempt = append(exempt,
+		"count 27180 4:1",
+	)
 	problems, err := scriptfp.Check(".", []string{
 		"script.ai.individual.AltarDoorController",
 		"script.ai.individual.AreadataSwitch",

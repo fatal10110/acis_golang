@@ -14,7 +14,11 @@ import (
 // aborts on a null name, the port on a named panic.
 func TestQ234MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q234", []string{"quest.Q234_FatesWhisper"},
-		"number 13", "number 23434", "number 32", `string "q234: no B-grade weapon "`)
+		"number 13", "number 23434", "number 32", `string "q234: no B-grade weapon "`,
+		// The reference writes each coffer's and chest's id in its spawn table and again in its
+		// talk; Go names each once.
+		"count 31027 2:1", "count 31028 2:1", "count 31029 2:1", "count 31030 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,16 +8,13 @@ import (
 // leadsSiegeClan reports whether live leads cl and cl has the level a clan
 // needs to register on a siege, so live holds the siege skills.
 func (l *GameClientLink) leadsSiegeClan(live *livePlayer, cl *clan.Clan) bool {
-	return cl.IsLeader(live.ObjectID()) && cl.Level() >= l.sieges.MinClanLevel()
+	return l.sieges.LeadsSiegeClan(cl, live.ObjectID())
 }
 
 // giveSiegeSkills gives live, on its queue, the siege skills of a clan
 // leader; nothing is stored and no skill list follows.
 func (l *GameClientLink) giveSiegeSkills(live *livePlayer) {
-	if l.skills == nil {
-		return
-	}
-	if err := l.skills.GrantTransientSkills(live.Character, modelskill.SiegeSkills(live.IsNoble())); err != nil {
+	if err := l.skills.GiveSiegeSkills(live.Character); err != nil {
 		l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("give siege skills")
 	}
 }

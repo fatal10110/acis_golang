@@ -25,9 +25,11 @@ Contract-specific checks supplement unit tests:
 - geodata: `geoprobe` comparisons for movement, line of sight, and paths;
 - script pages: `scriptpages.CheckPackage` against the committed page index (regenerate it with
   `cmd/pageindex` only when the datapack changes);
-- script ports: `scriptfp.Check` against the committed reference fingerprints (literals,
-  engine calls through `apimap.txt`, hook parent-call shape); regenerate the fingerprints and
-  the engine call census with `cmd/scriptfp` when the reference or `apimap.txt` changes;
+- script ports: `scriptfp.Check` against the committed reference fingerprints (literals, how
+  often each NPC id is written outside event registrations, engine calls through `apimap.txt`,
+  hook parent-call shape); regenerate the fingerprints and the engine call census with
+  `cmd/scriptfp` when the reference or `apimap.txt` changes. The registrations themselves are
+  compared with the reference manifest by `TestCatalogRegistrationsMatchReferenceManifest`;
 - static script checks location: for a `quest/*`, `feature/*` or `teleport/*` package, a test that
   only runs `scriptfp.Check` and `scriptpages.CheckPackage` lives in the parent package as
   `<tree>/<pkg>_test.go`, named `Test<Pkg>…`, so all of them share one test binary; run one with

@@ -1,6 +1,6 @@
 // Package restartpoint decides which restart point a dead player's request
-// resolves to and whether the player may use it. Where that point lies is the
-// caller's to resolve.
+// resolves to, whether the player may use it (Select) and where that point lies
+// (Resolver).
 package restartpoint
 
 import "github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
@@ -24,8 +24,8 @@ const (
 // restarts in the jail and a festival participant where it fell, whatever it
 // asked for. Only a game master or a festival participant may restart where it
 // fell, and only a jailed player in the jail. A clan hall, castle or siege
-// headquarters restart further depends on what the player's clan holds, which
-// the caller resolves.
+// headquarters restart further depends on what the player's clan holds
+// (Resolver.Resolve).
 func Select(rights admin.AccessLevel, jailed, festivalParticipant bool, asked Type) (Type, bool) {
 	t := asked
 	switch {

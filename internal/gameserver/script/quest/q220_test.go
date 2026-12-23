@@ -14,7 +14,11 @@ import (
 // by number.
 func TestQ220MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q220", []string{"quest.Q220_TestimonyOfGlory"},
-		"call Player.getClassId", "number 22051", "number 22052", "number 22055", "number 22056", "number 22057")
+		"call Player.getClassId", "number 22051", "number 22052", "number 22055", "number 22056", "number 22057",
+		// The reference derives the Timak orcs' drop chance from the id written out; Go subtracts
+		// the named constant.
+		"count 20583 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

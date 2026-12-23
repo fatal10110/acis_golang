@@ -10,7 +10,11 @@ import (
 // TestQ359MatchesReferenceFingerprints compares the package with the reference
 // class: literals, engine calls and hook shapes.
 func TestQ359MatchesReferenceFingerprints(t *testing.T) {
-	problems, err := scriptfp.Check("q359", []string{"quest.Q359_ForSleeplessDeadmen"})
+	problems, err := scriptfp.Check("q359", []string{"quest.Q359_ForSleeplessDeadmen"},
+		// The last row of the reference's drop table is the default case of the Go chance switch,
+		// so its id is not written there.
+		"count 21008 1:0",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

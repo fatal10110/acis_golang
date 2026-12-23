@@ -50,6 +50,10 @@ func TestMatchesReferenceFingerprints(t *testing.T) {
 		"string \"azit_watering_game_manager_default\"",
 		"string \"rainbow_slow_1\"", "string \"rainbow_slow_2\"", "string \"rainbow_slow_3\"", "string \"rainbow_slow_4\"", "call Quest.getPartyMembers",
 		"number 16", "number 43", "number 51", "number 52",
+		// The reference broadcasts event 20002 in both halves of its winner choice, which Go
+		// merges; it tests the nectar range in each circle class and writes the ids of Lidia's
+		// hall per class.
+		"count 20002 5:3", "count 35588 5:2", "count 35591 5:2", "count 35630 2:1", "count 35631 2:1",
 	)
 	if err != nil {
 		t.Fatal(err)

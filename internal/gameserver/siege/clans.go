@@ -1,5 +1,7 @@
 package siege
 
+import "github.com/fatal10110/acis_golang/internal/gameserver/clan"
+
 // MinClanLevel is the clan level a clan needs to register on a siege, which
 // is also the level from which its leader holds the siege skills.
 func (e *Engine) MinClanLevel() int {
@@ -7,6 +9,13 @@ func (e *Engine) MinClanLevel() int {
 		return DefaultConfig().MinClanLevel
 	}
 	return e.cfg.MinClanLevel
+}
+
+// LeadsSiegeClan reports whether the player objectID leads cl and cl has the
+// level a clan needs to register on a siege, so the player holds the siege
+// skills.
+func (e *Engine) LeadsSiegeClan(cl *clan.Clan, objectID int32) bool {
+	return cl.IsLeader(objectID) && cl.Level() >= e.MinClanLevel()
 }
 
 // Registration reports whether clanID is registered, on any side, on a

@@ -44,6 +44,20 @@ func (s *Service) Recipe(id int) (recipe.Recipe, bool) {
 	return s.recipes.Find(id)
 }
 
+// PutRecipes writes each recipe of ids into c's book and returns the ids that
+// name no loaded recipe.
+func (s *Service) PutRecipes(c *player.Character, ids []int) (unknown []int) {
+	book := c.RecipeBook()
+	for _, id := range ids {
+		if r, ok := s.Recipe(id); ok {
+			book.Put(r)
+		} else {
+			unknown = append(unknown, id)
+		}
+	}
+	return unknown
+}
+
 // Notices a craft or a registration reports, in the order they happen.
 type (
 	// ActionFailed releases the client's pending action.

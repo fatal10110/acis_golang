@@ -37,19 +37,8 @@ func (l *GameClientLink) restoreRecipeBook(ctx context.Context, c *player.Charac
 		l.log.Error().Err(err).Int32("object_id", c.ID).Msg("enter world: list recipe book")
 		return
 	}
-	l.putRecipes(c, ids)
-}
-
-// putRecipes writes each loaded recipe of ids into c's book.
-func (l *GameClientLink) putRecipes(c *player.Character, ids []int) {
-	book := c.RecipeBook()
-	for _, id := range ids {
-		r, ok := l.craft.Recipe(id)
-		if !ok {
-			l.log.Error().Int32("object_id", c.ID).Int("recipe_id", id).Msg("recipe book row names no loaded recipe")
-			continue
-		}
-		book.Put(r)
+	for _, id := range l.craft.PutRecipes(c, ids) {
+		l.log.Error().Int32("object_id", c.ID).Int("recipe_id", id).Msg("recipe book row names no loaded recipe")
 	}
 }
 
