@@ -4,16 +4,11 @@ import (
 	"context"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/classchange"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
-	"github.com/fatal10110/acis_golang/shared/model/henna"
-	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // classChangeTimeout bounds the persistence work of one class change.
@@ -63,12 +58,9 @@ type classChangeRows struct {
 	aborted bool
 	// refused is set with aborted when the job wrote nothing, over an older
 	// write of the character that has not landed.
-	refused   bool
-	written   bool
-	skills    skillstate.ClassSkills
-	shortcuts []shortcut.Shortcut
-	hennas    []henna.Row
-	recipes   []int
+	refused bool
+	written bool
+	class   classchange.Rows
 }
 
 // subclassBypass runs a village master's Subclass command for live: the
@@ -210,9 +202,6 @@ func (l *GameClientLink) subclassActionAllowed(live *livePlayer) bool {
 	// a reuse gate on wall time, as the other client gates are
 	return live.performFloodProtected(floodProtectorSubclass, l.playerConfig().SubclassDelay, time.Now())
 }
-
-// repentYourSinsQuest is the quest every class change ends.
-const repentYourSinsQuest = "Q422_RepentYourSins"
 
 // beginClassChange starts ch on live's queue: it takes the class-change
 // lock, puts an added or replacing subclass in its slot, copies the state
@@ -365,22 +354,22 @@ func (l *GameClientLink) writeClassChange(charID int32, ch *classChange, tmpl *p
 func (l *GameClientLink) readClassRows(ctx context.Context, charID int32, index int, rows *classChangeRows) {
 	var err error
 	if l.skills != nil {
-		if rows.skills, err = l.skills.LoadClassSkills(ctx, charID, int32(index)); err != nil {
+		if rows.class.Skills, err = l.skills.LoadClassSkills(ctx, charID, int32(index)); err != nil {
 			l.log.Error().Err(err).Int32("object_id", charID).Msg("class change: load skills")
 		}
 	}
 	if l.belongings.shortcuts != nil {
-		if rows.shortcuts, err = l.belongings.shortcuts.ListByOwner(ctx, charID, index); err != nil {
+		if rows.class.Shortcuts, err = l.belongings.shortcuts.ListByOwner(ctx, charID, index); err != nil {
 			l.log.Error().Err(err).Int32("object_id", charID).Msg("class change: list shortcuts")
 		}
 	}
 	if l.belongings.hennas != nil {
-		if rows.hennas, err = l.belongings.hennas.ListByOwner(ctx, charID, index); err != nil {
+		if rows.class.Hennas, err = l.belongings.hennas.ListByOwner(ctx, charID, index); err != nil {
 			l.log.Error().Err(err).Int32("object_id", charID).Msg("class change: list hennas")
 		}
 	}
 	if index == 0 && l.belongings.recipeBooks != nil {
-		if rows.recipes, err = l.belongings.recipeBooks.ListByOwner(ctx, charID); err != nil {
+		if rows.class.Recipes, err = l.belongings.recipeBooks.ListByOwner(ctx, charID); err != nil {
 			l.log.Error().Err(err).Int32("object_id", charID).Msg("class change: list recipe book")
 		}
 	}
@@ -467,175 +456,27 @@ func (l *GameClientLink) restoreReplacedSubclass(live *livePlayer, ch *classChan
 }
 
 // switchClass makes class index live's active class, with rows its saved
-// state: the worn items' bonuses and the skills of the class left go, the
-// effects that do not outlast death end, a servitor and the cubics leave,
-// and the new class's skills, hennas, shortcuts, effects and reuse timers
-// come in its place, the recipe book with the base class alone; the party's
-// level follows the new class's level and the clan's skills come back. The
-// client is shown the result in a fixed packet order.
+// state. The switch runs on live's queue and reports each part of live's view
+// to it as it goes (classchange.Switcher.Switch); Emit turns the reports into
+// their packets.
 func (l *GameClientLink) switchClass(live *livePlayer, index int, rows classChangeRows) {
-	c := live.Character
-	classID := c.BaseClassID()
-	if index != 0 {
-		sub, _ := c.Subclass(index)
-		classID = sub.ClassID
+	switcher := classchange.Switcher{
+		Templates: l.templates,
+		Skills:    l.skills,
+		AutoLearn: l.playerConfig().AutoLearnSkills,
+		Recipes:   l.craft,
+		Hennas:    l.belongings.hennaTable,
+		World:     l.world,
+		Clans:     l.clanService(),
+		Sieges:    l.sieges,
+		Log:       l.log,
 	}
-	tmpl, ok := l.templates.Get(classID)
-	if !ok {
-		l.log.Error().Int32("object_id", c.ID).Int("class_id", classID).Msg("class change: no template loaded")
-		return
-	}
-	inv := c.Inventory()
-	// A cast begun while the change's rows were written ends here, before
-	// the skills it casts from go.
-	c.StopCast()
-	l.unequipItemStats(live)
-	c.ClearSkillReuses()
-	c.ClearCharges()
-	c.SwitchClass(index, tmpl)
-	c.RestoreVitals(tmpl)
-	// The party's level follows the level of the class switched to.
+	// A nil registry or journal stays a nil interface.
 	if l.parties != nil {
-		l.parties.RecalculateLevel(live.ObjectID())
+		switcher.Parties = l.parties
 	}
-	l.unsummonServitor(live)
-	if l.skills != nil {
-		l.skills.RemoveAllSkills(c)
-	}
-	c.EffectList().StopAllExceptThoseThatLastThroughDeath()
-	l.broadcastCharacterInfo(live)
-	l.stopAllCubics(live)
-	if c.SubclassActive() {
-		c.RecipeBook().Clear()
-	} else {
-		l.putRecipes(c, rows.recipes)
-	}
-	c.RestoreHennas(rows.hennas, l.findHenna)
-	if l.skills != nil {
-		if err := l.skills.ApplyClassSkills(c, rows.skills); err != nil {
-			l.log.Error().Err(err).Int32("object_id", c.ID).Msg("class change: restore skills")
-		}
-		if err := l.giveOrRewardSkills(c, tmpl); err != nil {
-			l.log.Error().Err(err).Int32("object_id", c.ID).Msg("class change: give skills")
-		}
-		live.SendFrame(serverpackets.FrameSkillList(skillListEntries(c, l.skills)))
-		// The skills held outside the class come back after that list,
-		// which does not show them: a noble's skills, with its skill list
-		// and UserInfo; a hero's skills on the base class, which the
-		// status takes away on a subclass, with its skill list; then the
-		// clan's skills, and a clan leader's siege skills after them.
-		if c.IsNoble() {
-			l.giveNobleSkills(c)
-			live.SendFrame(serverpackets.FrameSkillList(skillListEntries(c, l.skills)))
-			live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
-		}
-		if c.IsHero() {
-			l.setHero(live, true)
-		}
-		if cl, ok := l.clanService().ClanOf(c); ok {
-			l.giveClanSkills(live, cl, c.PledgeClass())
-			if l.leadsSiegeClan(live, cl) {
-				l.giveSiegeSkills(live)
-			}
-		}
-		// The death penalty's passive stats are not a learned skill's:
-		// they stay through the change, given back after it.
-		l.equipItemStats(live, inv)
-	}
-	c.ClearDisabledSkills()
-	if l.skills != nil {
-		l.skills.StageClassSkillState(c, rows.skills)
-		l.skills.ReplayClassEffects(c)
-	}
-	if c.EffectList().HasHeld() {
-		l.updateEffectIcons(live)
-	}
-	live.SendFrame(serverpackets.FrameEtcStatusUpdate(etcStatus(c)))
-	// A class change ends Repent Your Sins, as a quest that may be taken
-	// again: its quest window and the loss of its items come here.
 	if l.journals != nil {
-		l.journals.Exit(c, repentYourSinsQuest, true)
+		switcher.Journals = l.journals
 	}
-	// The new class's maxima bound the current values, and their changes
-	// are reported ahead of the refreshes below.
-	c.SettleMaxima()
-	c.RefreshWeightPenalty()
-	c.RefreshExpertisePenalty()
-	c.RefreshHennaStats()
-	live.SendFrame(serverpackets.FrameHennaInfo(c.HennaSnapshot()))
-	l.broadcastCharacterInfo(live)
-	for _, shotID := range c.AutoSoulShotIDs() {
-		live.SendFrame(serverpackets.FrameExAutoSoulShot(shotID, false))
-		live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageAutoUseOfItemCancelled, shotID))
-		c.SetAutoSoulShot(shotID, false)
-	}
-	for _, kind := range []item.ShotKind{item.ShotSoul, item.ShotSpirit, item.ShotBlessedSpirit} {
-		c.SetChargedShot(kind, false)
-	}
-	live.shortcuts.Replace(l.restoreItemShortcuts(c, rows.shortcuts))
-	live.SendFrame(serverpackets.FrameShortCutInit(l.serverShortcutList(live, live.shortcuts.All())))
-	l.broadcastLiveFrame(live, func() wire.Frame {
-		return serverpackets.FrameSocialAction(live.ObjectID(), socialActionLevelUp)
-	})
-	now := c.Now()
-	live.SendFrame(serverpackets.FrameSkillCoolTime(skillCoolTimeEntries(c.SkillReuseTimers(now), now)))
-}
-
-// unequipItemStats takes every worn item's stats, skills and augmentation
-// bonus off live, as a class change does before it saves.
-func (l *GameClientLink) unequipItemStats(live *livePlayer) {
-	inv := live.Inventory()
-	if l.skills == nil || inv == nil {
-		return
-	}
-	for _, inst := range inv.PaperdollItems() {
-		if tmpl, ok := skillstate.WornTemplate(live.Character, inv, inst); ok {
-			l.skills.UnequipItemStats(live.Character, inv, inst, tmpl)
-		}
-	}
-}
-
-// equipItemStats puts every worn item's stats, skills and augmentation
-// bonus back on live for its new class, sending the skill list again when
-// they brought skills.
-func (l *GameClientLink) equipItemStats(live *livePlayer, inv *itemcontainer.Inventory) {
-	if inv == nil {
-		return
-	}
-	changed := false
-	for _, inst := range inv.PaperdollItems() {
-		tmpl, ok := skillstate.WornTemplate(live.Character, inv, inst)
-		if !ok {
-			continue
-		}
-		skills, _, err := l.skills.EquipItemStats(live.Character, inst, tmpl)
-		if err != nil {
-			l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("class change: equip item stats")
-		}
-		changed = changed || skills
-	}
-	if changed {
-		live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
-	}
-}
-
-// unsummonServitor sends live's servitor away; a pet stays.
-func (l *GameClientLink) unsummonServitor(live *livePlayer) {
-	if l.world == nil {
-		return
-	}
-	obj, ok := l.world.Summon(live.ObjectID())
-	if !ok {
-		return
-	}
-	if s, ok := obj.(*summon.Actor); ok && !s.IsPet() {
-		s.Unsummon()
-	}
-}
-
-// stopAllCubics ends every cubic of live, telling its observers once.
-func (l *GameClientLink) stopAllCubics(live *livePlayer) {
-	if live.RemoveCubics() {
-		l.broadcastCharacterInfo(live)
-	}
+	switcher.Switch(live.Character, live.shortcuts, live, index, rows.class)
 }

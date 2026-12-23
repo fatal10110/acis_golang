@@ -17,35 +17,12 @@ const clanSkillsPage = "data/html/script/feature/Clan/9000-09-no.htm"
 // an AcquireSkillInfo requirement entry.
 const clanSkillItemRequirement = 1
 
-// clanSkillMinClass reads a clan skill's minimum clan rank off its
-// definition.
-func (l *GameClientLink) clanSkillMinClass(sk clan.Skill) (int, bool) {
-	if l.skills == nil {
-		return 0, false
-	}
-	def, ok := l.skills.Definition(modelskill.Ref{ID: modelskill.ID(sk.ID), Level: sk.Level})
-	if !ok {
-		return 0, false
-	}
-	return def.Extra().MinPledgeClass, true
-}
-
-// clanSkillRefs is skills as skill references.
-func clanSkillRefs(skills []clan.Skill) []modelskill.Ref {
-	refs := make([]modelskill.Ref, len(skills))
-	for i, sk := range skills {
-		refs[i] = modelskill.Ref{ID: modelskill.ID(sk.ID), Level: sk.Level}
-	}
-	return refs
-}
-
 // giveClanSkills gives live, on its queue, the skills of cl a member of
 // clan rank pledgeClass holds: none while the clan's reputation is 0 or
 // less or live fights in the Olympiad.
 func (l *GameClientLink) giveClanSkills(live *livePlayer, cl *clan.Clan, pledgeClass int) {
-	skills, ok := cl.SkillsFor(pledgeClass, live.OlympiadMode(), l.clanSkillMinClass)
-	if ok {
-		l.grantClanSkills(live, skills)
+	if err := l.skills.GiveClanSkills(live.Character, cl, pledgeClass); err != nil {
+		l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("clan: grant clan skills")
 	}
 }
 
@@ -55,7 +32,7 @@ func (l *GameClientLink) grantClanSkills(live *livePlayer, skills []clan.Skill) 
 	if len(skills) == 0 || l.skills == nil {
 		return
 	}
-	if err := l.skills.GrantTransientSkills(live.Character, clanSkillRefs(skills)); err != nil {
+	if err := l.skills.GrantTransientSkills(live.Character, clan.SkillRefs(skills)); err != nil {
 		l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("clan: grant clan skills")
 	}
 }
@@ -233,7 +210,7 @@ func (l *GameClientLink) sendClanSkillLearned(cl *clan.Clan, learned clan.SkillL
 			if !cl.IsMember(member.ObjectID()) {
 				return
 			}
-			if !learned.Refresh && cl.GivesSkill(member.PledgeClass(), member.OlympiadMode(), sk, l.clanSkillMinClass) {
+			if !learned.Refresh && cl.GivesSkill(member.PledgeClass(), member.OlympiadMode(), sk, l.skills.ClanSkillMinClass) {
 				l.grantClanSkills(member, []clan.Skill{sk})
 				member.SendFrame(serverpackets.FrameSkillList(skillListEntries(member.Character, l.skills)))
 			}
@@ -320,6 +297,6 @@ func (l *GameClientLink) applyReputationCrossing(member *livePlayer, cl *clan.Cl
 	case crossed < 0 && !positive:
 		l.takeClanSkills(member, cl)
 	case crossed > 0 && positive:
-		l.grantClanSkills(member, cl.ReachedSkills(member.PledgeClass(), l.clanSkillMinClass))
+		l.grantClanSkills(member, cl.ReachedSkills(member.PledgeClass(), l.skills.ClanSkillMinClass))
 	}
 }

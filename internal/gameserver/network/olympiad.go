@@ -5,7 +5,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -69,10 +68,7 @@ func (l *GameClientLink) userCommandOlympiadStat(live *livePlayer, _ int32) {
 
 // giveNobleSkills gives a noble c the noble skills, without storing them.
 func (l *GameClientLink) giveNobleSkills(c *player.Character) {
-	if !c.IsNoble() || l.skills == nil {
-		return
-	}
-	if err := l.skills.GrantTransientSkills(c, modelskill.NobleSkills()); err != nil {
+	if err := l.skills.GiveNobleSkills(c); err != nil {
 		l.log.Error().Err(err).Int32("object_id", c.ID).Msg("give noble skills")
 	}
 }

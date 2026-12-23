@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -20,13 +21,8 @@ type punishmentStore interface {
 	ReplacePunishment(ctx context.Context, objectID int32, expected, level int, timer int64) (int, error)
 }
 
-var (
-	// jailLocation is where a jailed player is held.
-	jailLocation = location.Location{X: -114356, Y: -249645, Z: -2984}
-	// jailReleaseLocation is where a player leaving jail is sent: Floran
-	// village.
-	jailReleaseLocation = location.Location{X: 17836, Y: 170178, Z: -3507}
-)
+// jailReleaseLocation is where a player leaving jail is sent: Floran village.
+var jailReleaseLocation = location.Location{X: 17836, Y: 170178, Z: -3507}
 
 // Scatter radii of the jail teleports: a jail entry lands on the exact
 // point, a release or a return to jail anywhere within 20.
@@ -110,7 +106,7 @@ func (l *GameClientLink) applyPunishmentChange(live *livePlayer, change player.P
 		// An observer stops watching where it stands first, so that
 		// nothing of its watch can take it back out of the jail.
 		l.endObservationInPlace(live)
-		l.punishTeleportLivePlayer(live, jailLocation, jailEntryOffset, jailedOutside(live))
+		l.punishTeleportLivePlayer(live, restartpoint.JailPoint, jailEntryOffset, jailedOutside(live))
 	}
 }
 
@@ -127,7 +123,7 @@ func (l *GameClientLink) enterWorldPunishment(live *livePlayer) {
 	}
 	switch {
 	case kind == player.PunishJail && !inJail(live):
-		l.punishTeleportLivePlayer(live, jailLocation, jailReturnOffset, jailedOutside(live))
+		l.punishTeleportLivePlayer(live, restartpoint.JailPoint, jailReturnOffset, jailedOutside(live))
 	case kind != player.PunishJail && inJail(live):
 		l.punishTeleportLivePlayer(live, jailReleaseLocation, jailReleaseOffset, func() bool {
 			return !jailed(live) && inJail(live)
@@ -258,7 +254,7 @@ func (l *GameClientLink) punishTarget(gm, target *livePlayer, kind player.Punish
 		var at *location.Location
 		switch current, _ := target.Punishment(); {
 		case kind == player.PunishJail:
-			at = &jailLocation
+			at = &restartpoint.JailPoint
 		case kind == player.PunishNone && current == player.PunishJail:
 			at = &jailReleaseLocation
 		}
