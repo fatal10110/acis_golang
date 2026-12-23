@@ -22,7 +22,7 @@ const (
 
 // games is the game manager: the stadiums and the draws that fill them
 // during a competition window. Its timers and counter are owned by the
-// Olympiad's queue and guarded by o.run.
+// Olympiad's queue.
 type games struct {
 	o        *Olympiad
 	arena    Arena
@@ -88,7 +88,7 @@ func (o *Olympiad) CompetitorDamage(objectID int32, gameID int, damage int) {
 }
 
 // startGames starts the draws of a competition window, replacing any
-// running ones. The caller holds o.run.
+// running ones. Runs on the Olympiad's queue.
 func (o *Olympiad) startGames() {
 	g := o.games
 	if g == nil {
@@ -96,22 +96,18 @@ func (o *Olympiad) startGames() {
 	}
 	g.stopTimers()
 	if !o.cfg.AnnounceGames {
-		g.ticker = o.queue.Every(drawPeriod, g.drawTick)
+		g.ticker = o.queue.Every(drawPeriod, g.draw)
 		return
 	}
 	g.timer = o.queue.After(drawDelay, func() {
-		o.run.Lock()
-		defer o.run.Unlock()
-		if o.stopped {
-			return
-		}
 		g.timer = nil
-		g.announceLocked()
-		g.ticker = o.queue.Every(announcePeriod, g.announceTick)
+		g.announce()
+		g.ticker = o.queue.Every(announcePeriod, g.announce)
 	})
 }
 
-// stopGames stops the draws; running matches go on. The caller holds o.run.
+// stopGames stops the draws; running matches go on. Runs on the Olympiad's
+// queue.
 func (o *Olympiad) stopGames() {
 	if o.games != nil {
 		o.games.stopTimers()
@@ -129,29 +125,11 @@ func (g *games) stopTimers() {
 	}
 }
 
-// drawTick is one draw of a window that announces nothing.
-func (g *games) drawTick() {
-	g.o.run.Lock()
-	defer g.o.run.Unlock()
-	if !g.o.stopped {
-		g.draw()
-	}
-}
-
-// announceTick is one look of the announcing game manager.
-func (g *games) announceTick() {
-	g.o.run.Lock()
-	defer g.o.run.Unlock()
-	if !g.o.stopped {
-		g.announceLocked()
-	}
-}
-
-// announceLocked is one look of the announcing game manager: every
+// announce is one look of the announcing game manager: every
 // announceDrawEvery-th one draws, then each match that just brought its
-// competitors in is shouted by the Grand Olympiad Managers. The caller
-// holds o.run.
-func (g *games) announceLocked() {
+// competitors in is shouted by the Grand Olympiad Managers. Runs on the
+// Olympiad's queue.
+func (g *games) announce() {
 	g.counter++
 	if g.counter%announceDrawEvery == 0 {
 		g.draw()
@@ -180,7 +158,7 @@ func (g *games) announceLocked() {
 // The matches are made under o.mu and drafted and started after it is
 // released, in the order drawn: the drafts and the stadiums' locks are
 // never reached under it. A competitor drawn counts as in a match from
-// the draw on. The caller holds o.run, so draws never overlap.
+// the draw on. Runs on the Olympiad's queue, so draws never overlap.
 func (g *games) draw() {
 	for _, d := range g.drawLocked() {
 		g.start(d.stadium, d.game)
@@ -281,7 +259,8 @@ func (g *games) inMatch(objectID int32) bool {
 	return false
 }
 
-// close stops every stadium's queue.
+// close closes every stadium's queue: a match step already accepted still
+// runs.
 func (g *games) close() {
 	for _, s := range g.stadiums {
 		s.queue.Close()
