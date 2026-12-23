@@ -179,6 +179,31 @@ func TestQueuedLeaveShowsTheMemberOut(t *testing.T) {
 				w.srv.AwaitHandled(t)
 			}
 
+			// The founder, attacking in the same siege, refreshes its relations
+			// while the leave waits.
+			if !tc.dismiss {
+				obj, ok := w.srv.State.Player(w.leaderID)
+				if !ok {
+					t.Fatal("founder not in the world")
+				}
+				founder, ok := obj.(interface {
+					SetSiegeState(int32)
+					SetKarma(int)
+				})
+				if !ok {
+					t.Fatalf("founder %T takes no siege state", obj)
+				}
+				done := make(chan struct{})
+				if !w.srv.PlayerQueue(t, w.leaderID).Post(func() {
+					defer close(done)
+					founder.SetSiegeState(player.SiegeStateAttacker)
+					founder.SetKarma(1)
+				}) {
+					t.Fatal("post to the founder's queue: queue closed")
+				}
+				<-done
+			}
+
 			// Rival comes into view while the leave waits.
 			rival := w.srv.DialClient(t, "player2", 1)
 			rival.Send(clientwire.RequestGameStart(0))
@@ -195,7 +220,13 @@ func TestQueuedLeaveShowsTheMemberOut(t *testing.T) {
 
 			left := slices.IndexFunc(own, func(f []byte) bool { return f[0] == serverpackets.OpcodeSkillList })
 			before := 0
+			seen := map[int32]int32{}
 			for i, f := range own {
+				if f[0] == serverpackets.OpcodeRelationChanged && i < left {
+					r := wire.NewReader(f[1:])
+					id := r.ReadInt32()
+					seen[id] = r.ReadInt32()
+				}
 				if f[0] != serverpackets.OpcodeUserInfo {
 					continue
 				}
@@ -213,6 +244,16 @@ func TestQueuedLeaveShowsTheMemberOut(t *testing.T) {
 			}
 			if before == 0 {
 				t.Fatalf("recruit frames = %x, want a UserInfo ahead of the leave's SkillList", opcodes(own))
+			}
+			// Out of the clan, the recruit is shown no war with Rival, and no
+			// siege side shared with the founder.
+			const war = serverpackets.RelationOneSidedWar | serverpackets.RelationMutualWar
+			if got, ok := seen[rivalLeaderID]; !ok || got&war != 0 {
+				t.Fatalf("relation of Rival shown to the recruit = %#x (sent %t), want one with no war bit", got, ok)
+			}
+			if got := seen[w.leaderID]; !tc.dismiss &&
+				(got&serverpackets.RelationEnemy == 0 || got&serverpackets.RelationAlly != 0) {
+				t.Fatalf("relation of the founder shown to the recruit = %#x, want the enemy bit", got)
 			}
 		})
 	}

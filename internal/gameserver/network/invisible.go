@@ -56,7 +56,7 @@ func (l *GameClientLink) broadcastCharInfo(live *livePlayer, items []*item.Insta
 		}
 		frames[hidden].send(receiver)
 		if observer, ok := o.(*livePlayer); ok {
-			l.sendRelations(live, pet, observer.Character, observer.BroadcastFrame)
+			l.sendRelations(live, pet, observer, observer.BroadcastFrame)
 		}
 	}
 }
