@@ -602,6 +602,36 @@ func TestValakasRaisesLavasaurusElders(t *testing.T) {
 	}
 }
 
+// TestValakasAsleepRaisesEldersFromWhereItSentItsAttacker pins that a hit
+// that also sends the character away (asleep at db value 0) measures the
+// spots of the Lavasaurus Elders from where the character lands.
+func TestValakasAsleepRaisesEldersFromWhereItSentItsAttacker(t *testing.T) {
+	w := bootValakas(t, nil, func(int) int { return 0 })
+	boss := soleBaiumNPC(t, w, valakasID).(*npc.Hostile)
+	w.hit(t, boss, 1)
+
+	landing := location.Location{X: 150037, Y: -57255, Z: -2976}
+	var want, near []string
+	for _, spots := range [][][3]int32{valakasFirstSpots, valakasSecondSpots} {
+		want = append(want, valakasFarthestTwo(landing, spots)...)
+		near = append(near, valakasFarthestTwo(w.at, spots)...)
+	}
+	slices.Sort(want)
+	slices.Sort(near)
+	if slices.Equal(want, near) {
+		t.Fatal("the spots farthest from the landing are those farthest from the lair; the case needs them apart")
+	}
+	var got []string
+	for _, c := range baiumNPCs(w, valakasPrivateID) {
+		x, y, _ := c.Position()
+		got = append(got, fmt.Sprintf("%d,%d", x, y))
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Fatalf("Lavasaurus Elders at %q, want %q", got, want)
+	}
+}
+
 // valakasFarthestTwo returns, as "x,y", the two of spots farthest from at
 // in 3D.
 func valakasFarthestTwo(at location.Location, spots [][3]int32) []string {

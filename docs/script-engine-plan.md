@@ -372,9 +372,14 @@ maker. An id no script binds now runs only the built-in attackable AI, as in the
    state. An ordinary teleport or a recall does take the player off its surroundings inside the
    call: nobody there knows it, no scan of the grid returns it and no broadcast reaches it until
    the move is made or refused (`world.State.Depart`, #5737). A summon, or a player lingering
-   without a client, lands inside the reference's call: those who do not see the landing from
-   where they stand lose it at once, those around the landing who do not see it yet get to know
-   it once its queue has run (#5830). Of several players teleported by one hook, each still sees
+   without a client, lands inside the reference's call: from the call on it is known around its
+   landing and nowhere else. The hate held for the mover is dropped inside the call too, so what
+   the hook adds after the teleport stays. Accepted leftovers until the mover's queue has run
+   (#5830): a scan around the landing does not return it and the see-creature hooks there wait;
+   the hook reads its old position, heading and zones, so a behavior that measures a creature it
+   has just teleported uses the landing point it asked for (Zaken, Valakas, the flag war's
+   banished players); and on the pool a second player's queue may make its move before the
+   first's. Of several players teleported by one hook, each still sees
    the teleports asked before its own, as in the reference. Running it inline would write another
    player's state from the caller's queue while that player's own queue changes it, or wait on
    that queue, which deadlocks when two players' hooks swap each other (WarriorBase

@@ -10,9 +10,11 @@ import (
 // askSummonTeleport has actor teleport to where j lands (move.Land), for a
 // script on any queue. The teleport runs on actor's own queue; what must not
 // wait for it is done inside the call, as leaveAhead does for a player:
-// hostiles around actor forget their threat, and whoever does not see the
-// landing from where it stands stops knowing actor. An actor in a teleport
-// already, or gone from the world, has left those surroundings.
+// hostiles around actor forget their threat, so that what the asking hook
+// adds next is kept, and only those around the landing know actor. An actor
+// in a teleport already, or gone from the world, has left those
+// surroundings; should its queue still make this one, the jump drops the
+// threat itself.
 func (l *GameClientLink) askSummonTeleport(actor *summon.Actor, j location.Jump) {
 	q := actor.Queue()
 	if q == nil || l.world == nil || !actor.Spawned() {
@@ -20,13 +22,14 @@ func (l *GameClientLink) askSummonTeleport(actor *summon.Actor, j location.Jump)
 	}
 	target := l.landing(j, l.inWater)
 	arrive := func() {}
-	if !actor.Teleporting() {
+	forgotten := !actor.Teleporting()
+	if forgotten {
 		arrive = l.world.DepartTo(actor, target.X, target.Y)
 		npc.DropThreatAround(l.world, actor)
 	}
 	if !q.Post(func() {
 		defer arrive()
-		l.teleportSummon(actor, target)
+		l.teleportSummon(actor, target, forgotten)
 	}) {
 		arrive()
 	}
@@ -37,13 +40,13 @@ func (l *GameClientLink) askSummonTeleport(actor *summon.Actor, j location.Jump)
 // observers see the jump with its fade, it leaves the world grid and
 // re-enters it at target, follows its owner again, and the NPCs around the
 // landing that see it notice it. A summon in a teleport already, or gone
-// from the world, is left as it is.
-func (l *GameClientLink) teleportSummon(actor *summon.Actor, target location.Location) {
+// from the world, is left as it is. forgotten is jumpSummon's.
+func (l *GameClientLink) teleportSummon(actor *summon.Actor, target location.Location, forgotten bool) {
 	if l.world == nil || !actor.Spawned() {
 		return
 	}
 	owner, _ := l.currentSummonOwner(actor)
-	if l.jumpSummon(owner, actor, target) {
+	if l.jumpSummon(owner, actor, target, forgotten) {
 		npc.ForceSeeCreature(l.world, actor)
 	}
 }
@@ -52,8 +55,10 @@ func (l *GameClientLink) teleportSummon(actor *summon.Actor, target location.Loc
 // that follows its owner's, and reports whether it landed; owner, nil when
 // gone, is shown its crest on landing. A summon in a teleport already is
 // left to it. The summon is marked teleporting until it is back on the
-// grid, before it enters the zones there and acts again.
-func (l *GameClientLink) jumpSummon(owner *livePlayer, actor *summon.Actor, destination location.Location) bool {
+// grid, before it enters the zones there and acts again. forgotten tells
+// that the hostiles around it dropped their threat when the jump was asked:
+// what they hold now came after it and stays.
+func (l *GameClientLink) jumpSummon(owner *livePlayer, actor *summon.Actor, destination location.Location, forgotten bool) bool {
 	if !actor.SetTeleporting(true) {
 		return false
 	}
@@ -66,7 +71,9 @@ func (l *GameClientLink) jumpSummon(owner *livePlayer, actor *summon.Actor, dest
 	actor.AbortForTeleport()
 	// The summon's jump is a teleport of its own: hostiles around its old
 	// position forget it too.
-	npc.DropThreatAround(l.world, actor)
+	if !forgotten {
+		npc.DropThreatAround(l.world, actor)
+	}
 	l.broadcastSummonFrame(actor, serverpackets.FrameTeleportToLocation(actor.ObjectID(), destination, false))
 	if vanishes {
 		// Dismissed before it lands: nobody at its landing point, its owner

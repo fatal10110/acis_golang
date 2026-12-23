@@ -10,7 +10,9 @@ import (
 // while the move itself, made on the object's own queue, is still to come.
 // Until then the grid holds the object where it stood, but whoever looks
 // around there leaves it out: Knows, the known-list scans and the recipients
-// of a broadcast.
+// of a broadcast. Around the landing of a move that puts the object back on
+// the grid at once, Knows already holds; the scans, which find objects where
+// the grid has them, return it there once it has landed.
 //
 // Marks are numbered in the order the moves were asked, which is the order
 // they count as made in. So an object marked itself, making its own move on
@@ -37,9 +39,9 @@ func (s *State) Depart(t Tracked) (arrive func()) {
 }
 
 // DepartTo is Depart for a move that puts t back on the grid at (x, y) at
-// once: those whose surroundings hold that point go on knowing t from where
-// it stands, everyone else has lost it. Of several marks the last one's
-// point counts. A point off the grid holds t nowhere.
+// once: those whose surroundings hold that point know t, whether or not they
+// did where it stands, and everyone else has lost it. Of several marks the
+// last one's point counts. A point off the grid holds t nowhere.
 func (s *State) DepartTo(t Tracked, x, y int) (arrive func()) {
 	to, ok := s.RegionAt(x, y)
 	if !ok {
@@ -87,20 +89,27 @@ func (p *Presence) departingSince() uint64 {
 	return (*marks)[0].seq
 }
 
-// goneFrom reports whether p, by its marks numbered below before (the
-// observer's departingSince), is departing for somewhere out of the regions
-// up to depth rings around r.
-func (p *Presence) goneFrom(r *Region, depth int, before uint64) bool {
+// departingTo returns the region the last of p's marks numbered below before
+// (the observer's departingSince) puts it in, nil for nowhere, and whether
+// it has such a mark.
+func (p *Presence) departingTo(before uint64) (to *Region, departing bool) {
 	marks := p.departures.Load()
 	if marks == nil {
-		return false
+		return nil, false
 	}
 	for _, d := range slices.Backward(*marks) {
 		if d.seq < before {
-			return d.to == nil || !within(r, d.to, depth)
+			return d.to, true
 		}
 	}
-	return false
+	return nil, false
+}
+
+// goneFrom reports whether p, by its marks numbered below before, is
+// departing for somewhere out of the regions up to depth rings around r.
+func (p *Presence) goneFrom(r *Region, depth int, before uint64) bool {
+	to, departing := p.departingTo(before)
+	return departing && (to == nil || !within(r, to, depth))
 }
 
 // within reports whether b lies up to depth rings from a.

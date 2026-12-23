@@ -256,14 +256,16 @@ func (l *GameClientLink) moveOnOwnQueue(live *livePlayer, owned bool, to *locati
 	}
 	arrive := l.leaveAhead(live, to)
 	if !postLive(live, func() {
-		defer arrive()
+		if arrive != nil {
+			defer arrive()
+		}
 		if live.detached() {
 			return
 		}
 		live.arrive = arrive
 		defer func() { live.arrive = nil }()
 		move()
-	}) {
+	}) && arrive != nil {
 		arrive()
 	}
 }
@@ -273,15 +275,16 @@ func (l *GameClientLink) moveOnOwnQueue(live *livePlayer, owned bool, to *locati
 // runs on live's own queue, but every hostile around live forgets its threat
 // and everyone around stops knowing live at once, so the rest of the asking
 // hook, and of the NPC's AI cycle around it, sees live gone and sends it
-// nothing more by broadcast. A live lingering without a client lands inside
-// its teleport, so those around its destination, to, go on knowing it. A live
-// still landing or leaving the world is skipped: it has already left those
+// nothing more by broadcast, and the hate that hook adds next is kept. A live
+// lingering without a client lands inside its teleport, so those around its
+// destination, to, know it from here on. A live still landing or leaving the
+// world is skipped, and arrive is nil: it has already left those
 // surroundings, or it never moves. The mark, the threat tables and the world
 // grid are safe to touch from any queue. The caller calls arrive once the
 // move has been made or given up.
 func (l *GameClientLink) leaveAhead(live *livePlayer, to *location.Location) (arrive func()) {
 	if l.world == nil || live.Teleporting() || live.detached() {
-		return func() {}
+		return nil
 	}
 	if to != nil && live.clientDetached() {
 		arrive = l.world.DepartTo(live, to.X, to.Y)
@@ -314,8 +317,14 @@ func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Lo
 	// stance ends on its own expiry.
 	live.abortAll(true)
 	// Every hostile around the old position forgets live, dropping its
-	// threat even when the destination is still in that hostile's sight.
-	npc.DropThreatAround(l.world, live)
+	// threat even when the destination is still in that hostile's sight. For
+	// a move another queue asked, they did inside its call (leaveAhead): what
+	// they hold now came after it and stays.
+	arrive := live.arrive
+	live.arrive = nil
+	if arrive == nil {
+		npc.DropThreatAround(l.world, live)
+	}
 	target = move.RandomNearbyLocation(l.geo, target, randomOffset, func(at location.Location) bool {
 		return live.Flying() || l.inWater(at)
 	})
@@ -338,8 +347,8 @@ func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Lo
 		}
 		l.world.Leave(live)
 	}
-	if live.arrive != nil {
-		live.arrive()
+	if arrive != nil {
+		arrive()
 	}
 	// Off the grid the player is in no water, so the breath countdown stops
 	// here, after the old neighborhood is forgotten.
@@ -436,7 +445,7 @@ func (l *GameClientLink) landTeleportedPlayer(live *livePlayer) (bool, *summon.A
 	if !ok {
 		return true, nil
 	}
-	if !l.jumpSummon(live, actor, live.CurrentLocation()) {
+	if !l.jumpSummon(live, actor, live.CurrentLocation(), false) {
 		return true, nil
 	}
 	return true, actor

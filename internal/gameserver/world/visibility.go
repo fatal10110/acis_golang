@@ -655,9 +655,9 @@ func containsRegion(regions []*Region, r *Region) bool {
 
 // Knows reports whether target currently occupies one of the regions
 // surrounding t's own (the 3x3 block) — the range within which the two
-// objects see each other. Objects off the grid know nothing, and a target
-// marked gone from there (State.Depart), before t was if t is too, is not
-// known.
+// objects see each other. Objects off the grid know nothing and are not
+// known. A target marked as departing (State.Depart), before t was if t is
+// too, counts as being where its move puts it.
 func Knows(t, target Tracked) bool {
 	a := t.presence().currentRegion()
 	if a == nil {
@@ -667,7 +667,10 @@ func Knows(t, target Tracked) bool {
 	if b == nil {
 		return false
 	}
-	return within(a, b, 1) && !target.presence().goneFrom(a, 1, t.presence().departingSince())
+	if to, departing := target.presence().departingTo(t.presence().departingSince()); departing {
+		b = to
+	}
+	return b != nil && within(a, b, 1)
 }
 
 // ForEachKnown calls fn for every object in t's surrounding regions,
