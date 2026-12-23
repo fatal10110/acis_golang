@@ -137,14 +137,15 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 		return
 	}
 
-	// An unsummon or logout whose pets-row write is still queued restores
-	// from the state it queued; otherwise the row has to be read.
-	if state, hasSaved := link.summoning.queued.latest(controlItem.ObjectID); hasSaved {
-		s.spawnRestoredPet(controlItem, summonItem, npcTmpl, state, true)
+	// A pets row with writes still queued or held is restored as they leave
+	// it; otherwise the row has to be read.
+	if state, hasSaved, known := link.summoning.queued.latest(controlItem.ObjectID); known {
+		s.spawnRestoredPet(controlItem, summonItem, npcTmpl, state, hasSaved)
 		return
 	}
 	// The read runs on the control item's persistence lane: behind every
-	// pets-row write queued for that item, and off this actor queue, where a
+	// pets-row write queued for that item (it does not wait for a held one,
+	// which queuedPets answers for), and off this actor queue, where a
 	// slow database would hold a pool worker and stall unrelated actors. The
 	// spawn continues on the owner's queue with the row, so the packets it
 	// sends keep their own order; a closed queue (the owner logged out while
@@ -210,6 +211,9 @@ func (s *gameSummonSpawner) SpawnPet(owner *player.Character, controlItem *item.
 				s.endRestore(releaseFinish)
 			}
 			return
+		}
+		if hasSaved {
+			state = link.summoning.queued.fed(controlItem.ObjectID, state)
 		}
 		posted := postLive(live, func() {
 			defer s.endRestoreOnQueue(releaseFinish)

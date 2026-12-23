@@ -454,10 +454,10 @@ func (e *TaskEffects) Save(actor task.AutosaveActor) {
 	charState := live.saveState()
 	skillState := skills.SaveState(live.Character)
 	var petItemID int32
-	var savePetRow func(context.Context)
+	var savePetRow func(context.Context) error
 	if obj, ok := e.state.Summon(live.ObjectID()); ok {
 		if actor, ok := obj.(*summon.Actor); ok {
-			petItemID, _, savePetRow = savePet(pets, actor, live.Inventory(), log)
+			petItemID, _, savePetRow = savePet(pets, actor, live.Inventory())
 		}
 	}
 
@@ -473,12 +473,11 @@ func (e *TaskEffects) Save(actor task.AutosaveActor) {
 	})
 	if savePetRow != nil {
 		// The pets row is ordered on its control item's lane, with the
-		// unsummon, logout and rename writes of the same row.
-		worker.Enqueue(petItemID, func() {
-			ctx, cancel := context.WithTimeout(context.Background(), autosaveSaveTimeout)
-			defer cancel()
-			savePetRow(ctx)
-		})
+		// unsummon, logout and rename writes of the same row. Those are held
+		// when they fail, so this one is queued as they are: written on its
+		// own, it would land ahead of an older held one, which then undid it.
+		petLog := log.With().Int32("item_obj_id", petItemID).Logger()
+		persist.RetryWrite(worker, petItemID, petLog, "autosave pet", savePetRow)
 	}
 }
 

@@ -126,7 +126,7 @@ func (l *GameClientLink) beginChangePetName(live *livePlayer, req clientpackets.
 // here: an unsummon, a logout or another rename may have run on the queue
 // while the read was outstanding. A name not taken is claimed
 // (petNameClaims): the claim is dropped here when the name is not applied,
-// and once its row write is done when it is.
+// and once its row write has landed when it is.
 func (l *GameClientLink) finishChangePetName(live *livePlayer, name string, taken bool) {
 	if taken {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNamingAlreadyInUseByAnotherPet))
@@ -150,21 +150,20 @@ func (l *GameClientLink) finishChangePetName(live *livePlayer, name string, take
 		return
 	}
 	// Written on the control item's lane, behind any pet save already queued,
-	// so an older copy cannot land after it. The rename does not wait for the write:
-	// the rename itself is in memory and the name is otherwise stored with
-	// the pet's next save, so a failed write is logged, not rolled back.
-	pets, log := l.summoning.store, l.log
-	queued := l.persist.Enqueue(itemObjectID, func() {
-		defer names.release(name)
-		saveCtx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if err := pets.Save(saveCtx, itemObjectID, state); err != nil {
-			log.Error().Err(err).Int32("item_obj_id", itemObjectID).Msg("save pet name")
+	// so an older copy cannot land after it. The rename does not wait for the
+	// write: the rename itself is in memory, and a failed write is held until
+	// it lands, not rolled back. Until then the table does not show the name
+	// taken, so the claim stays. The write replaces the whole row with this
+	// copy, so running it again leaves the same row; the claim is dropped as
+	// it lands, which ends its runs.
+	pets := l.summoning.store
+	l.queuePetWrite(itemObjectID, "save pet name", func(ctx context.Context) error {
+		if err := pets.Save(ctx, itemObjectID, state); err != nil {
+			return err
 		}
-	})
-	if !queued {
 		names.release(name)
-	}
+		return nil
+	})
 	if inv := live.Inventory(); inv != nil {
 		inv.SetCustomType2(inv.ItemByObjectID(actor.ControlItemID()), 1)
 	}

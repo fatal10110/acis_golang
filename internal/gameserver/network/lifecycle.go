@@ -10,11 +10,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/rs/zerolog"
 )
 
 const livePlayerDetachSaveTimeout = 2 * time.Second
@@ -313,19 +313,31 @@ func (l *GameClientLink) awaitPersistence(conn *Conn, owners ...int32) error {
 
 // savePet queues actor's pets-row write on its control item's lane. Every
 // write of one pets row is keyed by that item, not by the player holding it,
-// so writes stay ordered when the collar changes hands.
+// so writes stay ordered when the collar changes hands. A write that fails is
+// held until it lands (persist.RetryWrite), and every other write of the row
+// is queued the same way, so none lands ahead of an older one. The state is a
+// copy and the write replaces the whole row, so running it again leaves the
+// same row.
 func (l *GameClientLink) savePet(actor *summon.Actor, ownerInv *itemcontainer.Inventory) {
-	itemObjectID, state, write := savePet(l.summoning.store, actor, ownerInv, l.log)
+	itemObjectID, state, write := savePet(l.summoning.store, actor, ownerInv)
 	if write == nil {
 		return
 	}
 	seq := l.summoning.queued.add(itemObjectID, state)
-	l.persist.Enqueue(itemObjectID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		write(ctx)
+	l.queuePetWrite(itemObjectID, "save pet", func(ctx context.Context) error {
+		if err := write(ctx); err != nil {
+			return err
+		}
 		l.summoning.queued.written(itemObjectID, seq)
+		return nil
 	})
+}
+
+// queuePetWrite queues write, a write of itemObjectID's pets row, on that
+// item's lane, where it is held until it lands.
+func (l *GameClientLink) queuePetWrite(itemObjectID int32, msg string, write func(context.Context) error) {
+	log := l.log.With().Int32("item_obj_id", itemObjectID).Logger()
+	persist.RetryWrite(l.persist, itemObjectID, log, msg, write)
 }
 
 // savePet copies actor's pets-row state, syncs the control item's enchant to
@@ -333,7 +345,7 @@ func (l *GameClientLink) savePet(actor *summon.Actor, ownerInv *itemcontainer.In
 // or a nil write when there is nothing to save. The control item's enchant is
 // the pet's displayed level; it is set whether or not the row write later
 // succeeds.
-func savePet(store petStore, actor *summon.Actor, ownerInv *itemcontainer.Inventory, log zerolog.Logger) (int32, petmodel.State, func(context.Context)) {
+func savePet(store petStore, actor *summon.Actor, ownerInv *itemcontainer.Inventory) (int32, petmodel.State, func(context.Context) error) {
 	if store == nil {
 		return 0, petmodel.State{}, nil
 	}
@@ -344,45 +356,81 @@ func savePet(store petStore, actor *summon.Actor, ownerInv *itemcontainer.Invent
 	if ownerInv != nil {
 		ownerInv.SetEnchantLevel(ownerInv.ItemByObjectID(itemObjectID), state.Level)
 	}
-	return itemObjectID, state, func(ctx context.Context) {
-		if err := store.Save(ctx, itemObjectID, state); err != nil {
-			log.Error().Err(err).Int32("item_obj_id", itemObjectID).Msg("save pet")
-		}
+	return itemObjectID, state, func(ctx context.Context) error {
+		return store.Save(ctx, itemObjectID, state)
 	}
 }
 
-// queuedPets remembers, per control item, the newest pets-row state an
-// unsummon or logout queued and whose write has not run yet. A summon restores
-// from it instead of reading a row that is still behind the owner's lane, so
-// it never waits on persistence.
+// queuedPets remembers, per control item, what the pets-row writes a departed
+// pet left behind make of its row, until the last of them has landed. A
+// summon restores from it instead of reading a row that is still behind the
+// item's lane, or behind a write held because the database refuses it, so it
+// never waits on persistence and never reads an older row.
 //
-// mu stays a lock: add runs on the saving owner's queue, written on the
-// control item's persistence lane, and latest on whichever player summons
-// with that item next, which need not be the one who saved it.
+// A pet in the world has its row written too (autosave, rename) without an
+// entry here: no summon reads the row before that pet left, and the save it
+// leaves with lands after them.
+//
+// mu stays a lock: the changes are made on the saving owner's queue, written
+// runs on the control item's persistence lane, and latest on whichever player
+// summons with that item next, which need not be the one who saved it.
 type queuedPets struct {
 	mu      sync.Mutex
 	seq     uint64
 	pending map[int32]queuedPet
 }
 
+// queuedPet is one row as its queued writes leave it. seq is the newest of
+// them.
 type queuedPet struct {
 	seq   uint64
+	row   queuedPetRow
 	state petmodel.State
 }
 
+type queuedPetRow int
+
+const (
+	// petRowFed changes only the row's meal, state.Fed.
+	petRowFed queuedPetRow = iota
+	// petRowSaved replaces the row with state.
+	petRowSaved
+	// petRowDeleted leaves no row.
+	petRowDeleted
+)
+
+// add records that itemObjectID's row is being replaced with state.
 func (q *queuedPets) add(itemObjectID int32, state petmodel.State) uint64 {
+	return q.update(itemObjectID, func(p *queuedPet) { p.row, p.state = petRowSaved, state })
+}
+
+// remove records that itemObjectID's row is being deleted.
+func (q *queuedPets) remove(itemObjectID int32) uint64 {
+	return q.update(itemObjectID, func(p *queuedPet) { p.row, p.state = petRowDeleted, petmodel.State{} })
+}
+
+// setFed records that fed is being written into itemObjectID's row, on top of
+// whatever is still queued for it.
+func (q *queuedPets) setFed(itemObjectID int32, fed int) uint64 {
+	return q.update(itemObjectID, func(p *queuedPet) { p.state.Fed = fed })
+}
+
+func (q *queuedPets) update(itemObjectID int32, change func(*queuedPet)) uint64 {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.pending == nil {
 		q.pending = make(map[int32]queuedPet)
 	}
+	p := q.pending[itemObjectID]
+	change(&p)
 	q.seq++
-	q.pending[itemObjectID] = queuedPet{seq: q.seq, state: state}
-	return q.seq
+	p.seq = q.seq
+	q.pending[itemObjectID] = p
+	return p.seq
 }
 
-// written drops itemObjectID's entry once the write queued as seq has run,
-// unless a newer save has replaced it.
+// written drops itemObjectID's entry once the write queued as seq has landed,
+// unless a newer one has been queued since.
 func (q *queuedPets) written(itemObjectID int32, seq uint64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -391,11 +439,29 @@ func (q *queuedPets) written(itemObjectID int32, seq uint64) {
 	}
 }
 
-func (q *queuedPets) latest(itemObjectID int32) (petmodel.State, bool) {
+// latest returns the row itemObjectID's queued writes leave: its state, or
+// saved false when they delete it. known is false when the stored row has to
+// be read; pass that one through fed.
+func (q *queuedPets) latest(itemObjectID int32) (state petmodel.State, saved, known bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	p, ok := q.pending[itemObjectID]
-	return p.state, ok
+	if !ok || p.row == petRowFed {
+		return petmodel.State{}, false, false
+	}
+	return p.state, p.row == petRowSaved, true
+}
+
+// fed returns state, as read from itemObjectID's row, with the meal still
+// queued for it. Call it from the job on the item's lane that read the row,
+// so no queued write lands between the two.
+func (q *queuedPets) fed(itemObjectID int32, state petmodel.State) petmodel.State {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if p, ok := q.pending[itemObjectID]; ok && p.row == petRowFed {
+		state.Fed = p.state.Fed
+	}
+	return state
 }
 
 func (l *GameClientLink) transferPetInventory(actor *summon.Actor, owner *itemcontainer.Inventory) {
