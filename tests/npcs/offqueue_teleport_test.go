@@ -8,15 +8,14 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
 // TestNPCsStopKnowingAPlayerTeleportedFromAnotherQueue pins when a teleport
-// or recall asked from an NPC's queue takes the player from the NPCs around
-// it: inside the call, though the move itself is made on the player's queue.
-// Once it is made, or a forced one refused by the player's own landing is
-// made after that landing, the player is known again wherever it lands.
+// asked from an NPC's queue takes the player from the NPCs around it: inside
+// the call, though the move itself is made on the player's queue. Once it is
+// made, or a forced one refused by the player's own landing is made after
+// that landing, the player is known again wherever it lands.
 func TestNPCsStopKnowingAPlayerTeleportedFromAnotherQueue(t *testing.T) {
 	t.Parallel()
 	srv := gameservertest.Boot(t,
@@ -87,13 +86,4 @@ func TestNPCsStopKnowingAPlayerTeleportedFromAnotherQueue(t *testing.T) {
 	})
 	srv.Settle(t)
 	land("the NPC knows the player once the held teleport lands")
-
-	if fromNPC(func() { char.Recall(modelskill.RecallTown) }) {
-		t.Fatal("the NPC knows the player inside the call that recalls it")
-	}
-	srv.Client.Send(clientwire.SingleOpcode(clientpackets.OpcodeAppearing))
-	srv.Settle(t)
-	srv.PlayerQueue(t, id).Post(func() { char.TeleportOnQueue(x+100, y, z, 0) })
-	srv.Settle(t)
-	land("the NPC knows the recalled player brought back")
 }

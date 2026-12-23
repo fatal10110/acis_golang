@@ -149,13 +149,9 @@ func unseenPlayer(p attackable.Combatant) bool {
 	return ok && f.Flying()
 }
 
-// hiddenFromSight reports whether c is kept from an NPC's own scans: gone by
-// a teleport still to be made, or with a spawn-protected, flying or invisible
-// acting player.
+// hiddenFromSight reports whether c is kept from an NPC's own scans by a
+// spawn-protected, flying or invisible acting player.
 func hiddenFromSight(c attackable.Combatant) bool {
-	if departing(c) {
-		return true
-	}
 	p := actingPlayer(c)
 	return p != nil && (unseenPlayer(p) || attackable.HiddenActingPlayer(p))
 }

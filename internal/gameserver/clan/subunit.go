@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -235,16 +236,13 @@ type SubunitChange struct {
 	Unit SubPledge
 	// Captain is the captain's roster row; zero for the academy.
 	Captain Member
-	// Reputation is the clan's reputation after the founding's cost; set
-	// when Paid.
-	Reputation ReputationChanged
-	Paid       bool
 }
 
 // CreateSubunit founds a sub-unit of kind kind (SubunitAcademy,
 // SubunitRoyal1 or SubunitKnight1) named name in c's clan, on its leader
 // c's order. A royal guard or knight order is captained by the main-clan
-// member named captainName and costs reputation.
+// member named captainName and costs reputation, the change reported before
+// it returns.
 func (s *Service) CreateSubunit(c *player.Character, kind int, name, captainName string) (SubunitChange, SubunitResult) {
 	cl, ok := s.ClanOf(c)
 	if !ok || !cl.IsLeader(c.ID) {
@@ -265,6 +263,14 @@ func (s *Service) CreateSubunit(c *player.Character, kind int, name, captainName
 	case nameLength(name) < minNameLength || nameLength(name) > maxNameLength:
 		return SubunitChange{}, SubunitNameLength
 	}
+	// Declared before the locks, so it reports once they are released.
+	var spent event.ClanReputationChanged
+	var paid bool
+	defer func() {
+		if paid {
+			s.report(spent)
+		}
+	}()
 	// One founding at a time across every clan, so two clans cannot both
 	// take one free sub-unit name.
 	s.subunitMu.Lock()
@@ -306,7 +312,8 @@ func (s *Service) CreateSubunit(c *player.Character, kind int, name, captainName
 		cost = knightReputationCost
 	}
 	if cost > 0 {
-		change.Reputation, change.Paid = s.addReputationLocked(cl, -cost)
+		spent, paid = s.addReputationLocked(cl, -cost)
+		spent.ActorID = c.ID
 	}
 	return change, SubunitDone
 }

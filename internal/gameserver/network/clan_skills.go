@@ -2,6 +2,7 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -211,8 +212,6 @@ func (l *GameClientLink) learnClanSkill(live *livePlayer, req clientpackets.Requ
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageItemMissingToLearnSkill))
 			l.showPledgeSkillList(live)
 			return
-		case clan.ReputationChanged:
-			l.sendReputationChange(cl, n, live)
 		case clan.ReputationDeducted:
 			live.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageS1DeductedFromClanRep, int32(n.Points)))
 		case clan.SkillLearned:
@@ -246,22 +245,52 @@ func (l *GameClientLink) sendClanSkillLearned(cl *clan.Clan, learned clan.SkillL
 	}
 }
 
-// sendReputationChange shows cl's online members its new reputation, on
-// their own queues (actor's inline). When the score crossed 0, each member
-// first learns its clan skills turned off or on, loses or regains them, and
-// gets its skill list, then the clan's header. Otherwise each just gets the
-// header.
-func (l *GameClientLink) sendReputationChange(cl *clan.Clan, change clan.ReputationChanged, actor *livePlayer) {
-	if change.Crossed == 0 {
+// clanEvents shows the clans' members what the clan service reports.
+type clanEvents struct{ l *GameClientLink }
+
+// Emit shows ev.
+func (s clanEvents) Emit(ev event.Event) {
+	if e, ok := ev.(event.ClanReputationChanged); ok {
+		s.l.showReputationChange(e)
+	}
+}
+
+// showReputationChange shows the clan's online members its new reputation,
+// on their own queues. The member whose action moved the score gets its
+// part inline, ahead of the others' when the same action took it off the
+// roster. A member who died to move it runs behind its killer's queue: it
+// gets the header in place, but skills that change with the score go
+// through its own queue like any other member's.
+func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
+	cl, ok := l.clanService().Table().Get(e.ClanID)
+	if !ok {
+		// Dissolved since: no member is left to tell.
+		return
+	}
+	var actor *livePlayer
+	if e.ActorID != 0 && (!e.ActorDied || e.Crossed == 0) {
+		actor, _ = l.livePlayerByID(e.ActorID)
+	}
+	if e.ActorLeft && actor != nil {
+		if e.Crossed != 0 {
+			l.showReputationCrossing(actor, cl, e.Crossed)
+		} else {
+			actor.SendFrame(framePledgeShowInfoUpdate(cl))
+		}
+	}
+	if e.Crossed == 0 {
 		l.broadcastToClanQueued(cl, actor, func() wire.Frame { return framePledgeShowInfoUpdate(cl) })
 		return
 	}
+	// The score crossed 0: each member first learns its clan skills turned
+	// off or on, loses or regains them and gets its skill list, then the
+	// clan's header.
 	for _, member := range l.onlineClanMembers(cl, 0) {
 		onMemberQueue(actor, member, func() {
 			if !cl.IsMember(member.ObjectID()) {
 				return
 			}
-			l.showReputationCrossing(member, cl, change.Crossed)
+			l.showReputationCrossing(member, cl, e.Crossed)
 		})
 	}
 }

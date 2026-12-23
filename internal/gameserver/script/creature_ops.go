@@ -188,9 +188,11 @@ type jumpTeleporter interface {
 // on the ground at at unless at lies in water, the players around either
 // end see it go and arrive, and it follows its owner again; each NPC
 // around the landing that sees it runs its see-creature hooks for it once.
-// A summon's teleport runs on its own queue once the caller's task is
-// done, and one that starts while another is under way is dropped. Any
-// other creature panics.
+// A summon's teleport runs on its own queue, after the calling task on a
+// single loop and possibly beside it on a pool, and one that starts while
+// another is under way is dropped; inside the call, the hostiles around it
+// forget their hate, and those who do not see at from where they stand stop
+// knowing it. Any other creature panics.
 func TeleportTo(c Creature, at Place) {
 	switch h := c.(type) {
 	case *NPC:

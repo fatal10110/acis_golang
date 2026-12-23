@@ -32,6 +32,11 @@ type Presence struct {
 	// after the forget and discover passes.
 	knownFrom atomic.Pointer[Region]
 
+	// departures lists, in the order asked, the moves asked of the object
+	// that its own queue has yet to make, nil for none; see State.Depart. A
+	// published list is never changed or empty.
+	departures atomic.Pointer[[]departure]
+
 	latch atomic.Bool
 	busy  atomic.Bool
 }

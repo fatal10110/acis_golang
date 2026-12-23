@@ -27,9 +27,7 @@ func (l *GameClientLink) addScriptClanReputation(live *livePlayer, points int) {
 	if !ok {
 		return
 	}
-	if change, changed := l.clanService().AddReputation(cl, points); changed {
-		l.sendReputationChange(cl, change, live)
-	}
+	l.clanService().AddReputation(cl, points, live.ObjectID())
 }
 
 // broadcastScriptClanInfo shows every member of live's clan in the world the

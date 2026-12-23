@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -52,12 +53,6 @@ type (
 	LevelDissolving struct{}
 	// LevelFailed reports a price the leader could not pay.
 	LevelFailed struct{}
-	// ReputationChanged reports the clan's new reputation score; Crossed
-	// is +1 when it rose above 0, -1 when it fell to 0 or below, else 0.
-	ReputationChanged struct {
-		Score   int
-		Crossed int
-	}
 	// ReputationDeducted names the reputation a level-up took.
 	ReputationDeducted struct{ Points int }
 	// LevelRaised reports the clan's new level.
@@ -65,6 +60,7 @@ type (
 )
 
 // RaiseLevel raises c's clan by one level, c paying the price through pay.
+// A reputation price is reported as a reputation change before it returns.
 func (s *Service) RaiseLevel(c *player.Character, pay LevelPayer, now time.Time) []any {
 	cl, ok := s.ClanOf(c)
 	if !ok || !cl.IsLeader(c.ID) {
@@ -79,7 +75,12 @@ func (s *Service) RaiseLevel(c *player.Character, pay LevelPayer, now time.Time)
 		return []any{LevelFailed{}}
 	}
 	if price.reputation > 0 {
-		return s.raiseLevelForReputation(cl, info.Level, price)
+		notices, change, changed := s.raiseLevelForReputation(cl, info.Level, price)
+		if changed {
+			change.ActorID = c.ID
+			s.report(change)
+		}
+		return notices
 	}
 	if pay.SP() < price.sp {
 		return []any{LevelFailed{}}
@@ -146,19 +147,17 @@ func (s *Service) storePaidLevel(cl *Clan, c *player.Character) {
 
 // raiseLevelForReputation raises cl from level, which costs reputation.
 // The price check, the deduction and the new level happen under one hold
-// of cl.mu, so no other reputation change slips between them.
-func (s *Service) raiseLevelForReputation(cl *Clan, level int, price levelPrice) []any {
+// of cl.mu, so no other reputation change slips between them. It returns the
+// notices and the reputation change, for the caller to report.
+func (s *Service) raiseLevelForReputation(cl *Clan, level int, price levelPrice) ([]any, event.ClanReputationChanged, bool) {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
 	if cl.level != level || cl.reputation < price.reputation || len(cl.members) < price.members {
-		return []any{LevelFailed{}}
+		return []any{LevelFailed{}}, event.ClanReputationChanged{}, false
 	}
-	var notices []any
-	if change, changed := s.addReputationLocked(cl, -price.reputation); changed {
-		notices = append(notices, change)
-	}
-	notices = append(notices, ReputationDeducted{Points: price.reputation})
-	return append(notices, LevelRaised{Level: s.setLevelLocked(cl, level+1)})
+	change, changed := s.addReputationLocked(cl, -price.reputation)
+	notices := []any{ReputationDeducted{Points: price.reputation}, LevelRaised{Level: s.setLevelLocked(cl, level+1)}}
+	return notices, change, changed
 }
 
 // setLevelLocked stores level as cl's level; cl.mu is held.
@@ -208,18 +207,18 @@ func (s *Service) StoreRestoredReputations(ids []int32) {
 }
 
 // addReputationLocked moves cl's reputation by delta; cl.mu is held. A
-// clan below level 5 neither gains nor loses any; it reports no change
-// then.
-func (s *Service) addReputationLocked(cl *Clan, delta int) (ReputationChanged, bool) {
+// clan below level 5 neither gains nor loses any; it returns no change
+// then. The caller reports the change once it has released cl.mu.
+func (s *Service) addReputationLocked(cl *Clan, delta int) (event.ClanReputationChanged, bool) {
 	if cl.level < minReputationLevel {
-		return ReputationChanged{}, false
+		return event.ClanReputationChanged{}, false
 	}
 	before := cl.reputation
 	// The score and the change add as 32-bit integers, wrapping past the
 	// int range before the bounds apply.
 	after := clampReputation(int(int32(before) + int32(delta)))
 	cl.reputation, cl.storedReputation = after, after
-	change := ReputationChanged{Score: after}
+	change := event.ClanReputationChanged{ClanID: cl.id, Score: after}
 	switch {
 	case before > 0 && after <= 0:
 		change.Crossed = -1

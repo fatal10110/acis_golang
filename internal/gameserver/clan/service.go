@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/rs/zerolog"
@@ -78,7 +79,9 @@ type Service struct {
 	store  Store
 	writes Writer
 	// held is set before the service is in use (SetHeldSaves).
-	held    HeldSaves
+	held HeldSaves
+	// events is set before the service is in use (SetEvents).
+	events  event.Sink
 	ids     IDAllocator
 	cfg     Config
 	log     zerolog.Logger

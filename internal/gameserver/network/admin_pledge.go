@@ -177,9 +177,7 @@ func (l *GameClientLink) adminPledgeReputation(gm, target *livePlayer, cl *clan.
 		sendText(gm, "Only clans of level 5 or above may receive reputation points.")
 		return
 	}
-	if change, changed := l.clanService().AddReputation(cl, int(points)); changed {
-		l.sendReputationChange(cl, change, target)
-	}
+	l.clanService().AddReputation(cl, int(points), target.ObjectID())
 	verb, preposition := "removed ", "from "
 	if points > 0 {
 		verb, preposition = "added ", "to "
