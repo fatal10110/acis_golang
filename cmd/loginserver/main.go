@@ -246,6 +246,9 @@ func provideLoginServerLogger(lc fx.Lifecycle, paths loginServerPaths) (zerolog.
 	return rt.Logger, nil
 }
 
+// provideLoginServerDatabase opens the pool. At start it reaches the database
+// and checks the login server's tables and columns, refusing to boot on a
+// database that lacks any, naming all of them.
 func provideLoginServerDatabase(lc fx.Lifecycle, cfg loginServerConfig) (*sql.DB, error) {
 	pool, err := db.Open(cfg.Database)
 	if err != nil {
@@ -256,7 +259,7 @@ func provideLoginServerDatabase(lc fx.Lifecycle, cfg loginServerConfig) (*sql.DB
 			if err := pool.PingContext(ctx); err != nil {
 				return fmt.Errorf("reach database: %w", err)
 			}
-			return nil
+			return loginsql.CheckSchema(ctx, pool)
 		},
 		OnStop: func(context.Context) error { return pool.Close() },
 	})

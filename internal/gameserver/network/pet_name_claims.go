@@ -7,11 +7,11 @@ import (
 
 // petNameClaims holds the pet names renames have claimed and not yet
 // written to the pets table. A rename claims its name before it reads the
-// table and keeps it until its row write is done, or drops it when it does
-// not apply the name, so of two renames to one name that would both read it
-// free, the second is refused (#5060). Names are compared without ASCII case,
-// as strictly as a case-insensitive pets.name column: a valid pet name is
-// ASCII letters and digits only.
+// table and keeps it until its row write has landed, however late, or drops
+// it when it does not apply the name, so of two renames to one name that
+// would both read it free, the second is refused (#5060). Names are compared
+// without ASCII case, as strictly as a case-insensitive pets.name column: a
+// valid pet name is ASCII letters and digits only.
 type petNameClaims struct {
 	mu    sync.Mutex
 	names map[string]struct{}

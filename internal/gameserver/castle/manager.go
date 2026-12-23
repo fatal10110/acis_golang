@@ -247,14 +247,15 @@ func (m *Manager) RemoveOwner(c *Castle) (*clan.Clan, bool) {
 	if found {
 		cl.SetCastleID(0)
 	}
-	c.clearOwnerLocked()
+	c.clearOwnerLocked(c.Tax.Rate)
 	return cl, true
 }
 
 // ReleaseOwner takes c from clanID, a clan destroyed while it held c,
 // reporting false when clanID no longer owns c. The finances are reset and
-// the owner stored as RemoveOwner does; the destroyed clan keeps its castle
-// id, which its leaving members' items are still checked against.
+// the owner stored as RemoveOwner does, except that both stored tax rates
+// end at 0; the destroyed clan keeps its castle id, which its leaving
+// members' items are still checked against.
 func (m *Manager) ReleaseOwner(c *Castle, clanID int32) bool {
 	m.owners.Lock()
 	defer m.owners.Unlock()
@@ -263,15 +264,19 @@ func (m *Manager) ReleaseOwner(c *Castle, clanID int32) bool {
 	if clanID <= 0 || c.ownerID != clanID {
 		return false
 	}
-	c.clearOwnerLocked()
+	// A destroyed clan's castle is stored with no tax, while the rate in
+	// force goes back to the default.
+	c.clearOwnerLocked(0)
 	return true
 }
 
 // clearOwnerLocked leaves c with no owner, its finances reset, and stores
-// both; c.mu is held.
-func (c *Castle) clearOwnerLocked() {
+// both, storedTax as both tax rates; c.mu is held. Both writes are queued
+// before a later owner can be given c, so on the castle's lane they land
+// ahead of anything it stores, however long the database refuses them.
+func (c *Castle) clearOwnerLocked(storedTax int) {
 	c.ownerID = 0
-	c.resetFinancesLocked()
+	c.resetFinancesLocked(storedTax)
 	c.writeOwnerLocked()
 }
 

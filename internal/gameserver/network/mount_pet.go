@@ -159,38 +159,21 @@ func petInMountReach(live *livePlayer, p *summon.Actor) bool {
 }
 
 // storePetFood writes the meal a rider's mount had left back into the row
-// of the pet it was called from, on the collar's persistence lane. A save
-// of that row still queued restores the pet with this meal.
+// of the pet it was called from, on the collar's persistence lane, where it
+// is held until it lands. Until then the pet is restored with this meal
+// (queuedPets). The write sets the meal it was queued with, so running it
+// again leaves the same row.
 func (l *GameClientLink) storePetFood(itemObjectID int32, fed int) {
-	if l.summoning.store == nil {
+	store := l.summoning.store
+	if store == nil {
 		return
 	}
-	seq, queued := l.summoning.queued.setFed(itemObjectID, fed)
-	store, log := l.summoning.store, l.log
-	l.persist.Enqueue(itemObjectID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
+	seq := l.summoning.queued.setFed(itemObjectID, fed)
+	l.queuePetWrite(itemObjectID, "store pet food", func(ctx context.Context) error {
 		if err := store.SaveFed(ctx, itemObjectID, fed); err != nil {
-			log.Error().Err(err).Int32("item_obj_id", itemObjectID).Msg("store pet food")
+			return err
 		}
-		if queued {
-			l.summoning.queued.written(itemObjectID, seq)
-		}
+		l.summoning.queued.written(itemObjectID, seq)
+		return nil
 	})
-}
-
-// setFed sets the meal of itemObjectID's queued pet state, if a save of it
-// is still queued, and returns the new sequence that save now ends with.
-func (q *queuedPets) setFed(itemObjectID int32, fed int) (uint64, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	p, ok := q.pending[itemObjectID]
-	if !ok {
-		return 0, false
-	}
-	q.seq++
-	p.seq = q.seq
-	p.state.Fed = fed
-	q.pending[itemObjectID] = p
-	return p.seq, true
 }
