@@ -210,7 +210,7 @@ func (c castCanceledBroadcast) Emit(ev event.Event) {
 }
 
 // AttackingHostile is a stationary hostile NPC wired with a real
-// attack.Controller (see attack.NewAttackable), so a suite can trigger one
+// attack.Controller (see attack.New), so a suite can trigger one
 // deterministic melee swing at a live target and observe the resulting
 // Attack frame and damage. Unlike SpawnMovingHostileNPCAtGeo it stays
 // parked: only DoAttack drives it, never the AI loop.

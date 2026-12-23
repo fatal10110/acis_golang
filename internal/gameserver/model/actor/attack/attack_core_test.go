@@ -650,8 +650,6 @@ func (t rangeTarget) Position() (int, int, int) { return t.x, t.y, t.z }
 func (t rangeTarget) CollisionRadius() float64  { return t.radius }
 func (t rangeTarget) IsMoving() bool            { return t.moving }
 
-func (*curseTimingPlayer) Kind() actor.Kind { return actor.KindPlayer }
-
 func (*timingPlayer) Kind() actor.Kind { return actor.KindPlayer }
 
 func (*timingSummon) Kind() actor.Kind { return actor.KindSummon }

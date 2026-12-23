@@ -748,11 +748,11 @@ func skillListEntriesGreyed(c *player.Character, skills *skillstate.Persistence,
 	return entries
 }
 
-// The production movement geo answers the sight queries a player takes from
-// it; a double without them leaves the player seeing everything.
 // The attack controller finds a player's own rules through this surface.
 var _ attack.PlayerActor = (*livePlayer)(nil)
 
+// The production movement geo answers the sight queries a player takes from
+// it; a double without them leaves the player seeing everything.
 var (
 	_ player.LineOfSight         = move.EngineGeo{}
 	_ player.LineOfSightIgnoring = move.EngineGeo{}
