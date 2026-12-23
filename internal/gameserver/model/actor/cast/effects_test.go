@@ -97,20 +97,16 @@ func TestApplyEffectsResultCarriesSkillHandlerAttackFailed(t *testing.T) {
 	}
 }
 
-func TestApplyEffectsResultCarriesCubicTargets(t *testing.T) {
+func TestApplyEffectsResultCarriesCubicAddedTargets(t *testing.T) {
 	caster := &effectsActor{id: 1, kind: modelactor.KindPlayer}
 	other := &effectsActor{id: 2, kind: modelactor.KindPlayer}
 	rec := &recordingSkillHandler{result: handlerskill.Result{
-		CubicTargets:      []handlerskill.Actor{other},
 		CubicAddedTargets: []handlerskill.Actor{other},
 	}}
 	handlers := newEffectHandlers(effectsKnown{}, "DUMMY", rec)
 	def := modelskill.Definition{ID: 99, Target: modelskill.TargetSelf, SkillType: "DUMMY"}
 
 	result := ApplyEffectsResult(handlers, caster, caster, def)
-	if got := result.CubicTargets; len(got) != 1 || got[0] != other {
-		t.Fatalf("CubicTargets = %v, want other", got)
-	}
 	if got := result.CubicAddedTargets; len(got) != 1 || got[0] != other {
 		t.Fatalf("CubicAddedTargets = %v, want other", got)
 	}

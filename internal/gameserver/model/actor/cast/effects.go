@@ -4,7 +4,6 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -55,10 +54,7 @@ type EffectResult struct {
 	ManaDrains        []handlerskill.ManaDrain
 	OpponentMPReduced []int32
 	CubicAdded        bool
-	CubicTargets      []handlerskill.Actor
 	CubicAddedTargets []handlerskill.Actor
-	CubicTouched      bool
-	CubicID           cubic.ID
 }
 
 // SkillCaster is a creature whose skill effects the cast pipeline dispatches.
@@ -298,9 +294,6 @@ func effectResultOf(result handlerskill.Result) EffectResult {
 		ManaDrains:        result.ManaDrains,
 		OpponentMPReduced: result.OpponentMPReduced,
 		CubicAdded:        result.CubicAdded,
-		CubicTargets:      result.CubicTargets,
 		CubicAddedTargets: result.CubicAddedTargets,
-		CubicTouched:      result.CubicTouched,
-		CubicID:           result.CubicID,
 	}
 }

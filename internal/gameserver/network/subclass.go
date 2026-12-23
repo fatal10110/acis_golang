@@ -635,7 +635,7 @@ func (l *GameClientLink) unsummonServitor(live *livePlayer) {
 
 // stopAllCubics ends every cubic of live, telling its observers once.
 func (l *GameClientLink) stopAllCubics(live *livePlayer) {
-	if live.removeAllCubics() {
+	if live.RemoveCubics() {
 		l.broadcastCharacterInfo(live)
 	}
 }

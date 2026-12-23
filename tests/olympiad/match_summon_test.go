@@ -213,7 +213,7 @@ func TestOlympiadMatchStripsServitorHeroGearAndRestores(t *testing.T) {
 	inv := alpha.Inventory()
 	m.onQueue(t, alpha, func() {
 		skillhandler.LandEffects(alpha, servitor, *might)
-		alpha.AddOrRefreshCubic(cubic.Storm, true)
+		alpha.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm, Level: 1, Interval: time.Hour, Lifetime: time.Hour}, true)
 		alpha.SetChargedShot(item.ShotSoul, true)
 		servitor.SetTarget(alpha)
 	})

@@ -77,6 +77,10 @@ type PositionCorrected struct{}
 // to heading To.
 type ForcedTurn struct{ From, To int }
 
+// CubicsChanged reports that one of the character's cubics ended by itself,
+// so its own and its observers' views of it are stale.
+type CubicsChanged struct{}
+
 // WeightPenaltyChanged reports a change of the carried-weight penalty band.
 type WeightPenaltyChanged struct{}
 
@@ -397,6 +401,7 @@ func (ForcedTurn) event()              {}
 func (WeightPenaltyChanged) event()    {}
 func (UserInfoChanged) event()         {}
 func (RunSpeedChanged) event()         {}
+func (CubicsChanged) event()           {}
 func (EffectsStripped) event()         {}
 func (StatsModified) event()           {}
 func (GradePenaltyChanged) event()     {}

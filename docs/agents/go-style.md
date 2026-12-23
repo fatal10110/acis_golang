@@ -101,30 +101,28 @@ it:
 | 4 | `speedMu` | outer, only around the move-speed read and the movement hand-off | `refreshMoveSpeed` reads the stats and stores the speed in the movement simulation under it. Every caller takes it after releasing the leaves below, and nothing takes it under the effect list's lock. |
 | 5 | `effect.List.mu` (`EffectList()`) | only into the owner's `AttachStatFuncs` and `MaxBuffCount`, and the effect-tick registry (`task.Effects.SetActive`) | Start/exit hooks, `StatFuncsAttached`, icon refreshes and messages are queued and run after it is released. |
 | 6 | `stateMu`, `skills.mu`, `statMu`, each `effect.Calculator.mu` | leaf | These four are reachable under the effect list's lock: `MaxBuffCount` reads `stateMu` and the Divine Inspiration level (`skills.mu`), and `AttachStatFuncs` takes `statMu` and the calculators. Calling into the effect list while holding one of them (`IsAffected`, `Flags`, `AllSkillsDisabled`, `Stunned`, `Add`) deadlocks against a buff landing from another queue. |
-| 7 | `progressionMu`, `vitalsMu`, `locMu`, `summonFriendMu`, `saved.mu`, `boat.mu`, `recommendations.mu`, `mountFeed.mu`, `equipped.mu` | leaf | Never held across a call; follow-ups go through hooks or run after unlock. |
+| 7 | `progressionMu`, `vitalsMu`, `locMu`, `summonFriendMu`, `saved.mu`, `boat.mu`, `recommendations.mu`, `mountFeed.mu`, `equipped.mu`, `cubic.Set.mu` | leaf | Never held across a call; follow-ups go through hooks or run after unlock. |
 
-Leaves never nest in one another, so the order within a row does not matter. `stateMu` and
-`mountFeed.mu` may arm or stop a task on the character's queue (`afterLocked`, `stopLocked`); the
-queue's own lock is below every lock in the table. So is the effect-tick registry's lock
+Leaves never nest in one another, so the order within a row does not matter. `stateMu`,
+`mountFeed.mu` and `cubic.Set.mu` may arm or stop a task on the character's queue (`afterLocked`,
+`stopLocked`); the queue's own lock is below every lock in the table. So is the effect-tick registry's lock
 (`task.Effects.mu`), which the effect list takes under its own in `notifyActivityTransition` (a
 list gains its first effect or loses its last) and `Untrack`: a registry-side path never reads a list
 while holding it (`Effects.Tick` and `Reset` snapshot the entries and unlock before touching a list).
 
-The network package's `livePlayer` wraps a `player.Character` and adds five locks that another
+The network package's `livePlayer` wraps a `player.Character` and adds four locks that another
 actor's queue can reach. All of them sit above every `player.Character` lock: a goroutine holding a
 `player.Character` lock never takes one of them. Outer to inner:
 
 | Order | Lock | Held across calls | Why |
 | --- | --- | --- | --- |
 | 1 | `teleportMu` | outer | It serializes a teleport from its start through the landing (`jumpOrDefer`, `landLivePlayer`, `jumpLivePlayer`): a summon-friend cast asks the player's teleport from the caster's queue while `Appearing` lands it on its own (`TestSummonFriendTeleportRacesTheTargetsOwnLanding`, real pool, `-race`). Under it run the world leave and rejoin, zone exits and entries, the position broadcast, the trade, enchant and boat cancels, and `goIdle` (`pickupMu`, `interactMu`). The onlookers' reveal runs after it is released. |
-| 1 | `stanceMu` (`StanceLock`) | outer | An attack-stance transition and the frames it sends are one step (`startLiveAutoAttack`, `stopLiveAttackStance`, `startSummonAttackStance`, the stance tracker's expiry): a hit runs it on the attacker's goroutine, the expiry on the player's queue. Under it run the stance tracker, `SetInCombat` (`stateMu`), the cubic list read (`cubicsMu`) and the `AutoAttackStart`/`AutoAttackStop` broadcasts. |
-| 2 | `cubicsMu` | outer, below the two above | Another player's cubic skill grants or evicts a cubic from the caster's queue (`syncCubicRuntime`). Under it run the character's cubic list and each cubic runtime's lock, which arms the cubic's timer on the queue; no frame is sent under it. |
+| 1 | `stanceMu` (`StanceLock`) | outer | An attack-stance transition and the frames it sends are one step (`startLiveAutoAttack`, `stopLiveAttackStance`, `startSummonAttackStance`, the stance tracker's expiry): a hit runs it on the attacker's goroutine, the expiry on the player's queue. Under it run the stance tracker, `SetInCombat` (`stateMu`), the cubic list read and start (`cubic.Set.mu`) and the `AutoAttackStart`/`AutoAttackStop` broadcasts. |
 | 2 | `pickupMu` | outer, only around the pickup-block check and the pickup-lock paralysis | It guards the deferred intentions and the pickup state, which an effect applied from another queue drops. Its accessors are leaves; `livePickupBlockedDeferrable` reads the posture (`stateMu`) and the attack and cast controllers under it. |
 | 3 | `interactMu` | leaf | It guards the queued interact target; nothing is taken under it. |
 
-`teleportMu` and `stanceMu` share a row: neither is taken while the other is held. `pickupMu` and
-`cubicsMu` share one for the same reason, and `goIdle` takes `pickupMu` and `interactMu` one after the
-other, never one under the other.
+`teleportMu` and `stanceMu` share a row: neither is taken while the other is held. `goIdle` takes
+`pickupMu` and `interactMu` one after the other, never one under the other.
 
 Item locks, outer to inner:
 

@@ -217,7 +217,7 @@ func (l *GameClientLink) beginSummonCreatureCast(live *livePlayer, inv *itemcont
 				// other skill's Hit-phase effects.
 				result := actorcast.ApplyItemEffectsResult(l.castEffects(), live.Character, target, *def, collar)
 				l.sendSkillHandlerResult(live, result)
-				l.syncCubicTargets(live, result, def)
+				l.showAddedCubics(live, result)
 			},
 			Failed: func(err error) {
 				sendMagicCastFailureReason(live, def, err)
