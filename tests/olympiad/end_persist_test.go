@@ -59,7 +59,7 @@ func heroCount(t *testing.T, db *sql.DB, objectID int32) int {
 
 func flush(t *testing.T, worker *persist.Worker) {
 	t.Helper()
-	if err := worker.Flush(context.Background(), persist.ServiceOwner); err != nil {
+	if err := worker.Flush(context.Background(), persist.OlympiadOwner); err != nil {
 		t.Fatal(err)
 	}
 }

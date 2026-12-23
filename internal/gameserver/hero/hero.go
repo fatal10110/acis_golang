@@ -23,12 +23,9 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// An election makes up to electionAttempts attempts, each bounded by
-// electionTimeout: its reads and its transaction are some 35 statements.
-const (
-	electionAttempts = 3
-	electionTimeout  = time.Minute
-)
+// electionTimeout bounds one attempt at an election, whose reads and
+// transaction are some 35 statements.
+const electionTimeout = time.Minute
 
 // The heroes_diary actions.
 const (
@@ -87,7 +84,8 @@ type Store interface {
 	LastElection(ctx context.Context) (int64, error)
 	// SaveHeroes inserts each hero, or updates its count and flags.
 	SaveHeroes(ctx context.Context, heroes map[int32]Hero) error
-	// AddDiaryEntry stores one diary entry made at at, in Unix milliseconds.
+	// AddDiaryEntry stores one diary entry made at at, in Unix
+	// milliseconds; one stored already is not stored again.
 	AddDiaryEntry(ctx context.Context, objectID int32, at int64, action, param int) error
 	// LoadDiary returns objectID's diary entries, oldest first.
 	LoadDiary(ctx context.Context, objectID int32) ([]DiaryRow, error)
@@ -138,9 +136,14 @@ type Manager struct {
 	// table holds the running era's heroes in the order they are listed.
 	table   heroTable
 	records records
-	// electing is set while an election runs; no hero claims its status
-	// meanwhile.
+	// electing is set from an election's first attempt until it lands; no
+	// hero claims its status meanwhile.
 	electing bool
+
+	// unreported is the era the last failed attempt at an election tried to
+	// store, whose rows may have landed all the same. Only Elect touches it,
+	// one call at a time.
+	unreported *newEra
 }
 
 // New returns a Manager persisting through store, its writes queued on
@@ -178,7 +181,7 @@ func (m *Manager) Restore(ctx context.Context) error {
 	m.mu.Unlock()
 	for _, r := range rows {
 		if r.Played {
-			m.loadRecords(ctx, r.ObjectID)
+			m.restoreRecords(ctx, r.ObjectID)
 			m.loadMessage(ctx, r.ObjectID)
 		}
 	}
@@ -244,10 +247,11 @@ func (m *Manager) Heroes() []Hero {
 // Activate has objectID claim the hero status it was elected to, and
 // returns its entry. It reports false, changing nothing, unless objectID
 // is an inactive hero of the running era, so two claims never both
-// succeed, or while an election runs, so no outgoing hero claims a status
-// the election is about to take. The hero's message is emptied; the claim's diary entry is
-// stored, then the hero's fights and diary are read back into its pages,
-// then the heroes are stored, all behind it.
+// succeed, or while an election runs or waits to be run again, so no
+// outgoing hero claims a status the election is about to take. The hero's
+// message is emptied; the claim's diary entry is stored, then the hero's
+// fights and diary are read back into its pages, then the heroes are
+// stored, all behind it.
 //
 // The save reads the heroes when it runs, not when the claim queues it:
 // an election queued before the claim has replaced them by then, and a
@@ -265,8 +269,7 @@ func (m *Manager) Activate(objectID int32) (Hero, bool) {
 	m.mu.Unlock()
 	m.AddDiaryEntry(objectID, DiaryHeroGained, 0)
 	m.write("load hero records", func(ctx context.Context) error {
-		m.loadRecords(ctx, objectID)
-		return nil
+		return m.loadRecords(ctx, objectID)
 	})
 	m.write("save heroes", func(ctx context.Context) error {
 		m.mu.Lock()
@@ -278,13 +281,17 @@ func (m *Manager) Activate(objectID int32) (Hero, bool) {
 }
 
 // AddDiaryEntry queues a diary entry for objectID, dated now. A raid boss
-// kill or a castle taken also joins the diary pages once stored, when
-// objectID has a diary page.
+// kill or a castle taken also joins the diary pages once its store has run,
+// whether or not that failed, when objectID has a diary page.
 func (m *Manager) AddDiaryEntry(objectID int32, action, param int) {
 	at := m.now().UnixMilli()
+	noted := false
 	m.write("add diary entry", func(ctx context.Context) error {
 		err := m.store.AddDiaryEntry(ctx, objectID, at, action, param)
-		m.noteDiaryEntry(objectID, at, action, param)
+		if !noted {
+			noted = true
+			m.noteDiaryEntry(objectID, at, action, param)
+		}
 		return err
 	})
 }
@@ -301,34 +308,38 @@ func (m *Manager) AddDiaryEntry(objectID int32, action, param int) {
 //
 // Every read comes first and changes nothing; the stored heroes then
 // change in one transaction, and only once it commits do the heroes, their
-// pages and the outgoing heroes online change. A failed attempt leaves the
-// running era's heroes, stored and in memory, as they were and is made
-// again, up to electionAttempts times; when all fail the era keeps them
-// (#4697). No hero claims its status while the election runs.
+// pages and the outgoing heroes online change. One Elect makes one attempt,
+// within electionTimeout: a held write's own bound is too short for it. A
+// failed one leaves the running era's heroes, stored and in memory, as they
+// were and returns the error, for the caller to run the election again until
+// it lands (#4697, #5734). No hero claims its status from the first attempt
+// until the election lands.
 //
 // election numbers the election: one stored under that number or a later
 // one already is not made again, so an election a restart repeats counts
-// no hero twice (#4695).
-func (m *Manager) Elect(election int64) {
+// no hero twice (#4695). An attempt whose rows landed although it failed is
+// completed by the next one: the heroes it stored become the era's.
+func (m *Manager) Elect(election int64) error {
 	m.mu.Lock()
 	m.electing = true
 	m.mu.Unlock()
-	defer func() {
-		m.mu.Lock()
-		m.electing = false
-		m.mu.Unlock()
-	}()
-	for attempt := 1; attempt <= electionAttempts; attempt++ {
-		err := m.elect(election)
-		if err == nil {
-			return
-		}
-		m.log.Error().Err(err).Int("attempt", attempt).Msg("hero: elect the heroes")
+	if err := m.elect(election); err != nil {
+		return err
 	}
-	m.log.Error().Msg("hero: every election attempt failed; the running era keeps its heroes")
+	m.mu.Lock()
+	m.electing = false
+	m.mu.Unlock()
+	return nil
 }
 
-// elect makes one attempt at election, within electionTimeout.
+// newEra is what an election elected.
+type newEra struct {
+	election int64
+	heroes   map[int32]Hero
+	// order is the order the heroes are listed in.
+	order []int32
+}
+
 func (m *Manager) elect(election int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), electionTimeout)
 	defer cancel()
@@ -338,6 +349,9 @@ func (m *Manager) elect(election int64) error {
 		return fmt.Errorf("read the last election: %w", err)
 	}
 	if last >= election {
+		if era := m.unreported; era != nil && era.election == last {
+			m.enter(era)
+		}
 		m.log.Info().Int64("election", election).Msg("hero: election already stored")
 		return nil
 	}
@@ -392,16 +406,25 @@ func (m *Manager) elect(election int64) error {
 		}
 	}
 
+	era := &newEra{election: election, heroes: elected, order: gathered.order()}
 	if err := m.store.StoreElection(ctx, maps.Clone(elected), election); err != nil {
+		// The commit may have landed all the same.
+		m.unreported = era
 		return err
 	}
+	m.enter(era)
+	return nil
+}
 
+// enter makes era, just stored, the running one.
+func (m *Manager) enter(era *newEra) {
+	m.unreported = nil
 	m.mu.Lock()
 	m.records.reset()
 	outgoing := slices.Sorted(maps.Keys(m.heroes))
-	m.heroes = elected
-	maps.Copy(m.allTime, elected)
-	m.table.replace(gathered.order())
+	m.heroes = era.heroes
+	maps.Copy(m.allTime, era.heroes)
+	m.table.replace(era.order)
 	online := m.online
 	m.mu.Unlock()
 	if online != nil {
@@ -412,13 +435,14 @@ func (m *Manager) elect(election int64) error {
 			online.Dethrone(id)
 		}
 	}
-	return nil
 }
 
 // write queues fn on the game-wide services' persistence lane, or runs it
-// at once without a writer. It is the Olympiad's lane too, so an election
-// reads the nobles' records the Olympiad saved just before it, and a later
-// activation lands after the election's own writes.
+// at once without a writer. One that keeps failing is held and run again
+// until it lands (persist.RetryWrite), so fn must leave the same rows and
+// pages when run twice. Its owner id is the Olympiad's too, so an election
+// waits for every noble's record the Olympiad saved before it, held ones
+// included, and a later activation lands after the election.
 func (m *Manager) write(what string, fn func(context.Context) error) {
-	persist.ServiceWrite(m.writes, m.log, "hero: "+what, fn)
+	persist.RetryWrite(m.writes, persist.OlympiadOwner, m.log, "hero: "+what, fn)
 }

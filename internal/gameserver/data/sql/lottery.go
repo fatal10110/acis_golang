@@ -50,10 +50,11 @@ func (s *LotteryStore) LoadRounds(ctx context.Context) ([]lottery.StoredRound, e
 }
 
 // InsertRound stores a new round, its jackpot also passing to the next one
-// until it is drawn.
+// until it is drawn. A round stored already is left as it is, so storing one
+// again changes nothing.
 func (s *LotteryStore) InsertRound(ctx context.Context, id int32, endDate int64, prize int32) error {
 	if _, err := s.db.ExecContext(ctx,
-		"INSERT INTO games(id, idnr, enddate, prize, newprize) VALUES (?, ?, ?, ?, ?)",
+		"INSERT INTO games(id, idnr, enddate, prize, newprize) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE idnr = VALUES(idnr)",
 		lotteryGameID, id, endDate, prize, prize,
 	); err != nil {
 		return fmt.Errorf("store lottery round %d: %w", id, err)

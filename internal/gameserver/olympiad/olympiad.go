@@ -24,6 +24,7 @@ import (
 	"maps"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -31,7 +32,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// TaskTimeout bounds one database write.
+// TaskTimeout bounds the wait for one database write.
 const TaskTimeout = persist.ServiceTaskTimeout
 
 // Period is the part of the calendar the Olympiad is in.
@@ -179,7 +180,8 @@ type Store interface {
 	// SnapshotMonth replaces the month's standings with a copy of the
 	// stored records.
 	SnapshotMonth(ctx context.Context) error
-	// SaveFight stores the result of one match.
+	// SaveFight stores the result of one match; one stored already is not
+	// stored again.
 	SaveFight(ctx context.Context, f Fight) error
 	// ClassLeaders returns the names of the ten best of classID in the
 	// month's standings with at least minMatches matches, by points, then
@@ -189,11 +191,13 @@ type Store interface {
 
 // Heroes elects the heroes from the stored nobles' records.
 type Heroes interface {
-	// Elect runs election, the number of an Olympiad end, once: an
-	// election stored under that number or a later one is not run again.
-	// It runs on the Olympiad's persistence lane, so it reads the records
-	// the Olympiad saved before it. It bounds its own database work.
-	Elect(election int64)
+	// Elect makes one attempt at election, the number of an Olympiad end,
+	// and is called again until it returns no error. An election stored
+	// under that number or a later one is not run again. It runs on the
+	// Olympiad's persistence lane once the records the Olympiad saved
+	// before it have landed, so it reads them. It bounds its own database
+	// work.
+	Elect(election int64) error
 }
 
 // step is one scheduled calendar change. The order breaks ties between
@@ -236,10 +240,11 @@ type Olympiad struct {
 	// olympiadEnd and nextPoints are Unix milliseconds.
 	olympiadEnd int64
 	nextPoints  int64
-	// election numbers the latest Olympiad end; electing reports that the
-	// steps finishing it are not queued yet.
+	// election numbers the latest Olympiad end.
 	election int64
-	electing bool
+	// finished is the latest end whose election and standings are stored,
+	// set on the persistence lane once both are.
+	finished atomic.Int64
 	// registrationEnd is how long, from the latest scheduling, registration
 	// stays open; negative when it is not counting down.
 	registrationEnd int64
@@ -295,7 +300,12 @@ func (o *Olympiad) Restore(ctx context.Context) error {
 	}
 	o.run.Lock()
 	o.olympiadEnd, o.nextPoints = st.End, st.NextPoints
-	o.election, o.electing = st.Election, st.Electing
+	o.election = st.Election
+	finished := st.Election
+	if st.Electing {
+		finished--
+	}
+	o.finished.Store(finished)
 	o.run.Unlock()
 	o.mu.Lock()
 	o.cycle = st.Cycle
@@ -326,8 +336,10 @@ func (o *Olympiad) Start() {
 		o.mu.Lock()
 		validation, validationEnd := o.period == Validation, o.periodEnd
 		o.mu.Unlock()
-		if o.electing {
-			o.finishEnd()
+		if o.election > o.finished.Load() {
+			// The records it elects from are the ones just restored.
+			saved := true
+			o.finishEnd(&saved)
 		}
 		switch {
 		case !validation:
@@ -344,8 +356,8 @@ func (o *Olympiad) Start() {
 
 // Stop cancels the pending calendar step, waits for a running one, queues
 // the save of the cycle number and the nobles' records, and waits until
-// ctx ends for every write it queued to land. A write still queued then
-// lands when the writer drains.
+// ctx ends for every write it queued to run. A write still queued then, or
+// held because it failed, is run once more when the writer drains.
 func (o *Olympiad) Stop(ctx context.Context) {
 	o.queue.Close()
 	o.run.Lock()
@@ -363,11 +375,12 @@ func (o *Olympiad) Stop(ctx context.Context) {
 	if o.writes == nil {
 		return
 	}
-	// Every write goes through persist.ServiceWrite on persist.ServiceOwner:
-	// one lane keeps them in the order the calendar made them, so a truncate
-	// never lands after the records saved behind it, and flushing that lane
-	// waits for all of them.
-	if err := o.writes.Flush(ctx, persist.ServiceOwner); err != nil {
+	// Every write is queued under persist.OlympiadOwner, which keeps them in
+	// the order the calendar made them, held ones included, so a truncate
+	// never lands after the records saved behind it. Flushing that owner
+	// waits for all of them and runs the held ones again; one that fails
+	// once more is left to the writer's drain.
+	if err := o.writes.Flush(ctx, persist.OlympiadOwner); err != nil {
 		o.log.Error().Err(err).Msg("olympiad: wait for the final save")
 	}
 }
@@ -584,40 +597,71 @@ func (o *Olympiad) SelectHeroes() {
 // writes land in that order on the persistence lane, so a restart after a
 // crash finds the Olympiad either still running, to end it again, or its
 // end unfinished, to finish it; the election, numbered, runs once (#4695).
+// One the database refuses is held with those behind it until it lands
+// (#5734).
 func (o *Olympiad) endOlympiad() {
 	o.stopGames()
 	o.registrationEnd = -1
 	o.out.Announce(NoticeCycleEnded, o.Cycle())
-	o.saveNobles()
+	saved := o.saveNobles()
 	o.mu.Lock()
 	o.period, o.periodEnd = Validation, o.queue.Now().UnixMilli()+validationMillis
 	o.mu.Unlock()
 	o.election++
-	o.electing = true
 	o.saveStatus()
-	o.finishEnd()
+	o.finishEnd(saved)
 }
 
 // finishEnd queues the steps finishing the latest end after its first
 // status save: the election, the month's standings and the status save
-// marking the end finished.
-func (o *Olympiad) finishEnd() {
-	if o.heroes != nil {
-		heroes, election := o.heroes, o.election
-		persist.ServiceWrite(o.writes, o.log, "olympiad: elect heroes", func(context.Context) error {
-			heroes.Elect(election)
-			return nil
+// marking the end finished. saved, read only by those jobs, tells that the
+// end's records are stored. When the shutdown gave up on their save, the
+// election and the standings would come from older ones, so neither runs. The
+// mark is left out when either did not land, so the next boot runs both
+// again.
+func (o *Olympiad) finishEnd(saved *bool) {
+	heroes, election := o.heroes, o.election
+	// Only the jobs touch these two, one at a time.
+	elected, kept := heroes == nil, false
+	if heroes != nil {
+		o.write("elect heroes", func(context.Context, Store) error {
+			if !*saved {
+				return nil
+			}
+			err := heroes.Elect(election)
+			elected = err == nil
+			return err
 		})
 	}
-	o.write("keep the month's standings", func(ctx context.Context, st Store) error { return st.SnapshotMonth(ctx) })
-	o.electing = false
+	o.write("keep the month's standings", func(ctx context.Context, st Store) error {
+		if !*saved {
+			return nil
+		}
+		err := st.SnapshotMonth(ctx)
+		kept = err == nil
+		return err
+	})
 	st := o.status()
-	o.write("save status", func(ctx context.Context, s Store) error { return s.SaveStatus(ctx, st) })
+	o.write("save status", func(ctx context.Context, s Store) error {
+		if elected && kept {
+			o.finished.Store(election)
+		}
+		return o.storeStatus(ctx, s, st)
+	})
 }
 
-// status is the calendar state to store.
+// storeStatus stores st, its end marked unfinished while the election or the
+// standings of that end are not stored. Once the next cycle opened the end
+// is over either way: the records it would elect from are gone.
+func (o *Olympiad) storeStatus(ctx context.Context, s Store, st Status) error {
+	st.Electing = st.ValidationEnd != 0 && st.Election > o.finished.Load()
+	return s.SaveStatus(ctx, st)
+}
+
+// status is the calendar state to store, but for Electing, which
+// storeStatus sets.
 func (o *Olympiad) status() Status {
-	st := Status{End: o.olympiadEnd, NextPoints: o.nextPoints, Election: o.election, Electing: o.electing}
+	st := Status{End: o.olympiadEnd, NextPoints: o.nextPoints, Election: o.election}
 	o.mu.Lock()
 	st.Cycle = o.cycle
 	if o.period == Validation {
@@ -630,7 +674,7 @@ func (o *Olympiad) status() Status {
 // saveStatus queues the save of the status and the nobles' records.
 func (o *Olympiad) saveStatus() {
 	st := o.status()
-	o.write("save status", func(ctx context.Context, s Store) error { return s.SaveStatus(ctx, st) })
+	o.write("save status", func(ctx context.Context, s Store) error { return o.storeStatus(ctx, s, st) })
 	o.saveNobles()
 }
 
@@ -654,17 +698,25 @@ func (o *Olympiad) saveRecords(ids ...int32) {
 }
 
 // saveNobles queues the save of every noble's record as it stands now;
-// none held writes nothing.
-func (o *Olympiad) saveNobles() {
+// none held writes nothing. The result turns true once they are stored; only
+// a later job of the Olympiad's may read it.
+func (o *Olympiad) saveNobles() *bool {
 	o.order.Lock()
 	defer o.order.Unlock()
 	o.mu.Lock()
 	nobles := maps.Clone(o.nobles)
 	o.mu.Unlock()
+	saved := new(bool)
 	if len(nobles) == 0 {
-		return
+		*saved = true
+		return saved
 	}
-	o.write("save nobles", func(ctx context.Context, st Store) error { return st.SaveNobles(ctx, nobles) })
+	o.write("save nobles", func(ctx context.Context, st Store) error {
+		err := st.SaveNobles(ctx, nobles)
+		*saved = err == nil
+		return err
+	})
+	return saved
 }
 
 // deleteNobles removes every noble's record held, and both waiting lists
@@ -683,21 +735,30 @@ func (o *Olympiad) deleteNobles() {
 }
 
 // write queues fn on the Olympiad's persistence lane, or runs it at once
-// without a writer. Each write gets TaskTimeout.
+// without a writer. One that keeps failing is held and run again until it
+// lands, the later ones behind it (persist.RetryWrite), so fn must leave the
+// same rows when run twice.
 func (o *Olympiad) write(what string, fn func(context.Context, Store) error) {
 	store := o.store
-	persist.ServiceWrite(o.writes, o.log, "olympiad: "+what, func(ctx context.Context) error { return fn(ctx, store) })
+	persist.RetryWrite(o.writes, persist.OlympiadOwner, o.log, "olympiad: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }
 
-// writeLanded is write, returning a channel that receives fn's result once
-// it ran, or errWriteDropped when it never will.
-func (o *Olympiad) writeLanded(what string, fn func(context.Context, Store) error) <-chan error {
+// writeLanded queues fn in its place among the Olympiad's writes, behind the
+// held ones, for a caller that undoes its change when the write fails. fn is
+// therefore run once, never held, and not at all once ctx, the caller's,
+// ended. The channel receives fn's result, ctx's error, or errWriteDropped
+// when fn never runs.
+func (o *Olympiad) writeLanded(ctx context.Context, what string, fn func(context.Context, Store) error) <-chan error {
 	store := o.store
 	landed := make(chan error, 1)
-	if !persist.ServiceWrite(o.writes, o.log, "olympiad: "+what, func(ctx context.Context) error {
-		err := fn(ctx, store)
+	if !persist.QueueWrite(o.writes, persist.OlympiadOwner, o.log, "olympiad: "+what, func(jobCtx context.Context) error {
+		err := ctx.Err()
+		if err == nil {
+			err = fn(jobCtx, store)
+		}
 		landed <- err
-		return err
+		// An error returned here would hold the write.
+		return nil
 	}) {
 		landed <- errWriteDropped
 	}
