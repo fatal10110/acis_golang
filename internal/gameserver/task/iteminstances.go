@@ -728,10 +728,10 @@ func (i *ItemInstances) mergeBack(round *saveRound, failed []pendingItem, err er
 // except a destroyed pet collar, whose write also deletes its pets row. That
 // one runs on the collar's own lane, where every pets-row save is queued, so
 // a save still waiting there cannot land after the delete and recreate the
-// row (deletePetsBehindHeld answers for a held one). The same argument is why every other destroyed item's write stays on
-// its owner's lane, which is where that row's earlier writes are: ownerID
-// comes from the pending entry, not from the instance, whose owner a destroy
-// has already zeroed (see pendingItem).
+// row (deletePetsBehindHeld answers for a held one). The same argument is why
+// every other destroyed item's write stays on its owner's lane, which is where
+// that row's earlier writes are: ownerID comes from the pending entry, not from
+// the instance, whose owner a destroy has already zeroed (see pendingItem).
 func (i *ItemInstances) laneKey(st item.InstanceState, ownerID int32) int32 {
 	if st.Count <= 0 {
 		if tmpl, _ := i.templates.Get(st.TemplateID); isPetCollar(tmpl) {
