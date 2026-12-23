@@ -1,6 +1,9 @@
 package ai
 
-import "github.com/fatal10110/acis_golang/shared/model/location"
+import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+)
 
 // PickUpRange is how close an NPC comes to a ground item before it picks it
 // up: strictly within this distance, in 3D, of where the item lies.
@@ -42,9 +45,8 @@ func (a *Attackable) thinkPickUp() {
 	x, y, z := a.actor.Position()
 	if (location.Location{X: x, Y: y, Z: z}).Distance3D(at) >= PickUpRange {
 		if !a.actor.MovementDisabled() {
-			if _, err := a.move.MoveStraightToLocation(at); err != nil {
-				a.logMoveError(err)
-			}
+			_, err := a.move.MoveStraightToLocation(at)
+			move.TraceError(a.log, a.actor.ObjectID(), "pick up walk", err)
 		}
 		return
 	}
