@@ -47,8 +47,9 @@ func hpPriestScripts() ([]script.Listing, script.Catalog) {
 // party of two, larger than the priest's party_members of 1. Seeing the
 // owner, the priest sends it to its first teleport point and its wolf
 // after it: the owner sees one ordinary TeleportToLocation of itself to
-// the point, both stand there, and the wolf has landed and follows its
-// owner again. Seeing the wolf sends nobody: it is no player.
+// the point, both stand there, and the wolf has landed. It follows its
+// owner again once the owner's client has appeared there. Seeing the wolf
+// sends nobody: it is no player.
 func TestHereticPriestSendsTheSummonAfterItsOwner(t *testing.T) {
 	t.Parallel()
 	list, catalog := hpPriestScripts()
@@ -120,9 +121,7 @@ func TestHereticPriestSendsTheSummonAfterItsOwner(t *testing.T) {
 	if at := positionOf(wolf); at.X != dest.X || at.Y != dest.Y {
 		t.Fatalf("wolf stands at %v, want %d,%d", at, dest.X, dest.Y)
 	}
-	if wolf.Teleporting() || !wolf.FollowActive() {
-		t.Fatalf("wolf teleporting = %v following = %v, want it landed and following its owner", wolf.Teleporting(), wolf.FollowActive())
-	}
+	requireSummonFollowsOnceOwnerAppears(t, h, wolf, dest)
 	if got, _ := teleports(drainFrames(t, mate), h.ownerID); len(got) != 0 {
 		t.Fatalf("party mate saw the owner teleport %v, want it out of sight", got)
 	}
