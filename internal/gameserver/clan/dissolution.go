@@ -136,11 +136,11 @@ type Dissolution struct {
 // way, forgets the war; every member leaves it as a member who withdrew
 // does, without a join penalty, its leader with the creation penalty a
 // leader leaving takes; then it leaves the registry and its rows go: the clan,
-// its privileges, skills, sub-units, wars and siege registrations, and the
-// tax of a castle it held is reset. online resolves a member's live
-// character, nil when it is not in the world. The members' live state is
-// the caller's to clear (ApplyDispersed), as are the clan warehouse and
-// the clan's place on the sieges.
+// its privileges, skills, sub-units, wars and siege registrations. online
+// resolves a member's live character, nil when it is not in the world. The
+// members' live state is the caller's to clear (ApplyDispersed), as are the
+// clan warehouse, the clan's place on the sieges and a castle it still owns
+// (castle.Manager.ReleaseOwner).
 func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Character, now time.Time) (Dissolution, bool) {
 	cl.mu.Lock()
 	if cl.destroyed || (due && cl.dissolvingExpiry == 0) {
@@ -150,7 +150,7 @@ func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Charact
 	// Set under mu, so a war declared on cl from here on is refused and
 	// one declared before is in its lists below.
 	cl.destroyed = true
-	leaderID, castleID, atWar := cl.leaderID, cl.castleID, cl.wars.Len() > 0
+	leaderID, atWar := cl.leaderID, cl.wars.Len() > 0
 	cl.mu.Unlock()
 	s.dissolutions.cancel(cl.id)
 	s.forgetWars(cl)
@@ -170,7 +170,7 @@ func (s *Service) Destroy(cl *Clan, due bool, online func(int32) *player.Charact
 	s.table.remove(cl.id)
 	cl.mu.Lock()
 	clanID := cl.id
-	s.write(clanID, "delete clan", func(ctx context.Context, st Store) error { return st.DeleteClan(ctx, clanID, castleID) })
+	s.write(clanID, "delete clan", func(ctx context.Context, st Store) error { return st.DeleteClan(ctx, clanID) })
 	cl.mu.Unlock()
 	return out, true
 }
