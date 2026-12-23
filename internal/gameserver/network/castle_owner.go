@@ -3,6 +3,7 @@ package network
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
@@ -13,59 +14,40 @@ import (
 // castle.
 const siegeVictoryMusic = "Siege_Victory"
 
-// setCastleOwner gives c to cl, reporting false when cl already owns a
-// castle, and tells of it (seizeCastle). A siege under way at the castle
-// then turns to its new owner (siege.Siege.MidVictory). actor is the
-// player whose queue the caller runs on.
-func (l *GameClientLink) setCastleOwner(actor *livePlayer, c *castle.Castle, cl *clan.Clan) bool {
-	told, ok := l.seizeCastle(actor, c, cl)
-	if !ok {
-		return false
-	}
-	told()
-	l.castleMidVictory(c)
-	return true
+// castleEvents shows the players a castle changing hands. actor is the
+// player whose queue Emit runs on, nil for none: it gets its part inline,
+// ahead of what the caller sends it next; every other player gets it on its
+// own queue, behind what was posted there before.
+type castleEvents struct {
+	l     *GameClientLink
+	actor *livePlayer
 }
 
-// seizeCastle gives c to cl, reporting false when cl already owns a castle,
-// and returns the telling of it. The clan that held c loses it; its leader,
-// riding a wyvern, is dismounted. cl's members in the world then see its
-// clan header refreshed and hear the siege victory music, each on its own
-// queue, behind what was posted there before. actor is the player whose
-// queue the telling runs on; it gets them inline, ahead of what the caller
-// sends it next. The engraving passes nil, since the engraver must hear the
-// engraving notice it posted to its own queue first, and gives the castle
-// under the siege's lock: the castle changes hands here, the telling waits
-// for the returned call.
-func (l *GameClientLink) seizeCastle(actor *livePlayer, c *castle.Castle, cl *clan.Clan) (told func(), ok bool) {
-	former, ok := l.castles.SetOwner(c, cl)
+// Emit shows ev: the former owner's leader, riding a wyvern, is dismounted,
+// then the new owner's members in the world see its clan header refreshed
+// and hear the siege victory music.
+func (s castleEvents) Emit(ev event.Event) {
+	e, ok := ev.(event.CastleSeized)
 	if !ok {
-		return nil, false
+		return
 	}
-	return func() {
-		if former != nil {
-			if leader, online := l.livePlayerByID(former.LeaderID()); online {
-				onMemberQueue(actor, leader, func() {
-					if leader.MountType() == player.MountTypeWyvern {
-						leader.Character.Dismount()
-					}
-				})
+	if leader, online := s.l.livePlayerByID(e.FormerLeaderID); online {
+		onMemberQueue(s.actor, leader, func() {
+			if leader.MountType() == player.MountTypeWyvern {
+				leader.Character.Dismount()
 			}
-		}
-		l.broadcastToClanQueued(cl, actor,
-			func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
-			func() wire.Frame {
-				return serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: wireconst.PlaySoundTypeMusic, File: siegeVictoryMusic})
-			})
-	}, true
-}
-
-// castleMidVictory turns a siege under way at c to the castle's owner
-// (siege.Siege.MidVictory).
-func (l *GameClientLink) castleMidVictory(c *castle.Castle) {
-	if s, ok := l.castleSiege(int32(c.ID)); ok && s.InProgress() {
-		s.MidVictory()
+		})
 	}
+	cl, ok := s.l.clanService().Table().Get(e.ClanID)
+	if !ok {
+		// Dissolved since: no member is left to tell.
+		return
+	}
+	s.l.broadcastToClanQueued(cl, s.actor,
+		func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
+		func() wire.Frame {
+			return serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: wireconst.PlaySoundTypeMusic, File: siegeVictoryMusic})
+		})
 }
 
 // removeCastleOwner takes c from the clan owning it, reporting false when c

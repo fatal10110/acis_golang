@@ -20,6 +20,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -156,6 +157,10 @@ type Clans interface {
 // Notifier tells the world what the sieges do. Its calls are made with no
 // siege lock held, so they may read the sieges back.
 type Notifier interface {
+	// Sink takes event.CastleSeized, an engraving having won the castle.
+	// Each player it concerns hears of it behind the notices posted to it
+	// before, the engraving's among them.
+	event.Sink
 	// Announce sends m to every player in the world.
 	Announce(m Message)
 	// PlaySound plays the sound file for every player in the world.
