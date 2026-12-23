@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -81,6 +82,7 @@ func bootCastleWorld(t *testing.T, castle int, seed func(*sql.DB), extra ...game
 		gameservertest.WithCharacter("Newbie", 40, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithCastles(castles),
+		gameservertest.WithSieges(siege.DefaultConfig()),
 		gameservertest.WithAdmin(adminData),
 		gameservertest.WithHTMLPages(map[string]string{"admin/castle.htm": string(page), "admin/castles.htm": string(list)}),
 		gameservertest.WithReuseDelays(3*time.Second, 0),

@@ -1,53 +1,37 @@
 package skill
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// TakeCastleDeps is what the TAKE_CASTLE handler acts through.
-type TakeCastleDeps struct {
-	// Check runs the castle check of the cast def by the player caster on
-	// target again as it lands, telling the caster a refusal, and returns
-	// the siege of the castle it would take and the caster's clan. It
-	// refuses, told to no one, a caster out of the world or not leading
-	// its clan.
-	Check func(caster, target Actor, def modelskill.Definition) (*siege.Siege, *clan.Clan, bool)
-	// Seize gives c to cl, reporting false when cl already owns a castle,
-	// and returns the telling of it, which runs once the siege's lock is
-	// released.
-	Seize func(c *castle.Castle, cl *clan.Clan) (told func(), ok bool)
-	// Won turns a siege under way at c to the castle's new owner.
-	Won func(c *castle.Castle)
-}
+// TakeCastleCheck runs the castle check of the cast def by the player
+// caster on target again as it lands, telling the caster a refusal, and
+// returns the siege of the castle it would take and the caster's clan. It
+// refuses, told to no one, a caster out of the world or not leading its
+// clan.
+type TakeCastleCheck func(caster, target Actor, def modelskill.Definition) (*siege.Siege, *clan.Clan, bool)
 
 // NewTakeCastle returns the TAKE_CASTLE handler. Only a clan leader's cast
 // does anything: its castle check runs again, telling the leader a
-// refusal, then the leader's clan engraves its ruler on the artifact, and
-// the clan whose ruler every artifact of the castle then carries takes the
-// castle (Seize) in the step that saw the siege under way, the siege then
-// turning to it (Won).
-func NewTakeCastle(deps TakeCastleDeps) Handler { return takeCastleHandler{deps: deps} }
+// refusal, then the leader's clan engraves its ruler on the artifact, which
+// may win it the castle (siege.Siege.Engrave).
+func NewTakeCastle(check TakeCastleCheck) Handler { return takeCastleHandler{check: check} }
 
-type takeCastleHandler struct{ deps TakeCastleDeps }
+type takeCastleHandler struct{ check TakeCastleCheck }
 
 func (takeCastleHandler) Types() []modelskill.SkillType {
 	return []modelskill.SkillType{modelskill.SkillTypeTakeCastle}
 }
 
 func (h takeCastleHandler) Use(c Cast) {
-	if c.Caster == nil || c.Caster.Kind() != actor.KindPlayer || len(c.Targets) == 0 || h.deps.Check == nil {
+	if c.Caster == nil || c.Caster.Kind() != actor.KindPlayer || len(c.Targets) == 0 || h.check == nil {
 		return
 	}
-	s, cl, ok := h.deps.Check(c.Caster, c.Targets[0], c.Skill)
-	if !ok {
-		return
-	}
-	if s.Engrave(cl, c.Targets[0].ObjectID(), func() (func(), bool) { return h.deps.Seize(s.Castle(), cl) }) {
-		h.deps.Won(s.Castle())
+	if s, cl, ok := h.check(c.Caster, c.Targets[0], c.Skill); ok {
+		s.Engrave(cl, c.Targets[0].ObjectID())
 	}
 }
 

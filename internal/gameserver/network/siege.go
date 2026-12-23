@@ -4,6 +4,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
@@ -295,6 +296,11 @@ func SiegeNotifier(l *GameClientLink) siege.Notifier { return siegeNotices{l: l}
 // The notices reach each player on its own queue, behind the siege states
 // and teleports the siege posted there before them, so a player sees them
 // in the order they were posted.
+
+// Emit shows the players an engraving won a castle. No player gets it
+// inline, not even the engraver on whose queue it may run: it hears the
+// engraving notice posted there first.
+func (n siegeNotices) Emit(ev event.Event) { castleEvents{l: n.l}.Emit(ev) }
 
 // Announce sends m to every player in the world.
 func (n siegeNotices) Announce(m siege.Message) {
