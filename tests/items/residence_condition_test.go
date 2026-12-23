@@ -131,7 +131,7 @@ func TestResidenceItemConditionsGateEquip(t *testing.T) {
 			enterAsClanMember(c)
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(obj, false))
+			c.Send(clientwire.UseItem(obj, false))
 			if tt.equip {
 				// The equip answers with UserInfo and the slot updates.
 				drainUntilQuiet(t, c)
@@ -180,7 +180,7 @@ func TestResidenceScrollConditionsReadOwnership(t *testing.T) {
 			enterAsClanMember(c)
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(scroll, false))
+			c.Send(clientwire.UseItem(scroll, false))
 			frame := c.Read()
 			if tt.cast {
 				assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "MagicSkillUse")

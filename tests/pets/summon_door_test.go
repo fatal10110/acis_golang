@@ -100,7 +100,7 @@ func bootPetDoor(t *testing.T, shots ...modelskill.Definition) (*petWorld, *summ
 func (h *petWorld) selectDoor(t *testing.T, gate *door.Object) {
 	t.Helper()
 	x, y, z := gate.Position()
-	h.client.Send(encodeAction(gate.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(gate.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 }
 
@@ -181,7 +181,7 @@ func TestDoorOnlyActionRefusesOtherTargets(t *testing.T) {
 			if tc.monster {
 				hostile := h.srv.SpawnHostileNPC(t)
 				drainUntilQuiet(t, h.client)
-				h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+				h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 				drainUntilQuiet(t, h.client)
 			}
 			h.client.Send(encodeRequestActionUse(41, false))

@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -79,7 +80,7 @@ func TestOlympiadManagerWhileDraftedIntoMatch(t *testing.T) {
 	send(encodeSelect(manager.ObjectID(), home))
 	bypass := func(command string) [][]byte {
 		t.Helper()
-		return send(encodeHeroBypass("npc_" + strconv.Itoa(int(manager.ObjectID())) + "_" + command))
+		return send(clientwire.Bypass("npc_" + strconv.Itoa(int(manager.ObjectID())) + "_" + command))
 	}
 	for _, tc := range []struct {
 		route  []string
@@ -95,7 +96,7 @@ func TestOlympiadManagerWhileDraftedIntoMatch(t *testing.T) {
 				t.Fatalf("%s opened no page on the way to OlympiadNoble %s", link, choice)
 			}
 		}
-		frames := send(encodeHeroBypass("npc_" + strconv.Itoa(int(manager.ObjectID())) + "_OlympiadNoble " + choice))
+		frames := send(clientwire.Bypass("npc_" + strconv.Itoa(int(manager.ObjectID())) + "_OlympiadNoble " + choice))
 		// The entry countdown of the match runs meanwhile.
 		var ids []int
 		for _, f := range frames {

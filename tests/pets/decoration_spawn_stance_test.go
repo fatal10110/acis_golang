@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -68,7 +69,7 @@ func npcStanceFrames(t *testing.T, frames [][]byte, objID int32) []npcStanceFram
 func TestItemPlacedChristmasTreeEndsWalking(t *testing.T) {
 	t.Parallel()
 	h := bootOwnerWithCollar(t, seedItem{TemplateID: treeKitID, Count: 1})
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	frames := drainFrames(t, h.client)
 	if len(frames) == 0 || frames[0][0] != serverpackets.OpcodeNPCInfo {
 		t.Fatal("placing the tree did not show its NpcInfo first")

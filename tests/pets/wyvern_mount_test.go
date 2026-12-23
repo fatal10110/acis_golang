@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -189,8 +190,8 @@ func TestWyvernMountDisarmsAndGrantsWyvernBreath(t *testing.T) {
 	h := bootWyvernOwner(t, seedItem{TemplateID: riderSwordID, Count: 1}, seedItem{TemplateID: riderShieldID, Count: 1})
 	observer := h.joinSecondPlayer(t, "Watcher")
 
-	h.client.Send(encodeUseItem(h.seededItem(t, riderSwordID), false))
-	h.client.Send(encodeUseItem(h.seededItem(t, riderShieldID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, riderSwordID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, riderShieldID), false))
 	h.client.Send(encodeRequestChangeMoveType(false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeChangeMoveType, "walk ChangeMoveType")
 	h.client.Send(encodeRequestMagicSkillUse(riderToggleSkill))
@@ -212,7 +213,7 @@ func TestWyvernMountDisarmsAndGrantsWyvernBreath(t *testing.T) {
 			rider.WeaponGradePenalty(), rider.SkillLevel(gradePenaltySkill))
 	}
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 
 	var seq []byte
@@ -297,13 +298,13 @@ func TestWyvernMountDropsPendingAttackIntention(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPCAt(t, far)
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(far.X), int32(far.Y), int32(far.Z), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(far.X), int32(far.Y), int32(far.Z), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(far.X), int32(far.Y), int32(far.Z), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(far.X), int32(far.Y), int32(far.Z), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeMoveToPawn, "approach MoveToPawn")
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainUntilQuiet(t, h.client)
 
@@ -336,7 +337,7 @@ func TestWyvernDismountRemovesWyvernBreath(t *testing.T) {
 	if !h.srv.DrivesClock() {
 		t.Skip("starving the mount needs the driven clock")
 	}
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainFrames(t, h.client)
 
@@ -372,13 +373,13 @@ func TestRiderFeedsWyvernByHand(t *testing.T) {
 		t.Skip("draining the gauge needs the driven clock")
 	}
 	observer := h.joinSecondPlayer(t, "Watcher")
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainFrames(t, h.client)
 	wantGauges(t, "first period", feedGauges(t, h.advanceTicks(t, 1)), gaugeAt(wyvernMaxMeal-wyvernRideMealInNormal))
 	drainUntilQuiet(t, observer.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wolfFoodID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wolfFoodID), false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "fed gauge")
 	var seq []byte
 	for _, f := range frames {
@@ -408,15 +409,15 @@ func TestPetFoodRejectedWithoutMatchingMount(t *testing.T) {
 	t.Parallel()
 	h := bootWyvernOwner(t, seedItem{TemplateID: wolfFoodID, Count: 1}, seedItem{TemplateID: striderFoodID, Count: 1})
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wolfFoodID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wolfFoodID), false))
 	assertSystemMessageItem(t, mustRead(t, h.client, "on-foot refusal"), serverpackets.SystemMessageS1CannotBeUsed, wolfFoodID)
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, striderFoodID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, striderFoodID), false))
 	assertSystemMessageItem(t, mustRead(t, h.client, "wrong-food refusal"), serverpackets.SystemMessageS1CannotBeUsed, striderFoodID)
 	drainUntilQuiet(t, h.client)
 

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -118,7 +119,7 @@ func TestServitorPKKillTakesTheOwnersKnifeOffBeforeItsDamageMessage(t *testing.T
 	selectPlayerTarget(t, s.c, s.victimID)
 	// A second click follows the innocent victim, the owner's main target
 	// its servitor's CTRL damage skill needs (Playable.java:405-412).
-	s.c.Send(encodeAction(s.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	s.c.Send(clientwire.Action(s.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	drainUntilQuiet(t, s.c)
 	s.c.Send(encodeRequestActionUse(pkServitorStrikeAction, true))
 	assertKarmaChangeFrames(t, s.c, s.objID, 240)
@@ -319,7 +320,7 @@ func TestServitorOnAttackedProcPKKillTakesTheOwnersKnifeOffBeforeTheProcsDamageM
 	drainUntilQuiet(t, s.c)
 
 	x, y, z := servitor.Position()
-	s.vc.Send(encodeAction(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
+	s.vc.Send(clientwire.Action(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, s.vc)
 	s.vc.Send(encodeAttackRequest(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
 	// The first PK kill adds 240 to the summon kill's karma.

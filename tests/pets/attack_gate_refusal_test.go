@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -65,7 +66,7 @@ func TestPetAttackRefusalTellsOwner(t *testing.T) {
 			}
 			drainUntilQuiet(t, h.client)
 
-			h.client.Send(encodeAction(targetID, x, y, z, false))
+			h.client.Send(clientwire.Action(targetID, x, y, z, false))
 			drainFrames(t, h.client)
 			h.client.Send(encodeRequestActionUse(petAttackAction, false))
 

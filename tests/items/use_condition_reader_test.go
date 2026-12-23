@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -53,7 +54,7 @@ func TestItemUseConditionsFollowConditionReader(t *testing.T) {
 			sword := srv.GiveItem(t, objID, conditionedSwordID, 1)
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(sword, false))
+			c.Send(clientwire.UseItem(sword, false))
 			switch tt.want {
 			case equips:
 				assertFrameOpcode(t, readSkippingEquipNoise(t, c, tt.name), serverpackets.OpcodeUserInfo, tt.name)

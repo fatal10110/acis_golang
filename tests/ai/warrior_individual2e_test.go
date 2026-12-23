@@ -12,9 +12,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/warrior"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The NPC ids the scenarios of the second individual behavior batch's
@@ -251,10 +250,7 @@ func bootArmed(t *testing.T, armed bool, templates ...*npc.Template) *ind2eWorld
 	if !armed {
 		return w
 	}
-	use := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	use.WriteInt32(sword)
-	use.WriteInt32(0)
-	w.srv.Client.Send(use.Bytes())
+	w.srv.Client.Send(clientwire.UseItem(sword, false))
 	w.srv.AdvanceUntil(t, "the sword in the right hand", func() bool {
 		var hand int32
 		w.srv.RunScript(t, w.player.ObjectID(), "Ind1Director", func(_ *script.Script, p *script.Player) { hand = p.RightHandItemID() })

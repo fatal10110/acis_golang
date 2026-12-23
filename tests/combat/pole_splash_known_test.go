@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -30,7 +31,7 @@ func TestPoleHitOnASplashTargetLeavingTheKnownListInFlight(t *testing.T) {
 	c, objID := srv.Client, srv.SoleObjectID(t)
 	pole := srv.GiveItem(t, objID, splashPoleID, 1)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(pole, false))
+	c.Send(clientwire.UseItem(pole, false))
 	drainUntilQuiet(t, c)
 
 	primary := srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 30, Y: hostileY, Z: hostileZ})
@@ -50,7 +51,7 @@ func TestPoleHitOnASplashTargetLeavingTheKnownListInFlight(t *testing.T) {
 	hitAt := time.Duration(playerAttackMillis(t, srv, objID)/2) * time.Millisecond
 
 	targetHostile(t, c, primary.ObjectID())
-	c.Send(encodeAction(primary.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(primary.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	swing := readUntilOwnAttack(t, c, objID, "the pole swing")
 	r := wireReader(swing[1:])
 	r.ReadInt32() // attacker

@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -56,7 +57,7 @@ func TestHerbPickupConsumesWithoutStoring(t *testing.T) {
 	srv, objID, groundID := bootHerbField(t)
 	c := srv.Client
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 
@@ -110,7 +111,7 @@ func TestHerbPickupMirrorsOntoServitor(t *testing.T) {
 	srv.State.Spawn(servitor, spawnX, spawnY, spawnZ, 0)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 

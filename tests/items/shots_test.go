@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -21,7 +22,7 @@ func bootShotRig(t *testing.T, shotTemplate int32, shotCount int32) (*gameserver
 	shot := srv.GiveItem(t, objID, shotTemplate, shotCount)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)
@@ -39,7 +40,7 @@ func TestUseSoulshotChargesWeaponAndConsumes(t *testing.T) {
 	c := srv.Client
 	objID := srv.SoleObjectID(t)
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "EnabledSoulshot")
 	if id := systemMessageID(t, frame); id != serverpackets.SystemMessageEnabledSoulshot {
@@ -54,7 +55,7 @@ func TestUseSoulshotChargesWeaponAndConsumes(t *testing.T) {
 	}
 
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		reply := queued[0]
 		t.Fatalf("second use while charged replied %x, want no reply at all", reply)
@@ -69,7 +70,7 @@ func TestUseSoulshotGradeMismatchIsRejected(t *testing.T) {
 	srv, shot := bootShotRig(t, 1464, 10)
 	c := srv.Client
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSoulshotsGradeMismatch)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "grade mismatch")
 	barrier(t, c)
@@ -111,7 +112,7 @@ func TestUseSoulshotNotEnoughWithAutoDisablesAuto(t *testing.T) {
 	onPlayerQueue(t, srv, srv.SoleObjectID(t), func(pc *player.Character) { pc.SetAutoSoulShot(1463, true) })
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	assertExAutoSoulShot(t, c.Read(), 1463, false)
 	assertSystemMessageItem(t, c.Read(), serverpackets.SystemMessageAutoUseOfItemCancelled, 1463)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "failed consume")
@@ -145,7 +146,7 @@ func TestUseBeastSoulshotChargesSummonAndConsumes(t *testing.T) {
 	srv.State.AddSummon(objID, servitor)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "PetUsesS1")
 	if id := systemMessageID(t, frame); id != serverpackets.SystemMessagePetUsesS1 {
@@ -180,7 +181,7 @@ func TestUseBeastSoulshotWithoutSummonIsRejected(t *testing.T) {
 	shot := srv.GiveItem(t, objID, 6645, 10)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessagePetsNotAvailableAtThisTime)
 	if inst := mustFindItem(t, srv, objID, shot); inst.Count != 10 {
 		t.Fatalf("beast shot count after rejection = %d, want 10", inst.Count)

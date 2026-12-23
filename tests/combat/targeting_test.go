@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -74,7 +75,7 @@ func TestSecondActionClickAttacksSelectedTarget(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 
 	srv.AdvanceUntil(t, "second-click swing damage", func() bool { return hostile.CurrentHP() < hostile.MaxHP() })
@@ -96,7 +97,7 @@ func TestSecondActionClickWalksTowardDistantTarget(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "MoveToPawn"), serverpackets.OpcodeMoveToPawn, "MoveToPawn")
 	drainUntilQuiet(t, c)
 }
@@ -125,7 +126,7 @@ func TestSittingPlayerCannotAttackSelectedTarget(t *testing.T) {
 	sitPlayer(t, c)
 
 	before := hostile.CurrentHP()
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "sitting attack ActionFailed"), serverpackets.OpcodeActionFailed, "sitting attack ActionFailed")
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("sitting attack produced opcode %#x after ActionFailed, want silence", queued[0][0])
@@ -152,7 +153,7 @@ func TestSittingPlayerCannotApproachSelectedTarget(t *testing.T) {
 	targetHostile(t, c, hostile.ObjectID())
 	sitPlayer(t, c)
 
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "sitting approach ActionFailed"), serverpackets.OpcodeActionFailed, "sitting approach ActionFailed")
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("sitting approach produced opcode %#x after ActionFailed, want silence", queued[0][0])

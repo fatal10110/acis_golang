@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -71,8 +72,8 @@ func stockDropVictim(t *testing.T, srv *gameservertest.Server, c *scriptedClient
 	srv.GiveItem(t, id, dropQuestID, 1)
 	srv.GiveItem(t, id, item.AdenaID, 1000)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(v.sword, false))
-	c.Send(encodeUseItem(v.tunic, false))
+	c.Send(clientwire.UseItem(v.sword, false))
+	c.Send(clientwire.UseItem(v.tunic, false))
 	drainUntilQuiet(t, c)
 	inv := victimCharacter(t, srv, id).Inventory()
 	for _, objectID := range []int32{v.sword, v.tunic} {

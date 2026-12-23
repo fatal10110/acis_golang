@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -62,9 +63,9 @@ func moveToPawnFields(t *testing.T, frame []byte) (objectID, targetID int32, dis
 func clickOwnedPet(t *testing.T, h *petWorld, pet *summon.Actor, shift bool) [][]byte {
 	t.Helper()
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), shift))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), shift))
 	return drainFrames(t, h.client)
 }
 
@@ -201,7 +202,7 @@ func TestOwnedPetInteractApproachRerunsAfterWeaponToggle(t *testing.T) {
 	if !hasOpcode(frames, serverpackets.OpcodeMoveToPawn) {
 		t.Fatalf("click at 300 = opcodes %x, want an approach", frameOpcodes(frames))
 	}
-	h.client.Send(encodeUseItem(sword, false))
+	h.client.Send(clientwire.UseItem(sword, false))
 	frames = drainFrames(t, h.client)
 	var order []byte
 	for _, f := range frames {

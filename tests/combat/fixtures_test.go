@@ -11,6 +11,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -69,7 +70,7 @@ func spawnRewardedNPC(t *testing.T, srv *gameservertest.Server, rewardExp, rewar
 // StatusUpdate. It returns the monster's max HP as reported.
 func targetHostile(t *testing.T, c *scriptedClient, hostileID int32) int32 {
 	t.Helper()
-	c.Send(encodeAction(hostileID, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostileID, hostileX, hostileY, hostileZ, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeValidateLocation, "click ValidateLocation")
 	frame = c.Read()

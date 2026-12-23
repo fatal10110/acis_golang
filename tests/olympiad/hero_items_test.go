@@ -9,6 +9,7 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 )
 
@@ -55,7 +56,7 @@ func TestHeroItemNeedsAnActiveHero(t *testing.T) {
 			c := srv.Client
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(blade))
+			c.Send(clientwire.UseItem(blade, false))
 			ids := systemMessageIDs(drainFrames(t, c))
 			srv.FlushItems(t)
 			loc, _ := itemLocation(t, srv, blade)

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -133,7 +134,7 @@ func TestServitorSummonedAfterOwnerWalkedAttacksOnOrder(t *testing.T) {
 	hostile := o.srv.SpawnHostileNPCAt(t, location.Location{X: x + 250, Y: y, Z: z})
 	drainUntilQuiet(t, o.client)
 
-	o.client.Send(encodeAction(hostile.ObjectID(), int32(x), int32(y), int32(z), false))
+	o.client.Send(clientwire.Action(hostile.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, o.client)
 	o.client.Send(encodeRequestActionUse(servitorAttackAction, false))
 	o.srv.AdvanceUntil(t, "the servitor's swing", func() bool {

@@ -5,16 +5,10 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
-
-func encodeJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
-}
 
 func encodeAnswerJoinParty(response int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestAnswerJoinParty)
@@ -41,7 +35,7 @@ func (w *warriorWorld) joinMate(t *testing.T) {
 	w.srv.ReadQueued(t, mate)
 	w.srv.ReadQueued(t, w.srv.Client)
 
-	w.srv.Client.Send(encodeJoinParty("Mate"))
+	w.srv.Client.Send(clientwire.JoinParty("Mate", 0))
 	w.srv.ReadQueued(t, mate)
 	mate.Send(encodeAnswerJoinParty(1))
 	w.srv.ReadQueued(t, mate)

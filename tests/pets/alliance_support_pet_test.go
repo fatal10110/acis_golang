@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/ketraorcsupport"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -66,7 +67,7 @@ func TestKetraSoldierPetrifiesAnAllysSummon(t *testing.T) {
 	footman := srv.SpawnHostileNPCTemplateAt(t, tmpl, location.Location{X: x - 200, Y: y, Z: z})
 	srv.InstallNPCCastSeam(t, footman, defs)
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainFrames(t, h.client)
 
 	startWolfStrike(t, h)

@@ -14,6 +14,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -271,7 +272,7 @@ func TestRecipeItemRegistersRecipe(t *testing.T) {
 	scrolls := srv.GiveItem(t, objID, commonRecipeItemID, 2)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scrolls, false))
+	c.Send(clientwire.UseItem(scrolls, false))
 	assertSysMsg(t, c.Read(), serverpackets.SystemMessageS1Added, itemNameParam(commonRecipeItemID))
 	if typ, _, ids := recipeBookList(t, c.Read()); typ != 1 || !slices.Equal(ids, []int32{commonRecipeID}) {
 		t.Fatalf("common page after register = type %d ids %v", typ, ids)
@@ -285,7 +286,7 @@ func TestRecipeItemRegistersRecipe(t *testing.T) {
 		t.Fatalf("recipe item count = %d, want 1", inst.Count)
 	}
 
-	c.Send(encodeUseItem(scrolls, false))
+	c.Send(clientwire.UseItem(scrolls, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageRecipeAlreadyRegistered)
 	barrier(t, c)
 	srv.FlushItems(t)
@@ -334,7 +335,7 @@ func TestRecipeItemRegisterRefusals(t *testing.T) {
 			scroll := srv.GiveItem(t, objID, tc.itemID, 1)
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(scroll, false))
+			c.Send(clientwire.UseItem(scroll, false))
 			tc.check(t, c.Read())
 			barrier(t, c)
 			srv.FlushItems(t)

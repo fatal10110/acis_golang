@@ -19,6 +19,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -201,10 +202,10 @@ func bootFishingSpec(t *testing.T, spec fishingSpec, opts ...gameservertest.Opti
 	r.shotD = srv.GiveItem(t, r.objID, fishShotD, 3)
 	r.shotC = srv.GiveItem(t, r.objID, fishShotC, 1)
 	startInWorld(t, r.c)
-	r.c.Send(encodeUseItem(r.rod, false))
+	r.c.Send(clientwire.UseItem(r.rod, false))
 	drainUntilQuiet(t, r.c)
 	if spec.equipLure {
-		r.c.Send(encodeUseItem(r.lure, false))
+		r.c.Send(clientwire.UseItem(r.lure, false))
 		drainUntilQuiet(t, r.c)
 	}
 	return r
@@ -363,7 +364,7 @@ func TestFishingCastBiteFightAndCatch(t *testing.T) {
 		t.Fatalf("fight second = %q", tick)
 	}
 
-	r.c.Send(encodeUseItem(r.shotD, false))
+	r.c.Send(clientwire.UseItem(r.shotD, false))
 	requireEvents(t, "fishing shot", fishingEvents(t, r.c), "skill use 2182")
 
 	// A charged shot doubles the first pump: 24 * 1.1 * 2 = 52.8.
@@ -442,7 +443,7 @@ func TestFishingCastRefusals(t *testing.T) {
 		want      string
 	}{
 		{name: "no rod", equipLure: true, setup: func(t *testing.T, r *fishingRig) {
-			r.c.Send(encodeUseItem(r.rod, false))
+			r.c.Send(clientwire.UseItem(r.rod, false))
 			drainUntilQuiet(t, r.c)
 		}, want: "msg 1453"},
 		// An open store already refuses the cast request itself, so the
@@ -476,15 +477,15 @@ func TestFishShotRefusals(t *testing.T) {
 	r := bootFishing(t)
 	shotC := r.shotC
 
-	r.c.Send(encodeUseItem(shotC, false))
+	r.c.Send(clientwire.UseItem(shotC, false))
 	requireEvents(t, "wrong grade", fishingEvents(t, r.c), "msg 1479", "action failed")
-	r.c.Send(encodeUseItem(r.shotD, false))
+	r.c.Send(clientwire.UseItem(r.shotD, false))
 	requireEvents(t, "charge", fishingEvents(t, r.c), "skill use 2182")
-	r.c.Send(encodeUseItem(r.shotD, false))
+	r.c.Send(clientwire.UseItem(r.shotD, false))
 	requireEvents(t, "already charged", fishingEvents(t, r.c))
-	r.c.Send(encodeUseItem(r.rod, false))
+	r.c.Send(clientwire.UseItem(r.rod, false))
 	drainUntilQuiet(t, r.c)
-	r.c.Send(encodeUseItem(r.shotD, false))
+	r.c.Send(clientwire.UseItem(r.shotD, false))
 	requireEvents(t, "no rod", fishingEvents(t, r.c), "action failed")
 	r.srv.FlushItems(t)
 	if inst := mustFindItem(t, r.srv, r.objID, r.shotD); inst.Count != 2 {

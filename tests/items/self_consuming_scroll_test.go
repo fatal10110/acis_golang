@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -79,7 +80,7 @@ func TestSelfConsumingScrollCasts(t *testing.T) {
 			scroll := srv.GiveItem(t, objID, gameservertest.SelfConsumingScrollID, tc.count)
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(scroll, false))
+			c.Send(clientwire.UseItem(scroll, false))
 			assertMagicSkillUseSelf(t, c.Read(), objID, selfConsumingSkillID, 1, 500, 0)
 			assertFrameOpcode(t, c.Read(), serverpackets.OpcodeSetupGauge, "SetupGauge")
 			tc.check(t, c.Read())

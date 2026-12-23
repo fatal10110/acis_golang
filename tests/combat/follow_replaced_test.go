@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -40,7 +41,7 @@ func (p clickPair) startFollowing(t *testing.T) {
 	p.walkVictimAway(t, 300)
 	selectPlayerTarget(t, p.c, p.victimID)
 	drainUntilQuiet(t, p.c)
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, p.c, "follow ActionFailed"), serverpackets.OpcodeActionFailed, "follow ActionFailed")
 	p.tickUntil(t, "the follower reaching the target", func() bool {
 		// 2D: the follow walk now stops short of the target mid-leg, where
@@ -149,11 +150,11 @@ func TestMidSwingCastReplacesQueuedFollow(t *testing.T) {
 	hostile := p.srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 20, Y: hostileY, Z: hostileZ})
 	drainUntilQuiet(t, p.c)
 	targetHostile(t, p.c, hostile.ObjectID())
-	p.c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, p.c, p.attackerID)
 
 	selectPlayerTarget(t, p.c, p.victimID)
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, p.c, "queued follow ActionFailed"), serverpackets.OpcodeActionFailed, "queued follow ActionFailed")
 	p.c.Send(encodeRequestMagicSkillUse(midSwingSkillID, false, false))
 	assertFrameOpcode(t, mustRead(t, p.c, "queued cast ActionFailed"), serverpackets.OpcodeActionFailed, "queued cast ActionFailed")
@@ -205,7 +206,7 @@ func TestWeaponToggleRestartsFollow(t *testing.T) {
 	})
 	p.startFollowing(t)
 
-	p.c.Send(encodeUseItem(sword, false))
+	p.c.Send(clientwire.UseItem(sword, false))
 	p.srv.Settle(t)
 	frames := readQuiet(p.c)
 	equipped := -1

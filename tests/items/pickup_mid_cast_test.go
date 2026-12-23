@@ -43,10 +43,10 @@ func TestMidCastPickupRunsAtCastEnd(t *testing.T) {
 			groundID := soleGroundObjectID(t, srv)
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(potion, false))
+			c.Send(clientwire.UseItem(potion, false))
 			for frame := c.Read(); frame[0] != serverpackets.OpcodeMagicSkillUse; frame = c.Read() {
 			}
-			c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+			c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 			// The cast's own start frames may still be ahead of the answer.
 			for frame := c.Read(); frame[0] != serverpackets.OpcodeActionFailed; frame = c.Read() {
 				if frame[0] == serverpackets.OpcodeGetItem || frame[0] == serverpackets.OpcodeMagicSkillLaunched {
@@ -166,10 +166,10 @@ func bootPickupQueuedMidCast(t *testing.T, back int) (*gameservertest.Server, in
 	groundID := soleGroundObjectID(t, srv)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	for frame := c.Read(); frame[0] != serverpackets.OpcodeMagicSkillUse; frame = c.Read() {
 	}
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	for frame := c.Read(); frame[0] != serverpackets.OpcodeActionFailed; frame = c.Read() {
 	}
 	if !srv.PlayerCastingNow(t, objID) {

@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -104,7 +105,7 @@ func TestBowFireConsumesArrowAndMPAndSendsGauge(t *testing.T) {
 
 func equipAndFlush(t *testing.T, srv *gameservertest.Server, c *scriptedClient, objectID int32) {
 	t.Helper()
-	c.Send(encodeUseItem(objectID, false))
+	c.Send(clientwire.UseItem(objectID, false))
 	drainUntilQuiet(t, c)
 	srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, c)

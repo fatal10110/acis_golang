@@ -119,7 +119,7 @@ func TestFollowRequestWaitsForStandUp(t *testing.T) {
 	p.srv.SettlePosture(t, p.attackerID)
 	p.c.Send(encodeRequestChangeWaitType(true))
 	assertFrameOpcode(t, p.c.Read(), serverpackets.OpcodeChangeWaitType, "stand")
-	p.c.Send(encodeAction(p.victimID, 10, 20, 30, false))
+	p.c.Send(clientwire.Action(p.victimID, 10, 20, 30, false))
 	assertFrameOpcode(t, p.c.Read(), serverpackets.OpcodeActionFailed, "queued follow")
 	if x, _, _ := p.srv.PlayerPosition(t, p.attackerID); x != playerOrigin.X {
 		t.Fatalf("follower moved during stand-up to x=%d", x)
@@ -139,7 +139,7 @@ func TestSitRequestWaitsForSwing(t *testing.T) {
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: 40, Y: 20, Z: 30})
 	drainUntilQuiet(t, c)
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), 10, 20, 30, false))
+	c.Send(clientwire.Action(hostile.ObjectID(), 10, 20, 30, false))
 	assertAttackBy(t, c, objID)
 	c.Send(encodeRequestChangeWaitType(false))
 	for _, frame := range testsupport.SyncBarrierFrames(t, c, func() {

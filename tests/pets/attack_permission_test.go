@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -118,10 +119,10 @@ func TestPetInsideArenaIsAttackedWithoutForce(t *testing.T) {
 	}
 	x, y, z := pet.Position()
 
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, other.client)
 	full := pet.HP()
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	h.srv.AdvanceUntil(t, "plain attack landing on a pet inside an arena", func() bool { return pet.HP() < full })
 }
 
@@ -202,7 +203,7 @@ func TestKarmaOwnersPetCannotAttackBlessedLowLevelPlayer(t *testing.T) {
 			drainUntilQuiet(t, h.client)
 			x, y, z := victim.actor.Position()
 
-			h.client.Send(encodeAction(victim.id, int32(x), int32(y), int32(z), false))
+			h.client.Send(clientwire.Action(victim.id, int32(x), int32(y), int32(z), false))
 			drainUntilQuiet(t, h.client)
 			h.client.Send(encodeRequestActionUse(petAttackAction, false))
 

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -39,7 +40,7 @@ func (h *petWorld) toggleFollow(t *testing.T) {
 // attackSelected selects targetID at (x,y,z) and commands the pet to attack it.
 func (h *petWorld) attackSelected(t *testing.T, targetID, x, y, z int32) {
 	t.Helper()
-	h.client.Send(encodeAction(targetID, x, y, z, false))
+	h.client.Send(clientwire.Action(targetID, x, y, z, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 	h.handled(t)

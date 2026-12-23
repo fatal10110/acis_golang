@@ -44,7 +44,7 @@ func TestUseSPScrollGrantsSPAndConsumes(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, spScrollItemID, 2)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	// The reuse field scales with casting speed, so only the identity and the
 	// static hit time are pinned here.
 	frame := c.Read()
@@ -149,7 +149,7 @@ func TestHealCastSpendsChargedSpiritshot(t *testing.T) {
 	weapon := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)
@@ -203,7 +203,7 @@ func TestHealCastWithBlessedSpiritshotAddsHealSpsBonus(t *testing.T) {
 	weapon := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)
@@ -277,7 +277,7 @@ func TestContinuousAndDisablerCastsSpendChargedSpiritshot(t *testing.T) {
 			weapon := srv.GiveItem(t, objID, 30, 1)
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(weapon, false))
+			c.Send(clientwire.UseItem(weapon, false))
 			assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 			srv.InventoryUpdates.Tick()
 			readInventoryUpdateFor(t, c, weapon, 1)

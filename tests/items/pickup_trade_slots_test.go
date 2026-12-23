@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Reference for the tests below (#4972): PlayerAI.thinkPickUp checks the
@@ -47,7 +48,7 @@ func TestPickupSlotsFullWinsOverOpenTrade(t *testing.T) {
 	c := srv.Client
 	srv.SetInventorySlotLimit(t, objID, 1)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "slots-full lead")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSlotsFull)
 	assertNoFrame(t, c, "after the slots-full refusal")
@@ -65,7 +66,7 @@ func TestHerbPickupRejectedWhileTrading(t *testing.T) {
 	c := srv.Client
 	srv.SetInventorySlotLimit(t, objID, 0)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "trading herb pickup lead")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotPickupOrUseItemTrading)
 	assertNoFrame(t, c, "after the trading refusal")

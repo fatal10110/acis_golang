@@ -89,13 +89,13 @@ func TestOverloadedPlayerApproachesNothing(t *testing.T) {
 
 	targetHostile(t, c, hostile.ObjectID())
 	drainUntilQuiet(t, c)
-	assertRefusedApproach(t, srv, c, encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false), false, "attack")
+	assertRefusedApproach(t, srv, c, clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false), false, "attack")
 	assertRefusedApproach(t, srv, c, encodeRequestMagicSkillUse(queueOneSkillID, false, false), true, "cast")
 	if got := hostile.CurrentHP(); got != hostile.MaxHP() {
 		t.Fatalf("hostile HP = %d, want untouched %d", got, hostile.MaxHP())
 	}
 
-	c.Send(encodeAction(folk.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(folk.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	drainUntilQuiet(t, c)
-	assertRefusedApproach(t, srv, c, encodeAction(folk.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false), true, "interact")
+	assertRefusedApproach(t, srv, c, clientwire.Action(folk.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false), true, "interact")
 }

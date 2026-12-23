@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -125,10 +126,10 @@ func TestFormalWearGreysSkillList(t *testing.T) {
 	c := srv.Client
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(objects[formalWearID], false))
+	c.Send(clientwire.UseItem(objects[formalWearID], false))
 	assertSkillListDisabled(t, collectUntilQuiet(t, c), 1)
 
-	c.Send(encodeUseItem(objects[formalWearID], false))
+	c.Send(clientwire.UseItem(objects[formalWearID], false))
 	assertSkillListDisabled(t, collectUntilQuiet(t, c), 0)
 }
 
@@ -175,13 +176,13 @@ func TestFormalWearRefusesArmorPieces(t *testing.T) {
 	objID := srv.SoleObjectID(t)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(objects[formalWearID], false))
+	c.Send(clientwire.UseItem(objects[formalWearID], false))
 	drainUntilQuiet(t, c)
 	srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, c)
 
 	for _, id := range []int32{leatherHelmetID, shortGlovesID, leatherPantsID} {
-		c.Send(encodeUseItem(objects[id], false))
+		c.Send(clientwire.UseItem(objects[id], false))
 		assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotEquipItemDueToBadCondition)
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeUserInfo, "refusal UserInfo")
 		for _, f := range collectUntilQuiet(t, c) {
@@ -226,12 +227,12 @@ func TestFormalWearYieldsToHandItems(t *testing.T) {
 			objID := srv.SoleObjectID(t)
 			startInWorld(t, c)
 
-			c.Send(encodeUseItem(objects[formalWearID], false))
+			c.Send(clientwire.UseItem(objects[formalWearID], false))
 			drainUntilQuiet(t, c)
 			srv.InventoryUpdates.Tick()
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(objects[tc.id], false))
+			c.Send(clientwire.UseItem(objects[tc.id], false))
 			assertSkillListDisabled(t, collectUntilQuiet(t, c), 0)
 			srv.InventoryUpdates.Tick()
 			frames := collectUntilQuiet(t, c)

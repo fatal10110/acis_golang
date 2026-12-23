@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -97,13 +98,7 @@ func encodeGameStart() []byte {
 }
 
 func encodeFolkAction(objectID int32, at location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
 // cycle runs one AI task cycle and returns the frames it sent the player.

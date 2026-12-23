@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -64,7 +65,7 @@ func TestAssassinServitorBuffCritsFromBehindOnly(t *testing.T) {
 					return 0
 				})
 			})
-			h.client.Send(encodeAction(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+			h.client.Send(clientwire.Action(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 			drainFrames(t, h.client)
 			h.client.Send(encodeRequestActionUse(petAttackAction, false))
 

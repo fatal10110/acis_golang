@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -197,10 +198,10 @@ func TestWorkshopCraftsForCustomer(t *testing.T) {
 	t.Parallel()
 	w := openWorkshop(t, 500, 2)
 
-	w.customer.Send(encodeAction(w.crafterID, spawnX, spawnY, spawnZ, false))
+	w.customer.Send(clientwire.Action(w.crafterID, spawnX, spawnY, spawnZ, false))
 	drainUntilQuiet(t, w.customer)
 	drainUntilQuiet(t, w.crafter)
-	w.customer.Send(encodeAction(w.crafterID, spawnX, spawnY, spawnZ, false))
+	w.customer.Send(clientwire.Action(w.crafterID, spawnX, spawnY, spawnZ, false))
 	list := lastFrame(t, collectUntilQuiet(t, w.customer), serverpackets.OpcodeRecipeShopSellList, "workshop window")
 	r := wire.NewReader(list[1:])
 	crafter, _, maxMP, adena, rows := r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()
@@ -373,7 +374,7 @@ func TestWorkshopLocksRecipeBook(t *testing.T) {
 	barrier(t, c)
 	// Using the recipe item stops at UseItem's own store gate, ahead of the
 	// recipe handler's workshop lock.
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageItemsUnavailableForStore)
 	barrier(t, c)
 	c.Send(encodeRecipeRequest(clientpackets.OpcodeRequestRecipeItemMakeSelf, commonRecipeID))

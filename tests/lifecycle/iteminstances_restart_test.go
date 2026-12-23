@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -46,7 +47,7 @@ func TestItemInstanceDecaySurvivesRestart(t *testing.T) {
 	sword := giveShadowSword(t, srv, objID)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	drainUntilQuiet(t, c)
 

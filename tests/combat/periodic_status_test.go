@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -26,7 +27,7 @@ func TestHostileHealOverTimeTickRefreshesTargeterBar(t *testing.T) {
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
 
-	c.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	statuses, _ := statusFramesFor(t, c, id)
 	assertStatusFrames(t, "target select", statuses, statusFixture(id, wantMaxHP, 440, wantCurHP, 400))
 	drainUntilQuiet(t, w)
@@ -70,7 +71,7 @@ func TestHostileHealEffectRefreshesTargeterBar(t *testing.T) {
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
 
-	c.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	statuses, _ := statusFramesFor(t, c, id)
 	assertStatusFrames(t, "target select", statuses, statusFixture(id, wantMaxHP, 440, wantCurHP, 400))
 	drainUntilQuiet(t, w)

@@ -51,7 +51,7 @@ func TestCollarWhileTeleportingAnswersActionFailedThenSummonAPet(t *testing.T) {
 		t.Fatal("SetTeleporting(true) reported no change")
 	}
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, drainFrames(t, h.client), "collar while teleporting")
 	assertCollarRefusedUnspent(t, h, mpBefore, "the collar used while teleporting")
 }
@@ -80,7 +80,7 @@ func TestCollarWhileImmobileUntilAttackedIsSilent(t *testing.T) {
 	}
 	drainFrames(t, h.client)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	if frames := drainFrames(t, h.client); len(frames) != 0 {
 		t.Fatalf("collar while immobile until attacked = opcodes %x, want silence", frameOpcodes(frames))
 	}
@@ -97,7 +97,7 @@ func TestHeldCollarResumedWhileTeleportingGoesIdle(t *testing.T) {
 	mpBefore := h.srv.PlayerCurrentMP(t, h.ownerID)
 	startOwnerStandUp(t, h)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, h.srv.ReadQueued(t, h.client), "collar mid stand-up")
 	owner := h.character(t)
 	if !owner.SetTeleporting(true) {
@@ -128,7 +128,7 @@ func TestHeldCollarDroppedByTeleport(t *testing.T) {
 	mpBefore := h.srv.PlayerCurrentMP(t, h.ownerID)
 	startOwnerStandUp(t, h)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, h.srv.ReadQueued(t, h.client), "collar mid stand-up")
 
 	x, y, z := h.srv.PlayerPosition(t, h.ownerID)

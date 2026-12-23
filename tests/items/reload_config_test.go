@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -87,14 +88,14 @@ func TestReloadConfigCraftingEnabled(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, commonRecipeItemID, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	if id, text := textSysMsg(t, c.Read()); id != serverpackets.SystemMessageS1 || text != "Crafting is disabled, you cannot register this recipe." {
 		t.Fatalf("register before the reload = %d %q", id, text)
 	}
 	barrier(t, c)
 
 	reloadConfig(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	drainUntilQuiet(t, c)
 	if got := savedRecipes(t, srv, objID); len(got) != 1 || got[0] != commonRecipeID {
 		t.Fatalf("saved recipes after the reload = %v, want [%d]", got, commonRecipeID)

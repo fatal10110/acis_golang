@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -94,7 +95,7 @@ func TestDropGroundItemRoundTrip(t *testing.T) {
 	// Pickup: click the ground item. The click is in range, so it collects
 	// immediately: ActionFailed releases the pending action, GetItem plays
 	// the collection.
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	reply := c.Read()
 	assertFrameOpcode(t, reply, serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	reply = c.Read()
@@ -264,7 +265,7 @@ func TestPickupWalksToDistantGroundItem(t *testing.T) {
 	})
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pending-action release")
 
 	// The approach walk runs before the collection resolves.
@@ -312,7 +313,7 @@ func TestPickupRejectsLootLockedByOtherOwner(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	groundID := soleGroundObjectID(t, srv)
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "loot-locked pickup")
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "failed-pickup SystemMessage")
@@ -350,7 +351,7 @@ func TestPickupRejectedWhileTrading(t *testing.T) {
 
 	openTrade(t, c, observer, objID, second.ID)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "trading pickup gate")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotPickupOrUseItemTrading)
 
@@ -374,7 +375,7 @@ func TestPickupSlotsFullRejection(t *testing.T) {
 	drainUntilQuiet(t, c)
 	groundID := soleGroundObjectID(t, srv)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "slots-full lead")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSlotsFull)
 
@@ -415,7 +416,7 @@ func TestPickupAttentionAnnouncedToObservers(t *testing.T) {
 	drainUntilQuiet(t, observer)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	pickerFrames := collectUntilQuiet(t, c)
 	observerFrames := collectUntilQuiet(t, observer)
@@ -527,7 +528,7 @@ func TestPickupAttentionSkippedForEtcItems(t *testing.T) {
 	groundID := r.ReadInt32()
 	drainUntilQuiet(t, observer)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 
@@ -584,7 +585,7 @@ func TestPackageSendableList(t *testing.T) {
 	weapon := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	readSkippingEquipNoise(t, c, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)

@@ -38,10 +38,7 @@ func TestLogoutHoldingPartyInviteCancelsTrade(t *testing.T) {
 			inviter, _ := h.third(t, "player3", "Inviter")
 			h.startTrade(t)
 
-			w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-			w.WriteString("TraderTwo")
-			w.WriteInt32(0)
-			inviter.Send(w.Bytes())
+			inviter.Send(clientwire.JoinParty("TraderTwo", 0))
 			assertSystemMessageText(t, inviter.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "TraderTwo")
 			assertFrameOpcode(t, h.second.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 			clock.Add(int64(tc.elapsed))

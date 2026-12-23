@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -20,7 +21,7 @@ func commandPetOnto(t *testing.T, h *petWorld, petActor *summon.Actor, victim se
 	t.Helper()
 	setSummonRoll(t, h.srv, h.ownerID, petActor, func(n int) int { return n - 1 })
 	x, y, z := victim.actor.Position()
-	h.client.Send(encodeAction(victim.id, int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(victim.id, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, true))
 	h.srv.AdvanceUntil(t, "the pet's first swing at the player", petActor.IsAttackingNow)
@@ -74,11 +75,11 @@ func TestPlainClickOnAnotherPlayersPetFollowsIt(t *testing.T) {
 	h, petActor := bootFollowingPet(t)
 	other := h.joinSecondPlayer(t, "Follower")
 	x, y, z := petActor.Position()
-	other.client.Send(encodeAction(petActor.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(petActor.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, other.client)
 	full := petActor.HP()
 
-	other.client.Send(encodeAction(petActor.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(petActor.ObjectID(), int32(x), int32(y), int32(z), false))
 	assertFrameOpcode(t, mustRead(t, other.client, "follow ActionFailed"), serverpackets.OpcodeActionFailed, "follow ActionFailed")
 
 	ox, oy, oz := h.srv.PlayerPosition(t, h.ownerID)

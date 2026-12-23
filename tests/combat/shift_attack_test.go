@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -49,7 +50,7 @@ func TestShiftAttackOnDistantTargetFailsWithoutWalking(t *testing.T) {
 		name   string
 		encode func(objectID int32, x, y, z int32, shift bool) []byte
 	}{
-		{"Action", encodeAction},
+		{"Action", clientwire.Action},
 		{"AttackRequest", encodeAttackRequest},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

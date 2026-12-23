@@ -12,6 +12,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -73,7 +74,7 @@ func boxChestTemplate() *npc.Template {
 // selectAt clicks objectID once and drains the selection answer.
 func selectAt(t *testing.T, c *testsupport.ScriptedClient, objectID int32, at location.Location) {
 	t.Helper()
-	c.Send(encodeAction(objectID, int32(at.X), int32(at.Y), int32(at.Z), false))
+	c.Send(clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainUntilQuiet(t, c)
 }
 
@@ -131,7 +132,7 @@ func TestChestKeyUnlocksTargetedChest(t *testing.T) {
 	drainUntilQuiet(t, c)
 	selectAt(t, c, chest.ObjectID(), targetCastSpot)
 
-	c.Send(encodeUseItem(key, false))
+	c.Send(clientwire.UseItem(key, false))
 	assertTargetCast(t, c, objID, chest.ObjectID(), 2065, 500)
 	srv.AdvanceUntil(t, "unlock claims the chest", chest.Interacted)
 	srv.Settle(t)
@@ -200,7 +201,7 @@ func TestChestKeyRefusals(t *testing.T) {
 			startInWorld(t, c)
 			tc.setup(t, srv, objID)
 
-			c.Send(encodeUseItem(key, false))
+			c.Send(clientwire.UseItem(key, false))
 			assertRefusedAlone(t, srv, objID, tc.message, tc.name)
 			assertItemCount(t, srv, objID, key, 3)
 		})
@@ -225,7 +226,7 @@ func TestSoulCrystalCastsOnTarget(t *testing.T) {
 		t.Fatalf("fixture MP = %d, below Soul Crystal's 26", mp)
 	}
 
-	c.Send(encodeUseItem(crystal, true))
+	c.Send(clientwire.UseItem(crystal, true))
 	assertTargetCast(t, c, objID, mob.ObjectID(), 2096, 1200)
 	if !castCtrl(t, srv, objID) {
 		t.Fatal("crystal cast lost the UseItem Ctrl modifier")
@@ -238,7 +239,7 @@ func TestSoulCrystalCastsOnTarget(t *testing.T) {
 	// Soul Crystal's 3 s reuse is running: using the crystal again at once
 	// is refused with S1_PREPARED_FOR_REUSE, starts no cast and spends no
 	// MP.
-	c.Send(encodeUseItem(crystal, true))
+	c.Send(clientwire.UseItem(crystal, true))
 	for {
 		frame := c.ReadWithTimeout(3 * time.Second)
 		if frame == nil {
@@ -292,7 +293,7 @@ func TestSoulCrystalRefusals(t *testing.T) {
 			}
 			mp := srv.PlayerCurrentMP(t, objID)
 
-			c.Send(encodeUseItem(crystal, true))
+			c.Send(clientwire.UseItem(crystal, true))
 			assertRefusedAlone(t, srv, objID, serverpackets.SystemMessageInvalidTarget, tc.name)
 			if got := srv.PlayerCurrentMP(t, objID); got != mp {
 				t.Fatalf("MP after refused crystal = %d, want %d", got, mp)
@@ -316,7 +317,7 @@ func TestBeastSpiceFeedsFeedableBeast(t *testing.T) {
 	drainUntilQuiet(t, c)
 	selectAt(t, c, beast.ObjectID(), targetCastSpot)
 
-	c.Send(encodeUseItem(spice, true))
+	c.Send(clientwire.UseItem(spice, true))
 	assertTargetCast(t, c, objID, beast.ObjectID(), 2188, 1000)
 	if castCtrl(t, srv, objID) {
 		t.Fatal("spice cast took the UseItem Ctrl modifier as force-use")
@@ -350,7 +351,7 @@ func TestBeastSpiceRefusesOtherTargets(t *testing.T) {
 				selectAt(t, c, target.ObjectID(), targetCastSpot)
 			}
 
-			c.Send(encodeUseItem(spice, false))
+			c.Send(clientwire.UseItem(spice, false))
 			assertRefusedAlone(t, srv, objID, serverpackets.SystemMessageInvalidTarget, tc.name)
 			assertItemCount(t, srv, objID, spice, 2)
 		})

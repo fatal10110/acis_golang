@@ -130,7 +130,7 @@ func TestSoulshotPackageConditionGatesAICast(t *testing.T) {
 			c.Send(clientwire.EnterWorld())
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(pkg, false))
+			c.Send(clientwire.UseItem(pkg, false))
 			if tt.reject {
 				assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSlotsFull)
 				assertConditionRejectionOnly(t, srv, tt.name)
@@ -164,7 +164,7 @@ func TestFishermanPotionReadsKnownFishingMasteryLevel(t *testing.T) {
 			startInWorld(t, c)
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeUseItem(potion, false))
+			c.Send(clientwire.UseItem(potion, false))
 			if tt.reject {
 				assertSystemMessageSkill(t, c.Read(), serverpackets.SystemMessageS1CannotBeUsed, 2274, 1)
 				assertConditionRejectionOnly(t, srv, "fisherman potion")

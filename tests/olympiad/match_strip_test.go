@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -112,7 +113,7 @@ func TestOlympiadMatchStripsBuffsAndRestores(t *testing.T) {
 	id := m.srv.SeedCharacterFor(t, "charlie", "Charlie", 40, 0).ID
 	mate := &competitor{c: m.srv.DialClient(t, "charlie", 1), id: id, name: "Charlie"}
 	startInWorld(t, mate.c)
-	a.c.Send(encodeJoinParty("Charlie", 0))
+	a.c.Send(clientwire.JoinParty("Charlie", 0))
 	m.srv.ReadQueued(t, mate.c)
 	mate.c.Send(encodeAnswerJoinParty(1))
 	m.srv.ReadQueued(t, mate.c)
@@ -240,13 +241,6 @@ func TestOlympiadMatchWonOnSkillDamage(t *testing.T) {
 	if n, _ := m.srv.Olympiad.Noble(a.id); n.CompWon != 1 {
 		t.Errorf("Alpha record = %+v, want one match won", n)
 	}
-}
-
-func encodeJoinParty(name string, loot int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(loot)
-	return w.Bytes()
 }
 
 func encodeAnswerJoinParty(response int32) []byte {

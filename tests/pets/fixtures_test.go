@@ -211,7 +211,7 @@ func (h *petWorld) returnPet(t *testing.T) {
 // PetInfo, PetItemList, relation updates).
 func (h *petWorld) spawnWolf(t *testing.T) (*summon.Actor, [][]byte) {
 	t.Helper()
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	frame := mustRead(t, h.client, "collar MagicSkillUse")
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "collar MagicSkillUse")
 	r := wire.NewReader(frame[1:])
@@ -311,28 +311,11 @@ func (h *petWorld) giveToPet(t *testing.T, objectID, count int32) [][]byte {
 
 func petCtx() context.Context { return context.Background() }
 
-func encodeUseItem(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
-}
-
 func encodeRequestActionUse(actionID int32, ctrl bool) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestActionUse)
 	w.WriteInt32(actionID)
 	w.WriteInt32(wire.BoolInt32(ctrl))
 	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
 	return w.Bytes()
 }
 

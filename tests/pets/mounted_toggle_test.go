@@ -17,7 +17,7 @@ func TestMountedRiderCannotSwitchToggle(t *testing.T) {
 	t.Parallel()
 	h := bootWyvernOwner(t)
 	observer := h.joinSecondPlayer(t, "Watcher")
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainUntilQuiet(t, h.client)
 	drainUntilQuiet(t, observer.client)
@@ -50,7 +50,7 @@ func TestDismountedRiderSwitchesToggleAgain(t *testing.T) {
 	if !h.srv.DrivesClock() {
 		t.Skip("starving the mount needs the driven clock")
 	}
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	drainFrames(t, h.client)
 

@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -128,7 +129,7 @@ func bootSpellSeenWolf(t *testing.T, strike modelskill.Definition) (*petWorld, *
 	log.name(hostile.ObjectID(), "Monster")
 	log.name(seer.ObjectID(), "Seer")
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainFrames(t, h.client)
 	return h, log
 }

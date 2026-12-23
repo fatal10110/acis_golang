@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -111,7 +112,7 @@ func itemNumberParam(v int32) grantParam {
 func pickUpSoleGroundItem(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
 	groundID := soleGroundObjectID(t, srv)
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	frames := collectUntilQuiet(t, c)
 	for _, f := range frames {
 		if f[0] == serverpackets.OpcodeInventoryUpdate {
@@ -239,7 +240,7 @@ func TestGroundPickupEquipsArrowsForWornBow(t *testing.T) {
 	objID := srv.SoleObjectID(t)
 	bow := srv.GiveItem(t, objID, fixtureBowID, 1)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(bow, false))
+	c.Send(clientwire.UseItem(bow, false))
 	drainUntilQuiet(t, c)
 	inventoryUpdateAfterTick(t, srv, c)
 	drainUntilQuiet(t, c)
@@ -403,7 +404,7 @@ func TestAutoLootEquipsArrowsForWornBow(t *testing.T) {
 	objID := srv.SoleObjectID(t)
 	bow := srv.GiveItem(t, objID, fixtureBowID, 1)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(bow, false))
+	c.Send(clientwire.UseItem(bow, false))
 	drainUntilQuiet(t, c)
 	inventoryUpdateAfterTick(t, srv, c)
 	drainUntilQuiet(t, c)

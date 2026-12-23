@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -128,13 +129,7 @@ func (s *spectate) atManager(t *testing.T, p *competitor) {
 }
 
 func encodeSelect(objectID int32, at location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
 func encodeExRequest(sub uint16) []byte {
@@ -247,7 +242,7 @@ func TestOlympiadSpectateWatchSwitchAndLeave(t *testing.T) {
 
 	s.atManager(t, w)
 	mgr := strconv.Itoa(int(s.manager.ObjectID()))
-	objectID, html := htmlOf(t, s.send(t, w, encodeHeroBypass("npc_"+mgr+"_Olympiad 3")))
+	objectID, html := htmlOf(t, s.send(t, w, clientwire.Bypass("npc_"+mgr+"_Olympiad 3")))
 	wantList := `<a action="bypass arenachange 0">Arena 1&nbsp;(&$829;)&nbsp;Alpha&nbsp; : &nbsp;Bravo</a><br>` +
 		`<a action="bypass arenachange 1">Arena 2&nbsp;(&$906;)</td><td>&nbsp;</a><br>`
 	if want := s.wantPage(t, "olympiad_observe_list.htm", "%list%", wantList, "%objectId%", mgr); objectID != s.manager.ObjectID() || html != want {
@@ -256,7 +251,7 @@ func TestOlympiadSpectateWatchSwitchAndLeave(t *testing.T) {
 
 	c := s.char(t, w)
 	left := c.CurrentLocation()
-	got := spectatorLines(w.id, s.send(t, w, encodeHeroBypass("arenachange 0")))
+	got := spectatorLines(w.id, s.send(t, w, clientwire.Bypass("arenachange 0")))
 	enter := []string{
 		fmt.Sprintf("Teleport %d %d", spectatorSpot1.X, spectatorSpot1.Y), "Mode 3", "SM 283",
 		fmt.Sprintf("UserInfo 1 %d", a.id), fmt.Sprintf("UserInfo 2 %d", b.id),
@@ -293,7 +288,7 @@ func TestOlympiadSpectateWatchSwitchAndLeave(t *testing.T) {
 		t.Fatalf("spectator stadium list from %d =\n%s\nwant from 0\n%s", objectID, html, want)
 	}
 
-	got = spectatorLines(w.id, s.send(t, w, encodeHeroBypass("arenachange 1")))
+	got = spectatorLines(w.id, s.send(t, w, clientwire.Bypass("arenachange 1")))
 	jump := []string{fmt.Sprintf("Teleport %d %d", spectatorSpot2.X, spectatorSpot2.Y), "Mode 3"}
 	if !subsequence(got, jump) || !subsequence(got, []string{"SM 284", "MatchEnd"}) {
 		t.Fatalf("Charlie's jump = %q, want %q and the fighting stadium left", got, jump)
@@ -329,7 +324,7 @@ func TestOlympiadSpectateRefusals(t *testing.T) {
 	a, w := s.ones[0], s.watcher
 
 	s.atManager(t, a)
-	if got := spectatorLines(a.id, s.send(t, a, encodeHeroBypass("arenachange 0"))); !slices.Equal(got, []string{"SM " + strconv.Itoa(smWaitingListCannotWatch)}) {
+	if got := spectatorLines(a.id, s.send(t, a, clientwire.Bypass("arenachange 0"))); !slices.Equal(got, []string{"SM " + strconv.Itoa(smWaitingListCannotWatch)}) {
 		t.Fatalf("registered noble's arenachange = %q, want only the waiting-list refusal", got)
 	}
 
@@ -345,7 +340,7 @@ func TestOlympiadSpectateRefusals(t *testing.T) {
 
 	s.atManager(t, w)
 	for _, command := range []string{"arenachange 2", "arenachange -1", "arenachange x", "arenachange"} {
-		if got := s.send(t, w, encodeHeroBypass(command)); len(got) != 1 || got[0][0] != serverpackets.OpcodeActionFailed {
+		if got := s.send(t, w, clientwire.Bypass(command)); len(got) != 1 || got[0][0] != serverpackets.OpcodeActionFailed {
 			t.Fatalf("%q answered %q, want only ActionFailed", command, spectatorLines(w.id, got))
 		}
 	}

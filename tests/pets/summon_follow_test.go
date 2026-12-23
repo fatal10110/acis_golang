@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -272,7 +273,7 @@ func TestPetStopAfterAttackFollowsOwner(t *testing.T) {
 	drainUntilQuiet(t, h.client)
 
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 	h.handled(t)

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -32,9 +33,9 @@ func TestDroppedConnectionInCrowdKeepsWatcherFrameOrder(t *testing.T) {
 		startInWorld(t, watchers[i])
 	}
 	x, y, z := srv.PlayerPosition(t, leaverID)
-	watchers[0].Send(encodeAction(leaverID, int32(x), int32(y), int32(z), false))
+	watchers[0].Send(clientwire.Action(leaverID, int32(x), int32(y), int32(z), false))
 	readUntilOpcode(t, watchers[0], serverpackets.OpcodeMyTargetSelected)
-	leaver.Send(encodeAction(watcherIDs[1], int32(x), int32(y), int32(z), false))
+	leaver.Send(clientwire.Action(watcherIDs[1], int32(x), int32(y), int32(z), false))
 	readUntilOpcode(t, leaver, serverpackets.OpcodeMyTargetSelected)
 	for _, w := range watchers {
 		drainUntilQuiet(t, w)

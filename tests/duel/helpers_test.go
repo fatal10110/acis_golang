@@ -130,7 +130,7 @@ func (a *arena) challenge(t *testing.T, from, to int) {
 // party has from invite to into a party and to accept.
 func (a *arena) party(t *testing.T, from, to int) {
 	t.Helper()
-	a.players[from].c.Send(encodeJoinParty(a.players[to].name))
+	a.players[from].c.Send(clientwire.JoinParty(a.players[to].name, 0))
 	a.quiet(t)
 	a.players[to].c.Send(encodeAnswerJoinParty(1))
 	a.quiet(t)
@@ -160,20 +160,7 @@ func encodeDuelSurrender() []byte {
 }
 
 func encodeAction(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-func encodeJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, 0, 0, 0, false)
 }
 
 func encodeAnswerJoinParty(response int32) []byte {

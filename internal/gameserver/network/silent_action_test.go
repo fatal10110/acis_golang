@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -219,7 +220,7 @@ func TestGameClientLinkNeverGoesSilentOnActionRequests(t *testing.T) {
 		payload []byte
 		want    []byte // reply opcodes, in wire order
 	}{
-		{"UseItem on an object the player doesn't hold", encodeUseItem(missingObjectID, false), []byte{serverpackets.OpcodeActionFailed}},
+		{"UseItem on an object the player doesn't hold", clientwire.UseItem(missingObjectID, false), []byte{serverpackets.OpcodeActionFailed}},
 		{"RequestUnEquipItem for an empty body slot", encodeRequestUnEquipItem(0), []byte{serverpackets.OpcodeActionFailed}},
 		{"RequestActionUse with an action id no handler claims", encodeRequestActionUse(9999, false, false), []byte{serverpackets.OpcodeActionFailed}},
 		{"RequestActionUse pet command with no active summon", encodeRequestActionUse(16, false, false), []byte{serverpackets.OpcodeActionFailed}},

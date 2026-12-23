@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -29,7 +30,7 @@ func TestOlympiadSpectatorObserverReturnLeavesStadium(t *testing.T) {
 	left := c.CurrentLocation()
 	observerReturn := wire.NewPacketWriter(clientpackets.OpcodeObserverReturn).Bytes()
 
-	s.sendUnlanded(t, w, encodeHeroBypass("arenachange 0"))
+	s.sendUnlanded(t, w, clientwire.Bypass("arenachange 0"))
 	if !c.Teleporting() || c.OlympiadGameID() != 0 {
 		t.Fatalf("entry: teleporting=%v game=%d, want the jump into stadium 0 in flight", c.Teleporting(), c.OlympiadGameID())
 	}

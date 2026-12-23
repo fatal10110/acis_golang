@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestCollarUseSpawnsWolfBesideOwner drives the whole pet-spawn chain from
@@ -71,7 +72,7 @@ func TestSecondCollarUseWhilePetActiveAnswersSummonOnlyOne(t *testing.T) {
 	h := bootOwnerWithCollar(t)
 	first, _ := h.spawnWolf(t)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertStaticSystemMessage(t, mustRead(t, h.client, "SUMMON_ONLY_ONE"), serverpackets.SystemMessageSummonOnlyOne)
 	assertNoCastFrames(t, drainFrames(t, h.client), "second collar use")
 	if h.srv.PlayerCastingNow(t, h.ownerID) {

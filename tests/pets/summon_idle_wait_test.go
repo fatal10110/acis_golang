@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -27,7 +28,7 @@ func spawnTankyHostile(t *testing.T, h *petWorld) *npc.Hostile {
 func sendPetMidSwing(t *testing.T, h *petWorld, petActor *summon.Actor, hostile *npc.Hostile) {
 	t.Helper()
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 	h.srv.AdvanceUntil(t, "the pet's first swing", petActor.IsAttackingNow)
@@ -152,7 +153,7 @@ func TestPetStopMidCastFollowsOwnerAfterTheCast(t *testing.T) {
 	h, petActor, _ := bootWolfStrikerWith(t, wolfStrike(), gameservertest.WithAITask())
 	hostile := spawnTankyHostile(t, h)
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 
 	h.client.Send(encodeRequestActionUse(wolfStrikeAction, false))

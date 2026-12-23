@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -19,13 +20,6 @@ func (h *petWorld) followPlayer(t *testing.T, objectID int32) {
 	h.targetPlayer(t, objectID)
 	h.srv.Settle(t)
 	drainUntilQuiet(t, h.client)
-}
-
-func encodeJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func encodeAnswerJoinParty(response int32) []byte {
@@ -65,7 +59,7 @@ func TestSummonCtrlStrikeNeedsOwnersMainTarget(t *testing.T) {
 			drainUntilQuiet(t, h.client)
 			drainUntilQuiet(t, other)
 			if tc.party {
-				h.client.Send(encodeJoinParty("Bystander"))
+				h.client.Send(clientwire.JoinParty("Bystander", 0))
 				drainUntilQuiet(t, h.client)
 				other.Send(encodeAnswerJoinParty(1))
 				drainUntilQuiet(t, other)

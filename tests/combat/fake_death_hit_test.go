@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -111,7 +112,7 @@ func TestHitWhileSeatedInFakeDeathGetUpDropsQueuedFollow(t *testing.T) {
 	seatWhileGettingUp(t, srv, victim)
 	drainUntilQuiet(t, vc)
 
-	vc.Send(encodeAction(attacker.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	vc.Send(clientwire.Action(attacker.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	for i := 0; ; i++ {
 		f := mustRead(t, vc, "follow click answer")
 		if f[0] == serverpackets.OpcodeActionFailed {

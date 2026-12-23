@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -76,7 +77,7 @@ func runSiegeEnd(t *testing.T, transfer, rivalNoble bool) *handover {
 		drainUntilQuiet(t, c)
 	}
 	if transfer {
-		w.gm.Send(encodeAction(rivalID, 0, 0, 0, false))
+		w.gm.Send(clientwire.Action(rivalID, 0, 0, 0, false))
 		drainUntilQuiet(t, w.gm)
 		w.castleCommand(t, "set gludio_castle")
 		for _, c := range []*testsupport.ScriptedClient{rival, w.leader, w.gm} {

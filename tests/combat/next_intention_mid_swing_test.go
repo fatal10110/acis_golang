@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -60,9 +61,9 @@ func TestMidSwingAttackDroppedBySilenceKeepsCurrentTarget(t *testing.T) {
 
 	// Select, then attack, the second monster; nothing is read meanwhile, so
 	// the driven clock holds the swing open.
-	c.Send(encodeAction(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
+	c.Send(clientwire.Action(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
 	srv.Settle(t)
-	c.Send(encodeAction(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
+	c.Send(clientwire.Action(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
 	srv.Settle(t)
 	landSilenceMagicPhysical(t, srv, objID)
 	srv.Settle(t)
@@ -80,9 +81,9 @@ func TestMidSwingAttackRunsQueuedTarget(t *testing.T) {
 	c, objID := srv.Client, srv.SoleObjectID(t)
 	second := srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 20, Y: hostileY + 20, Z: hostileZ})
 
-	c.Send(encodeAction(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
+	c.Send(clientwire.Action(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
 	srv.Settle(t)
-	c.Send(encodeAction(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
+	c.Send(clientwire.Action(second.ObjectID(), hostileX-20, hostileY+20, hostileZ, false))
 	srv.Settle(t)
 
 	if got := nextSwingTarget(t, c, objID, "after the swing"); got != second.ObjectID() {
@@ -155,7 +156,7 @@ func bootMidSwingWithScroll(t *testing.T) (*gameservertest.Server, int32, int32)
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 20, Y: hostileY, Z: hostileZ})
 	drainUntilQuiet(t, c)
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 	return srv, hostile.ObjectID(), scroll
 }
@@ -168,7 +169,7 @@ func TestMidSwingItemCastDroppedBySilenceKeepsAttacking(t *testing.T) {
 	srv, first, scroll := bootMidSwingWithScroll(t)
 	c, objID := srv.Client, srv.SoleObjectID(t)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	readUntil(t, c, serverpackets.OpcodeActionFailed, "queued item cast ActionFailed")
 	landSilenceMagicPhysical(t, srv, objID)
 	srv.Settle(t)

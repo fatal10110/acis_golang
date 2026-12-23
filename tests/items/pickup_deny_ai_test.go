@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Reference for the tests below (#4971): a ground-item click goes through
@@ -30,7 +31,7 @@ func bootDenyAIPicker(t *testing.T) (*gameservertest.Server, int32, int32) {
 func assertDeniedPickup(t *testing.T, srv *gameservertest.Server, groundID int32, what string) {
 	t.Helper()
 	c := srv.Client
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, what)
 	assertNoFrame(t, c, "after the refused pickup "+what)
 	if _, ok := srv.State.Object(groundID); !ok {
@@ -57,7 +58,7 @@ func TestPickupWhileTeleportingAnswersActionFailed(t *testing.T) {
 		t.Fatal("the refused pickup ran once the teleport ended")
 	}
 	c := srv.Client
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 }

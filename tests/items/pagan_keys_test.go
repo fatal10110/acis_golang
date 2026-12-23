@@ -105,7 +105,7 @@ func bootPaganKeys(t *testing.T, keyID int32, held int32, target int, dy int, do
 // selectDoor clicks gate and drains the selection answer.
 func selectDoor(t *testing.T, c *testsupport.ScriptedClient, gate *door.Object) {
 	t.Helper()
-	c.Send(encodeAction(gate.ObjectID(), 0, 0, 0, false))
+	c.Send(clientwire.Action(gate.ObjectID(), 0, 0, 0, false))
 	for range 10 {
 		frame := c.Read()
 		if frame[0] == serverpackets.OpcodeMyTargetSelected {
@@ -123,7 +123,7 @@ func selectDoor(t *testing.T, c *testsupport.ScriptedClient, gate *door.Object) 
 // quiet.
 func useKey(t *testing.T, c *testsupport.ScriptedClient, key int32) [][]byte {
 	t.Helper()
-	c.Send(encodeUseItem(key, false))
+	c.Send(clientwire.UseItem(key, false))
 	return c.ReadQueued()
 }
 

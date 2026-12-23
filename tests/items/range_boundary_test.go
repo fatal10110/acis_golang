@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -65,7 +66,7 @@ func TestPickupAtExactPickupDistanceNeedsApproach(t *testing.T) {
 	}
 
 	onBoundary := dropAt(spawnX + pickupDistance)
-	c.Send(encodeAction(onBoundary, spawnX, spawnY, spawnZ, true))
+	c.Send(clientwire.Action(onBoundary, spawnX, spawnY, spawnZ, true))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "boundary pickup pending-action release")
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("boundary shift-click pickup sent opcode 0x%02x, want nothing after ActionFailed", queued[0][0])
@@ -75,7 +76,7 @@ func TestPickupAtExactPickupDistanceNeedsApproach(t *testing.T) {
 	}
 
 	inside := dropAt(spawnX + pickupDistance - 1)
-	c.Send(encodeAction(inside, spawnX, spawnY, spawnZ, true))
+	c.Send(clientwire.Action(inside, spawnX, spawnY, spawnZ, true))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "inside pickup pending-action release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem one unit inside the pickup range")
 }

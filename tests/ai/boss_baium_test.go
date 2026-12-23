@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/baium"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -366,7 +367,7 @@ func (w *baiumWorld) talkToStone(t *testing.T, stone attackable.Combatant) [][]b
 	if got := baiumPageNames(w.talkTo(t, stone)); len(got) == 0 || slices.ContainsFunc(got, func(p string) bool { return p != "29025" }) {
 		t.Fatalf("the stone's pages = %q, want its own", got)
 	}
-	w.srv.Client.Send(encodeManagerBypass(fmt.Sprintf("npc_%d_Quest BaiumStone", stone.ObjectID())))
+	w.srv.Client.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest BaiumStone", stone.ObjectID())))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, w.srv.Client)
 }

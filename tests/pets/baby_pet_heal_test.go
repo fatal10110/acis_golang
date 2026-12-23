@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -122,7 +123,7 @@ func bootBabyPet(t *testing.T, roll int, extra ...gameservertest.Option) *babySc
 	h := &petWorld{srv: srv, client: srv.Client, ownerID: ownerID, collarID: collarID, seeded: map[int32][]int32{}}
 	startInWorld(t, h.client)
 
-	h.client.Send(encodeUseItem(collarID, false))
+	h.client.Send(clientwire.UseItem(collarID, false))
 	var baby *summon.Actor
 	srv.AdvanceUntil(t, "baby pet in world state", func() bool {
 		obj, ok := srv.State.Summon(ownerID)
@@ -301,7 +302,7 @@ func TestBabyPetHealStopsOnDeathAndResumesOnRevive(t *testing.T) {
 	s.assertNoHealFor(t, 5*time.Second, "dead")
 
 	x, y, z := s.baby.Position()
-	s.client.Send(encodeAction(s.baby.ObjectID(), int32(x), int32(y), int32(z), false))
+	s.client.Send(clientwire.Action(s.baby.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, s.client)
 	s.client.Send(encodeRequestMagicSkillUse(petResurrectSkillID))
 	s.srv.AdvanceUntil(t, "the baby pet revived", func() bool { return !s.baby.Dead() })

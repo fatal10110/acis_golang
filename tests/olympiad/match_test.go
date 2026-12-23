@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -203,11 +204,7 @@ func TestOlympiadMatchWonOnDamage(t *testing.T) {
 
 // encodeMove is a MoveBackwardToLocation clicked from origin to target.
 func encodeMove(tx, ty, tz, ox, oy, oz int) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int{tx, ty, tz, ox, oy, oz, 1} {
-		w.WriteInt32(int32(v))
-	}
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(location.Location{X: tx, Y: ty, Z: tz}, location.Location{X: ox, Y: oy, Z: oz}, 1)
 }
 
 // encodeAttackRequest is an AttackRequest on objectID.

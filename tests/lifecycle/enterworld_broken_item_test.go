@@ -42,7 +42,7 @@ func TestBrokenItemTemplateCostsOneItemNotTheLogin(t *testing.T) {
 	// Equip and burn one second, so the weapon's mana leaves the template's
 	// full duration and every later login pays the repeated-equip penalty.
 	startInWorld(t, c)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	drainUntilQuiet(t, c)
 	srv.ShadowItems.Tick()

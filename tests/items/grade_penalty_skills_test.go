@@ -76,7 +76,7 @@ func TestGradePenaltyWithdrawsWornWeaponItemSkill(t *testing.T) {
 	c := srv.Client
 	bare := srv.PlayerMaxHP(t, objID)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	worn := collectUntilQuiet(t, c)
 	if lastSkillListHas(t, worn, gradeItemSkillID) {
 		t.Fatal("last SkillList wearing the weapon above Expertise lists the item skill")
@@ -120,7 +120,7 @@ func TestAugmentedOverGradeWeaponSurvivesRelog(t *testing.T) {
 	srv, objID, weapon := bootAugmentedGradeWeapon(t)
 	bare := srv.PlayerMaxHP(t, objID)
 
-	srv.Client.Send(encodeUseItem(weapon, false))
+	srv.Client.Send(clientwire.UseItem(weapon, false))
 	drainUntilQuiet(t, srv.Client)
 	want := bare + gradeWeaponHP + gradeAugmentHP
 	if got := srv.PlayerMaxHP(t, objID); got != want {

@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -157,10 +158,7 @@ func TestAutoSoulShotIgnoredWhileTradingOnExpiredInvite(t *testing.T) {
 	inviter, _ := h.third(t, "player3", "Inviter")
 	h.startTrade(t)
 
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString("TraderTwo")
-	w.WriteInt32(0)
-	inviter.Send(w.Bytes())
+	inviter.Send(clientwire.JoinParty("TraderTwo", 0))
 	assertSystemMessageText(t, inviter.Read(), serverpackets.SystemMessageYouInvitedS1ToParty, "TraderTwo")
 	assertFrameOpcode(t, h.second.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 	advance(request.RequestTimeout + time.Second)

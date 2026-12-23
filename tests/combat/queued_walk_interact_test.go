@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // walkAway is the point the queued walk heads for: 1000 units north of the
@@ -169,9 +170,9 @@ func clickThroneQueued(t *testing.T, srv *gameservertest.Server, throne *statico
 	t.Helper()
 	c := srv.Client
 	x, y, z := int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z)
-	c.Send(encodeAction(throne.ObjectID(), x, y, z, false))
+	c.Send(clientwire.Action(throne.ObjectID(), x, y, z, false))
 	readUntil(t, c, serverpackets.OpcodeMyTargetSelected, "throne selected "+what)
-	c.Send(encodeAction(throne.ObjectID(), x, y, z, false))
+	c.Send(clientwire.Action(throne.ObjectID(), x, y, z, false))
 	frames := srv.ReadQueued(t, c)
 	failed := 0
 	for _, frame := range frames {
@@ -284,7 +285,7 @@ func TestFearedThroneClickKeepsFleeing(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	x, y, z := int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z)
-	c.Send(encodeAction(throne.ObjectID(), x, y, z, false))
+	c.Send(clientwire.Action(throne.ObjectID(), x, y, z, false))
 	readUntil(t, c, serverpackets.OpcodeMyTargetSelected, "throne selected")
 	drainUntilQuiet(t, c)
 
@@ -307,7 +308,7 @@ func TestFearedThroneClickKeepsFleeing(t *testing.T) {
 		t.Fatal("IsMoving() = false after the landing flee, want a live run")
 	}
 
-	c.Send(encodeAction(throne.ObjectID(), x, y, z, false))
+	c.Send(clientwire.Action(throne.ObjectID(), x, y, z, false))
 	var opcodes []byte
 	for _, frame := range srv.ReadQueued(t, c) {
 		if isOwnFrame(frame, serverpackets.OpcodeStopMove, objID) || frame[0] == serverpackets.OpcodeActionFailed {

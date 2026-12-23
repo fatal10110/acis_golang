@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -70,7 +71,7 @@ func TestPetChanceTriggerProcsWhenPetIsHit(t *testing.T) {
 		t.Fatalf("attacker %T has no effect list", other.actor)
 	}
 	x, y, z := pet.Position()
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainFrames(t, other.client)
 	other.client.Send(encodeAttackRequest(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	h.srv.AdvanceUntil(t, "pet proc", func() bool {

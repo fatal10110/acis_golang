@@ -3,6 +3,7 @@ package pets
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -22,7 +23,7 @@ func TestPetAttackChaseStopsWithinAttackRange(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPCAt(t, target)
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 	drainUntilQuiet(t, h.client)

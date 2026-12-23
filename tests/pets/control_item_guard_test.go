@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -175,7 +176,7 @@ func TestMountedCollarStaysWithItsRider(t *testing.T) {
 	h := bootOwnerWithCollarOpts(t, []gameservertest.Option{gameservertest.WithItemTemplates(discardableCollarItems())},
 		seedItem{TemplateID: wyvernCollarID, Count: 1})
 	wyvernCollar := h.seededItem(t, wyvernCollarID)
-	h.client.Send(encodeUseItem(wyvernCollar, false))
+	h.client.Send(clientwire.UseItem(wyvernCollar, false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 	drainUntilQuiet(t, h.client)
 	if got := h.character(t).MountObjectID(); got != wyvernCollar {

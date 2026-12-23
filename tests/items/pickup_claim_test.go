@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -33,7 +34,7 @@ func TestPickupLosesToEarlierClaim(t *testing.T) {
 	if !ground.Claim() {
 		t.Fatal("fresh drop refused its first claim")
 	}
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "claimed-drop pickup")
 	barrier(t, c)
 	if _, ok := srv.State.Object(groundID); !ok {
@@ -44,7 +45,7 @@ func TestPickupLosesToEarlierClaim(t *testing.T) {
 	}
 
 	ground.Release()
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	drainUntilQuiet(t, c)
@@ -74,7 +75,7 @@ func TestRejectedPickupReleasesClaim(t *testing.T) {
 	drainUntilQuiet(t, c)
 	groundID := soleGroundObjectID(t, srv)
 
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "slots-full lead")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSlotsFull)
 	barrier(t, c)
@@ -104,8 +105,8 @@ func TestConcurrentPickupsTakeOneItem(t *testing.T) {
 	for round := 1; round <= rounds; round++ {
 		srv.SeedGroundItem(t, 0, 30, 1, spawnX, spawnY, spawnZ)
 		groundID := soleGroundObjectID(t, srv)
-		first.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
-		other.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+		first.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
+		other.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 		srv.AdvanceUntil(t, "drop leaves the ground", func() bool {
 			_, ok := srv.State.Object(groundID)
 			return !ok

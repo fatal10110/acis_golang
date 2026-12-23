@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Reference: PlayerStatus.addLevel (PlayerStatus.java:625-648) runs
@@ -35,7 +36,7 @@ func TestLevelUpGradePenaltyFollowsLevelSkillList(t *testing.T) {
 	sword := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	if etc := etcStatusFrames(collectUntilQuiet(t, c)); len(etc) != 1 || !etcStatusGradePenalty(t, etc[0]) {
 		t.Fatalf("equip EtcStatusUpdate frames = %d, want one showing the grade penalty", len(etc))
 	}

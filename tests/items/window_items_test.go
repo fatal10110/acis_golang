@@ -100,12 +100,6 @@ func assertStillHeld(t *testing.T, srv *gameservertest.Server, ownerID, objectID
 	}
 }
 
-func encodeItemsBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 // TestUseBookOpensItsHelpPage pins Books.useItem: the book's
 // data/html/help/<id>.htm page as NpcHtmlMessage(objectId 0, itemId = the
 // book), then ActionFailed, and the book is kept. A book without a page
@@ -126,7 +120,7 @@ func TestUseBookOpensItsHelpPage(t *testing.T) {
 	startInWorld(t, c)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(held[tutorialGuideID], false))
+	c.Send(clientwire.UseItem(held[tutorialGuideID], false))
 	// The page cache's line-ending normalization is pinned with the cache;
 	// only the page's text matters here.
 	if objectID, page, itemID := readNpcHtml(t, c.Read()); objectID != 0 || strings.TrimSpace(page) != strings.TrimSpace(tutorial) || itemID != tutorialGuideID {
@@ -137,14 +131,14 @@ func TestUseBookOpensItsHelpPage(t *testing.T) {
 	assertStillHeld(t, srv, objID, held[tutorialGuideID])
 
 	// The probe link is not on the last page yet: it is dropped silently.
-	c.Send(encodeItemsBypass("npc_999999_Probe"))
+	c.Send(clientwire.Bypass("npc_999999_Probe"))
 	assertQuiet(t, c, "probe link before the book")
-	c.Send(encodeUseItem(held[mixingManualID], false))
+	c.Send(clientwire.UseItem(held[mixingManualID], false))
 	if _, _, itemID := readNpcHtml(t, c.Read()); itemID != mixingManualID {
 		t.Fatalf("Mixing Manual page item id = %d, want %d", itemID, mixingManualID)
 	}
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "after the probe page")
-	c.Send(encodeItemsBypass("npc_999999_Probe"))
+	c.Send(clientwire.Bypass("npc_999999_Probe"))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "probe link from the book page")
 	assertQuiet(t, c, "probe link")
 }
@@ -158,7 +152,7 @@ func TestUseBookWithoutPageShowsMissingNotice(t *testing.T) {
 	startInWorld(t, c)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(held[tutorialGuideID], false))
+	c.Send(clientwire.UseItem(held[tutorialGuideID], false))
 	const want = "<html><body>My html is missing:<br>data/html/help/5588.htm</body></html>"
 	if objectID, page, itemID := readNpcHtml(t, c.Read()); objectID != 0 || page != want || itemID != tutorialGuideID {
 		t.Fatalf("missing book page = object %d %q item %d, want object 0 %q item %d", objectID, page, itemID, want, tutorialGuideID)
@@ -189,7 +183,7 @@ func TestUseWindowItemsOpenTheirWindow(t *testing.T) {
 		{"Map: Elmore", elmoreMapID, []byte{serverpackets.OpcodeShowMiniMap, 0x47, 0x07, 0x00, 0x00, competitionPeriod, 0x00, 0x00, 0x00}},
 		{"Token of Love", tokenOfLoveID, []byte{serverpackets.OpcodeShowXMasSeal, 0xb3, 0x15, 0x00, 0x00}},
 	} {
-		c.Send(encodeUseItem(held[tt.itemID], false))
+		c.Send(clientwire.UseItem(held[tt.itemID], false))
 		if got := c.Read(); string(got) != string(tt.want) {
 			t.Fatalf("%s window = %x, want %x", tt.name, got, tt.want)
 		}
@@ -248,7 +242,7 @@ func TestRollingDiceBroadcastsThrowAndHonorsReuseDelay(t *testing.T) {
 	drainUntilQuiet(t, observer)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(held[heartDiceID], false))
+	c.Send(clientwire.UseItem(held[heartDiceID], false))
 	thrownAt := time.Now()
 	rolled := assertDiceThrow(t, c, "roller", objID)
 	// The server armed the gate no later than the roller saw the throw.
@@ -258,7 +252,7 @@ func TestRollingDiceBroadcastsThrowAndHonorsReuseDelay(t *testing.T) {
 	}
 	assertStillHeld(t, srv, objID, held[heartDiceID])
 
-	c.Send(encodeUseItem(held[heartDiceID], false))
+	c.Send(clientwire.UseItem(held[heartDiceID], false))
 	if time.Since(thrownAt) >= delay {
 		t.Skip("second throw left too late to land inside the reuse delay")
 	}
@@ -269,7 +263,7 @@ func TestRollingDiceBroadcastsThrowAndHonorsReuseDelay(t *testing.T) {
 	assertQuiet(t, observer, "observer of a refused throw")
 
 	time.Sleep(time.Until(seenAt.Add(delay + 50*time.Millisecond)))
-	c.Send(encodeUseItem(held[heartDiceID], false))
+	c.Send(clientwire.UseItem(held[heartDiceID], false))
 	assertDiceThrow(t, c, "roller after the delay", objID)
 	assertDiceThrow(t, observer, "observer after the delay", objID)
 	assertStillHeld(t, srv, objID, held[heartDiceID])
@@ -285,7 +279,7 @@ func TestRollingDiceUngatedWhenDelayIsZero(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	for range 2 {
-		c.Send(encodeUseItem(held[heartDiceID], false))
+		c.Send(clientwire.UseItem(held[heartDiceID], false))
 		assertDiceThrow(t, c, "roller", objID)
 	}
 	assertQuiet(t, c, "ungated throws")

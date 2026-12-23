@@ -10,6 +10,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -110,7 +111,7 @@ func TestItemCastConsumesItemBeforeMasteryAndInitialMP(t *testing.T) {
 	player := forceSkillMastery(t, srv, objID)
 	mp := srv.PlayerCurrentMP(t, objID)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	readExUseSharedGroupItem(t, c, 1060, 8, 10, 10)
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSkillReadyToUseAgain)
 	if got := statusUpdateMP(t, c.Read(), objID); got != mp-2 {
@@ -145,7 +146,7 @@ func TestItemCastWithItemGoneChargesNothing(t *testing.T) {
 	player := forceSkillMastery(t, srv, objID)
 	mp := srv.PlayerCurrentMP(t, objID)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSkillReadyToUseAgain)
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2014, 1, 0, 0)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued later item skill")

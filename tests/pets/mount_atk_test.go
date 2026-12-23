@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -76,7 +77,7 @@ func TestRiderUserInfoCarriesTheMountsAtk(t *testing.T) {
 	if !h.srv.DrivesClock() {
 		t.Skip("counting 10-second feed ticks needs the driven clock")
 	}
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "mount Ride")
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 	mounted := decodeUserInfoAtk(t, frames[len(frames)-1])

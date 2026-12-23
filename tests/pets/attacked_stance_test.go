@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -184,7 +185,7 @@ func TestPetLandedHitPutsOwnerInStance(t *testing.T) {
 	drainUntilQuiet(t, h.client)
 	setSummonRoll(t, h.srv, h.ownerID, pet, landNoCrit())
 
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 	h.srv.AdvanceUntil(t, "pet hit landing", func() bool { return hostile.CurrentHP() < hostile.MaxHP() })

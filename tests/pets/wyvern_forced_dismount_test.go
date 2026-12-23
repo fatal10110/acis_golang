@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // System message ids a rider over ground closed to wyverns sees.
@@ -133,7 +134,7 @@ func bootWyvernOnBattlefield(t *testing.T) (*petWorld, *zone.Siege) {
 // mountWyvern puts the rider back on its wyvern through its collar.
 func (h *petWorld) mountWyvern(t *testing.T) {
 	t.Helper()
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "mount Ride")
 	readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 	h.handled(t)

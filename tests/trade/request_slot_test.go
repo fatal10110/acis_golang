@@ -90,10 +90,7 @@ func TestLogoutTradeCancelFollowsPartyLeave(t *testing.T) {
 	h.enterAll(t)
 	carol, _ := h.third(t, "player3", "Carol")
 
-	join := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	join.WriteString("TraderTwo")
-	join.WriteInt32(0)
-	h.first.Send(join.Bytes())
+	h.first.Send(clientwire.JoinParty("TraderTwo", 0))
 	assertFrameOpcode(t, h.second.Read(), serverpackets.OpcodeAskJoinParty, "AskJoinParty")
 	answer := wire.NewPacketWriter(clientpackets.OpcodeRequestAnswerJoinParty)
 	answer.WriteInt32(1)

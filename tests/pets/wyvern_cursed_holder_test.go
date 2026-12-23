@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -76,7 +77,7 @@ func TestWyvernCollarRefusedToCursedHolder(t *testing.T) {
 	if ground == nil {
 		t.Fatal("no Zariche on the ground")
 	}
-	h.client.Send(encodeAction(ground.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(ground.ObjectID(), int32(x), int32(y), int32(z), false))
 	srv.AdvanceUntil(t, "Zariche picked up", func() bool {
 		_, lying := srv.State.Object(ground.ObjectID())
 		return !lying
@@ -88,7 +89,7 @@ func TestWyvernCollarRefusedToCursedHolder(t *testing.T) {
 		t.Fatal("the owner does not hold Zariche after picking it up")
 	}
 
-	h.client.Send(encodeUseItem(collar, false))
+	h.client.Send(clientwire.UseItem(collar, false))
 	srv.Settle(t)
 	requireNoFrame(t, h.client, "the wyvern collar of a cursed weapon holder")
 	if rider.Mounted() {

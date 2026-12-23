@@ -18,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/baium"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/rs/zerolog"
@@ -127,10 +128,10 @@ func TestBaiumCallsTheSummonItSawWhenItsWakerIsGone(t *testing.T) {
 	}
 	sx, sy, sz := stoneNPC.Position()
 	for range 2 {
-		w.client.Send(encodeAction(stoneNPC.ObjectID(), int32(sx), int32(sy), int32(sz), false))
+		w.client.Send(clientwire.Action(stoneNPC.ObjectID(), int32(sx), int32(sy), int32(sz), false))
 		w.srv.Settle(t)
 	}
-	w.client.Send(encodeBypass(fmt.Sprintf("npc_%d_Quest BaiumStone", stoneNPC.ObjectID())))
+	w.client.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest BaiumStone", stoneNPC.ObjectID())))
 	w.srv.Settle(t)
 	if !stoneNPC.Decayed() {
 		t.Fatal("the stone is still in the world after the wake")

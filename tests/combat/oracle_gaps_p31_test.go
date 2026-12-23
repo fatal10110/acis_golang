@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -73,8 +74,8 @@ func TestShippedBehindGatedPassivesRaiseCritRateFromBehindOnly(t *testing.T) {
 				drainUntilQuiet(t, c)
 
 				m := tc.monster
-				c.Send(encodeAction(hostile.ObjectID(), int32(m.X), int32(m.Y), int32(m.Z), false))
-				c.Send(encodeAction(hostile.ObjectID(), int32(m.X), int32(m.Y), int32(m.Z), false))
+				c.Send(clientwire.Action(hostile.ObjectID(), int32(m.X), int32(m.Y), int32(m.Z), false))
+				c.Send(clientwire.Action(hostile.ObjectID(), int32(m.X), int32(m.Y), int32(m.Z), false))
 				hit, _ := firstHitFeedback(t, c, objID)
 				if hit.Flags&attack.HitMiss != 0 {
 					t.Fatalf("Attack flags = %#x, want a landed hit", hit.Flags)

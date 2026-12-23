@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -109,8 +110,8 @@ func bootChapel(t *testing.T, opts chapelOptions) *chapel {
 	enter(t, srv, c.alice)
 	enter(t, srv, c.bobby)
 	if opts.formalOnBoth {
-		c.alice.Send(encodeUseItem(dresses[0]))
-		c.bobby.Send(encodeUseItem(dresses[1]))
+		c.alice.Send(clientwire.UseItem(dresses[0], false))
+		c.bobby.Send(clientwire.UseItem(dresses[1], false))
 	}
 	if opts.friends {
 		srv.Relations.AddFriend(c.aliceID, c.bobbyID)
@@ -171,9 +172,7 @@ func (c *chapel) talk(t *testing.T, client *testsupport.ScriptedClient) [][]byte
 // bypass sends the manager command from client and returns its answer.
 func (c *chapel) bypass(t *testing.T, client *testsupport.ScriptedClient, command string) [][]byte {
 	t.Helper()
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString("npc_" + strconv.Itoa(int(c.manager.ObjectID())) + "_" + command)
-	client.Send(w.Bytes())
+	client.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(c.manager.ObjectID())) + "_" + command))
 	return drainFrames(t, client)
 }
 
@@ -212,20 +211,7 @@ func (c *chapel) adena(t *testing.T, objID int32) int {
 }
 
 func encodeAction(objectID int32, at location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
 // drainFrames returns, in arrival order, every frame the server has queued to

@@ -18,6 +18,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -90,7 +91,7 @@ func bootItemSkillTypes(t *testing.T, extra ...gameservertest.Option) *gameserve
 // until it went quiet.
 func useItemSkill(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objID, itemObjID, skillID int32) [][]byte {
 	t.Helper()
-	c.Send(encodeUseItem(itemObjID, false))
+	c.Send(clientwire.UseItem(itemObjID, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "MagicSkillUse")
 	r := wire.NewReader(frame[1:])

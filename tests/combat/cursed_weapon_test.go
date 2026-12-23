@@ -122,7 +122,7 @@ func pickUpWeapon(t *testing.T, srv *gameservertest.Server, c *scriptedClient, i
 	srv.SeedGroundItem(t, 0, itemID, 1, x, y, z)
 	drainUntilQuiet(t, c)
 	ground := groundWeapon(t, srv, itemID)
-	c.Send(encodeAction(ground.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(ground.ObjectID(), int32(x), int32(y), int32(z), false))
 	srv.AdvanceUntil(t, "weapon picked up", func() bool {
 		_, lying := srv.State.Object(ground.ObjectID())
 		return !lying
@@ -477,8 +477,8 @@ func TestCursedWeaponHolderCannotLetGo(t *testing.T) {
 	}
 	for name, packet := range map[string][]byte{
 		"unequip both hands": encodeRequestUnEquipItem(lrHandSlot),
-		"use the weapon":     encodeUseItem(weapon, false),
-		"use another sword":  encodeUseItem(sword, false),
+		"use the weapon":     clientwire.UseItem(weapon, false),
+		"use another sword":  clientwire.UseItem(sword, false),
 	} {
 		c.Send(packet)
 		if frames := readQuiet(c); len(frames) != 1 || frames[0][0] != serverpackets.OpcodeActionFailed {

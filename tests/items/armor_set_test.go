@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -132,7 +133,7 @@ func bootArmorSetWith(t *testing.T, roll float64, enchant map[int32]int, worn []
 // unequipping it, and returns the frames the server answered with.
 func (r armorSetRig) toggle(t *testing.T, id int32) [][]byte {
 	t.Helper()
-	r.srv.Client.Send(encodeUseItem(r.objects[id], false))
+	r.srv.Client.Send(clientwire.UseItem(r.objects[id], false))
 	frames := collectUntilQuiet(t, r.srv.Client)
 	r.srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, r.srv.Client)

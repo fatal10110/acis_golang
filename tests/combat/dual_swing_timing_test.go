@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
@@ -68,7 +69,7 @@ func TestDualSwingLandsAtQuarterAndHalfAndFinishesAtThreeQuarters(t *testing.T) 
 	startInWorld(t, c)
 	c.Send(encodeRequestAutoSoulShot(autoSoulshotID, 1))
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(dual, false))
+	c.Send(clientwire.UseItem(dual, false))
 	drainUntilQuiet(t, c)
 
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 30, Y: hostileY, Z: hostileZ})
@@ -90,7 +91,7 @@ func TestDualSwingLandsAtQuarterAndHalfAndFinishesAtThreeQuarters(t *testing.T) 
 	step := time.Duration(attackMillis/2/2) * time.Millisecond
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	// The read stops at the Attack, so the clock stands at the swing's start.
 	swing := readUntilOwnAttack(t, c, objID, "the dual swing")
 	r := wireReader(swing[1:])

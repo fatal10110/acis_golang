@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -311,7 +312,7 @@ func TestOtherPlayerNeedsForceToAttackAPet(t *testing.T) {
 	landEveryHit(t, h.srv, other.id)
 	x, y, z := pet.Position()
 
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	selected := false
 	for _, frame := range drainFrames(t, other.client) {
 		if frame[0] != serverpackets.OpcodeMyTargetSelected {
@@ -327,7 +328,7 @@ func TestOtherPlayerNeedsForceToAttackAPet(t *testing.T) {
 		t.Fatal("first click on the pet sent no MyTargetSelected")
 	}
 
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	frames := drainFrames(t, other.client)
 	if countOpcode(frames, serverpackets.OpcodeActionFailed) != 1 || countOpcode(frames, serverpackets.OpcodeAttack) != 0 {
 		t.Fatalf("plain second click on an unflagged owner's pet = %x, want ActionFailed and no attack", frameOpcodes(frames))
@@ -353,7 +354,7 @@ func TestForcedAttackWakesASleepingPet(t *testing.T) {
 	addPetEffect(t, pet, "Sleep")
 	x, y, z := pet.Position()
 
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, other.client)
 	full := pet.HP()
 	other.client.Send(encodeAttackRequest(pet.ObjectID(), int32(x), int32(y), int32(z), false))
@@ -376,10 +377,10 @@ func TestFlaggedOwnersPetIsAttackedWithoutForce(t *testing.T) {
 	drainUntilQuiet(t, other.client)
 	x, y, z := pet.Position()
 
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, other.client)
 	full := pet.HP()
-	other.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	other.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	h.srv.AdvanceUntil(t, "plain attack landing on a flagged owner's pet", func() bool { return pet.HP() < full })
 }
 
@@ -391,10 +392,10 @@ func TestOwnerSecondClickOnItsPetOpensTheStatusWindow(t *testing.T) {
 	h := bootOwnerWithCollar(t)
 	pet, _ := h.spawnWolf(t)
 	x, y, z := pet.Position()
-	h.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	frames := drainFrames(t, h.client)
 	if countOpcode(frames, serverpackets.OpcodePetStatusShow) != 1 || countOpcode(frames, serverpackets.OpcodeAttack) != 0 {
 		t.Fatalf("owner second click on its pet = %x, want PetStatusShow and no attack", frameOpcodes(frames))
@@ -440,7 +441,7 @@ func TestOwnerForcedAttackHitsItsOwnPet(t *testing.T) {
 	pet, _ := h.spawnWolf(t)
 	landEveryHit(t, h.srv, h.ownerID)
 	x, y, z := pet.Position()
-	h.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 
 	full := pet.HP()

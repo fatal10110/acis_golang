@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -163,7 +164,7 @@ func (w *castleWorld) scriptCastle(t *testing.T, h *npc.Hostile) int {
 // residence its //info 2 page names.
 func (w *castleWorld) npcResidence(t *testing.T, id int32) string {
 	t.Helper()
-	w.gm.Send(encodeAction(id, 0, 0, 0, false))
+	w.gm.Send(clientwire.Action(id, 0, 0, 0, false))
 	drainUntilQuiet(t, w.gm)
 	cmd := wire.NewPacketWriter(clientpackets.OpcodeSendBypassBuildCmd)
 	cmd.WriteString("info 2")

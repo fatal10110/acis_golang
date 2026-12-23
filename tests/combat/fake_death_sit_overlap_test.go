@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // sitDownDelay is Player.sitDown's 2.5s task delay (Player.java:1547-1554).
@@ -59,7 +59,7 @@ func TestQueuedSitAtGetUpEndKeepsLieDownEnd(t *testing.T) {
 			victim.Standing(), victim.SittingNow(), victim.Seated(), victim.FakeDead())
 	}
 	x, y, z := victim.Position()
-	vc.Send(encodeMoveFrom(int32(x)+100, int32(y), int32(z), int32(x), int32(y), int32(z)))
+	vc.Send(clientwire.MoveBackwardToLocation(location.Location{X: x + 100, Y: y, Z: z}, location.Location{X: x, Y: y, Z: z}, 1))
 	srv.Settle(t)
 
 	srv.AdvanceUntil(t, "lie-down ended", func() bool { return !victim.SittingNow() })
@@ -96,14 +96,4 @@ func TestQueuedSitAtGetUpEndKeepsLieDownEnd(t *testing.T) {
 	if got := postureLifeFrames(readQuiet(c), id); !slices.Equal(got, want) {
 		t.Errorf("observer frames = %v, want %v", got, want)
 	}
-}
-
-// encodeMoveFrom is a mouse-click MoveBackwardToLocation to target from the
-// client's origin.
-func encodeMoveFrom(targetX, targetY, targetZ, originX, originY, originZ int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int32{targetX, targetY, targetZ, originX, originY, originZ, 1} {
-		w.WriteInt32(v)
-	}
-	return w.Bytes()
 }

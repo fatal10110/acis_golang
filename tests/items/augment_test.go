@@ -241,7 +241,7 @@ func TestAugmentRefineFlow(t *testing.T) {
 	t.Parallel()
 	s := bootSmith(t, 46, skillRolls, 0)
 
-	equip := s.send(t, encodeUseItem(s.sword, false))
+	equip := s.send(t, clientwire.UseItem(s.sword, false))
 	baseHP := lastUserInfoMaxHP(t, equip)
 	s.srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, s.c)
@@ -324,7 +324,7 @@ func TestAugmentRefineFlow(t *testing.T) {
 	// silently, then grants its passive skill, whose own maxHp shows in the
 	// UserInfo its stat change sends, ahead of the SkillList naming it.
 	bonusHP := int32(gameservertest.AugmentationStatValue(0, 2))
-	worn := s.send(t, encodeUseItem(s.sword, false))
+	worn := s.send(t, clientwire.UseItem(s.sword, false))
 	first := mustFindFrame(t, worn, 0, serverpackets.OpcodeUserInfo, 0, "equip UserInfo")
 	if got := userInfoMaxHP(t, worn[first]); got != baseHP+bonusHP+augmentSkillHP {
 		t.Fatalf("equip UserInfo MaxHP = %d, want %d (base %d + bonus %d + skill %d)", got, baseHP+bonusHP+augmentSkillHP, baseHP, bonusHP, augmentSkillHP)
@@ -336,7 +336,7 @@ func TestAugmentRefineFlow(t *testing.T) {
 
 	// Taken off, the bonus leaves first, then the skill, each with its own
 	// UserInfo, and the SkillList no longer names it.
-	off := s.send(t, encodeUseItem(s.sword, false))
+	off := s.send(t, clientwire.UseItem(s.sword, false))
 	first = mustFindFrame(t, off, 0, serverpackets.OpcodeUserInfo, 0, "unequip UserInfo")
 	second := mustFindFrame(t, off, first+1, serverpackets.OpcodeUserInfo, 0, "second unequip UserInfo")
 	if a, b := userInfoMaxHP(t, off[first]), userInfoMaxHP(t, off[second]); a != baseHP+augmentSkillHP || b != baseHP {
@@ -349,12 +349,12 @@ func TestAugmentRefineFlow(t *testing.T) {
 
 	// Worn across a relog, the restored sword carries its augmentation and
 	// its bonus is back in the login UserInfo.
-	s.send(t, encodeUseItem(s.sword, false))
+	s.send(t, clientwire.UseItem(s.sword, false))
 	logoutSmith(t, s)
 	relogin := s.srv.DialClient(t, "player1", 1)
 	s.c = relogin
 	worn = startInWorld(t, relogin)
-	off = s.send(t, encodeUseItem(s.sword, false))
+	off = s.send(t, clientwire.UseItem(s.sword, false))
 	if on, bare := lastUserInfoMaxHP(t, worn), lastUserInfoMaxHP(t, off); on-bare != bonusHP+augmentSkillHP {
 		t.Fatalf("relog UserInfo MaxHP = %d worn, %d bare; want the bonus %d and skill %d between them", on, bare, bonusHP, augmentSkillHP)
 	}
@@ -429,7 +429,7 @@ func TestAugmentCancelFlow(t *testing.T) {
 	t.Parallel()
 	const price = 95000 // C grade, 916 crystals < 1720
 	s := bootSmith(t, 46, plainRolls, 50000)
-	s.send(t, encodeUseItem(s.sword, false))
+	s.send(t, clientwire.UseItem(s.sword, false))
 	s.refine(t, 20)
 	s.srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, s.c)
@@ -460,7 +460,7 @@ func TestAugmentCancelFlow(t *testing.T) {
 	c := s.srv.DialClient(t, "player1", 1)
 	startInWorld(t, c)
 	s.c = c
-	s.send(t, encodeUseItem(s.sword, false))
+	s.send(t, clientwire.UseItem(s.sword, false))
 
 	cancel := s.send(t, encodeAugmentRequest(clientpackets.OpcodeRequestRefineCancel, s.sword))
 	paid := mustFindFrame(t, cancel, 0, serverpackets.OpcodeSystemMessage, 0, "adena SystemMessage")
@@ -543,7 +543,7 @@ func TestAugmentActiveSkillKeepsReuseAcrossReequip(t *testing.T) {
 	}
 	key := actorcast.ReuseKey(&def)
 
-	equipped := s.send(t, encodeUseItem(sword, false))
+	equipped := s.send(t, clientwire.UseItem(sword, false))
 	list := mustFindFrame(t, equipped, 0, serverpackets.OpcodeSkillList, 0, "equip SkillList")
 	if !skillListHas(t, equipped[list], skillID) {
 		t.Fatalf("equip SkillList lacks augmentation skill %d", skillID)
@@ -556,9 +556,9 @@ func TestAugmentActiveSkillKeepsReuseAcrossReequip(t *testing.T) {
 	srv.AdvanceUntil(t, "augmentation skill reuse armed", func() bool { return caster.SkillDisabled(key) })
 	srv.Advance(t, worn)
 	drainUntilQuiet(t, s.c)
-	s.send(t, encodeUseItem(sword, false))
+	s.send(t, clientwire.UseItem(sword, false))
 
-	again := s.send(t, encodeUseItem(sword, false))
+	again := s.send(t, clientwire.UseItem(sword, false))
 	list = mustFindFrame(t, again, 0, serverpackets.OpcodeSkillList, 0, "re-equip SkillList")
 	if !skillListHas(t, again[list], skillID) {
 		t.Fatalf("re-equip SkillList lacks augmentation skill %d", skillID)

@@ -24,13 +24,6 @@ func encodeRequestItemList() []byte {
 	return clientwire.SingleOpcode(clientpackets.OpcodeRequestItemList)
 }
 
-func encodeUseItem(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
-}
-
 func encodeRequestUnEquipItem(bodySlot int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestUnEquipItem)
 	w.WriteInt32(bodySlot)
@@ -68,16 +61,6 @@ func destroyStack(t *testing.T, c *testsupport.ScriptedClient, objectID, count i
 	if id := wire.NewReader(frames[0][1:]).ReadInt32(); id != serverpackets.SystemMessageS2S1Disappeared {
 		t.Fatalf("destroy message id = %d, want S2_S1_DISAPPEARED (%d)", id, serverpackets.SystemMessageS2S1Disappeared)
 	}
-}
-
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
 }
 
 func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {

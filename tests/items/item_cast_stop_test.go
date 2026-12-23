@@ -13,6 +13,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -66,7 +67,7 @@ func TestMuteStopDropsQueuedItemCast(t *testing.T) {
 	c.Send(encodeRequestMagicSkillUse(stopMagicSkillID))
 	assertMagicSkillUseSelf(t, c.Read(), objID, stopMagicSkillID, 1, 5000, 0)
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 	drainUntilQuiet(t, c)
 
@@ -130,7 +131,7 @@ func teleportMidCastWithPotion(t *testing.T, queue bool) int {
 	c.Send(encodeRequestMagicSkillUse(stopMagicSkillID))
 	drainUntilQuiet(t, c)
 	if queue {
-		c.Send(encodeUseItem(potion, false))
+		c.Send(clientwire.UseItem(potion, false))
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 		drainUntilQuiet(t, c)
 	}

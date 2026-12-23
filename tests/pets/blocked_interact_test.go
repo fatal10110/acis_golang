@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -208,9 +209,9 @@ func placePet(t *testing.T, pet *summon.Actor, at location.Location) {
 func startOwnedPetApproach(t *testing.T, h *petWorld, pet *summon.Actor) {
 	t.Helper()
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	assertFrameOpcode(t, mustRead(t, h.client, "interact ActionFailed"), serverpackets.OpcodeActionFailed, "interact ActionFailed")
 	assertFrameOpcode(t, mustRead(t, h.client, "approach MoveToPawn"), serverpackets.OpcodeMoveToPawn, "approach MoveToPawn")
 	drainUntilQuiet(t, h.client)
@@ -221,9 +222,9 @@ func startDistantAttackChase(t *testing.T, h *petWorld) {
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: 600, Y: 20, Z: 30})
 	drainUntilQuiet(t, h.client)
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 }
 

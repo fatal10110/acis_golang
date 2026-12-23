@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -120,7 +121,7 @@ func bootMidCastWith(t *testing.T, longID int32) (*gameservertest.Server, *playe
 // waits for the cast and is answered with ActionFailed.
 func requestAttackMidCast(t *testing.T, c *scriptedClient, hostileID int32) {
 	t.Helper()
-	c.Send(encodeAction(hostileID, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostileID, hostileX, hostileY, hostileZ, false))
 	assertFrameOpcode(t, mustRead(t, c, "mid-cast attack ActionFailed"), serverpackets.OpcodeActionFailed, "mid-cast attack ActionFailed")
 }
 

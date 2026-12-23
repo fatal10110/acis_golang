@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -24,7 +25,7 @@ func TestBeastSoulshotChargesPetAndConsumes(t *testing.T) {
 	petActor, _ := h.spawnWolf(t)
 	shotID := h.seededItem(t, beastSoulshotID)
 
-	h.client.Send(encodeUseItem(shotID, false))
+	h.client.Send(clientwire.UseItem(shotID, false))
 	assertSystemMessageID(t, mustRead(t, h.client, "PET_USES_S1"), serverpackets.SystemMessagePetUsesS1)
 	frame := mustRead(t, h.client, "charge MagicSkillUse")
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "charge MagicSkillUse")
@@ -63,7 +64,7 @@ func TestBeastSoulshotWithoutSummonRejectsWithoutConsuming(t *testing.T) {
 	h := bootOwnerWithCollar(t, seedItem{TemplateID: beastSoulshotID, Count: 10})
 	shotID := h.seededItem(t, beastSoulshotID)
 
-	h.client.Send(encodeUseItem(shotID, false))
+	h.client.Send(clientwire.UseItem(shotID, false))
 	frame := mustRead(t, h.client, "no-summon rejection")
 	assertSystemMessageID(t, frame, serverpackets.SystemMessagePetsNotAvailableAtThisTime)
 	drainUntilQuiet(t, h.client)
@@ -83,14 +84,14 @@ func TestPetAttackConsumesChargedBeastSoulshot(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPC(t)
 	shotID := h.seededItem(t, beastSoulshotID)
 
-	h.client.Send(encodeUseItem(shotID, false))
+	h.client.Send(clientwire.UseItem(shotID, false))
 	drainFrames(t, h.client)
 	if !petActor.SoulshotCharged() {
 		t.Fatal("pet not charged before the attack")
 	}
 
 	// Target the monster, then command the pet to attack it.
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(16, false))
 
@@ -133,7 +134,7 @@ func TestPetAttackRechargesAutoBeastSoulshots(t *testing.T) {
 
 	// Charge the pet by hand, then turn auto use on: the first hit spends
 	// that charge and the recharge takes the last shot.
-	h.client.Send(encodeUseItem(shotID, false))
+	h.client.Send(clientwire.UseItem(shotID, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestAutoSoulShot(beastSoulshotID, 1))
 	drainFrames(t, h.client)
@@ -149,7 +150,7 @@ func TestPetAttackRechargesAutoBeastSoulshots(t *testing.T) {
 		t.Fatal("pet not charged, or auto beast soulshots off, before the attack")
 	}
 
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(16, false))
 
@@ -242,7 +243,7 @@ func TestPetMagicCastRechargesAutoBeastSpiritshots(t *testing.T) {
 
 	// Charge the pet by hand, then turn auto use on: the heal's hit spends
 	// that charge and the finalizer charges it again from the stack.
-	h.client.Send(encodeUseItem(h.seededItem(t, beastSpiritshotID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, beastSpiritshotID), false))
 	drainUntilQuiet(t, h.client)
 	h.client.Send(encodeRequestAutoSoulShot(beastSpiritshotID, 1))
 	drainUntilQuiet(t, h.client)

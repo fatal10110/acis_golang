@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // A player teleport resets the selection inside its abortAll(true)
@@ -69,7 +70,7 @@ func TestTeleportClearsSelfSelection(t *testing.T) {
 	startInWorld(t, c)
 	drainUntilQuiet(t, c)
 	x, y, z := srv.PlayerPosition(t, objID)
-	c.Send(encodeAction(objID, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(objID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 	if target := onlineTarget(t, srv, objID); target == nil || target.ObjectID() != objID {
 		t.Fatalf("Target() = %v after clicking itself, want the player %d", target, objID)

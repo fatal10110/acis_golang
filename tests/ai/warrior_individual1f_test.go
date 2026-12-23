@@ -10,9 +10,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/warrior"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The NPC ids the sixth PR of the first individual behavior batch (#186
@@ -93,10 +92,7 @@ func bootIndividual1fArcher(t *testing.T, templates ...*npc.Template) *ind1World
 	t.Helper()
 	var bow int32
 	w := bootIndividual1f(t, raidBoot{ready: func(srv *gameservertest.Server, objID int32) { bow = srv.GiveItem(t, objID, ind5eBowID, 1) }}, templates...)
-	use := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	use.WriteInt32(bow)
-	use.WriteInt32(0)
-	w.srv.Client.Send(use.Bytes())
+	w.srv.Client.Send(clientwire.UseItem(bow, false))
 	w.srv.AdvanceUntil(t, "the bow in the hands", func() bool {
 		var hand int32
 		w.srv.RunScript(t, w.player.ObjectID(), "Ind1Director", func(_ *script.Script, p *script.Player) { hand = p.RightHandItemID() })

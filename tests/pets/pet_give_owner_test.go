@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -43,7 +44,7 @@ func TestGiveWornItemToPetTakesItsStatsOff(t *testing.T) {
 	sword := h.seededItem(t, hpSwordID)
 	base := h.srv.PlayerMaxHP(t, h.ownerID)
 
-	h.sendAndTick(t, encodeUseItem(sword, false))
+	h.sendAndTick(t, clientwire.UseItem(sword, false))
 	worn := h.srv.PlayerMaxHP(t, h.ownerID)
 	if worn != base+hpSwordBonus {
 		t.Fatalf("max HP wearing the sword = %d, want %d", worn, base+hpSwordBonus)
@@ -61,7 +62,7 @@ func TestGiveWornItemToPetTakesItsStatsOff(t *testing.T) {
 	}
 
 	h.sendAndTick(t, encodeRequestGetItemFromPet(sword, 1))
-	h.sendAndTick(t, encodeUseItem(sword, false))
+	h.sendAndTick(t, clientwire.UseItem(sword, false))
 	if got := h.srv.PlayerMaxHP(t, h.ownerID); got != worn {
 		t.Fatalf("max HP wearing the sword again = %d, want %d", got, worn)
 	}

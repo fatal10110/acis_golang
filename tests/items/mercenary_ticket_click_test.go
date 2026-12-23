@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -50,7 +51,7 @@ func TestMercenaryTicketClickRefusals(t *testing.T) {
 			drainUntilQuiet(t, w.leader)
 			before := gludioDropped(t, w.srv)
 
-			w.leader.Send(encodeAction(ground, 0, 0, 0, false))
+			w.leader.Send(clientwire.Action(ground, 0, 0, 0, false))
 			frames := collectFrames(w.leader)
 			if len(frames) != 1 || frames[0][0] != serverpackets.OpcodeActionFailed {
 				t.Fatalf("lord's click: opcodes %x, want ActionFailed alone", opcodesOf(frames))
@@ -84,10 +85,7 @@ func (w *castleWorld) dropTicket(t *testing.T, ticket int32) int32 {
 // accepts.
 func (w *castleWorld) joinParty(t *testing.T) {
 	t.Helper()
-	invite := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	invite.WriteString("Admin")
-	invite.WriteInt32(0)
-	w.leader.Send(invite.Bytes())
+	w.leader.Send(clientwire.JoinParty("Admin", 0))
 	if asked := collectFrames(w.gm); findFrame(asked, 0, serverpackets.OpcodeAskJoinParty, 0) < 0 {
 		t.Fatalf("game master not asked to join: opcodes %x", opcodesOf(asked))
 	}

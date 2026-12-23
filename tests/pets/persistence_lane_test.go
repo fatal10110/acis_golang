@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -109,7 +110,7 @@ func TestCollarTradeKeepsPetsRowWritesOrdered(t *testing.T) {
 	drainUntilQuiet(t, h.client)
 	drainUntilQuiet(t, buyer)
 
-	buyer.Send(encodeUseItem(h.collarID, false))
+	buyer.Send(clientwire.UseItem(h.collarID, false))
 	var buyerPet *summon.Actor
 	h.srv.AdvanceUntil(t, "buyer's pet in world state", func() bool {
 		obj, ok := h.srv.State.Summon(buyerID)

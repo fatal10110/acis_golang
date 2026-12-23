@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/fish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // The ways a line comes out that no cast of the player ends: the fish
@@ -119,7 +120,7 @@ func TestFishingNightLureByDay(t *testing.T) {
 				r.srv.CrossDayNight(t)
 			}
 			drainUntilQuiet(t, r.c)
-			r.c.Send(encodeUseItem(r.nightLure, false))
+			r.c.Send(clientwire.UseItem(r.nightLure, false))
 			fishingEvents(t, r.c)
 			fishType := -1
 			if night {

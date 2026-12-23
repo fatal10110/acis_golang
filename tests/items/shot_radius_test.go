@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -115,7 +116,7 @@ func TestShotChargeVisualReachesOnlyPlayersWithin600(t *testing.T) {
 		use(srv.Client, shot)
 		assertChargeVisualAudience(t, srv.Client, v, servitor.ObjectID(), 2033)
 	}
-	click := func(c *testsupport.ScriptedClient, shot int32) { c.Send(encodeUseItem(shot, false)) }
+	click := func(c *testsupport.ScriptedClient, shot int32) { c.Send(clientwire.UseItem(shot, false)) }
 	for _, tc := range []struct {
 		name string
 		run  func(t *testing.T, tag string, use func(c *testsupport.ScriptedClient, shot int32))

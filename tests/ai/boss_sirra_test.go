@@ -21,6 +21,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -289,7 +290,7 @@ func (w *sirraWorld) invite(t *testing.T, name string, m sailrenMate) {
 		return <-members
 	}
 	before := count()
-	w.srv.Client.Send(encodeJoinParty(name))
+	w.srv.Client.Send(clientwire.JoinParty(name, 0))
 	w.srv.ReadQueued(t, m.c)
 	m.c.Send(encodeAnswerJoinParty(1))
 	w.srv.ReadQueued(t, m.c)
@@ -335,7 +336,7 @@ func (w *sirraWorld) talk(t *testing.T, c *testsupport.ScriptedClient) [][]byte 
 // bypass asks event of the deacon through c and returns the frames sent.
 func (w *sirraWorld) bypass(t *testing.T, c *testsupport.ScriptedClient, event string) [][]byte {
 	t.Helper()
-	c.Send(encodeManagerBypass("Quest FreyaDeacon " + event))
+	c.Send(clientwire.Bypass("Quest FreyaDeacon " + event))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, c)
 }

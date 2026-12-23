@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // The siege start claims each dropped ticket on the ground before it hires
@@ -50,7 +51,7 @@ func TestSiegeStartSkipsClaimedTicket(t *testing.T) {
 
 	// The pickup holding the ticket lets go and the lord takes it.
 	ground.Release()
-	w.leader.Send(encodeAction(groundID, 0, 0, 0, false))
+	w.leader.Send(clientwire.Action(groundID, 0, 0, 0, false))
 	w.srv.SettlePickup(t, w.leaderID)
 	drainUntilQuiet(t, w.leader)
 	if _, ok := w.srv.State.Object(groundID); ok {
@@ -77,7 +78,7 @@ func TestSiegeStartRacesTicketPickup(t *testing.T) {
 	groundID, _, _ := w.placeTicket(t, ticket)
 
 	gludio := gludioSiegeOf(t, w)
-	w.leader.Send(encodeAction(groundID, 0, 0, 0, false))
+	w.leader.Send(clientwire.Action(groundID, 0, 0, 0, false))
 	gludio.Start()
 	drainUntilQuiet(t, w.leader)
 	w.srv.SettlePickup(t, w.leaderID)

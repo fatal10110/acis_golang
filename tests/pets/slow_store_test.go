@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -93,7 +94,7 @@ func TestSummonDropsCollarDestroyedDuringRestore(t *testing.T) {
 	// The summon slot this cast reserved for its pets-row read has to come
 	// back when the spawn drops out, or the owner is locked out of every
 	// summon and mount for the rest of the session.
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	frames := drainFrames(t, h.client)
 	var mounted bool
 	for _, frame := range frames {
@@ -202,7 +203,7 @@ func TestWyvernMountRejectedWhileSummonRestoreInFlight(t *testing.T) {
 		t.Fatal("pet already in world: the restore window this test needs was never open")
 	}
 
-	h.client.Send(encodeUseItem(wyvernCollar, false))
+	h.client.Send(clientwire.UseItem(wyvernCollar, false))
 	frames := drainFrames(t, h.client)
 	for _, frame := range frames {
 		if frame[0] == serverpackets.OpcodeRide {
@@ -311,7 +312,7 @@ const holdCeiling = 2 * time.Second
 func (h *petWorld) useCollarRestoreHeld(t *testing.T) (release func()) {
 	t.Helper()
 	release = h.srv.HoldPersistenceLane(t, h.collarID)
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertFrameOpcode(t, mustRead(t, h.client, "collar MagicSkillUse"), serverpackets.OpcodeMagicSkillUse, "collar MagicSkillUse")
 	assertStaticSystemMessage(t, mustRead(t, h.client, "SUMMON_A_PET system message"), serverpackets.SystemMessageSummonAPet)
 	obj, ok := h.srv.State.Player(h.ownerID)
@@ -389,7 +390,7 @@ func TestWyvernMountRejectedAfterHoldCeiling(t *testing.T) {
 	release := h.useCollarRestoreHeld(t)
 	h.passHoldCeiling(t)
 
-	h.client.Send(encodeUseItem(wyvernCollar, false))
+	h.client.Send(clientwire.UseItem(wyvernCollar, false))
 	frames := drainFrames(t, h.client)
 	for _, frame := range frames {
 		if frame[0] == serverpackets.OpcodeRide {
@@ -428,7 +429,7 @@ func TestSecondCollarSilentAfterHoldCeiling(t *testing.T) {
 	// The same collar object: the fixture's owner holds exactly one, and a
 	// second seeded stack of the same template is not in the inventory at
 	// enter-world, so useItem would bail before reaching this path.
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	frames := drainFrames(t, h.client)
 	if len(frames) != 0 {
 		t.Fatalf("second collar past the hold ceiling = opcodes %x, want silence: the reference returns at SummonItems.java:37-38 without starting a cast", frameOpcodes(frames))

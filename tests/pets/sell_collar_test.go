@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -34,12 +35,6 @@ func sellableCollarItems() *item.Table {
 		}
 	}
 	return item.NewTable(all)
-}
-
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
 }
 
 func encodeRequestSellItem(objectID, itemID, count int32) []byte {
@@ -97,11 +92,11 @@ func TestSummonedPetCollarIsNotSold(t *testing.T) {
 	f := h.srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("Merchant", sellMerchantID), location.Location{X: x + 50, Y: y, Z: z})
 	drainUntilQuiet(t, h.client)
 	for range 2 { // select, then talk
-		h.client.Send(encodeAction(f.ObjectID(), int32(x), int32(y), int32(z), false))
+		h.client.Send(clientwire.Action(f.ObjectID(), int32(x), int32(y), int32(z), false))
 		drainUntilQuiet(t, h.client)
 	}
 
-	h.client.Send(encodeBypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_Sell"))
+	h.client.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_Sell"))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeSellList, "SellList")
 	if offered := sellListObjects(t, frames[len(frames)-1]); len(offered) != 1 || offered[0] != potion {
 		t.Fatalf("sell window offers %v, want only the potion %d", offered, potion)

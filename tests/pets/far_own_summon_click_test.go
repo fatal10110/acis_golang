@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -25,7 +26,7 @@ func TestSelectFarOwnSummon(t *testing.T) {
 	})
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(petActor.ObjectID(), 0, 0, 0, false))
+	h.client.Send(clientwire.Action(petActor.ObjectID(), 0, 0, 0, false))
 	frames := drainFrames(t, h.client)
 	selected := false
 	for _, f := range frames {

@@ -13,6 +13,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -67,7 +68,7 @@ func TestAutoSpiritshotsRechargeAfterEachMagicCast(t *testing.T) {
 	// sword from it: three shots cover the equip and the first two casts.
 	c.Send(encodeRequestAutoSoulShot(autoSpiritshotID, 1))
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	drainUntilQuiet(t, c)
 	var got int
 	onPlayerQueue(t, srv, objID, func(pc *player.Character) { got = pc.Inventory().ItemByObjectID(shots).Count })
@@ -178,7 +179,7 @@ func TestUseBeastSoulshotNotEnoughWithAutoDisablesAuto(t *testing.T) {
 
 	onPlayerQueue(t, srv, objID, func(pc *player.Character) { pc.SetAutoSoulShot(6645, true) })
 
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	assertExAutoSoulShot(t, c.Read(), 6645, false)
 	assertSystemMessageItem(t, c.Read(), serverpackets.SystemMessageAutoUseOfItemCancelled, 6645)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "failed consume")

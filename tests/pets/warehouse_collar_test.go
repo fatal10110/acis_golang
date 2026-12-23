@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -101,11 +102,11 @@ func TestSummonedPetCollarStaysOutOfTheWarehouse(t *testing.T) {
 	f := h.srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("WarehouseKeeper", whKeeperID), location.Location{X: x + 50, Y: y, Z: z})
 	drainUntilQuiet(t, h.client)
 	for range 2 { // select, then talk
-		h.client.Send(encodeAction(f.ObjectID(), int32(x), int32(y), int32(z), false))
+		h.client.Send(clientwire.Action(f.ObjectID(), int32(x), int32(y), int32(z), false))
 		drainUntilQuiet(t, h.client)
 	}
 
-	h.client.Send(encodeBypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_DepositP"))
+	h.client.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(f.ObjectID())) + "_DepositP"))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeWarehouseDepositList, "WarehouseDepositList")
 	listed := listedObjects(t, frames[len(frames)-1], 2+4, false, true)
 	if slices.Contains(listed, h.collarID) || !slices.Contains(listed, potion) || !slices.Contains(listed, adena) {
