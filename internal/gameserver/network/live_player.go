@@ -264,8 +264,9 @@ type livePlayer struct {
 
 	// arrive ends the departure mark (world.State.Depart) of the teleport
 	// or recall this player's queue is making for another queue, and tells
-	// the hostiles around forgot their threat when it was asked. The jump
-	// takes it; nil outside such a move. Only that queue touches it.
+	// the hostiles around forgot their threat when it was asked.
+	// endAskedMove ends and clears it; nil outside such a move. Only that
+	// queue touches it.
 	arrive func()
 
 	// interactMu is taken from another actor's queue for the same reason

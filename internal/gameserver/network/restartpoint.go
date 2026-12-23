@@ -224,6 +224,7 @@ func (l *GameClientLink) jumpOrDefer(live *livePlayer, target location.Location,
 	}
 	if live.clientDetached() && !live.detached() {
 		landed, followed := l.landTeleportedPlayer(live)
+		live.endAskedMove()
 		// The NPCs around the landing point notice the summon that followed
 		// and live itself with the teleport lock released: their
 		// see-creature hooks may teleport live again.
@@ -247,7 +248,8 @@ func (l *GameClientLink) jumpOrDefer(live *livePlayer, target location.Location,
 // call when the caller runs there (owned), else posted behind the part that
 // cannot wait for it (leaveAhead). to is where it goes, nil for not known
 // yet. The mark leaveAhead sets ends as soon as the move has taken live off
-// the grid (relocateLivePlayer), or once it is refused, held for live's own
+// the grid (relocateLivePlayer), or, for a live that lands inside it, has put
+// it back on (jumpOrDefer), or once it is refused, held for live's own
 // landing, or dropped because live is leaving the world.
 func (l *GameClientLink) moveOnOwnQueue(live *livePlayer, owned bool, to *location.Location, move func()) {
 	if owned {
@@ -263,7 +265,7 @@ func (l *GameClientLink) moveOnOwnQueue(live *livePlayer, owned bool, to *locati
 			return
 		}
 		live.arrive = arrive
-		defer func() { live.arrive = nil }()
+		defer live.endAskedMove()
 		move()
 	}) && arrive != nil {
 		arrive()
@@ -320,9 +322,7 @@ func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Lo
 	// threat even when the destination is still in that hostile's sight. For
 	// a move another queue asked, they did inside its call (leaveAhead): what
 	// they hold now came after it and stays.
-	arrive := live.arrive
-	live.arrive = nil
-	if arrive == nil {
+	if live.arrive == nil {
 		npc.DropThreatAround(l.world, live)
 	}
 	target = move.RandomNearbyLocation(l.geo, target, randomOffset, func(at location.Location) bool {
@@ -345,10 +345,19 @@ func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Lo
 		if selected := live.Target(); selected != nil && selected.ObjectID() != live.ObjectID() && world.Knows(live, selected) {
 			live.forgetTarget(selected)
 		}
+		// Without a client live lands inside this call (jumpOrDefer): it is
+		// known around the point drawn until it is back on the grid there,
+		// so that no hostile drops what it added since the call in between.
+		lands := live.clientDetached()
+		if lands && live.arrive != nil {
+			landed := l.world.DepartTo(live, target.X, target.Y)
+			live.endAskedMove()
+			live.arrive = landed
+		}
 		l.world.Leave(live)
-	}
-	if arrive != nil {
-		arrive()
+		if !lands {
+			live.endAskedMove()
+		}
 	}
 	// Off the grid the player is in no water, so the breath countdown stops
 	// here, after the old neighborhood is forgotten.
@@ -360,6 +369,15 @@ func (l *GameClientLink) relocateLivePlayer(live *livePlayer, target location.Lo
 	}
 	l.updateLivePlayerPosition(live, target, heading)
 	return true
+}
+
+// endAskedMove ends the departure mark of the move p's queue is making for
+// another queue, if any. It runs on that queue.
+func (p *livePlayer) endAskedMove() {
+	if p.arrive != nil {
+		p.arrive()
+		p.arrive = nil
+	}
 }
 
 // tellLandingOnlookers has the NPCs around a lingering player's landing

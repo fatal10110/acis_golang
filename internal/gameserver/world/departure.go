@@ -31,7 +31,8 @@ const unmarked = math.MaxUint64
 
 // Depart marks t gone from the grid: the move takes it off (Leave) and only
 // its client's answer puts it back. arrive ends the mark; call it once the
-// move has taken t off the grid or was given up. Calling it again does
+// move has taken t off the grid, or put it back on for DepartTo, or was given
+// up. Calling it again does
 // nothing. Marks add up: t stays marked until every one of them has ended.
 // Both may be called from any queue.
 func (s *State) Depart(t Tracked) (arrive func()) {
@@ -106,8 +107,9 @@ func (p *Presence) departingTo(before uint64) (to *Region, departing bool) {
 }
 
 // around reports whether p is in one of the regions up to depth rings around
-// r: on the grid, and there by the region holding it or, marked below before,
-// by where its move puts it.
+// r: by the region holding it or, marked below before, by where its move puts
+// it, which holds through the moment that move has it off the grid (Leave
+// until Rejoin). A despawned p is nowhere.
 //
 // The marks are read before the region. A mark ends only once its move has
 // changed the region, so whoever finds it ended finds p moved: p, collected
@@ -115,10 +117,10 @@ func (p *Presence) departingTo(before uint64) (to *Region, departing bool) {
 func (p *Presence) around(r *Region, depth int, before uint64) bool {
 	to, departing := p.departingTo(before)
 	at := p.currentRegion()
-	if at == nil {
-		return false
-	}
 	if departing {
+		if !p.Spawned() {
+			return false
+		}
 		at = to
 	}
 	return at != nil && within(r, at, depth)
