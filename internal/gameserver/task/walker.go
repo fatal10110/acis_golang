@@ -10,6 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -356,7 +357,7 @@ func (w *Walker) Tick() {
 
 	for _, actor := range due {
 		actor.Queue().Post(func() {
-			if err := w.release(actor, now); err != nil {
+			if err := w.release(actor, now); err != nil && !TraceRefusedWalk(&w.log, actor.ObjectID(), "route tick", err) {
 				w.log.Error().Err(err).Msg("walker route tick")
 			}
 		})
@@ -439,10 +440,30 @@ func (w *Walker) moveToNextPoint(entry *walkerEntry) error {
 		entry.onRoute = previousOnRoute
 		entry.reverse = previousReverse
 		entry.wakeTime = w.now().Add(WalkerTick)
-		return err
+		return &refusedWalk{err}
 	}
 	entry.onRoute = true
 	return nil
+}
+
+// refusedWalk is a walk the walker asked of an actor that did not take it: a
+// movement error, as against a fault in the route data.
+type refusedWalk struct{ err error }
+
+func (e *refusedWalk) Error() string { return e.err.Error() }
+func (e *refusedWalk) Unwrap() error { return e.err }
+
+// TraceRefusedWalk records err at debug level under step when it is a walk an
+// actor refused, and reports whether it was one; any other route error is the
+// caller's to log. A refused walk is asked for again every WalkerTick, so it
+// is never more than a trace.
+func TraceRefusedWalk(log *zerolog.Logger, actorID int32, step string, err error) bool {
+	var refused *refusedWalk
+	if !errors.As(err, &refused) {
+		return false
+	}
+	move.TraceError(log, actorID, step, err)
+	return true
 }
 
 func (w *Walker) nodes(routeName, npcName string) ([]route.WalkerLocation, error) {

@@ -323,7 +323,7 @@ func (c *hostileControl) Emit(ev event.Event) {
 		// same way and must not advance/reissue the patrol route. It is read
 		// after the AI's arrival, whose hook may have started another move.
 		if c.walker != nil && c.routeMove.Load() {
-			if err := c.walker.Arrived(c.walkerRef); err != nil {
+			if err := c.walker.Arrived(c.walkerRef); err != nil && !task.TraceRefusedWalk(c.log, c.hostile.ObjectID(), "route arrived", err) {
 				c.log.Warn().Err(err).Msg("task: walker arrived")
 			}
 		}
