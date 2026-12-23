@@ -80,14 +80,16 @@ func (p *livePlayer) sendInfoFrom(obj world.Tracked, onQueue bool) {
 			p.sendVisibilityFrame(serverpackets.FramePcMorphInfo(o.Character.MorphInfo(*form)))
 		} else {
 			hidden := hiddenFrom(o, p)
+			info := o.Character.CharInfo()
+			fields, _ := p.link.clanFields(o, &info.Body)
 			p.sendVisibilityFrame(serverpackets.FrameCharInfo(serverpackets.CharInfoSnapshot{
 				Items:              o.inventoryItems(),
-				Clan:               p.link.clanFields(o),
+				Clan:               fields,
 				Hidden:             hidden,
 				Revealed:           o.Invisible() && !hidden,
 				HeroAura:           p.link.heroAura(o),
 				SpawnProtectedTeam: p.link.spawnProtectedTeam(o),
-				Player:             o.Character.CharInfo(),
+				Player:             info,
 			}))
 			if chairID, ok := o.throneID(); ok {
 				p.sendVisibilityFrame(serverpackets.FrameChairSit(o.ObjectID(), chairID))

@@ -26,8 +26,12 @@ func (l *GameClientLink) relationTo(subject *livePlayer, observer *player.Charac
 	}
 	// A member leaving its clan still counts as in it while the items it
 	// wears are checked, though the roster, and a dispersed clan's registry
-	// entry, are already gone (departure).
+	// entry, are already gone (departure). One off the roster whose leave is
+	// still queued is out of it (offRoster): no leader, siege or war bit.
 	gone := subject.leaving.Load()
+	if gone == nil && l.offRoster(subject.Character) {
+		return bits
+	}
 	if subject.IsClanLeader() || gone != nil && gone.cl.Info().LeaderID == subject.ObjectID() {
 		bits |= serverpackets.RelationLeader
 	}
