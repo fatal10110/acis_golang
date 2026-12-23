@@ -13,7 +13,10 @@ import (
 // Its even draws (Rnd.nextBoolean) are made by the shared target ranker of
 // package bossrank.
 func TestMatchesReferenceFingerprints(t *testing.T) {
-	problems, err := scriptfp.Check(".", []string{"script.ai.boss.valakas.HeartOfVolcano", "script.ai.boss.valakas.Valakas"}, "call Rnd.nextBoolean", "number 1000519", `string "3"`)
+	problems, err := scriptfp.Check(".", []string{"script.ai.boss.valakas.HeartOfVolcano", "script.ai.boss.valakas.Valakas"}, "call Rnd.nextBoolean", "number 1000519", `string "3"`,
+		// The reference writes the lavasaurus id at each of its four spawns; Go names it.
+		"count 29029 4:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

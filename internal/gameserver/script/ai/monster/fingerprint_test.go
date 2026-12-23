@@ -15,6 +15,10 @@ func TestMatchesReferenceFingerprints(t *testing.T) {
 		`string "monster: an LV3 wizard private has no master to tell"`,
 		`string "monster: a song dancer's template lists no debuff skill"`,
 	}
+	// The reference writes the LV3 wizard private's id at both spawns; Go names it.
+	exempt = append(exempt,
+		"count 27253 2:1",
+	)
 	problems, err := scriptfp.Check(".", []string{
 		"script.ai.individual.Monster.MonsterAI",
 		"script.ai.individual.Monster.WarriorHero",

@@ -12,7 +12,11 @@ import (
 // open to are named constants in the reference.
 func TestQ212MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q212", []string{"quest.Q212_TrialOfDuty"},
-		"number 19", "number 32")
+		"number 19", "number 32",
+		// The reference writes the two spirits' ids as numbers where it spawns them; Go names each
+		// once.
+		"count 27119 2:1", "count 30656 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

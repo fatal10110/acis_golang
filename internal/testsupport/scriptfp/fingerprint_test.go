@@ -18,6 +18,7 @@ classes 3
 
 class quest.Q900_Fixture extends Quest
   numbers 0.5 2 3 31 57 100 900 3000 30048
+  ids 30048:1
   string "30048-01.htm"
   string "Fixture \"quoted\"\n"
   char ";"
@@ -287,6 +288,7 @@ func splitFixture(t *testing.T) (map[string]Fingerprint, []string) {
 		}
 	}
 	second.Chars = whole.Chars
+	second.IDs = whole.IDs
 	i := 0
 	for row, n := range whole.Calls {
 		if i++; i%2 == 0 {

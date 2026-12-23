@@ -42,6 +42,7 @@ classes <n>
 class <key> [extends <parent>]      key: path below scripting/, '.'-separated, as scripts.xml
                                     names it; parent: a script key, else its simple name
   numbers <n> ...                   distinct number literals, ascending
+  ids <id>:<times> ...              NPC ids written outside event registrations, ascending
   string "<value>"                  one per distinct string literal, Go-quoted, sorted
   char "<value>"                    one per distinct char literal
   call <row> <sites>                engine call sites per census row
@@ -52,6 +53,13 @@ class <key> [extends <parent>]      key: path below scripting/, '.'-separated, a
   annotations. Numbers are canonical decimals with no sign (`0x1F` is `31`, `30_048` is
   `30048`, `3000L` is `3000`, `0.5f` is `0.5`, `2.0` is `2`). `0`, `1` and the empty
   string are left out.
+- **NPC id counts**: how many number literals outside the class's event registrations
+  hold each NPC id. A number is an NPC id when it lies in one of the id blocks of the
+  datapack's NPC templates (`npcIDBlocks` in `counts.go`; `10000`, `20000`, `30000`,
+  `32768` and `50000` are outside them). A registration is an argument of an NPC
+  registration call (`addTalkId`, `addMyDying`, ...), a loop doing nothing but such
+  calls, a behavior's `_npcIds` list, or the value of a constant or field every use of
+  which is inside one of those calls or loops.
 - **Calls**: a call whose declaration is in a reference class outside the script trees.
   Receivers are typed statically: parameters, locals, fields, casts, pattern variables,
   the return types of reference methods, and the elements of library collections and maps
@@ -96,6 +104,13 @@ A family package names every class it ports; their fingerprints are compared as 
 `Check` reads the package's non-test files and reports, naming the classes and the item:
 
 - a number, string or char literal on one side only;
+- an NPC id the reference writes outside event registrations and the package holds, which
+  the package writes outside them a different number of times (a family package's
+  reference count is the sum over its classes). Go's
+  registrations are a `script.Bindings` literal, the `NPCs` list of a `Script` literal,
+  and the value or body of a constant, variable or parameterless function used only
+  inside those. This is what reports an entry dropped from a hand-listed table whose id
+  the script writes elsewhere too;
 - a call of the classes with no `apimap.txt` row, or whose Go name the package never
   calls (matched on the name after its last `.`). A row whose overloads are separate Go
   calls lists them comma-separated (`DoorData.getDoor script.Script.Door,script.Script.DoorByID`),
@@ -111,5 +126,17 @@ So a port keeps the reference's literal values as written (delays in the referen
 unit, page names, counts and chances) and calls the parent as `base.X(s, e)` where the
 reference calls `super.onX(...)`. Differences a port cannot avoid (a page name built with
 a format verb, an SQL text) are passed as exemptions, written as the problem starts:
-`number 906`, `string "x"`, `char "x"`, `call Quest.giveItems`, `hook onTalk none`. An
-exemption that matches nothing is reported.
+`number 906`, `string "x"`, `char "x"`, `call Quest.giveItems`, `hook onTalk none`,
+`count 30048 2:1` (reference count, then Go count: the exemption holds for those two
+counts only, so a later drop is still reported). An exemption that matches nothing is
+reported.
+
+What the counts do not see:
+
+- two values swapped between entries, or a value moved to another id: only how often an
+  id is written is compared, and only for NPC ids;
+- an entry written through a named constant: the constant counts where it is declared,
+  so dropping one of its uses changes no count;
+- the registrations themselves. `TestCatalogRegistrationsMatchReferenceManifest`
+  (`internal/gameserver/script`) compares every script's (event, NPC id) registrations
+  with the reference's registration manifest.

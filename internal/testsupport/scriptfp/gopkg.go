@@ -17,6 +17,7 @@ import (
 // classes as a reference fingerprint, the names it calls, and its hooks.
 type goPackage struct {
 	numbers, strs, chars map[string]bool
+	ids                  map[string]int // NPC id literals outside event registrations
 	calls                map[string]int // called function or method name -> sites
 	hooks                []Hook         // reference hook names (onX for field OnX)
 }
@@ -81,20 +82,15 @@ func readGoPackage(dir string) (*goPackage, error) {
 	for _, file := range files {
 		ast.Inspect(file, visit)
 	}
+	pkg.ids = countIDs(files)
 	slices.SortStableFunc(pkg.hooks, func(a, b Hook) int { return strings.Compare(a.Name, b.Name) })
 	return pkg, nil
 }
 
 func (pkg *goPackage) literal(lit *ast.BasicLit) {
 	switch lit.Kind {
-	case token.INT:
-		v, err := strconv.ParseUint(strings.ReplaceAll(lit.Value, "_", ""), 0, 64)
-		if err == nil && v > 1 {
-			pkg.numbers[strconv.FormatUint(v, 10)] = true
-		}
-	case token.FLOAT:
-		v, err := strconv.ParseFloat(strings.ReplaceAll(lit.Value, "_", ""), 64)
-		if s := canonicalFloat(v); err == nil && s != "0" && s != "1" {
+	case token.INT, token.FLOAT:
+		if s, ok := goNumber(lit); ok && s != "0" && s != "1" {
 			pkg.numbers[s] = true
 		}
 	case token.STRING:
@@ -136,20 +132,25 @@ func calledName(call *ast.CallExpr) string {
 // Hooks or a maker's MakerHooks, and returns the reference hook names of
 // that type's renamed fields.
 func hooksType(expr ast.Expr) (renamed map[string]string, ok bool) {
-	var name string
-	switch t := expr.(type) {
-	case *ast.Ident:
-		name = t.Name
-	case *ast.SelectorExpr:
-		name = t.Sel.Name
-	}
-	switch name {
+	switch typeName(expr) {
 	case "Hooks":
 		return renamedHooks, true
 	case "MakerHooks":
 		return renamedMakerHooks, true
 	}
 	return nil, false
+}
+
+// typeName returns the unqualified name of a type expression, empty when it
+// is not a named type.
+func typeName(expr ast.Expr) string {
+	switch t := expr.(type) {
+	case *ast.Ident:
+		return t.Name
+	case *ast.SelectorExpr:
+		return t.Sel.Name
+	}
+	return ""
 }
 
 // hookFields records each OnX field of a hooks literal with the shape of

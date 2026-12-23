@@ -20,7 +20,10 @@ func TestMatchesReferenceFingerprints(t *testing.T) {
 		"script.ai.boss.baium.BaiumAngelicVortex",
 		"script.ai.boss.baium.BaiumStone",
 	}, "call Rnd.nextBoolean", "number 22937", "number 1000521",
-		`string "baium: global memo %q holds no value"`, `string "2"`)
+		`string "baium: global memo %q holds no value"`, `string "2"`,
+		// The reference writes the archangel's and the stone's ids at each spawn; Go names them.
+		"count 29021 5:1", "count 29025 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
