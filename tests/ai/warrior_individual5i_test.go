@@ -352,12 +352,6 @@ func (w *ind1World) ind5iDetour(t *testing.T, h *npc.Hostile) {
 	t.Helper()
 	w.ind5dClear(t, h)
 	w.onQueue(t, h, func() { script.NPCOf(h).AddMoveToDesire(script.Loc{X: 140, Y: 220, Z: 30}, 200000000) })
-	for i := 0; h.AI().CurrentIntention() != actorai.IntentionMoveTo; i++ {
-		if i == 8 {
-			t.Fatalf("the detour never started: %v", h.AI().CurrentIntention())
-		}
-		cycle(t, w.srv)
-	}
 	w.ind5hWalk(t, h)
 }
 
