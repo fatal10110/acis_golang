@@ -8,6 +8,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const dayNightTimer = "3000"
+
 // OnDayNightSpawn is the maker whose NPCs live only at night (IsNight memo
 // 1) or only by day (0). At start the group spawns when the time of day
 // fits; a check one second later and then every minute brings it in with
@@ -37,7 +40,7 @@ func OnDayNightSpawn() script.Maker {
 				spawned.set(0)
 			}
 			g := e.Group
-			check := func() { m.Timer(m, script.MakerTimer{Group: g, Name: "3000"}) }
+			check := func() { m.Timer(m, script.MakerTimer{Group: g, Name: dayNightTimer}) }
 			g.After(time.Second, func() {
 				check()
 				g.Every(time.Minute, check)
@@ -68,7 +71,7 @@ func OnDayNightSpawn() script.Maker {
 			}
 		},
 		OnTimer: func(m *script.Maker, e script.MakerTimer) {
-			if !strings.EqualFold(e.Name, "3000") {
+			if !strings.EqualFold(e.Name, dayNightTimer) {
 				return
 			}
 			in := spawned.get()

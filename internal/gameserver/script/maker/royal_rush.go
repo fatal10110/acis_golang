@@ -8,6 +8,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const royalRushTimer = "3000"
+
 // The Royal Rush makers of the Four Sepulchers run on the local wall clock:
 // an NPC entering the world in minutes 50 to 59 leaves at once, and timer
 // 3000, every second from one second after start, clears the group at
@@ -27,7 +30,7 @@ func royalRushHooks() script.MakerHooks {
 	return base.With(script.MakerHooks{
 		OnStart: func(m *script.Maker, e script.MakerStart) {
 			g := e.Group
-			g.Every(time.Second, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "3000"}) })
+			g.Every(time.Second, func() { m.Timer(m, script.MakerTimer{Group: g, Name: royalRushTimer}) })
 		},
 		OnNPCCreated: func(m *script.Maker, e script.MakerNPC) {
 			if currentMinute := m.Now().Minute(); currentMinute > 49 && currentMinute < 60 {
@@ -41,7 +44,7 @@ func royalRushHooks() script.MakerHooks {
 			}
 		},
 		OnTimer: func(m *script.Maker, e script.MakerTimer) {
-			if !strings.EqualFold(e.Name, "3000") {
+			if !strings.EqualFold(e.Name, royalRushTimer) {
 				return
 			}
 			now := m.Now()
