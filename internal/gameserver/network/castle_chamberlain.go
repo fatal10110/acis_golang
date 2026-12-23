@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -382,10 +383,10 @@ func (d chamberlainDialog) siegeChange() {
 // siege; siegetime2.htm once the date is closed to change; "" while the
 // date is open to change.
 func (d chamberlainDialog) siegeDateClosedPage() string {
-	switch {
-	case d.c.RegistrationsEnd() < d.l.sieges.Now().UnixMilli():
+	switch d.l.sieges.DateState(d.c) {
+	case siege.DateRegistrationsEnded:
 		return "siegetime1.htm"
-	case d.c.IsTimeRegistrationOver():
+	case siege.DateClosed:
 		return "siegetime2.htm"
 	}
 	return ""
@@ -408,7 +409,7 @@ func (d chamberlainDialog) siegeTimeSet(val string, rest []string) bool {
 	if !ok {
 		return false
 	}
-	hour := castle.SiegeHourKept
+	hour := siege.HourKept
 	if choice == 1 {
 		if len(rest) == 0 {
 			return false
@@ -421,17 +422,14 @@ func (d chamberlainDialog) siegeTimeSet(val string, rest []string) bool {
 		d.sendFile(page)
 		return true
 	}
-	if hour == castle.SiegeHourKept {
+	if hour == siege.HourKept {
 		d.sendFile("siegetime6.htm")
 		return true
 	}
 	// Another talker may have closed the date since the check above.
-	if !d.c.SetSiegeHourChoice(hour) {
+	if !d.l.sieges.SetHourChoice(d.c, hour) {
 		d.sendFile("siegetime2.htm")
 		return true
-	}
-	if s, ok := d.l.castleSiege(int32(d.c.ID)); ok {
-		s.DateMoved()
 	}
 	d.sendFile("siegetime8.htm")
 	return true
