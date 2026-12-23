@@ -94,6 +94,13 @@ const (
 	sayRamsebaliusSpawn   = 33426
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	wishTimer1 = "timer_1"
+	wishTimer2 = "timer_2"
+	wishTimer3 = "timer_3"
+)
+
 // New returns the quest.
 func New() script.Script {
 	return script.Script{
@@ -279,13 +286,13 @@ func onTalk(s *script.Script, e script.Talk) string {
 // itself: an item, adena, or a fairy, demons or a chest at the player's feet.
 func onTimer(s *script.Script, e script.Timer) string {
 	switch {
-	case e.Name == "timer_1":
+	case e.Name == wishTimer1:
 		e.NPC.Say(script.NpcString(sayWishFirst))
-		s.StartTimer("timer_2", e.NPC, e.Player, 4000*time.Millisecond)
-	case e.Name == "timer_2":
+		s.StartTimer(wishTimer2, e.NPC, e.Player, 4000*time.Millisecond)
+	case e.Name == wishTimer2:
 		e.NPC.Say(script.NpcString(sayWishSecond))
-		s.StartTimer("timer_3", e.NPC, e.Player, 4000*time.Millisecond)
-	case strings.EqualFold(e.Name, "timer_3"):
+		s.StartTimer(wishTimer3, e.NPC, e.Player, 4000*time.Millisecond)
+	case strings.EqualFold(e.Name, wishTimer3):
 		e.NPC.Say(script.NpcString(sayWishThird))
 		st := s.QuestState(e.Player, questName)
 		if st == nil {
@@ -525,7 +532,7 @@ func exchangeWishPotion(s *script.Script, st *script.QuestState, e script.Event,
 	s.TakeItems(e.Player, wishPotion, 1)
 	st.SetInt("wish", wish)
 	st.SetInt("exchange", wish)
-	s.StartTimer("timer_1", e.NPC, e.Player, 3000*time.Millisecond)
+	s.StartTimer(wishTimer1, e.NPC, e.Player, 3000*time.Millisecond)
 	return e.Name
 }
 
@@ -535,7 +542,7 @@ func exchangeWishPotion(s *script.Script, st *script.QuestState, e script.Event,
 // exchange latch: while p stays in the world, a set latch always has one
 // of them pending.
 func wishPending(s *script.Script, n *script.NPC, p *script.Player) bool {
-	return s.HasTimer("timer_1", n, p) || s.HasTimer("timer_2", n, p) || s.HasTimer("timer_3", n, p)
+	return s.HasTimer(wishTimer1, n, p) || s.HasTimer(wishTimer2, n, p) || s.HasTimer(wishTimer3, n, p)
 }
 
 // dropStaleWish clears the exchange latch, and the wish it stood for, once

@@ -51,6 +51,12 @@ const (
 	classWarcryer      = 52
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	territoryTimer   = "1001" // brings a strayed lord back home
+	gustavDeathTimer = "1002" // kills Gustav once he has fled inside
+)
+
 // level1 is the level 1 of skill id.
 func level1(id skill.ID) skill.Ref { return skill.Ref{ID: id, Level: 1} }
 
@@ -87,7 +93,7 @@ func New() script.Script {
 		Hooks: base.With(script.Hooks{
 			OnTimer: func(s *script.Script, e script.Timer) string {
 				n := e.NPC
-				if e.Name == "1001" {
+				if e.Name == territoryTimer {
 					if !n.InMyTerritory() && s.Rnd(3) < 1 {
 						n.CleanAllHate()
 						n.TeleportTo(n.SpawnLocation())
@@ -95,7 +101,7 @@ func New() script.Script {
 					if s.Rnd(5) < 1 {
 						n.RandomizeAttack()
 					}
-				} else if e.Name == "1002" {
+				} else if e.Name == gustavDeathTimer {
 					n.DoDie(n)
 				}
 				return base.Timer(s, e)
@@ -127,7 +133,7 @@ func New() script.Script {
 				}
 				// Dietrich, Mikhail and Gustav each check where they stand
 				// once, a minute after they appear.
-				s.StartTimer("1001", n, nil, 60000*time.Millisecond)
+				s.StartTimer(territoryTimer, n, nil, 60000*time.Millisecond)
 				base.Created(s, e)
 			},
 			OnMyDying: func(s *script.Script, e script.MyDying) {
@@ -178,7 +184,7 @@ func New() script.Script {
 					n.CleanAllHate()
 					n.TeleportTo(script.Loc{X: 177134, Y: -18807, Z: -2263})
 					if n.NpcID() == gustav {
-						s.StartTimer("1002", n, nil, 3000*time.Millisecond)
+						s.StartTimer(gustavDeathTimer, n, nil, 3000*time.Millisecond)
 					}
 				}
 				base.UseSkillFinished(s, e)

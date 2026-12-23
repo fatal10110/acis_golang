@@ -34,6 +34,9 @@ const (
 // lidiaSelfCast is the skill Lidia casts on herself every half minute.
 const lidiaSelfCast = 4997
 
+// Name of the timer the script both starts and handles.
+const selfCastTimer = "1001"
+
 // New returns the Fortress of the Dead's hall script.
 func New() script.Script {
 	// damage is, per attacking clan, the damage it dealt Lidia this siege,
@@ -71,11 +74,11 @@ func New() script.Script {
 		},
 		Hooks: base.With(script.Hooks{
 			OnTimer: func(s *script.Script, e script.Timer) string {
-				if e.Name == "1001" {
+				if e.Name == selfCastTimer {
 					n := e.NPC
 					n.AddCastDesire(n, skill.Ref{ID: lidiaSelfCast, Level: 1}, 1000000)
 					if n.ScriptValue() > 1 {
-						s.CancelTimer("1001", n, nil)
+						s.CancelTimer(selfCastTimer, n, nil)
 					}
 				}
 				return base.Timer(s, e)
@@ -104,7 +107,7 @@ func New() script.Script {
 					for _, p := range lidiaPrivates() {
 						s.Spawner().CreateOnePrivateEx(n, p.id, script.Loc{X: p.x, Y: p.y, Z: p.z, Heading: p.heading}, 0, script.Params{})
 					}
-					s.StartTimerAtFixedRate("1001", n, nil, 0, 30000*time.Millisecond)
+					s.StartTimerAtFixedRate(selfCastTimer, n, nil, 0, 30000*time.Millisecond)
 				case alfred:
 					n.Shout(script.NpcString(1010636))
 				case giselle:
