@@ -131,7 +131,8 @@ func (w *ind7World) castOnceAt(t *testing.T, h *npc.Hostile, target script.Creat
 }
 
 // castQueued runs AI cycles until h has started a cast, then lets time
-// pass until it has ended, starting nothing after it.
+// pass until it has ended and its finish hook has run, starting nothing
+// after it.
 func (w *ind7World) castQueued(t *testing.T, h *npc.Hostile) {
 	t.Helper()
 	started := false
@@ -143,6 +144,9 @@ func (w *ind7World) castQueued(t *testing.T, h *npc.Hostile) {
 		started = started || h.CastingNow()
 		return false
 	})
+	// A cast stops reading as in flight before its finish hook runs, in the
+	// same task of h's queue: wait that task out.
+	w.onQueue(t, h, func() {})
 }
 
 // TestLV3PartyPrivateTakesItsMastersPart ports LV3PartyPrivateMonster's
