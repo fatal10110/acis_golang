@@ -21,6 +21,8 @@ const (
 	// reads the nobles' records the Olympiad saved before it, and a hero's
 	// claim lands behind the election.
 	OlympiadOwner
+	// RecommendationsOwner holds a daily recommendation refresh that failed.
+	RecommendationsOwner
 
 	// serviceOwnersEnd is the first id that is no service's.
 	serviceOwnersEnd

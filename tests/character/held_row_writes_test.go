@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/bookmark"
@@ -263,54 +262,4 @@ func TestHeldRecommendationsAcrossDailyRefresh(t *testing.T) {
 	r.srv.RequireHeld(t, 0)
 	r.requireStored(t, "first giver, once all ran", r.firstID, "records 1 left 5 have 2")
 	r.requireStored(t, "second giver, once all ran", r.secondID, "records 0 left 6 have 2")
-}
-
-// TestFailedDailyRefreshLeavesHeldRecommendations: a daily refresh the
-// database refuses changes no stored row, so the recommendation held from
-// before it still lands, and the next day's refresh applies to it.
-func TestFailedDailyRefreshLeavesHeldRecommendations(t *testing.T) {
-	w := bootRecommendationTask(t, gameservertest.WithCapturedLog())
-	clock := w.srv.ScheduleClock
-	const records = "SELECT char_id, target_id FROM character_recommends ORDER BY char_id"
-	sleeper := fmt.Sprintf("%d %d", w.sleeperID, w.giverID)
-	given := fmt.Sprintf("%d %d", w.giverID, w.takerID)
-	requireCounts := func(what string, want map[int32][2]int) {
-		t.Helper()
-		for id, c := range want {
-			if have, left := recommendationColumns(t, w.srv, id); have != c[0] || left != c[1] {
-				t.Fatalf("%s: stored rec_have %d rec_left %d of %d, want %d and %d", what, have, left, id, c[0], c[1])
-			}
-		}
-	}
-
-	allow := refuseRecommendations(t, w.srv)
-	w.giver.Send(encodeRequestEvaluate(w.takerID))
-	drainQuiet(t, w.giver)
-	drainQuiet(t, w.taker)
-	w.srv.RequireHeld(t, 2)
-
-	clock.Advance(recommendationTaskDue.Sub(clock.Now()))
-	w.srv.Settle(t)
-	if log := w.srv.LogText(); !strings.Contains(log, "scheduled refresh: recommendations") {
-		t.Fatalf("the refused refresh logged no failure:\n%s", log)
-	}
-	if got := queryRows(t, w.srv.DB, records); !slices.Equal(got, []string{sleeper}) {
-		t.Fatalf("records after the failed refresh = %q, want %q kept", got, sleeper)
-	}
-
-	allow()
-	w.srv.RetryHeldWrites(t)
-	w.srv.RequireHeld(t, 0)
-	if got := queryRows(t, w.srv.DB, records); len(got) != 2 || !slices.Contains(got, sleeper) || !slices.Contains(got, given) {
-		t.Fatalf("records after the retry = %q, want %q and %q", got, sleeper, given)
-	}
-	requireCounts("after the retry", map[int32][2]int{w.giverID: {7, 1}, w.takerID: {1, 0}, w.sleeperID: {10, 0}})
-
-	clock.Advance(24 * time.Hour)
-	w.srv.Settle(t)
-	w.srv.FlushPersistence(t)
-	if got := queryRows(t, w.srv.DB, records); len(got) != 0 {
-		t.Fatalf("records after the next refresh = %q, want none", got)
-	}
-	requireCounts("after the next refresh", map[int32][2]int{w.giverID: {5, 6}, w.takerID: {0, 3}, w.sleeperID: {7, 9}})
 }

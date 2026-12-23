@@ -25,13 +25,32 @@ var ErrFault = errors.New("dbtest: database fault")
 type Fault struct {
 	armed atomic.Bool
 	nth   nthFault
+	// unreported is what becomes of the next commit's reply: one of the
+	// reply constants.
+	unreported atomic.Int32
 }
+
+const (
+	replyKept int32 = iota
+	// replyLost reports the commit failed (DropCommitReply).
+	replyLost
+	// replyLostInOutage also arms the fault (LoseCommitReply).
+	replyLostInOutage
+)
 
 // Arm makes every later operation on f's handles fail until Disarm.
 func (f *Fault) Arm() { f.armed.Store(true) }
 
 // Disarm lets f's handles reach the database again.
 func (f *Fault) Disarm() { f.armed.Store(false) }
+
+// LoseCommitReply takes the database away right after the next commit on f's
+// handles: it lands, reports ErrFault all the same, and leaves f armed.
+func (f *Fault) LoseCommitReply() { f.unreported.Store(replyLostInOutage) }
+
+// DropCommitReply has the next commit on f's handles land and report ErrFault
+// all the same, with the database there for whatever comes next.
+func (f *Fault) DropCommitReply() { f.unreported.Store(replyLost) }
 
 // Wrap returns a second handle on db's database that fails while f is armed.
 // The handle is closed when tb completes.
@@ -223,7 +242,8 @@ func (s faultStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (
 }
 
 // faultTx fails the commit of a transaction begun before the fault was armed,
-// rolling it back so none of its writes land.
+// rolling it back so none of its writes land, and reports one failed that
+// landed (LoseCommitReply, DropCommitReply).
 type faultTx struct {
 	inner driver.Tx
 	fault *Fault
@@ -234,7 +254,17 @@ func (t faultTx) Commit() error {
 		_ = t.inner.Rollback()
 		return ErrFault
 	}
-	return t.inner.Commit()
+	if err := t.inner.Commit(); err != nil {
+		return err
+	}
+	switch t.fault.unreported.Swap(replyKept) {
+	case replyLost:
+		return ErrFault
+	case replyLostInOutage:
+		t.fault.Arm()
+		return ErrFault
+	}
+	return nil
 }
 
 func (t faultTx) Rollback() error { return t.inner.Rollback() }

@@ -410,9 +410,16 @@ boot (`olympiad_electing` stays set). A noblesse pass claim is the one write not
 failed one pays nothing and stays open; it waits behind the held ones while its caller does.
 `heroes_diary` and `olympiad_fights` have no key, so their inserts skip a row stored already: two
 diary entries alike in hero, millisecond, action and parameter are stored as one. A lottery drawing
-reads its tickets without waiting for the round's held writes. A recommendation stores the count its
+reads its tickets without waiting for the round's held writes, and counts the tickets the item
+persistence has yet to store with the stored ones, so an outage from a ticket's sale to the drawing
+does not leave it out; one whose write the pending cap dropped (`task.ItemInstancePendingCap`) is
+still missed. A recommendation stores the count its
 target then held, unless a higher one is stored, and one still held when the daily refresh is stored
-is counted in by the refresh and stores nothing itself; a refresh that fails changes no row. A paid
+is counted in by the refresh and stores nothing itself. The stored half of the daily refresh is held
+too. It subtracts, so it names its day in `server_memo` (`recommend_refresh`) in the same
+transaction, and one that landed unreported is not stored again. Until it lands, every
+recommendation given is held behind it, and a character entering the world gets the refresh its row
+still lacks; a character created or raised a level by then is refreshed as stored when it lands. A paid
 skill held over a newer save of the character stores the skill alone, as the paid clan level-up does. An autosave and an admin
 full save run the character's held writes first and leave the skill state out while one still fails,
 since an older copy of it may be among them. Rows are not read or deleted past a held write: while
@@ -438,7 +445,8 @@ older save or write of the character, is answered then and still lands later. Pi
 `tests/lifecycle/held_service_writes_test.go`, `tests/npcs/held_spawn_stock_test.go`,
 `tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go`,
 `tests/olympiad/held_writes_test.go`, `TestHeroElectionReadFailure` (`tests/olympiad`),
-`tests/lottery/held_writes_test.go`, `TestHeldServiceWritesRunAgain` and
+`tests/lottery/held_writes_test.go`, `TestLotteryDrawingCountsUnsavedTickets` (`tests/npcs`),
+`tests/character/recommendation_refresh_hold_test.go`, `TestHeldServiceWritesRunAgain` and
 `TestHeldRecordWritesRunAgain` (`data/sql`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
