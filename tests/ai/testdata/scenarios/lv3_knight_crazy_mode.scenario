@@ -2,6 +2,8 @@
 # after a hate skill hit (Aggression 28) has set its defence mode (IntAI0 1), a hit that finds it under half
 # its HP wants its crazy mode on itself (1000000), sets IntAI0 to 2 and IntAI1 to 1 and arms the 5 s timer 4001, which
 # clears IntAI0 and wants its defence mode and its crazy mode once more.
+# The 5 s steps rely on the slow cast ending about a second before the timer, which only the driven clock holds to.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
