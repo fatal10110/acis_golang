@@ -1,8 +1,8 @@
 package xml
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/actor/player"
 )
 
 // LoadPlayerTemplates is sharedxml.LoadPlayerTemplates: an unreadable class
