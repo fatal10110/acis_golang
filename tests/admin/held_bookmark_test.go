@@ -47,9 +47,7 @@ func TestUnstorableBookmarkIsNotHeld(t *testing.T) {
 	srv, gmID := bootAdmin(t, adminLevel, gameservertest.WithHTMLPages(shippedAdminPages(t, "bk.htm")))
 	gm := srv.Client
 	enterWorld(t, gm)
-	if _, err := srv.DB.ExecContext(context.Background(), "ALTER TABLE bookmarks CONVERT TO CHARACTER SET latin1"); err != nil {
-		t.Fatal(err)
-	}
+	srv.NarrowText(t, "bookmarks")
 	exchange(t, gm, encodeBuildCmd("bk \U0001F5E1"))
 	exchange(t, gm, encodeBuildCmd("bk Home"))
 	srv.RequireHeld(t, 0)

@@ -99,30 +99,32 @@ func TestSkillSaveStore_ReplaceRetriesDeadlockVictim(t *testing.T) {
 }
 
 // waitForStatement returns once another connection to this database is
-// running a statement that starts with prefix. The process list is read
-// live; the lock-wait tables are a snapshot refreshed only between idle
+// running a statement that starts with one of prefixes. The process list is
+// read live; the lock-wait tables are a snapshot refreshed only between idle
 // reads, so a tight poll on them never sees a new waiter. It fails the
 // test if the store call under test returns first or ctx ends.
-func waitForStatement(ctx context.Context, t *testing.T, tx *sql.Tx, done <-chan error, prefix string) {
+func waitForStatement(ctx context.Context, t *testing.T, tx *sql.Tx, done <-chan error, prefixes ...string) {
 	t.Helper()
 	for {
 		select {
 		case err := <-done:
-			t.Fatalf("store call returned %v before running %q", err, prefix)
+			t.Fatalf("store call returned %v before running any of %q", err, prefixes)
 		default:
 		}
-		var running int
-		err := tx.QueryRowContext(ctx,
-			`SELECT COUNT(*) FROM information_schema.PROCESSLIST
-			 WHERE ID <> CONNECTION_ID() AND DB = DATABASE() AND INFO LIKE CONCAT(?, '%')`, prefix).Scan(&running)
-		if ctx.Err() != nil {
-			t.Fatalf("store call never ran %q: %v", prefix, ctx.Err())
-		}
-		if err != nil {
-			t.Fatalf("read process list: %v", err)
-		}
-		if running > 0 {
-			return
+		for _, prefix := range prefixes {
+			var running int
+			err := tx.QueryRowContext(ctx,
+				`SELECT COUNT(*) FROM information_schema.PROCESSLIST
+				 WHERE ID <> CONNECTION_ID() AND DB = DATABASE() AND INFO LIKE CONCAT(?, '%')`, prefix).Scan(&running)
+			if ctx.Err() != nil {
+				t.Fatalf("store call never ran any of %q: %v", prefixes, ctx.Err())
+			}
+			if err != nil {
+				t.Fatalf("read process list: %v", err)
+			}
+			if running > 0 {
+				return
+			}
 		}
 	}
 }

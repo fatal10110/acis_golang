@@ -38,7 +38,8 @@ func (l *GameClientLink) sevenSignsBypass(live *livePlayer, f *npc.Folk, command
 		return false
 	}
 	if reply.Save {
-		state, itemInstances, taken, signUp := l.sevenSigns, l.belongings.itemInstances, reply.Taken, reply.SignUp
+		state, signUp := l.sevenSigns, reply.SignUp
+		landTaken := l.landItems(reply.Taken...)
 		l.holdRowWrite(live.ObjectID(), "seven signs: save after the priests' dialog", func(ctx context.Context, objectID int32) error {
 			// A new sign-up's row is inserted first, so the save below has
 			// a row to update. A run again leaves a row already in alone.
@@ -47,11 +48,11 @@ func (l *GameClientLink) sevenSignsBypass(live *livePlayer, f *npc.Folk, command
 					return err
 				}
 			}
-			// The stacks the command took from are written next, so the
-			// contribution never lands ahead of the items that paid for it.
-			// Both are written as they stand when the job runs.
-			if itemInstances != nil {
-				if err := itemInstances.UpdateItems(ctx, taken); err != nil {
+			// The stacks the command took from land next, those that have
+			// not yet, so the contribution never lands ahead of the items
+			// that paid for it.
+			if landTaken != nil {
+				if err := landTaken(ctx); err != nil {
 					return fmt.Errorf("write the items taken: %w", err)
 				}
 			}

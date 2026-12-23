@@ -9,9 +9,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
+	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // greaterSymbol is a shipped symbol open to Spellhowler: STR +1, CON -3, for
@@ -147,5 +149,68 @@ func TestHeldSignUpLands(t *testing.T) {
 			}
 			w.assertHeld(t, map[int32]int{item.AdenaID: 10000, blueStone: 1})
 		})
+	}
+}
+
+// TestHeldSignUpLeavesAPassedOnStackAlone: a sign-up's save held while the
+// stack it was paid from changes hands does not touch that stack's row once
+// it runs. By then the row is the new holder's, restored by a login since.
+func TestHeldSignUpLeavesAPassedOnStackAlone(t *testing.T) {
+	t.Parallel()
+	// No selection reuse delay: Mate selects its character twice.
+	w := bootPriestWorldWith(t, map[int32]int32{item.AdenaID: 60000}, []gameservertest.Option{gameservertest.WithReuseDelays(0, 0)},
+		`UPDATE characters SET classid = 2, base_class = 2 WHERE char_name = 'Talker'`)
+	dawn := w.selectedPriest(t, "DawnPriest", dawnPriestID, 30)
+	setSevenSigns(t, w, sevensigns.Competition, sevensigns.NoCabal, sevensigns.NoCabal, sevensigns.NoCabal, sevensigns.NoCabal)
+	mateID := w.srv.SeedCharacterFor(t, "player2", "Mate", playerLevel, 0).ID
+	mate := &folkWorld{srv: w.srv, c: w.srv.DialClient(t, "player2", 1), player: mateID, at: w.at}
+	startInWorld(t, w.srv, mate.c)
+	drainFrames(t, w.c)
+
+	allow := w.srv.RefuseWrites(t, "seven_signs", "INSERT")
+	w.ask(t, dawn, "SevenSigns 4 2 2")
+	w.srv.RequireHeld(t, 1)
+	stack := w.srv.PlayerInventory(t, w.player).ItemByTemplateID(item.AdenaID).ObjectID
+	requireRow := func(what string, wantOwner int32, wantCount int) {
+		t.Helper()
+		w.srv.FlushItems(t)
+		var owner int32
+		var count int
+		if err := w.srv.DB.QueryRow("SELECT owner_id, count FROM items WHERE object_id = ?", stack).Scan(&owner, &count); err != nil {
+			t.Fatalf("%s: read the stack's row: %v", what, err)
+		}
+		if owner != wantOwner || count != wantCount {
+			t.Fatalf("%s: the stack's row is %d's with %d, want %d's with %d", what, owner, count, wantOwner, wantCount)
+		}
+	}
+	requireRow("after the sign-up", w.player, 10000)
+
+	drop := func(from *folkWorld, count int32) {
+		t.Helper()
+		p := wire.NewPacketWriter(clientpackets.OpcodeRequestDropItem)
+		for _, v := range []int32{stack, count, int32(w.at.X), int32(w.at.Y), int32(w.at.Z)} {
+			p.WriteInt32(v)
+		}
+		from.c.Send(p.Bytes())
+		drainFrames(t, from.c)
+	}
+	drop(w, 10000)
+	mate.c.Send(encodeAction(stack, w.at, false))
+	drainFrames(t, mate.c)
+	w.srv.SettlePickup(t, mateID)
+	requireRow("after the pickup", mateID, 10000)
+	mate.c.Send(clientwire.SingleOpcode(clientpackets.OpcodeRequestRestart))
+	drainFrames(t, mate.c)
+	startInWorld(t, w.srv, mate.c)
+	drop(mate, 4000)
+	requireRow("before the retry", mateID, 6000)
+
+	allow()
+	w.srv.RetryHeldWrites(t)
+	w.srv.RequireHeld(t, 0)
+	requireRow("after the retry", mateID, 6000)
+	mate.assertHeld(t, map[int32]int{item.AdenaID: 6000})
+	if row, ok := w.savedSignsRow(t); !ok || row.cabal != "DAWN" {
+		t.Fatalf("seven_signs row after the retry = %+v (found %v), want the sign-up", row, ok)
 	}
 }

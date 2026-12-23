@@ -177,9 +177,7 @@ func TestUnstorableMacroIsNotHeld(t *testing.T) {
 	t.Parallel()
 	srv, objID := bootMacros(t)
 	c := srv.Client
-	if _, err := srv.DB.ExecContext(context.Background(), "ALTER TABLE character_macroses CONVERT TO CHARACTER SET latin1"); err != nil {
-		t.Fatal(err)
-	}
+	srv.NarrowText(t, "character_macroses")
 	const name = "\U0001F5E1"
 	c.Send(encodeRequestMakeMacro(0, name, "", "", 0))
 	if list := readMacroList(t, c); len(list) != 1 || list[0].name != name {

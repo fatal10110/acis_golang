@@ -72,8 +72,13 @@ func (s *RecommendationStore) Receive(ctx context.Context, targetID int32, have 
 // reset from its stored level as player.DailyRecommendations says. received
 // is the counts held before the refresh that Receive has not stored, by
 // character; each stands in for a lower stored one. The refresh is stored
-// whole or, on an error, not at all.
+// whole or, on an error, not at all, and is run again when the database
+// rolls it back for a lock conflict.
 func (s *RecommendationStore) RefreshDaily(ctx context.Context, received map[int32]int) error {
+	return retryLockConflict(ctx, func() error { return s.refreshDaily(ctx, received) })
+}
+
+func (s *RecommendationStore) refreshDaily(ctx context.Context, received map[int32]int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("refresh recommendations: begin: %w", err)
@@ -86,7 +91,10 @@ func (s *RecommendationStore) RefreshDaily(ctx context.Context, received map[int
 		id         int32
 		have, left int
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT obj_Id, COALESCE(level, 0), rec_have FROM characters`)
+	// The rows are locked as they are read: a character entering the world
+	// writes its row at any time, and one written between a plain read and
+	// the update below would fail the whole refresh.
+	rows, err := tx.QueryContext(ctx, `SELECT obj_Id, COALESCE(level, 0), rec_have FROM characters FOR UPDATE`)
 	if err != nil {
 		return fmt.Errorf("refresh recommendations: list characters: %w", err)
 	}
