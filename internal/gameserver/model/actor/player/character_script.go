@@ -2,6 +2,7 @@ package player
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -40,8 +41,15 @@ func (c *Character) createScriptItems(itemID int32, count, enchant int, multiple
 		instances = count
 	}
 	var last *item.Instance
-	for range instances {
-		inst, err := c.inventory.AddCreated(itemID, count, nextID)
+	for i := range instances {
+		var inst *item.Instance
+		var err error
+		if enchant > 0 && !tmpl.Stackable && i == instances-1 {
+			// The enchanted instance is created carrying its level.
+			inst, err = c.inventory.AddMarked(itemID, itemcontainer.Marks{Enchant: enchant}, nextID)
+		} else {
+			inst, err = c.inventory.AddCreated(itemID, count, nextID)
+		}
 		if err != nil {
 			c.log.Error().Err(err).Int32("item_id", itemID).Msg("allocate script item id")
 		}
@@ -53,7 +61,8 @@ func (c *Character) createScriptItems(itemID int32, count, enchant int, multiple
 	if last == nil {
 		return
 	}
-	if enchant > 0 {
+	// A stack may already be held, so its level is set on it.
+	if enchant > 0 && tmpl.Stackable {
 		c.inventory.SetEnchantLevel(last, enchant)
 	}
 	c.emit(event.ItemObtained{ItemID: itemID, Count: count, Notice: notice})
