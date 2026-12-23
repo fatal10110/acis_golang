@@ -362,15 +362,12 @@ func (m *Manager) CycleBegun(cycle int, then func()) {
 	world := m.world
 	m.mu.Unlock()
 
-	save := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
-		defer cancel()
-		if err := m.SaveScores(ctx); err != nil {
-			m.log.Error().Err(err).Int("cycle", cycle).Msg("festival: save the new cycle's scores")
-		}
-	}
-	if m.writes == nil || !m.writes.Enqueue(persist.ServiceOwner, save) {
-		save()
+	// Held and run again until it lands. Each run stores the scores as they
+	// stand then, so a late one puts nothing older back.
+	const what = "festival: save the new cycle's scores"
+	log := m.log.With().Int("cycle", cycle).Logger()
+	if !persist.QueueWrite(m.writes, persist.FestivalOwner, log, what, m.SaveScores) {
+		persist.QueueWrite(nil, persist.FestivalOwner, log, what, m.SaveScores)
 	}
 	m.log.Info().Int("cycle", cycle).Msg("festival: reinitialized for the next competition period")
 	if world == nil {

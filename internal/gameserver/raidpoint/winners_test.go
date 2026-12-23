@@ -75,7 +75,7 @@ func TestCleanUpQueuesBehindEarlierTotals(t *testing.T) {
 	if len(writes.lanes) != 1 {
 		t.Fatalf("writes on %d lanes, want one", len(writes.lanes))
 	}
-	for _, job := range writes.lanes[persist.ServiceOwner] {
+	for _, job := range writes.lanes[persist.RaidPointsOwner] {
 		job()
 	}
 	if want := []string{"save 7 25001 10", "clear", "save 7 25001 3"}; !slices.Equal(store.ops, want) {

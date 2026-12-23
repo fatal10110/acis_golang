@@ -72,7 +72,7 @@ func ConfigureSkillPersistence(skills *skillstate.Persistence, data *Data, gamep
 	// A learn, enchant or level refresh runs on the player's queue; its
 	// character_skills write must not block that queue.
 	skills.SetPersistWorker(worker, log)
-	skills.SetPaidWritten(held.Written)
+	skills.SetPaidWritten(held.PaidWritten)
 	if err := skills.SetAugmentations(data.Augmentations); err != nil {
 		return err
 	}

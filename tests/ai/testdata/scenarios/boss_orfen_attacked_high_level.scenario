@@ -4,6 +4,9 @@
 # character nor wants its area paralysis.
 # Its curse's landing roll is pinned to 0 (roll line): the landing rate is at most 99 of 100, so an
 # unpinned roll would leave the character unaffected one run in a hundred.
+# The curse lands the moment it starts, and its end drops the desire the step reads: only the driven clock holds
+# the read ahead of it.
+driven
 character Hunter 10
 random always 99
 script script.ai.individual.DefaultNpc

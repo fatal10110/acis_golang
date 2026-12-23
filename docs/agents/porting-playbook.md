@@ -376,7 +376,8 @@ writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAnd
 `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
 **Parity exception: a failed clan, castle, siege, clan hall, manor, couple, community board,
-relation, petition, scheme or pet write is held and retried** (#5734). The reference runs these
+relation, petition, scheme, pet, raid point, cursed weapon, festival, fishing championship, Seven
+Signs, spawn row or merchant stock write is held and retried** (#5734). The reference runs these
 statements as the change is made, logs a failure and drops it, so memory keeps a change the next
 restart loses. Go queues them on the persistence lanes; one that fails its three attempts is held by
 the worker (`persist.QueueWrite`, `persist.RetryWrite`) and run again on a one-minute tick, when its
@@ -389,10 +390,16 @@ clan hall row whose key is stored already or whose data its columns refuse. A co
 once its row's delete has landed, and the adena a clan hall refunds is paid once the row it settles
 is written, however late. The close is bounded: a write that fails its last attempt, or that the
 budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a newer
-save of the character stores the level alone, since that save carries the SP. Every write of a pets
-row, its autosave included, is queued this way on the control item's lane, so none lands ahead of an
-older held one; until they land, a summon restores the pet as they leave its row, and a new pet name
-stays taken. A destroyed collar's pets row is deleted once more behind them. Pinned by
+save of the character stores the level alone, since that save carries the SP; a cursed weapon's
+release held over a newer save of the whole row takes the weapon and leaves the karma and PK kills.
+Every write of a pets row, its autosave included, is queued this way on the control item's lane, so
+none lands ahead of an older held one; until they land, a summon restores the pet as they leave its
+row, and a new pet name stays taken. A destroyed collar's pets row is deleted once more behind them.
+The game-wide services share one lane but hold their writes apart, each under its own owner id
+(`persist.RaidPointsOwner` and the ids after it). Their saves of whole state (festival, fishing, Seven
+Signs, spawn rows) store it as it stands when they run; a Seven Signs period change goes on after its
+save's first attempt, once; and `//reload buylist` is refused while a stock row is held, since the
+rows it reads would lack it. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),
@@ -400,8 +407,11 @@ stays taken. A destroyed collar's pets row is deleted once more behind them. Pin
 `TestFlagWarNPCWaitsForAHeldRegistration` (`tests/clan`), `TestFailedCoupleDropIsHeld`
 (`tests/wedding`), `TestFailedBidWritesAreHeld` and `TestFailedManorSaveIsHeld` (`tests/npcs`),
 `TestHeldPetitionWriteKeepsItsChatLines` (`tests/petition`), `TestRefusedSchemeNameHoldsNothing`
-(`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`) and
-`TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
+(`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`),
+`TestHeldWritesLandAtShutdown` (`tests/lifecycle`), and for the services
+`tests/lifecycle/held_service_writes_test.go`, `tests/npcs/held_spawn_stock_test.go`,
+`tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go` and
+`TestHeldServiceWritesRunAgain` (`data/sql`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
 character's saved effects and reuse timers fails at selection or at a class change, the reference logs
