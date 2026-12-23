@@ -1,9 +1,8 @@
 package persist
 
 import (
-	"cmp"
+	"container/list"
 	"context"
-	"slices"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
@@ -28,6 +27,10 @@ type heldWrite struct {
 	tries int
 	// seq orders the writes of a lane by when they were accepted.
 	seq uint64
+	// at is when the write was accepted, and elem its place among the lane's
+	// unwritten ones.
+	at   time.Time
+	elem *list.Element
 }
 
 // attempt runs the write once and logs a failure; holds marks the failure
@@ -64,11 +67,9 @@ func (w *Worker) queueWrite(h *heldWrite) bool {
 	}
 	l.nextWrite++
 	h.seq = l.nextWrite
-	if l.unwritten == nil {
-		l.unwritten = make(map[*heldWrite]struct{})
-	}
-	l.unwritten[h] = struct{}{}
-	l.jobs = append(l.jobs, func() { l.runWrite(h) })
+	h.at = time.Now()
+	h.elem = l.unwritten.PushBack(h)
+	l.jobs = append(l.jobs, queuedJob{run: func() { l.runWrite(h) }, at: h.at})
 	l.mu.Unlock()
 	l.cond.Signal()
 	return true
@@ -84,7 +85,8 @@ func (w *Worker) WriteHeld(ownerID int32) {
 	w.lane(ownerID).writeHeld(ownerID)
 }
 
-// Held reports how many writes wait for their next retry.
+// Held reports how many writes wait for their next retry. A write counts
+// from when its lane takes it off the queue until it lands.
 func (w *Worker) Held() int {
 	if w == nil {
 		return 0
@@ -93,9 +95,7 @@ func (w *Worker) Held() int {
 	for i := range w.lanes {
 		l := &w.lanes[i]
 		l.mu.Lock()
-		for _, writes := range l.held {
-			n += len(writes)
-		}
+		n += l.heldCount
 		l.mu.Unlock()
 	}
 	return n
@@ -165,12 +165,11 @@ func (w *Worker) LogUnwritten() {
 	for i := range w.lanes {
 		l := &w.lanes[i]
 		l.mu.Lock()
-		lost := make([]*heldWrite, 0, len(l.unwritten))
-		for h := range l.unwritten {
-			lost = append(lost, h)
+		lost := make([]*heldWrite, 0, l.unwritten.Len())
+		for e := l.unwritten.Front(); e != nil; e = e.Next() {
+			lost = append(lost, e.Value.(*heldWrite))
 		}
 		l.mu.Unlock()
-		slices.SortFunc(lost, func(a, b *heldWrite) int { return cmp.Compare(a.seq, b.seq) })
 		for _, h := range lost {
 			h.log.Error().Msg(h.msg + ": write lost at shutdown")
 		}
@@ -205,6 +204,7 @@ func (l *lane) runWrite(h *heldWrite) {
 		l.held = make(map[int32][]*heldWrite)
 	}
 	l.held[h.owner] = append(l.held[h.owner], h)
+	l.heldCount++
 	l.mu.Unlock()
 	if behind {
 		l.writeHeld(h.owner)
@@ -262,7 +262,8 @@ func (l *lane) try(h *heldWrite, timeout time.Duration, holds bool) bool {
 func (l *lane) settleWrite(h *heldWrite) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.unwritten, h)
+	l.unwritten.Remove(h.elem)
+	l.heldCount--
 	if rest := l.held[h.owner][1:]; len(rest) > 0 {
 		l.held[h.owner] = rest
 	} else {

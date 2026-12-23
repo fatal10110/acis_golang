@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"database/sql"
+	"expvar"
+	"sync/atomic"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -16,6 +18,15 @@ import (
 // The ground-item save and the database close still follow it.
 const PersistCloseTimeout = 5 * time.Second
 
+// publishedWorker is the worker whose lanes /debug/vars reports as persist.
+// Publishing once here and swapping the source keeps a second worker from
+// publishing the name again, which expvar refuses with a panic.
+var publishedWorker atomic.Pointer[persist.Worker]
+
+func init() {
+	expvar.Publish("persist", expvar.Func(func() any { return publishedWorker.Load().Stats() }))
+}
+
 // NewPersistWorker starts the persistence worker that runs player, pet and
 // item writes. It takes the pool so fx builds the database first and
 // therefore closes it only after this worker has drained, and every hook
@@ -23,6 +34,7 @@ const PersistCloseTimeout = 5 * time.Second
 // before the drain.
 func NewPersistWorker(lc fx.Lifecycle, _ *sql.DB, log zerolog.Logger) *persist.Worker {
 	worker := persist.New(log)
+	publishedWorker.Store(worker)
 	lc.Append(fx.Hook{OnStop: func(ctx context.Context) error {
 		return ClosePersistWorker(ctx, worker, PersistCloseTimeout)
 	}})
