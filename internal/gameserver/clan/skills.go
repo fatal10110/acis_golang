@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -234,17 +235,22 @@ func (s *Service) LearnSkill(c *player.Character, trees *modelskill.Trees, id, l
 	if s.cfg.LifeCrystalNeeded && !payItem(node.ItemID) {
 		return []any{SkillMissingItem{}}
 	}
+	// Declared before the lock, so it reports once that is released.
+	var change event.ClanReputationChanged
+	var changed bool
+	defer func() {
+		if changed {
+			s.report(change)
+		}
+	}()
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
 	if _, ok := trees.ClanSkillFor(cl.level, cl.skillLevelsLocked(), modelskill.ID(id), level); !ok {
 		return []any{SkillUnavailable{}}
 	}
-	var notices []any
-	change, changed := s.addReputationLocked(cl, -node.Cost)
-	if changed {
-		notices = append(notices, change)
-	}
-	notices = append(notices, ReputationDeducted{Points: node.Cost})
+	change, changed = s.addReputationLocked(cl, -node.Cost)
+	change.ActorID = c.ID
+	notices := []any{ReputationDeducted{Points: node.Cost}}
 	sk := Skill{ID: id, Level: level}
 	cl.putSkillLocked(id, level)
 	clanID := cl.id

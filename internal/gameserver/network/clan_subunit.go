@@ -53,9 +53,6 @@ func (l *GameClientLink) createSubunit(live *livePlayer, kind int, name, captain
 		return
 	}
 	cl, unit := change.Clan, change.Unit
-	if change.Paid {
-		l.sendReputationChange(cl, change.Reputation, live)
-	}
 	leaderName := cl.SubunitLeaderName(unit.ID)
 	l.broadcastToClan(cl, 0,
 		func() wire.Frame { return framePledgeShowInfoUpdate(cl) },

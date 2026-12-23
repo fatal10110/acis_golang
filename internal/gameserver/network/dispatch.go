@@ -957,6 +957,9 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		now:              cfg.Now,
 		readIdleTimeout:  cfg.ReadIdleTimeout,
 	}
+	if cfg.Clans != nil {
+		cfg.Clans.SetEvents(clanEvents{link})
+	}
 	playerConfig := cfg.PlayerConfig
 	link.playerSettings.Store(&playerConfig)
 	link.playerRules = player.NewRuleBook(link.characterRules(&playerConfig))
