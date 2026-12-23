@@ -17,9 +17,9 @@ import (
 // and stops the oldest cubic before admitting past the cap.
 func TestCharacter_AddOrRefreshCubic_NoMasteryEvictsOldest(t *testing.T) {
 	c := &Character{}
-	c.AddOrRefreshCubic(cubic.Storm, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm}, false)
 	// With no Cubic Mastery (skill 143), size(1) > level(0): full.
-	if _, added := c.AddOrRefreshCubic(cubic.Life, false); !added {
+	if added := c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Life}, false); !added {
 		t.Fatal("AddOrRefreshCubic(Life) on a full list reported added=false, want the oldest evicted")
 	}
 	if got := c.CubicIDs(); !slices.Equal(got, []int{int(cubic.Life)}) {
@@ -31,12 +31,12 @@ func TestCharacter_AddOrRefreshCubic_MasteryRaisesCap(t *testing.T) {
 	c := &Character{}
 	c.SetSkillLevel(cubicMasterySkillID, 1)
 
-	c.AddOrRefreshCubic(cubic.Storm, false)
-	c.AddOrRefreshCubic(cubic.Vampiric, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm}, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Vampiric}, false)
 	if got := c.CubicIDs(); !slices.Equal(got, []int{int(cubic.Storm), int(cubic.Vampiric)}) {
 		t.Fatalf("CubicIDs() at mastery level 1 = %v, want both cubics", got)
 	}
-	c.AddOrRefreshCubic(cubic.Life, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Life}, false)
 	if got := c.CubicIDs(); !slices.Equal(got, []int{int(cubic.Vampiric), int(cubic.Life)}) {
 		t.Fatalf("CubicIDs() past the mastery-1 cap = %v, want the oldest (Storm) evicted", got)
 	}
@@ -44,19 +44,19 @@ func TestCharacter_AddOrRefreshCubic_MasteryRaisesCap(t *testing.T) {
 
 func TestCharacter_AddOrRefreshCubic_RefreshReportsNotAdded(t *testing.T) {
 	c := &Character{}
-	if _, added := c.AddOrRefreshCubic(cubic.Storm, false); !added {
+	if added := c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm}, false); !added {
 		t.Fatal("first add reported added=false")
 	}
-	if touched, added := c.AddOrRefreshCubic(cubic.Storm, false); added || !touched {
-		t.Fatal("re-adding the same cubic reported added=true or touched=false, want added=false, touched=true (refresh only)")
+	if added := c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm}, false); added {
+		t.Fatal("re-adding the same cubic reported added=true, want false (refresh only)")
 	}
 }
 
 func TestCharacter_CubicIDs_GrantOrder(t *testing.T) {
 	c := &Character{}
 	c.SetSkillLevel(cubicMasterySkillID, 5)
-	c.AddOrRefreshCubic(cubic.Vampiric, false)
-	c.AddOrRefreshCubic(cubic.Storm, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Vampiric}, false)
+	c.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm}, false)
 
 	want := []int{int(cubic.Vampiric), int(cubic.Storm)}
 	if got := c.CubicIDs(); !reflect.DeepEqual(got, want) {

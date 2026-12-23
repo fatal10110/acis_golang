@@ -7,9 +7,9 @@ import (
 )
 
 // cubicSummoner is the narrow surface a cubic-granting SUMMON skill needs
-// from a target: admit or refresh the cubic on that target's own list.
+// from a target: admit the cubic among that target's own, or refresh it.
 type cubicSummoner interface {
-	AddOrRefreshCubic(id cubic.ID, givenByOther bool) (touched, added bool)
+	AddOrRefreshCubic(g cubic.Grant, givenByOther bool) (added bool)
 }
 
 type servitorSummoner interface {
@@ -51,34 +51,27 @@ func (cubicHandler) UseResult(cast Cast) Result {
 // addCubics admits the cast's cubic: on every targeted player for a mass
 // cubic, else on the caster.
 func addCubics(cast Cast) Result {
-	id := cubic.ID(cast.Skill.Extra().NpcID)
+	grant := cubic.GrantOf(cast.Skill)
 
 	if len(cast.Targets) > 1 {
 		// Mass-cubic cast: every targeted player except the caster
 		// receives the cubic as "given by another player". Mass Summon
 		// cubics 1328/1329/1330 declare target PARTY in the datapack, so
 		// this branch is exercised by shipped skills.
-		result := Result{CubicID: id}
+		var result Result
 		for _, target := range cast.Targets {
 			summoner, ok := target.(cubicSummoner)
 			if !ok {
 				continue
 			}
 			givenByOther := !sameObject(cast.Caster, target)
-			touched, added := summoner.AddOrRefreshCubic(id, givenByOther)
-			if !touched {
-				continue
+			added := summoner.AddOrRefreshCubic(grant, givenByOther)
+			switch {
+			case !givenByOther:
+				result.CubicAdded = added
+			case added:
+				result.CubicAddedTargets = append(result.CubicAddedTargets, target)
 			}
-			if givenByOther {
-				result.CubicTargets = append(result.CubicTargets, target)
-				if added {
-					result.CubicAddedTargets = append(result.CubicAddedTargets, target)
-				}
-				continue
-			}
-			result.CubicTouched = true
-			result.CubicID = id
-			result.CubicAdded = added
 		}
 		return result
 	}
@@ -87,6 +80,5 @@ func addCubics(cast Cast) Result {
 	if !ok {
 		return Result{}
 	}
-	touched, added := summoner.AddOrRefreshCubic(id, false)
-	return Result{CubicTouched: touched, CubicID: id, CubicAdded: added}
+	return Result{CubicAdded: summoner.AddOrRefreshCubic(grant, false)}
 }

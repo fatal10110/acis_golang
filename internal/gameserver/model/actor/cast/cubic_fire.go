@@ -33,37 +33,6 @@ type cubicEnemy interface {
 	AttackableWithoutForceBy(caster skilltarget.Actor) bool
 }
 
-const (
-	// beginnerLifeCubicSkill is Life Cubic for Beginners, which always
-	// grants its cubic at beginnerLifeCubicLevel.
-	beginnerLifeCubicSkill = 4338
-	beginnerLifeCubicLevel = 8
-	// enchantedLevelBase is the last regular skill level; an enchanted
-	// granting skill fires its cubic at enchantedCubicLevelBase plus one
-	// level per enchantedLevelsPerCubicLevel enchant levels.
-	enchantedLevelBase           = 100
-	enchantedLevelsPerCubicLevel = 7
-	enchantedCubicLevelBase      = 8
-)
-
-// CubicGrantedLevel resolves the level a granted cubic actually fires its
-// skills at: Life Cubic for Beginners always grants level 8, and any
-// granting-skill level above 100 (enchanted skill levels) collapses through
-// a truncating integer-division formula before the cubic is added or
-// refreshed.
-func CubicGrantedLevel(def modelskill.Definition) int {
-	switch {
-	case def.ID == beginnerLifeCubicSkill:
-		return beginnerLifeCubicLevel
-	case def.Level > enchantedLevelBase:
-		// ((level - 100) / 7) + 8 in all-int arithmetic; Go's integer
-		// division truncates toward zero.
-		return (def.Level-enchantedLevelBase)/enchantedLevelsPerCubicLevel + enchantedCubicLevelBase
-	default:
-		return def.Level
-	}
-}
-
 // DecideCubicFire resolves a non-Life cubic's action-tick activation-chance
 // roll, random skill pick among skillIDs, and enemy target selection, for a
 // non-Life cubic. ok reports whether the cubic should fire at all this tick — a
@@ -236,9 +205,6 @@ func ApplyCubicEffect(skills *handlerskill.Registry, caster handlerskill.Creatur
 		ManaDrains:        result.ManaDrains,
 		OpponentMPReduced: result.OpponentMPReduced,
 		CubicAdded:        result.CubicAdded,
-		CubicTargets:      result.CubicTargets,
 		CubicAddedTargets: result.CubicAddedTargets,
-		CubicTouched:      result.CubicTouched,
-		CubicID:           result.CubicID,
 	}
 }

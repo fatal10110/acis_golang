@@ -373,7 +373,8 @@ type Character struct {
 	deathPenaltyLevel int
 
 	skills skillState
-	cubics cubic.List
+	// cubics carries its own lock; see character_cubic.go.
+	cubics cubic.Set
 	hennas *henna.List
 	// recipes is the recipe book; it carries its own lock.
 	recipes recipe.Book

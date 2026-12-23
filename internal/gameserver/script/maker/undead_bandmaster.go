@@ -9,6 +9,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const bandmasterTimer = "1000"
+
 // UndeadBandmaster is the open-door maker of the Imperial Tomb's band
 // masters. Three seconds after start, and three seconds after each NPC
 // the door opening places, timer 1000 sends the NPCs of its first, third,
@@ -48,7 +51,7 @@ func UndeadBandmaster() script.Maker {
 			g.DeleteAll()
 		},
 		OnTimer: func(_ *script.Maker, e script.MakerTimer) {
-			if !strings.EqualFold(e.Name, "1000") {
+			if !strings.EqualFold(e.Name, bandmasterTimer) {
 				return
 			}
 			spawns := e.Group.Spawns()
@@ -94,7 +97,7 @@ func bandmasterLost(m *script.Maker, g spawn.Group) {
 // armBandmasterTimer runs the maker's timer 1000 for g three seconds from
 // now.
 func armBandmasterTimer(m *script.Maker, g spawn.Group) {
-	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "1000"}) })
+	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: bandmasterTimer}) })
 }
 
 // memoStringOr is the value the npcmaker's memo declares under key, def
