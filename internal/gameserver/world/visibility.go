@@ -663,14 +663,7 @@ func Knows(t, target Tracked) bool {
 	if a == nil {
 		return false
 	}
-	b := target.presence().currentRegion()
-	if b == nil {
-		return false
-	}
-	if to, departing := target.presence().departingTo(t.presence().departingSince()); departing {
-		b = to
-	}
-	return b != nil && within(a, b, 1)
+	return target.presence().around(a, 1, t.presence().departingSince())
 }
 
 // ForEachKnown calls fn for every object in t's surrounding regions,
@@ -836,7 +829,7 @@ func (s *State) forEachKnownInRadius(t Tracked, radius int, metric rangeMetric, 
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, depth) {
 		objects = region.appendObjects(objects[:0])
 		for _, o := range objects {
-			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) || o.presence().goneFrom(r, depth, since) {
+			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) || !o.presence().around(r, depth, since) {
 				continue
 			}
 			fn(o)

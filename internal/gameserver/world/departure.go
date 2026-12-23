@@ -105,11 +105,23 @@ func (p *Presence) departingTo(before uint64) (to *Region, departing bool) {
 	return nil, false
 }
 
-// goneFrom reports whether p, by its marks numbered below before, is
-// departing for somewhere out of the regions up to depth rings around r.
-func (p *Presence) goneFrom(r *Region, depth int, before uint64) bool {
+// around reports whether p is in one of the regions up to depth rings around
+// r: on the grid, and there by the region holding it or, marked below before,
+// by where its move puts it.
+//
+// The marks are read before the region. A mark ends only once its move has
+// changed the region, so whoever finds it ended finds p moved: p, collected
+// from the grid before its move, does not slip through as staying.
+func (p *Presence) around(r *Region, depth int, before uint64) bool {
 	to, departing := p.departingTo(before)
-	return departing && (to == nil || !within(r, to, depth))
+	at := p.currentRegion()
+	if at == nil {
+		return false
+	}
+	if departing {
+		at = to
+	}
+	return at != nil && within(r, at, depth)
 }
 
 // within reports whether b lies up to depth rings from a.
@@ -118,12 +130,12 @@ func within(a, b *Region, depth int) bool {
 	return dx >= -depth && dx <= depth && dy >= -depth && dy <= depth
 }
 
-// dropGone removes from objects[from:], in place and in order, those gone
-// from the surroundings of r by a mark numbered below before.
+// dropGone removes from objects[from:], in place and in order, those not
+// around r: marked gone below before, or moved off since they were collected.
 func dropGone(objects []Tracked, from int, r *Region, before uint64) []Tracked {
 	kept := objects[:from]
 	for _, o := range objects[from:] {
-		if !o.presence().goneFrom(r, 1, before) {
+		if o.presence().around(r, 1, before) {
 			kept = append(kept, o)
 		}
 	}

@@ -1,18 +1,27 @@
 package pets
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
+// wantsToAttack reports whether h holds an attack desire on object id.
+func wantsToAttack(h *npc.Hostile, id int32) bool {
+	return slices.ContainsFunc(h.AI().Desires().Snapshot(), func(d ai.Desire) bool {
+		return d.Kind == ai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == id
+	})
+}
+
 // TestAskedTeleportKeepsTheHateAddedAfterIt pins a summon an NPC's hook
 // pulls next to that NPC and then wants to attack (Orfen's attacked hook):
 // the hate held before the teleport is gone, what the hook adds after it is
 // still there once the summon has landed. An NPC too far away to know the
-// summon knows it from the pull on, so its attack desire lasts too.
+// summon knows it from the pull on.
 func TestAskedTeleportKeepsTheHateAddedAfterIt(t *testing.T) {
 	t.Parallel()
 	for name, opts := range map[string][]gameservertest.Option{
@@ -60,6 +69,9 @@ func TestAskedTeleportKeepsTheHateAddedAfterIt(t *testing.T) {
 				}
 				if got := tc.by.AggroHate(pet); got != 50 {
 					t.Errorf("%s hates it by %v once it landed, want the 50 added after the teleport", tc.name, got)
+				}
+				if tc.by == near && !wantsToAttack(near, pet.ObjectID()) {
+					t.Errorf("%s lost the attack desire added after the teleport", tc.name)
 				}
 			}
 			if near.AggroHate(pet) != 0 || near.Knows(pet) {
