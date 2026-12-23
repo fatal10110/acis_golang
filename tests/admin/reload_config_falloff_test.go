@@ -3,7 +3,7 @@ package admin
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -36,7 +36,7 @@ func testReloadedKillFalloff(t *testing.T) {
 	srv, gmID := bootAdmin(t, adminLevel,
 		gameservertest.WithDataReloads(fixedConfig(network.PlayerConfig{
 			RespawnRestoreHP: 0.7, MaxBuffsAmount: 20, WeightLimitMultiplier: 1,
-			KillRewards: &manager.KillRewardSettings{
+			KillRewards: &killreward.Settings{
 				Rates:      item.Rates{Spoil: 1, Currency: 1, Item: 1, ItemRaid: 1, Herb: 1},
 				PartyRange: 1500, RateXP: 1, RateSP: 1,
 				KillFalloff: player.KillLevelFalloff{LevelGap: 0, Factor: 0.5},

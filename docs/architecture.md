@@ -227,7 +227,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | World and terrain | `world`, `geo/geoconfig`, `geo/probe` (the engine and pathfinder are in `shared/geo`), `zonepulse`, `fence` |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |
 | Rule entry points | `handler/...` (chat, item use, skill use, targeting, admin command parsing), `skill/...` (effects and the rules around them; stats and formulas are in the `shared` module) |
-| Items and trade | `inventory`, `enchant`, `augment`, `craft`, `multisell`, `merchant`, `privatestore`, `petitem`, `symbolmaker`, `itemapi` |
+| Items and trade | `inventory`, `enchant`, `augment`, `craft`, `multisell`, `merchant`, `privatestore`, `petitem`, `symbolmaker`, `itemapi`, `killreward` |
 | Social | `clan`, `party`, `partymatch`, `request`, `social/relation`, `social/petition`, `bbs`, `wedding`, `duel`, `announcement` |
 | Castles and PvP | `castle`, `castlemanor`, `clanhall`, `siege`, `cursedweapon`, `hero`, `olympiad`, `raidpoint` |
 | Seven Signs | `sevensigns`, `festival`, `signspriest` |

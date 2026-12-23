@@ -22,7 +22,7 @@ import (
 // GameplayConfig, SocialConfig, *Data, task.PvPFlagOptions,
 // task.GroundItemOptions, the scheme buffer's *skill.BufferTable, the announcements'
 // xml.AnnouncementFile, the *spawn.Table spawn list, BoatRoutes,
-// manager.KillRewardConfig, pet.Config, skill.BookPolicy, festival.Config,
+// killreward.Config, pet.Config, skill.BookPolicy, festival.Config,
 // signspriest.Config, ScriptSources, script.EventRules and script.Rates, the
 // network.DataReloads hooks, the GMAuditLog, ChatLog and ItemLog sinks, and
 // the properties files the config roots are read from (*config.Properties,

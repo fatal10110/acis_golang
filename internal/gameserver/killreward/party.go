@@ -1,4 +1,4 @@
-package manager
+package killreward
 
 import (
 	"slices"
@@ -7,24 +7,24 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 )
 
-// RewardParty is the group a party member shares a kill with: its party's
+// Party is the group a party member shares a kill with: its party's
 // members, or its command channel's while the party is in one, with the
 // channel's level.
-type RewardParty struct {
+type Party struct {
 	Members      []*player.Character
 	InChannel    bool
 	ChannelLevel int
 }
 
-// RewardParties resolves the group a rewarded player shares a kill with.
-type RewardParties interface {
+// Parties resolves the group a rewarded player shares a kill with.
+type Parties interface {
 	// RewardParty returns the player's group; ok is false outside a party.
-	RewardParty(playerID int32) (group RewardParty, ok bool)
+	RewardParty(playerID int32) (group Party, ok bool)
 }
 
-func (d *deathRewards) rewardGroup(p *player.Character) (RewardParty, bool) {
+func (d *deathRewards) rewardGroup(p *player.Character) (Party, bool) {
 	if d.config.Parties == nil {
-		return RewardParty{}, false
+		return Party{}, false
 	}
 	return d.config.Parties.RewardParty(p.ObjectID())
 }
@@ -38,7 +38,7 @@ func (d *deathRewards) rewardGroup(p *player.Character) (RewardParty, bool) {
 // leaves out is still paid nothing. A member leaving the world is out of
 // the share, as if already out of the party; one that starts leaving
 // while the share is paid has it in its final saves, or is paid nothing.
-func (d *deathRewards) grantParty(s *KillRewardSettings, attacker *player.Character, group RewardParty, entries []playerRewardEntry, spent map[int32]bool, summonDamage map[int32]float64, totalDamage float64) {
+func (d *deathRewards) grantParty(s *Settings, attacker *player.Character, group Party, entries []playerRewardEntry, spent map[int32]bool, summonDamage map[int32]float64, totalDamage float64) {
 	var (
 		partyDamage float64
 		partyLevel  int

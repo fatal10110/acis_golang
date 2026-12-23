@@ -71,6 +71,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/itemapi"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
@@ -343,10 +344,10 @@ type options struct {
 	derby                  *derbyOptions
 	// rewardPartiesWrap wraps the link's kill-party resolver
 	// (WithRewardParties).
-	rewardPartiesWrap func(gamemanager.RewardParties) gamemanager.RewardParties
+	rewardPartiesWrap func(killreward.Parties) killreward.Parties
 	// lootChannelsWrap wraps the link's raid loot-rights channel resolver
 	// (see WithLootChannels).
-	lootChannelsWrap func(gamemanager.LootChannels) gamemanager.LootChannels
+	lootChannelsWrap func(killreward.LootChannels) killreward.LootChannels
 }
 
 type characterSpec struct {
@@ -1236,7 +1237,7 @@ type Server struct {
 	levelTable       *player.LevelTable
 	// rewardBook holds the kill reward settings the hostiles, the link
 	// and the scripts share, which //reload config sets.
-	rewardBook    *gamemanager.KillRewardBook
+	rewardBook    *killreward.Book
 	ids           *sequentialIDs
 	positions     *task.PositionUpdates
 	addr          net.Addr
@@ -1282,13 +1283,13 @@ type Server struct {
 	// the fixture NPCs read as the spawned ones do.
 	playerRules *player.RuleBook
 	// rewardParties resolves a kill's party for the hostiles the suite spawns.
-	rewardParties gamemanager.RewardParties
+	rewardParties killreward.Parties
 	// raidKills credits the raid boss kills of the hostiles the suite
 	// spawns.
-	raidKills gamemanager.RaidKillRecorder
+	raidKills killreward.RaidKillRecorder
 	// lootChannels resolves the command channel that wins a raid boss's
 	// loot rights for the hostiles the suite spawns.
-	lootChannels gamemanager.LootChannels
+	lootChannels killreward.LootChannels
 	// maxGeoPathFail is each fixture hostile's MaxGeopathFailCount.
 	maxGeoPathFail int
 	// decay is the corpse-decay task WithDecay supplied; nil when none was.

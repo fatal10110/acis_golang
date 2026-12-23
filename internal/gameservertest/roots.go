@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
@@ -66,7 +67,7 @@ type Roots struct {
 	// properties files.
 	SpawnList   *spawn.Table
 	BoatRoutes  app.BoatRoutes
-	KillRewards gamemanager.KillRewardConfig
+	KillRewards killreward.Config
 	Pet         petmodel.Config
 	Spellbooks  modelskill.BookPolicy
 	Festival    festival.Config
@@ -180,7 +181,7 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 	return Roots{
 		SpawnList:   spawnList,
 		BoatRoutes:  o.boats,
-		KillRewards: gamemanager.KillRewardConfig{Settings: gamemanager.NewKillRewardBook(fixtureKillRewards(o)), PlayerLevels: levels},
+		KillRewards: killreward.Config{Settings: killreward.NewBook(fixtureKillRewards(o)), PlayerLevels: levels},
 		Pet:         petmodel.DefaultConfig(),
 		Spellbooks:  o.spellbooks,
 		Festival:    festivalConfig,

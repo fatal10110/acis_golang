@@ -5,8 +5,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -257,22 +255,9 @@ func (n *Npcs) buildHostile(inst *npc.Instance, hp, mp int, master npc.PartyMemb
 func (n *Npcs) hostileRuntime(hostile *npc.Hostile, inst *npc.Instance, tmpl *npc.Template) npc.Runtime {
 	rt := npc.Runtime{
 		World: n.state, Log: &n.log, Items: n.items, Remover: n, Spawns: n, Scripts: n.scripts, Ground: n.pickUps, Regen: n.regen,
-		Drops: groundDrops{config: n.rewards, ids: n.ids, items: n.items, ground: n.ground, geo: n.geo}, Decay: n.decay,
+		Decay: n.decay,
 	}
-	if n.rewards.Settings != nil {
-		rt.Party = n.rewards.Settings
-	}
-	if hostile.RaidBoss() {
-		// A raid or grand boss's rewards hold its command channel loot
-		// rights, which watch its hits from the first one.
-		rewards := n.rewarderFor(hostile, tmpl)
-		rt.Rewards = rewards
-		if rewards.rights != nil {
-			rt.Hits = rewards.rights
-		}
-	} else {
-		rt.RewardsFor = spawnRewards{n}
-	}
+	n.rewards.Wire(hostile, &rt)
 	if los, ok := n.geo.(npc.LineOfSight); ok {
 		rt.LOS = los
 	}
@@ -360,67 +345,6 @@ func (n *Npcs) privateSpawnLocation(master npc.PartyMember, tmpl *npc.Template) 
 	maxOffset := int(100 + master.Template().CollisionRadius + tmpl.CollisionRadius)
 	dest := location.Location{X: x, Y: y, Z: z}.AddRandomOffsetBetween(minOffset, maxOffset)
 	return n.geo.ValidLocation(x, y, z, dest.X, dest.Y, dest.Z)
-}
-
-// rewarderFor returns the kill-reward hook for a newly spawned hostile.
-func (n *Npcs) rewarderFor(hostile *npc.Hostile, tmpl *npc.Template) *deathRewards {
-	return &deathRewards{
-		hostile:    hostile,
-		state:      n.state,
-		tmpl:       tmpl,
-		categories: tmpl.Drops,
-		config:     n.rewards,
-		raid:       hostile.RaidBoss(),
-		ids:        n.ids,
-		items:      n.items,
-		ground:     n.ground,
-		geo:        n.geo,
-		rights:     raidLootRights(hostile, tmpl, n.rewards.Channels),
-	}
-}
-
-// spawnRewards builds the death rewards of a hostile spawned by n other
-// than a raid or grand boss each time it needs them: they hold nothing but
-// what n and the NPC's template give them.
-type spawnRewards struct{ n *Npcs }
-
-func (s spawnRewards) RewardsFor(h *npc.Hostile) npc.Rewards {
-	return s.n.rewarderFor(h, h.Instance.Template)
-}
-
-// raidLootRights returns the command channel loot rights of a raid or
-// grand boss, or nil for any other NPC or without channels.
-func raidLootRights(hostile *npc.Hostile, tmpl *npc.Template, channels LootChannels) *ccLootRights {
-	if channels == nil || !hostile.RaidBoss() {
-		return nil
-	}
-	return newCCLootRights(hostile, tmpl.ID, channels)
-}
-
-// NewHostileRewarder builds the production kill-reward hook for a hostile
-// spawned outside the spawn table — the behavior-test boot uses it so kills
-// pay real experience/SP through the same death chain. Drop categories come
-// from the template, placed through ids and ground. The hit observer, nil for anything but a raid or grand boss with
-// channels configured, watches the hits that win a command channel the
-// boss's loot rights.
-func NewHostileRewarder(hostile *npc.Hostile, tmpl *npc.Template, state *world.State, config KillRewardConfig, items *item.Table, ids idAllocator, ground groundPlacer) (npc.Rewards, npc.HitObserver) {
-	rights := raidLootRights(hostile, tmpl, config.Channels)
-	rewards := &deathRewards{
-		hostile:    hostile,
-		state:      state,
-		tmpl:       tmpl,
-		categories: tmpl.Drops,
-		config:     config,
-		raid:       hostile.RaidBoss(),
-		items:      items,
-		ids:        ids,
-		ground:     ground,
-		rights:     rights,
-	}
-	if rights == nil {
-		return rewards, nil
-	}
-	return rewards, rights
 }
 
 // RespawnHook implements the decay task's per-actor respawn resolution: it

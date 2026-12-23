@@ -4,7 +4,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -62,7 +62,7 @@ func TestChannelKillSharesAcrossParties(t *testing.T) {
 	t.Parallel()
 	var leaders atomic.Pointer[[2]int32]
 	g := bootGroup(t, []seat{{"Leader", 40}, {"Member", 30}, {"Other", 35}, {"Far", 52}},
-		gameservertest.WithRewardParties(func(link gamemanager.RewardParties) gamemanager.RewardParties {
+		gameservertest.WithRewardParties(func(link killreward.Parties) killreward.Parties {
 			return channelParties{link: link, leaders: &leaders}
 		}))
 	g.invite(t, 0, 1, 0)
@@ -93,17 +93,17 @@ func TestChannelKillSharesAcrossParties(t *testing.T) {
 // leaders, as one command channel at its highest member's level, the way
 // the registry levels a channel; anyone else gets the link's answer.
 type channelParties struct {
-	link    gamemanager.RewardParties
+	link    killreward.Parties
 	leaders *atomic.Pointer[[2]int32]
 }
 
-func (c channelParties) RewardParty(playerID int32) (gamemanager.RewardParty, bool) {
+func (c channelParties) RewardParty(playerID int32) (killreward.Party, bool) {
 	own, ok := c.link.RewardParty(playerID)
 	leaders := c.leaders.Load()
 	if !ok || leaders == nil {
 		return own, ok
 	}
-	var channel gamemanager.RewardParty
+	var channel killreward.Party
 	in := false
 	for _, leader := range leaders {
 		group, ok := c.link.RewardParty(leader)

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -97,7 +97,7 @@ func TestAdminReloadConfigPartyRangeReachesHateRandomization(t *testing.T) {
 		gameservertest.WithPartyRange(500),
 		gameservertest.WithDataReloads(fixedConfig(network.PlayerConfig{
 			RespawnRestoreHP: 0.7, MaxBuffsAmount: 20, WeightLimitMultiplier: 1,
-			KillRewards: &manager.KillRewardSettings{
+			KillRewards: &killreward.Settings{
 				Rates:      item.Rates{Spoil: 1, Currency: 1, Item: 1, ItemRaid: 1, Herb: 1},
 				PartyRange: 1500, RateXP: 1, RateSP: 1,
 			},
