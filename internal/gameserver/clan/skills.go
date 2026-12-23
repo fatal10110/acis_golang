@@ -14,6 +14,20 @@ type Skill struct {
 	Level int
 }
 
+// Ref is s as a skill reference.
+func (s Skill) Ref() modelskill.Ref {
+	return modelskill.Ref{ID: modelskill.ID(s.ID), Level: s.Level}
+}
+
+// SkillRefs is skills as skill references.
+func SkillRefs(skills []Skill) []modelskill.Ref {
+	refs := make([]modelskill.Ref, len(skills))
+	for i, sk := range skills {
+		refs[i] = sk.Ref()
+	}
+	return refs
+}
+
 // SkillRow is one clan_skills row.
 type SkillRow struct {
 	ClanID int32

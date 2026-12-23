@@ -1,219 +1,39 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
-	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
-	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
-// restartOutcome is how a restart-point request resolved.
-type restartOutcome uint8
-
-const (
-	// restartResolved names a destination to revive the player at.
-	restartResolved restartOutcome = iota
-	// restartRefused is a selection the player may not use: nothing
-	// happens and the player stays dead on the death screen.
-	restartRefused
-	// restartNoPoint is the town fallback finding no restart point at all.
-	restartNoPoint
-)
-
-// restartPointDestination resolves where a restart of kind sends the dead
-// live.
-//
-// The castle restart during a siege at live's position follows its clan's
-// side: an owner or defender restarts at a castle, an attacker in town, and
-// any other clan may not use it. Without a siege it needs the clan to own a
-// castle. The siege HQ restart lands at the clan's headquarters
-// (siegeHeadquarters), else in town.
-//
-// kind is a type restartpoint.Select already granted live. Only a restart-point
-// request forces the jail; every other town teleport (//sendhome, a starved
-// flying mount, a boss-zone ejection) still sends a jailed player to the
-// nearest town.
-func (l *GameClientLink) restartPointDestination(live *livePlayer, kind restartpoint.Type) (location.Location, restartOutcome) {
-	switch kind {
-	case restartpoint.ClanHall:
-		hallID := live.ClanHallID()
-		if hallID == 0 {
-			return location.Location{}, restartRefused
-		}
-		if at, ok := l.clanHallOwnerSpawn(hallID); ok {
-			return at, restartResolved
-		}
-	case restartpoint.Castle:
-		if s, ok := l.siegeAt(live); ok {
-			switch s.Side(live.ClanID()) {
-			case siege.SideOwner, siege.SideDefender:
-			case siege.SideAttacker:
-				return l.townRestart(live)
-			default:
-				return location.Location{}, restartRefused
-			}
-		} else if live.ClanCastleID() == 0 {
-			return location.Location{}, restartRefused
-		}
-		if castleID := l.restartCastleID(live); castleID != 0 {
-			if at, ok := l.castleOwnerSpawn(castleID); ok {
-				return at, restartResolved
-			}
-		}
-	case restartpoint.SiegeHQ:
-		if at, ok := l.siegeHeadquarters(live); ok {
-			return at, restartResolved
-		}
-	case restartpoint.Fixed:
-		return live.CurrentLocation(), restartResolved
-	case restartpoint.Jail:
-		return jailLocation, restartResolved
+// restartPoints resolves where a restart, a recall or a teleport to town sends
+// a player.
+func (l *GameClientLink) restartPoints() restartpoint.Resolver {
+	return restartpoint.Resolver{
+		Clans:         l.clanService(),
+		Restarts:      l.restarts,
+		HallData:      l.clanHallData,
+		HallFunctions: l.hallFunctions,
+		Halls:         l.halls,
+		CastleData:    l.castleData,
+		Sieges:        l.sieges,
+		SevenSigns:    l.sevenSigns,
 	}
-	return l.townRestart(live)
 }
 
-// townRestart is the town restart of live as a restart outcome.
-func (l *GameClientLink) townRestart(live *livePlayer) (location.Location, restartOutcome) {
-	at, ok := l.restartDestination(live)
-	if !ok {
-		return location.Location{}, restartNoPoint
-	}
-	return at, restartResolved
+// restartDestination is where a teleport to town sends live
+// (restartpoint.Resolver.Town).
+func (l *GameClientLink) restartDestination(live *livePlayer) (location.Location, bool) {
+	return l.restartPoints().Town(live.Character)
 }
 
-// siegeHeadquarters is where a siege HQ restart of live lands: the
-// headquarters of its clan when the clan attacks the castle siege in
-// progress at live's position, else when a clan hall siege is fought there,
-// whichever side the clan is on. A headquarters standing on no siege in
-// progress (headquartersInSiege) is ignored. False sends the restart to
-// town.
-func (l *GameClientLink) siegeHeadquarters(live *livePlayer) (location.Location, bool) {
-	hq, ok := l.clanHeadquarters(live)
-	if !ok || !l.headquartersInSiege(live.ClanID(), hq, false) {
-		return location.Location{}, false
-	}
-	at := live.CurrentLocation()
-	if s, ok := l.siegeAt(live); ok && s.Side(live.ClanID()) == siege.SideAttacker {
-		return headquartersLocation(hq), true
-	}
-	if _, ok := l.halls.ActiveSiegeAt(at.X, at.Y, at.Z); ok {
-		return headquartersLocation(hq), true
-	}
-	return location.Location{}, false
-}
-
-// clanHeadquarters returns the siege headquarters live's clan holds.
-func (l *GameClientLink) clanHeadquarters(live *livePlayer) (clan.Headquarters, bool) {
-	if live.ClanID() == 0 {
-		return nil, false
-	}
-	cl, ok := l.clanService().ClanOf(live.Character)
-	if !ok {
-		return nil, false
-	}
-	return cl.Headquarters()
-}
-
-// headquartersLocation is where headquarters hq stands.
-func headquartersLocation(hq clan.Headquarters) location.Location {
-	x, y, z := hq.Position()
-	return location.Location{X: x, Y: y, Z: z}
-}
-
-// siegeAt returns the siege in progress at live's position.
-func (l *GameClientLink) siegeAt(live *livePlayer) (*siege.Siege, bool) {
-	at := live.CurrentLocation()
-	return l.sieges.ActiveAt(at.X, at.Y, at.Z)
-}
-
-// dawnHoldsStrife reports whether the Seven Signs are in seal validation
-// with Dawn holding the Seal of Strife.
-func (l *GameClientLink) dawnHoldsStrife() bool {
-	return l.SealValidationPeriod() && l.sevenSigns.SealOwners()[sealStrifeIndex] == sevensigns.Dawn
-}
-
-// restartCastleID is the castle whose OWNER spawns a castle restart or
-// recall of live lands at: its clan's own castle, else the castle besieged
-// at live's position when its clan owns or defends it; 0 for none.
-func (l *GameClientLink) restartCastleID(live *livePlayer) int32 {
-	if id := live.ClanCastleID(); id != 0 {
-		return id
-	}
-	clanID := live.ClanID()
-	if clanID == 0 {
-		return 0
-	}
-	if s, ok := l.siegeAt(live); ok && s.CheckSides(clanID, siege.SideDefender, siege.SideOwner) {
-		return int32(s.Castle().ID)
-	}
-	return 0
-}
-
-// clanHallOwnerSpawn is a random OWNER spawn of clan hall hallID, false when
-// the hall data does not know the hall or lists none.
-func (l *GameClientLink) clanHallOwnerSpawn(hallID int32) (location.Location, bool) {
-	hall, ok := l.clanHallData.Get(int(hallID))
-	if !ok {
-		return location.Location{}, false
-	}
-	return randomSpawn(hall.Spawns, residence.SpawnOwner)
-}
-
-// castleOwnerSpawn is a random OWNER spawn of castle castleID, false when
-// the castle data does not know the castle or lists none.
-func (l *GameClientLink) castleOwnerSpawn(castleID int32) (location.Location, bool) {
-	c, ok := l.castleData.Get(int(castleID))
-	if !ok {
-		return location.Location{}, false
-	}
-	return randomSpawn(c.Spawns, residence.SpawnOwner)
-}
-
-// randomSpawn picks one of a residence's spawns of kind at random.
-func randomSpawn(spawns map[residence.SpawnType][]location.Location, kind residence.SpawnType) (location.Location, bool) {
-	list := spawns[kind]
-	if len(list) == 0 {
-		return location.Location{}, false
-	}
-	return list[rnd.Get(len(list))], true
-}
-
-// dieOptions are the restart choices the death window of live offers: the
-// clan hall and castle restarts while live's clan owns one, the castle
-// restart also while it owns or defends the siege in progress at live's
-// position, the siege HQ restart while its clan holds a headquarters and
-// attacks the siege fought there (dieSiegeHQ), and the fixed restart for an
-// access level allowed it.
+// dieOptions are the restart choices the death window of live offers.
 func (l *GameClientLink) dieOptions(live *livePlayer) serverpackets.DieOptions {
+	offered := l.restartPoints().Offered(live.Character, live.accessLevel())
 	return serverpackets.DieOptions{
-		ClanHall: live.ClanHallID() != 0,
-		Castle:   l.restartCastleID(live) != 0,
-		SiegeHQ:  l.dieSiegeHQ(live),
-		FixedRes: live.accessLevel().AllowFixedRes,
+		ClanHall: offered.ClanHall,
+		Castle:   offered.Castle,
+		SiegeHQ:  offered.SiegeHQ,
+		FixedRes: offered.Fixed,
 	}
-}
-
-// dieSiegeHQ reports whether the death window of live offers the siege HQ
-// restart: its clan holds a headquarters and attacks the castle siege in
-// progress at live's position or, with none there, the clan hall siege
-// fought there. A headquarters standing on no siege in progress
-// (headquartersInSiege) is ignored.
-func (l *GameClientLink) dieSiegeHQ(live *livePlayer) bool {
-	hq, ok := l.clanHeadquarters(live)
-	if !ok || !l.headquartersInSiege(live.ClanID(), hq, false) {
-		return false
-	}
-	clanID := live.ClanID()
-	if s, ok := l.siegeAt(live); ok {
-		return s.Side(clanID) == siege.SideAttacker
-	}
-	at := live.CurrentLocation()
-	if hs, ok := l.halls.ActiveSiegeAt(at.X, at.Y, at.Z); ok {
-		return hs.Registered(clanID)
-	}
-	return false
 }

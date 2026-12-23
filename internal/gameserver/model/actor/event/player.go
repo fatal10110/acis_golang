@@ -77,8 +77,9 @@ type PositionCorrected struct{}
 // to heading To.
 type ForcedTurn struct{ From, To int }
 
-// CubicsChanged reports that one of the character's cubics ended by itself,
-// so its own and its observers' views of it are stale.
+// CubicsChanged reports that one of the character's cubics ended by itself, or
+// a class change ended them all, so its own and its observers' views of it are
+// stale.
 type CubicsChanged struct{}
 
 // WeightPenaltyChanged reports a change of the carried-weight penalty band.

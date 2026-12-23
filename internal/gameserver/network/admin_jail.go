@@ -6,6 +6,7 @@ import (
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -154,7 +155,7 @@ func (l *GameClientLink) adminJail(gm *livePlayer, line string) {
 		return
 	}
 	if target == nil {
-		at := jailLocation
+		at := restartpoint.JailPoint
 		timer, done := player.PunishmentMillis(minutes), name+" has been jailed"+forMinutes(minutes)
 		l.reportOfflinePunishment(gm, name, true, player.PunishJail, timer, &at, done, func(target *livePlayer) {
 			l.punish(target, player.PunishJail, int32(timer/player.PunishmentMillis(1)))
