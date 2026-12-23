@@ -90,7 +90,7 @@ func (l *GameClientLink) deleteTargetShortcuts(live *livePlayer, typ shortcut.Ty
 func (l *GameClientLink) shortcutDeleted(live *livePlayer, sc shortcut.Shortcut) {
 	if l.belongings.shortcuts != nil {
 		slot, page, classIndex := sc.Slot, sc.Page, live.ClassIndex()
-		l.queueRowWrite(live.ObjectID(), "delete shortcut", func(ctx context.Context, ownerID int32) error {
+		l.holdRowWrite(live.ObjectID(), "delete shortcut", func(ctx context.Context, ownerID int32) error {
 			return l.belongings.shortcuts.Delete(ctx, ownerID, classIndex, slot, page)
 		})
 	}
@@ -131,20 +131,17 @@ func (l *GameClientLink) refreshSkillShortcuts(live *livePlayer, skillID, level 
 }
 
 // saveShortcut queues one shortcut row's write on the owner's persistence
-// lane. Nothing waits for it: the shortcut is registered in memory and
-// ShortCutRegister sent first, and a failed insert is only logged, so the
-// client's reply never depends on the row landing.
+// lane, held until it lands (holdRowWrite): the shortcut is registered in
+// memory and ShortCutRegister sent first, so the client's reply never depends
+// on the row landing. The write replaces the slot's row, so running it again
+// leaves the same one.
 func (l *GameClientLink) saveShortcut(live *livePlayer, sc shortcut.Shortcut, op string) {
 	if l.belongings.shortcuts == nil {
 		return
 	}
-	ownerID, classIndex := live.ObjectID(), live.ClassIndex()
-	l.persist.Enqueue(ownerID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if err := l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc); err != nil {
-			l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op)
-		}
+	classIndex := live.ClassIndex()
+	l.holdRowWrite(live.ObjectID(), op, func(ctx context.Context, ownerID int32) error {
+		return l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc)
 	})
 }
 

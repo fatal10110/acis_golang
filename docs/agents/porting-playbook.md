@@ -367,16 +367,17 @@ a failed character store on logout and drops it, so the next login loads the las
 the save (`manager.CharacterSaves`) and writes it again on a one-minute tick, before the next selection
 of the character reads its row, and at shutdown. A retry that fails at selection is logged and the
 selection goes on from the row as stored, the held copy dropped, since that session's saves own the
-row from then on; only a wait that gives up refuses, as for every queued save. An offline edit of the
-row through the admin write path (ban, access level, jail, character edits) writes the held save ahead
-of itself and drops it (`CharacterSaves.WriteAhead`), so a later retry cannot undo the edit; the
-writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAndLands`,
+row from then on; only a wait that gives up, or another write of the character still held (#5734
+below), refuses. An edit of the row through the admin write path (ban, access level, jail, character
+edits) writes the held save ahead of itself and waits for it (`CharacterSaves.WriteFirst`), so a later
+retry cannot undo the edit; the writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAndLands`,
 `TestLearnedSkillAndItsSPAgreeAfterFailedLogoutSave` (`tests/skills`),
 `TestOfflineJailOutlivesAHeldLogoutSave` (`tests/admin`) and
 `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
 **Parity exception: a failed clan, castle, siege, clan hall, manor, couple, community board,
-relation, petition, scheme or pet write is held and retried** (#5734). The reference runs these
+relation, petition, scheme, pet, shortcut, recipe, tutorial memo, learned skill, skill state or admin
+character edit write is held and retried** (#5734). The reference runs these
 statements as the change is made, logs a failure and drops it, so memory keeps a change the next
 restart loses. Go queues them on the persistence lanes; one that fails its three attempts is held by
 the worker (`persist.QueueWrite`, `persist.RetryWrite`) and run again on a one-minute tick, when its
@@ -392,7 +393,15 @@ budget does not reach, is logged as `write lost at shutdown`. A paid clan level-
 save of the character stores the level alone, since that save carries the SP. Every write of a pets
 row, its autosave included, is queued this way on the control item's lane, so none lands ahead of an
 older held one; until they land, a summon restores the pet as they leave its row, and a new pet name
-stays taken. A destroyed collar's pets row is deleted once more behind them. Pinned by
+stays taken. A destroyed collar's pets row is deleted once more behind them. A paid skill held over
+a newer save of the character stores the skill alone, as the paid clan level-up does. An autosave and
+an admin full save run the character's held writes first and leave the skill state out while one still
+fails, since an older copy of it may be among them. Rows are not read or deleted past a held write:
+while one of the character still fails, a selection answers with the character list, a class change
+ends with its closing `ActionFailed` and no class changed, an immediate deletion fails with
+deletion-failed, and a deletion that falls due leaves the character out of the list and purges it with a
+later one. An offline `//set access` level the database refuses is answered at its first failure and
+still lands later. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),
@@ -400,7 +409,11 @@ stays taken. A destroyed collar's pets row is deleted once more behind them. Pin
 `TestFlagWarNPCWaitsForAHeldRegistration` (`tests/clan`), `TestFailedCoupleDropIsHeld`
 (`tests/wedding`), `TestFailedBidWritesAreHeld` and `TestFailedManorSaveIsHeld` (`tests/npcs`),
 `TestHeldPetitionWriteKeepsItsChatLines` (`tests/petition`), `TestRefusedSchemeNameHoldsNothing`
-(`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`) and
+(`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`),
+`tests/character/held_writes_test.go`, `tests/duel/held_state_test.go`,
+`tests/skills/held_paid_skill_test.go`, `tests/items/held_recipe_writes_test.go`,
+`tests/npcs/held_class_change_test.go`, `tests/admin/held_edits_test.go`,
+`TestHeldPlayerWritesRunAgain` (`data/sql`) and
 `TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a

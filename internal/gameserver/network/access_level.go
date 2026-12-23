@@ -131,9 +131,9 @@ func (l *GameClientLink) storeAccessLevel(objectID int32, level int, title strin
 		return
 	}
 	store := l.accessLevels
-	l.enqueueCharacterWrite(objectID, "store access level", func(ctx context.Context) error {
+	l.holdCharacterWrite(objectID, "store access level", func(ctx context.Context) error {
 		return store.SetAccessLevel(ctx, objectID, level, title)
-	}, nil)
+	})
 }
 
 // Range of the stored access level column (MEDIUMINT).
@@ -150,15 +150,21 @@ func storableAccessLevel(level int) bool {
 
 // storeOfflineAccessLevel writes level as the access level of objectID, a
 // character out of the world, on its persistence lane; its title stays.
-// failed, when given, runs on the lane when the write fails (#5129).
+// The write is held until it lands; failed, when given, runs on the lane once,
+// when its first attempt fails (#5129).
 func (l *GameClientLink) storeOfflineAccessLevel(objectID int32, level int, failed func()) {
 	if l.accessLevels == nil {
 		return
 	}
 	store := l.accessLevels
-	l.enqueueCharacterWrite(objectID, "store access level", func(ctx context.Context) error {
-		return store.SetAccessLevelKeepingTitle(ctx, objectID, level)
-	}, failed)
+	l.holdCharacterWrite(objectID, "store access level", func(ctx context.Context) error {
+		err := store.SetAccessLevelKeepingTitle(ctx, objectID, level)
+		if err != nil && failed != nil {
+			failed()
+			failed = nil
+		}
+		return err
+	})
 }
 
 // errNoLoginLink is the failure of a request to the login server while no

@@ -114,7 +114,12 @@ func (l *GameClientLink) makeNoble(live *livePlayer) {
 	if l.roster == nil {
 		return
 	}
-	l.queueRowWrite(live.ObjectID(), "store noblesse", func(ctx context.Context, ownerID int32) error {
+	// Held as a GM's change of the status is, so the two land in order.
+	saved := l.savedSince(live.ObjectID())
+	l.holdRowWrite(live.ObjectID(), "store noblesse", func(ctx context.Context, ownerID int32) error {
+		if saved() {
+			return nil
+		}
 		return l.roster.SaveNoble(ctx, ownerID, true)
 	})
 }

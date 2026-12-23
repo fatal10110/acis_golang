@@ -3,15 +3,20 @@ package network
 import (
 	"cmp"
 	"context"
+	"errors"
+	"fmt"
+	"slices"
 	"sync"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
+	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -111,7 +116,9 @@ func (l *GameClientLink) closeLiveSessionState(live *livePlayer) request.CancelR
 }
 
 // enqueueLiveCharacterSave enqueues the character row and skill state saves
-// on live's lane.
+// on live's lane. Each is kept until it lands: the row by charSaves, the skill
+// state, which replaces the class's rows with a copy taken here, by the lane
+// (persist.RetryWrite).
 func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 	if l.roster == nil && l.skills == nil {
 		return
@@ -125,15 +132,15 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 	}
 	skillState := skills.SaveState(character)
 	worker := l.persist
-	worker.Enqueue(live.ObjectID(), func() {
-		// The session's clan writes still held go first: the save keeps the
-		// title and clan penalties of a row whose clan is not stored yet.
-		worker.WriteHeld(charState.ID)
-		// One budget for the whole character save, not one per store,
-		// started when the job runs rather than when it was queued.
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if roster != nil {
+	if roster != nil {
+		worker.Enqueue(live.ObjectID(), func() {
+			// The session's writes still held go first: the save keeps the
+			// title and clan penalties of a row whose clan is not stored yet.
+			worker.WriteHeld(charState.ID)
+			// The budget starts when the job runs rather than when it was
+			// queued.
+			ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
+			defer cancel()
 			// A row that does not land is held and written again rather
 			// than dropped (parity exception #4674): the next selection of
 			// the character writes it before reading the row, and until
@@ -144,12 +151,30 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 			} else {
 				held.Written(charState.ID)
 			}
-		}
-		if err := skills.Save(ctx, skillState); err != nil {
-			log.Error().Err(err).Int32("object_id", charState.ID).Msg("save player skill state")
-		}
-	})
+		})
+	}
+	if skills != nil {
+		l.holdRowWrite(live.ObjectID(), "save player skill state", func(ctx context.Context, _ int32) error {
+			return skills.Save(ctx, skillState)
+		})
+	}
 }
+
+// saveSkillState writes st, taken with a full save of ownerID, from that
+// save's job on ownerID's lane, after the writes held for ownerID were run
+// again. While one of them still fails nothing is written: it may be an older
+// copy of the same rows, which would then land over this one. A later save
+// stores the state, the logout's behind whatever is held.
+func saveSkillState(ctx context.Context, worker *persist.Worker, skills *skillstate.Persistence, ownerID int32, st skillstate.SaveState) error {
+	if worker.Holds(ownerID) {
+		return errWritesHeld
+	}
+	return skills.Save(ctx, st)
+}
+
+// errWritesHeld reports rows left alone because an older write of the same
+// owner has not landed yet.
+var errWritesHeld = errors.New("older writes are still held")
 
 // stopLiveTracking takes live off the boat it rides and out of the tasks
 // and zones that track it.
@@ -309,6 +334,37 @@ func (l *GameClientLink) awaitPersistence(conn *Conn, owners ...int32) error {
 		l.log.Error().Err(err).Ints32("owner_ids", owners).Msg("wait for queued saves")
 	}
 	return err
+}
+
+// settlePurge runs the writes held for objectID, and for the rows its items
+// key, before a purge deletes them all, and postpones the purge while one
+// still fails: held past it, the write would put its row back. No session of
+// the character is left to queue another.
+func (l *GameClientLink) settlePurge(ctx context.Context, objectID int32) error {
+	owners := []int32{objectID}
+	if l.belongings.items != nil {
+		items, err := l.belongings.items.ListByOwner(ctx, objectID)
+		if err != nil {
+			return fmt.Errorf("purge character %d: list its items: %w", objectID, err)
+		}
+		for _, inst := range items {
+			// A pet's row is written under its control item's id.
+			if l.persist.Holds(inst.ObjectID) {
+				owners = append(owners, inst.ObjectID)
+			}
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, l.persistBudget())
+	defer cancel()
+	err := l.persist.Flush(ctx, owners...)
+	if err == nil && slices.ContainsFunc(owners, l.persist.Holds) {
+		err = errWritesHeld
+	}
+	if err != nil {
+		l.log.Error().Err(err).Int32("object_id", objectID).Msg("purge character postponed")
+		return fmt.Errorf("%w: %w", manager.ErrPurgePostponed, err)
+	}
+	return nil
 }
 
 // savePet queues actor's pets-row write on its control item's lane. Every

@@ -210,12 +210,12 @@ func (l *GameClientLink) storePunishmentAt(objectID int32, kind player.Punishmen
 		return
 	}
 	store := l.punishments
-	l.enqueueCharacterWrite(objectID, "store punishment", func(ctx context.Context) error {
+	l.holdCharacterWrite(objectID, "store punishment", func(ctx context.Context) error {
 		if at != nil {
 			return store.SetPunishmentAt(ctx, objectID, int(kind), timer, *at)
 		}
 		return store.SetPunishment(ctx, objectID, int(kind), timer)
-	}, nil)
+	})
 }
 
 // replaceStoredPunishment stores kind and timer as objectID's punishment
@@ -223,20 +223,28 @@ func (l *GameClientLink) storePunishmentAt(objectID int32, kind player.Punishmen
 // stored one is expected: the check and the write are one step there, so a
 // punishment stored meanwhile is never replaced or lifted by mistake
 // (#5502). report is then given the punishment stored before, expected
-// when it was replaced; a failed write is logged and reports nothing.
+// when it was replaced. A write that fails is held until it lands, and
+// reports then.
 func (l *GameClientLink) replaceStoredPunishment(objectID int32, expected, kind player.Punishment, timer int64, report func(stored player.Punishment)) {
 	if l.punishments == nil {
 		return
 	}
 	store := l.punishments
-	l.enqueueCharacterWrite(objectID, "replace punishment", func(ctx context.Context) error {
+	tried := false
+	l.holdCharacterWrite(objectID, "replace punishment", func(ctx context.Context) error {
 		stored, err := store.ReplacePunishment(ctx, objectID, int(expected), int(kind), timer)
 		if err != nil {
+			tried = true
 			return err
+		}
+		if tried && stored == int(kind) {
+			// An attempt that reported an error had landed: this one found
+			// its own punishment.
+			stored = int(expected)
 		}
 		report(player.Punishment(stored))
 		return nil
-	}, nil)
+	})
 }
 
 // punishTarget applies kind to the online target for minutes on target's

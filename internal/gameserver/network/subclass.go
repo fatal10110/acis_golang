@@ -60,7 +60,10 @@ type classChangeRows struct {
 	// aborted is set when the persistence job ended without returning,
 	// having panicked: what it wrote is unknown, so the change is undone
 	// as one that never ran.
-	aborted   bool
+	aborted bool
+	// refused is set with aborted when the job wrote nothing, over an older
+	// write of the character that has not landed.
+	refused   bool
 	written   bool
 	skills    skillstate.ClassSkills
 	shortcuts []shortcut.Shortcut
@@ -267,6 +270,17 @@ func (l *GameClientLink) beginClassChange(live *livePlayer, ch *classChange) boo
 		// as aborted, and the connection waiting on done goes on.
 		rows := classChangeRows{aborted: true}
 		defer func() { ch.done <- rows }()
+		// The change clears and reads rows by class index, so every older
+		// write of the character has to land first: a shortcut or skill of a
+		// replaced subclass written later would turn up in the class that
+		// took its slot, and one of the class switched to would be missing
+		// from what is read. While one keeps failing nothing changes.
+		l.persist.WriteHeld(live.ObjectID())
+		if l.persist.Holds(live.ObjectID()) {
+			l.log.Error().Err(errWritesHeld).Int32("object_id", live.ObjectID()).Msg("class change refused")
+			rows.refused = true
+			return
+		}
 		rows = l.writeClassChange(live.ObjectID(), ch, tmpl, charState, skillState)
 	})
 	live.pendingClassChange = ch
@@ -397,13 +411,18 @@ func (l *GameClientLink) finishPendingClassChange(live *livePlayer) {
 // added or replaced is announced and the master's confirmation shown, a
 // switch is announced alone. An add whose subclass could not be written
 // takes it back and changes nothing; a replace that could not be written
-// puts the replaced subclass back and falls back to the base class. A change whose persistence never ran, or
-// aborted, takes back the slot it filled and releases the lock alone.
+// puts the replaced subclass back and falls back to the base class. A change
+// whose persistence never ran, or aborted, takes back the slot it filled and
+// releases the lock alone; one refused over a write still held also puts a
+// replaced subclass back, so nothing has changed.
 func (l *GameClientLink) completeClassChange(live *livePlayer, ch *classChange, rows classChangeRows) {
 	defer live.SendFrame(serverpackets.FrameActionFailed())
 	if !ch.queued || rows.aborted {
 		if ch.kind != classChangeSwitch {
 			live.RemoveSubclass(ch.index)
+		}
+		if ch.kind == classChangeReplace && rows.refused {
+			l.restoreReplacedSubclass(live, ch)
 		}
 		live.UnlockClassChange()
 		return
@@ -415,12 +434,7 @@ func (l *GameClientLink) completeClassChange(live *livePlayer, ch *classChange, 
 			live.UnlockClassChange()
 			return
 		}
-		// The replaced subclass is still stored whole (#5074): the slot
-		// holds it again, at the progression it was taken out with.
-		live.AddSubclass(ch.replaced)
-		if ch.index == live.ClassIndex() {
-			live.ReplaceActiveProgression(ch.replaced)
-		}
+		l.restoreReplacedSubclass(live, ch)
 		index = 0
 	}
 	l.switchClass(live, index, rows)
@@ -439,6 +453,16 @@ func (l *GameClientLink) completeClassChange(live *livePlayer, ch *classChange, 
 		pages := l.pages()
 		page := ch.folk.SubclassPage(pages, name, "")
 		l.sendFilePage(live, ch.folk.ObjectID(), pages.file, page, 0)
+	}
+}
+
+// restoreReplacedSubclass puts back in its emptied slot the subclass ch was to
+// replace, still stored whole (#5074), at the progression it was taken out
+// with.
+func (l *GameClientLink) restoreReplacedSubclass(live *livePlayer, ch *classChange) {
+	live.AddSubclass(ch.replaced)
+	if ch.index == live.ClassIndex() {
+		live.ReplaceActiveProgression(ch.replaced)
 	}
 }
 

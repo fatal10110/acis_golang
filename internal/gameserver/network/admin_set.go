@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
@@ -245,43 +246,53 @@ func (l *GameClientLink) toggleNoble(live *livePlayer) {
 	live.SetNoble(noble)
 	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 	live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
+	saved := l.savedSince(live.ObjectID())
 	l.storeCharacterEdit(live.ObjectID(), "store noble", func(ctx context.Context, s characterEditStore) error {
+		if saved() {
+			// A save taken after the change carries the status since then.
+			return nil
+		}
 		return s.SetNoble(ctx, live.ObjectID(), noble)
 	})
 }
 
-// storeCharacterEdit runs write on objectID's persistence lane, ahead of
-// any save its logout queues after; what fails is logged under what.
+// storeCharacterEdit runs write on objectID's persistence lane, as
+// holdCharacterWrite does.
 func (l *GameClientLink) storeCharacterEdit(objectID int32, what string, write func(context.Context, characterEditStore) error) {
 	if l.characterEdits == nil {
 		return
 	}
 	store := l.characterEdits
-	l.enqueueCharacterWrite(objectID, what, func(ctx context.Context) error { return write(ctx, store) }, nil)
+	l.holdCharacterWrite(objectID, what, func(ctx context.Context) error { return write(ctx, store) })
 }
 
-// enqueueCharacterWrite runs write on objectID's persistence lane, ahead of
-// any save its logout queues after, under characterWriteTimeout. A failed
-// write is logged under what, a closed lane as well; either then runs
-// failed, when given.
-func (l *GameClientLink) enqueueCharacterWrite(objectID int32, what string, write func(context.Context) error, failed func()) {
-	log, held := l.log, l.charSaves
-	if !l.persist.Enqueue(objectID, func() {
-		// A save an earlier session's end could not land goes first, so
-		// its later retry cannot undo this write.
-		held.WriteAhead(objectID)
-		ctx, cancel := context.WithTimeout(context.Background(), characterWriteTimeout)
-		defer cancel()
-		if err := write(ctx); err != nil {
-			log.Error().Err(err).Int32("object_id", objectID).Msg(what)
-			if failed != nil {
-				failed()
-			}
+// holdCharacterWrite queues write, an edit of objectID's stored row, on its
+// persistence lane, ahead of any save its logout queues after. An edit that
+// fails is logged under what, held and run again until it lands
+// (persist.RetryWrite), so running it again must leave the same row.
+//
+// A save an earlier session's end could not land goes first, and the edit
+// waits for it: written after the edit, the older copy would undo it (a ban, a
+// jail, ...).
+func (l *GameClientLink) holdCharacterWrite(objectID int32, what string, write func(context.Context) error) {
+	held := l.charSaves
+	l.holdRowWrite(objectID, what, func(ctx context.Context, _ int32) error {
+		if err := held.WriteFirst(objectID); err != nil {
+			return fmt.Errorf("held save of character %d: %w", objectID, err)
 		}
-	}) {
-		log.Error().Int32("object_id", objectID).Msg(what + ": persistence closed")
-		if failed != nil {
-			failed()
-		}
+		return write(ctx)
+	})
+}
+
+// savedSince returns a check for the write of objectID's row the caller queues
+// next, run by that write: whether a full save made after it has landed while
+// it was held. That save carries the newer value of every column it stores.
+func (l *GameClientLink) savedSince(objectID int32) func() bool {
+	held := l.charSaves
+	// Only objectID's lane touches it, once this job is queued.
+	var saves uint64
+	if !l.persist.Enqueue(objectID, func() { saves = held.Landed(objectID) }) {
+		saves = held.Landed(objectID)
 	}
+	return func() bool { return held.Landed(objectID) != saves }
 }

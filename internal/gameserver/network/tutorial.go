@@ -3,12 +3,12 @@ package network
 import (
 	"context"
 	"math"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/memo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
@@ -53,9 +53,6 @@ const blueGemstoneID = 6353
 
 // soundVoice is the PlaySound type of a voice.
 const soundVoice = wireconst.PlaySoundTypeVoice
-
-// memoWriteTimeout bounds one memo write.
-const memoWriteTimeout = 5 * time.Second
 
 // sendTutorial maps live's tutorial window and radar events to their
 // packets, all for live alone.
@@ -112,7 +109,9 @@ func (l *GameClientLink) restoreMemos(ctx context.Context, c *player.Character) 
 }
 
 // memoWriter saves one character's memo changes on its persistence lane, in
-// the order they are made.
+// the order they are made. A change that fails is held until it lands
+// (persist.RetryWrite); each writes its memo's whole row, or deletes it, so
+// running it again leaves the same row.
 type memoWriter struct {
 	link    *GameClientLink
 	ownerID int32
@@ -129,13 +128,8 @@ func (w memoWriter) Unset(key string) {
 }
 
 func (w memoWriter) write(op, key string, run func(context.Context) error) {
-	w.link.persist.Enqueue(w.ownerID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), memoWriteTimeout)
-		defer cancel()
-		if err := run(ctx); err != nil {
-			w.link.log.Error().Err(err).Int32("object_id", w.ownerID).Str("op", op).Str("memo", key).Msg("write memo")
-		}
-	})
+	log := w.link.log.With().Int32("object_id", w.ownerID).Str("op", op).Str("memo", key).Logger()
+	persist.RetryWrite(w.link.persist, w.ownerID, log, "write memo", run)
 }
 
 // tutorialDecoder returns the decoder of the tutorial request opcode.

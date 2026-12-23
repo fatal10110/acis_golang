@@ -101,6 +101,11 @@ func (w *Worker) Held() int {
 	return n
 }
 
+// Holds reports whether ownerID has a write waiting for its next retry.
+func (w *Worker) Holds(ownerID int32) bool {
+	return w != nil && w.lane(ownerID).oldestHeld(ownerID) != nil
+}
+
 // RetryHeld has every lane run its held writes again, without waiting for
 // them. A lane runs one write per job and queues the next job behind
 // whatever else waits by then, so no other owner waits for more than one
