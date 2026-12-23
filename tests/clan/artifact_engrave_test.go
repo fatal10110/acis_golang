@@ -73,6 +73,13 @@ func artifactZones(t *testing.T) *zone.Index {
 // Gludio, far from it. Neither is in the world yet.
 func engraveWorld(t *testing.T) *clanWorld {
 	t.Helper()
+	return engraveWorldSeeded(t, nil)
+}
+
+// engraveWorldSeeded is engraveWorld with the statements seed run once the
+// clans are seeded, and extra boot options.
+func engraveWorldSeeded(t *testing.T, seed []string, extra ...gameservertest.Option) *clanWorld {
+	t.Helper()
 	datapack.Require(t)
 	castles, err := gamexml.LoadCastles(datapack.Path(t, "data", "xml", "castles.xml"))
 	if err != nil {
@@ -85,7 +92,7 @@ func engraveWorld(t *testing.T) *clanWorld {
 	}
 	db := sqltest.SharedDB(t)
 	at := location.Location{X: gludioArtifact.X + 50, Y: gludioArtifact.Y, Z: gludioArtifact.Z}
-	srv := gameservertest.Boot(t,
+	srv := gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Founder", 40, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithCastles(castles),
@@ -95,14 +102,14 @@ func engraveWorld(t *testing.T) *clanWorld {
 		gameservertest.WithNpcSpawns(nil),
 		gameservertest.WithSkills(skillstate.NewPersistence(gamesql.NewSkillSaveStore(db), modelskill.NewTable([]modelskill.Definition{*seal}), gamesql.NewCharacterSkillStore(db))),
 		seedRival(t),
-		seedAllianceClans(t,
-			`UPDATE clan_data SET hasCastle = 1 WHERE clan_id = `+itoa(rivalsClanID),
-			`INSERT INTO siege_clans (castle_id, clan_id, type) VALUES (1, `+itoa(knightsClanID)+`, 'ATTACKER')`,
-			`UPDATE characters SET x = `+itoa(int32(at.X))+`, y = `+itoa(int32(at.Y))+`, z = `+itoa(int32(at.Z))+`, maxMp = 1000, curMp = 300 WHERE char_name = 'Founder'`,
+		seedAllianceClans(t, append([]string{
+			`UPDATE clan_data SET hasCastle = 1 WHERE clan_id = ` + itoa(rivalsClanID),
+			`INSERT INTO siege_clans (castle_id, clan_id, type) VALUES (1, ` + itoa(knightsClanID) + `, 'ATTACKER')`,
+			`UPDATE characters SET x = ` + itoa(int32(at.X)) + `, y = ` + itoa(int32(at.Y)) + `, z = ` + itoa(int32(at.Z)) + `, maxMp = 1000, curMp = 300 WHERE char_name = 'Founder'`,
 			`INSERT INTO character_skills (char_obj_id, skill_id, skill_level, class_index)
-				SELECT obj_Id, `+itoa(sealOfRulerID)+`, 1, 0 FROM characters WHERE char_name = 'Founder'`,
-		),
-	)
+				SELECT obj_Id, ` + itoa(sealOfRulerID) + `, 1, 0 FROM characters WHERE char_name = 'Founder'`,
+		}, seed...)...),
+	}, extra...)...)
 	if !srv.DrivesClock() {
 		t.Skip("the three-minute engraving needs the driven clock")
 	}
