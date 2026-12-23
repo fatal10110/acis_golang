@@ -171,10 +171,11 @@ func (l *GameClientLink) buyLotteryTicket(live *livePlayer) bool {
 		return false
 	}
 	lot.IncreasePrize(price)
-	if ticket, _ := inv.AddCreated(lottery.TicketID, 1, ids.Next); ticket != nil {
-		ticket.SetCustomType1(int(round))
-		inv.SetEnchantLevel(ticket, int(numbers.Low))
-		ticket.SetCustomType2(int(numbers.High))
+	marks := itemcontainer.Marks{
+		Enchant: int(numbers.Low), CustomType1: int(round), CustomType2: int(numbers.High), TellCustomType1: true,
+	}
+	if _, err := inv.AddMarked(lottery.TicketID, marks, ids.Next); err != nil {
+		l.log.Error().Err(err).Msg("lottery: create ticket")
 	}
 	live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageEarnedItemS1, lottery.TicketID))
 	return true
