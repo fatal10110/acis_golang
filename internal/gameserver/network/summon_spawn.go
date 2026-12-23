@@ -442,6 +442,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	owner, _ := liveSummonOwner(actor)
 	queue := owner.Queue()
 	actor.SetQueue(queue)
+	rt.Sink = sink
 	moveController := ai.SummonMoveController(inertSummonMoveController{})
 	if actor != nil && l.geo != nil {
 		x, y, z := actor.Position()
@@ -458,7 +459,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 		} else {
 			controller.SetLogger(&l.log)
 			moveController = controller
-			sink.move = controller
+			rt.Move = controller
 		}
 	}
 	attackController := attack.NewPlayable(actor, sink, queue)
@@ -467,15 +468,14 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	if actor.IsPet() {
 		brain.SetPickUp(petPickUp{link: l, actor: actor})
 	}
-	sink.brain = brain
-	sink.attack = attackController
+	rt.AI, rt.Attack = brain, attackController
 	actor.SetRaidCursesDisabled(l.disableRaidCurse)
 	// SetLogger traces the movement errors from TryToAttack/TryToFollow/TryToIdle/Think
 	// that have no caller left to return them to; left unset, they're silently
 	// discarded through the zero-value zerolog.Logger.
 	brain.SetLogger(l.log)
 	castController := actorcast.NewController(actorcast.SummonActor{Summon: actor}, sink, queue)
-	sink.cast = castController
+	rt.Cast = castController
 	aiController := &actorcast.AIController{
 		Controller:  castController,
 		Definitions: l.skills,
@@ -549,22 +549,22 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	}
 	brain.SetCastController(aiController)
 	start = func() {
-		// Each cleanup is registered directly after the thing it releases
-		// starts, never before and never batched into a single field written
-		// after both. Once the summon is out, another actor's ERASE or
-		// signet can despawn it from that actor's own queue before this
-		// returns. Registering afterwards means the losing side still
-		// releases its resource through onDespawn's already-despawned path,
-		// so a summon that leaves the world inside this window cannot leave
-		// the AI task ticking a dead actor.
-		sink.onDespawn(brain.StartOffensiveFollowTicker(queue))
+		// Once the summon is out, another actor's ERASE or signet can
+		// despawn it from that actor's own queue before this returns. The
+		// follow recheck does not start on a summon that is gone, and the
+		// AI task's cleanup is registered directly after the task starts,
+		// never before: the losing side then still releases it through
+		// onDespawn's already-despawned path, so a summon that leaves the
+		// world inside this window cannot leave the AI task ticking a dead
+		// actor.
+		actor.StartOffensiveFollow()
 		if l.combat.ai != nil {
 			runner := summonAIActor{Actor: actor, brain: brain}
 			l.combat.ai.Add(runner)
 			sink.onDespawn(func() { l.combat.ai.Remove(runner) })
 		}
 	}
-	return summon.Runtime{AI: brain, Cast: castController, Sink: sink}, aiController, start
+	return rt, aiController, start
 }
 
 // sendSummonSkillResult delivers the result of a skill summon cast to its

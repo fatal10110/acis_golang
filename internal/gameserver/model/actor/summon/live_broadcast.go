@@ -1,19 +1,23 @@
 package summon
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // Runtime is what a summon needs to act in the live world beyond its
-// construction config: the AI loop commands and effects drive, the cast
-// controller damage and effects stop, and the sink its events reach. All are
-// built from the actor, so they cannot be constructor config.
+// construction config: the AI loop commands and effects drive, the move,
+// attack and cast controllers that loop drives, and the sink its events
+// reach. All are built from the actor, so they cannot be constructor config.
 type Runtime struct {
-	AI   AI
-	Cast CastControl
-	Sink event.Sink
+	AI     AI
+	Move   *move.Controller // nil without geodata
+	Attack *attack.Controller
+	Cast   CastControl
+	Sink   event.Sink
 }
 
 // Attach installs rt. Call it once, before SpawnAt publishes the
@@ -22,6 +26,8 @@ type Runtime struct {
 // nothing for damage or effects to stop.
 func (a *Actor) Attach(rt Runtime) {
 	a.brain = rt.AI
+	a.moveControl = rt.Move
+	a.attack = rt.Attack
 	a.cast = rt.Cast
 	a.sink = rt.Sink
 }

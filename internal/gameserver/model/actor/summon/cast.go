@@ -3,6 +3,7 @@ package summon
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
 )
@@ -27,6 +28,8 @@ type CastControl interface {
 	// SkillOnCooldown reports whether def is still waiting for its reuse
 	// delay.
 	SkillOnCooldown(def *modelskill.Definition) bool
+	// SetQueue has the cast's steps armed from now on run on q.
+	SetQueue(q *sim.Queue)
 }
 
 // CastControl returns a's cast controller, nil when it has none.

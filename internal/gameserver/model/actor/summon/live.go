@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
@@ -51,6 +52,9 @@ type AI interface {
 	WaitOutIdle() bool
 	// Think continues the current intention once.
 	Think()
+	// Arrived ends a walk to a point the summon was told to make, reporting
+	// whether that was the current intention.
+	Arrived() bool
 	// FinishedAttack runs the queued intention, if any, once a swing ends,
 	// and otherwise continues the current one, unless it attacks a target
 	// that cannot be kept attacking: then it goes idle in the same critical
@@ -89,6 +93,9 @@ type AI interface {
 	StepAside(dest location.Location) bool
 	StopMove()
 	StopAttack()
+	// StartOffensiveFollowTicker starts rechecking, on q, the chase of an
+	// attack or cast target, and returns the func that stops it.
+	StartOffensiveFollowTicker(q *sim.Queue) (stop func())
 	// AttackingNow reports whether this summon's own attack cycle is
 	// currently in flight: a plain start/stop flag on the summon's
 	// own attack component, independent of its owner.
@@ -194,7 +201,7 @@ type Actor struct {
 	weightPenaltyMu sync.Mutex
 	// queue is the queue this summon's work runs on: its owner's, set once
 	// before the summon is published, and a queue of its own once its corpse
-	// outlives its owner's session (AdoptCorpseQueue), revived or not.
+	// outlives its owner's session, revived or not (MoveTo).
 	queue atomic.Pointer[sim.Queue]
 
 	id int32
@@ -249,10 +256,12 @@ type Actor struct {
 	// despawnOnce runs the one despawn that takes this summon out of the
 	// world; see despawn. Nothing it runs may despawn this summon again.
 	despawnOnce sync.Once
+	// brain, moveControl, attack and cast are the live AI loop and the
+	// controllers it drives. Attach installs them with sink.
 	brain       AI
-	// cast is the live cast controller. Attach installs it with brain and
-	// sink.
-	cast CastControl
+	moveControl *move.Controller
+	attack      *attack.Controller
+	cast        CastControl
 	// sink receives this summon's events. Attach installs it before
 	// SpawnAt publishes this summon into world.State; that publish
 	// takes a registry mutex, giving every other goroutine's read a
@@ -353,6 +362,8 @@ type Actor struct {
 	babyHeal babyHealTask
 	// life is a servitor's lifetime countdown or a pet's feeding.
 	life lifeTask
+	// follow is the recheck of the summon's attack or cast chase.
+	follow followTask
 	// lifetimeShown is the remaining lifetime the owner's summon window was
 	// last shown, guarded by statusMu.
 	lifetimeShown int

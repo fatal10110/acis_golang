@@ -4,14 +4,9 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"sync/atomic"
 
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
-	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
@@ -27,18 +22,6 @@ import (
 type summonSink struct {
 	link  *GameClientLink
 	actor *summon.Actor
-	// brain and move are the summon's AI loop and movement controller its
-	// attack and arrival events re-evaluate; move is nil without geodata.
-	brain *ai.Summon
-	move  *move.Controller
-	// attack and cast are the summon's attack and cast controllers, whose
-	// timers run on the summon's queue: a pet corpse handed back to its
-	// owner's new session moves them there (relinkToOwner).
-	attack *attack.Controller
-	cast   *actorcast.Controller
-	// corpseQueue is the queue a corpse its owner left behind has of its
-	// own, until the corpse leaves the world or its owner comes back for it.
-	corpseQueue atomic.Pointer[sim.Queue]
 	// cleanupMu guards cleanup and despawned. Registration runs on the
 	// owner's queue while the summon can already be driven to Despawned
 	// from another actor's queue (a hostile Erase, a signet), so the two
@@ -160,16 +143,16 @@ func (s *summonSink) emitMotion(ev event.Event) bool {
 			return serverpackets.FrameChangeMoveType(actor.ObjectID(), e.Running, swimming)
 		})
 	case event.Arrived:
-		actor.SyncPosition(s.move.Position())
+		actor.SyncPosition(actor.MoveControl().Position())
 		// A move's end revalidates the zones at once.
 		actor.SettleZones()
-		if s.brain.Arrived() {
+		if actor.AI().Arrived() {
 			actor.TryToIdle()
 			return true
 		}
-		s.brain.Think()
+		actor.AI().Think()
 	case event.MoveBlocked:
-		s.move.BroadcastBlockedCorrection()
+		actor.MoveControl().BroadcastBlockedCorrection()
 	case event.InstantTeleportRequested:
 		// A script asks it from any queue: the jump runs on the summon's
 		// own queue, as a player's does.
@@ -368,8 +351,6 @@ func (s *summonSink) emitLifecycle(ev event.Event) bool {
 		l.destroyDecayedPet(actor)
 	case event.CorpseLeftBehind:
 		s.leaveCorpseBehind()
-	case event.OwnerRelinked:
-		s.relinkToOwner()
 	case event.Unsummoning:
 		if actor.OwnerLeft() {
 			// A corpse its owner left behind has not acted since its row was
@@ -380,8 +361,8 @@ func (s *summonSink) emitLifecycle(ev event.Event) bool {
 			// with its owner's collar lifted to the level it regained.
 			// Either way its effects end, with no owner to show them to.
 			alive := !actor.Dead()
-			if alive && s.brain != nil {
-				s.runCleanup(s.brain.AbortAll)
+			if brain := actor.AI(); alive && brain != nil {
+				s.runCleanup(brain.AbortAll)
 			}
 			s.runCleanup(actor.EffectList().StopAll)
 			if alive && actor.IsPet() {
@@ -400,8 +381,8 @@ func (s *summonSink) emitLifecycle(ev event.Event) bool {
 		// attack in flight cannot land from a summon that is leaving. A pet's
 		// items go back before its effects end, and its row is saved after
 		// they ended; the owner sees the icons cleared before PetDelete.
-		if s.brain != nil {
-			s.runCleanup(s.brain.AbortAll)
+		if brain := actor.AI(); brain != nil {
+			s.runCleanup(brain.AbortAll)
 		}
 		s.runCleanup(func() { l.returnPetItems(actor) })
 		s.runCleanup(actor.StopAllEffects)
@@ -450,42 +431,13 @@ func (s *summonSink) leaveCorpseBehind() {
 		return
 	}
 	q := l.queues.NewQueue(fmt.Sprintf("corpse-%d", actor.ObjectID()))
-	s.corpseQueue.Store(q)
-	actor.AdoptCorpseQueue(q)
-	s.moveWorkTo(q)
+	actor.MoveTo(q)
 	s.onDespawn(q.Close)
 	if l.combat.attackStance != nil {
 		// A corpse revived meanwhile is in a stance of its own
 		// (startSummonAttackStance), whose expiry the closed queue would
 		// never run.
 		s.onDespawn(func() { l.combat.attackStance.Remove(actor) })
-	}
-}
-
-// relinkToOwner moves the rest of a relinked pet's work onto its owner's
-// queue, which the pet itself already runs on (summon.Actor.RelinkOwner).
-// The corpse's own queue then closes. It runs as that queue's owner, as the
-// relink does.
-func (s *summonSink) relinkToOwner() {
-	s.moveWorkTo(s.actor.Queue())
-	if corpse := s.corpseQueue.Swap(nil); corpse != nil {
-		corpse.Close()
-	}
-}
-
-// moveWorkTo moves the summon's attack and cast timers and its
-// offensive-follow ticker onto q, the queue the summon itself has just moved
-// to. The ticker on the queue it left stops when that queue closes. It runs
-// as the owner of the queue the summon left.
-func (s *summonSink) moveWorkTo(q *sim.Queue) {
-	if s.attack != nil {
-		s.attack.SetQueue(q)
-	}
-	if s.cast != nil {
-		s.cast.SetQueue(q)
-	}
-	if s.brain != nil {
-		s.onDespawn(s.brain.StartOffensiveFollowTicker(q))
 	}
 }
 

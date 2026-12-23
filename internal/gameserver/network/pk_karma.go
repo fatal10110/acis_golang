@@ -198,7 +198,7 @@ func (l *GameClientLink) sendBehindPvPChanges(live *livePlayer, frame wire.Frame
 // queue (summonRuntime), so a kill the summon's hit, skill or own proc just
 // made settles inside that killing blow, as a player's own does. A corpse
 // its owner left behind, and one revived since, has its work on a queue of
-// its own (AdoptCorpseQueue) and leaves them to the owner's queue.
+// its own (leaveCorpseBehind) and leaves them to the owner's queue.
 func (l *GameClientLink) settleSummonOwnerPvPChanges(actor *summon.Actor) {
 	owner, ok := liveSummonOwner(actor)
 	if !ok || actor.OwnerLeft() || actor.Queue() != owner.Queue() {
