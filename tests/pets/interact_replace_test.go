@@ -12,6 +12,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -53,7 +54,7 @@ func assertNoAttackBy(t *testing.T, srv *gameservertest.Server, c *testsupport.S
 func interactNow(t *testing.T, h *petWorld, pet *summon.Actor, shift bool, what string) [][]byte {
 	t.Helper()
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), shift))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), shift))
 	frames := h.srv.ReadQueued(t, h.client)
 	if !hasOpcode(frames, serverpackets.OpcodeActionFailed) {
 		t.Fatalf("pet click %s = opcodes %x, want ActionFailed first", what, frameOpcodes(frames))
@@ -65,7 +66,7 @@ func interactNow(t *testing.T, h *petWorld, pet *summon.Actor, shift bool, what 
 func selectPetNow(t *testing.T, h *petWorld, pet *summon.Actor) {
 	t.Helper()
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	for _, f := range h.srv.ReadQueued(t, h.client) {
 		if f[0] == serverpackets.OpcodePetStatusShow {
 			t.Fatal("selecting the pet opened its status window")
@@ -88,7 +89,7 @@ func TestOwnedPetInteractDuringBowReuseEndsTheAttack(t *testing.T) {
 		t.Skip("landing a click inside the bow reuse needs the driven clock")
 	}
 	for _, id := range []int32{h.seededItem(t, bowTemplateID), h.seededItem(t, woodenArrowTemplateID)} {
-		h.client.Send(encodeUseItem(id, false))
+		h.client.Send(clientwire.UseItem(id, false))
 		drainUntilQuiet(t, h.client)
 	}
 	pet, _ := h.spawnWolf(t)
@@ -97,9 +98,9 @@ func TestOwnedPetInteractDuringBowReuseEndsTheAttack(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: px + 30, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	// The shot's SetupGauge covers the shot plus the bow's reuse: about half
 	// of it (500000/pAtkSpd against 1500*345/pAtkSpd) is the shot itself.
 	gauge := time.Duration(0)
@@ -171,9 +172,9 @@ func TestOwnedPetInteractDuringChaseEndsTheAttack(t *testing.T) {
 			selectPetNow(t, h, pet)
 			drainUntilQuiet(t, h.client)
 
-			h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+			h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 			drainUntilQuiet(t, h.client)
-			h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+			h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 			h.srv.ReadQueued(t, h.client)
 			if !h.srv.PlayerMove(t, h.ownerID).Moving() {
 				t.Fatal("the owner is not chasing the monster")

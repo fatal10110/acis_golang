@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/frintezza"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // fzTeleporterID is the teleporter at the tomb's entrance.
@@ -67,7 +68,7 @@ func (w *frWorld) askTeleporter(t *testing.T, event string) []string {
 	if got := baiumPageNames(frames); !slices.Equal(got, []string{"frintessa_teleporter001.htm"}) {
 		t.Fatalf("first talk: pages = %q, want frintessa_teleporter001.htm", got)
 	}
-	c.Send(encodeManagerBypass("Quest FrintezzaTeleporter " + event))
+	c.Send(clientwire.Bypass("Quest FrintezzaTeleporter " + event))
 	w.srv.Settle(t)
 	return baiumPageNames(w.srv.ReadQueued(t, c))
 }

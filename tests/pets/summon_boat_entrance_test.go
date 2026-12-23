@@ -57,7 +57,7 @@ func bootPetOwnerAt(t *testing.T, at, folkAt location.Location, opts ...gameserv
 	pet, _ := h.spawnWolf(t)
 	folk := srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("Folk", 31031), folkAt)
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(folk.ObjectID(), int32(folkAt.X), int32(folkAt.Y), int32(folkAt.Z), false))
+	h.client.Send(clientwire.Action(folk.ObjectID(), int32(folkAt.X), int32(folkAt.Y), int32(folkAt.Z), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeMyTargetSelected, "folk selected")
 	drainUntilQuiet(t, h.client)
 	return h, pet

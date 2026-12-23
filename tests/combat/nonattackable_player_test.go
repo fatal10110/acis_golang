@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -156,7 +157,7 @@ func TestAttackOnKarmaPlayerKeepsSwinging(t *testing.T) {
 	selectPlayerTarget(t, p.c, p.victimID)
 	drainUntilQuiet(t, p.c)
 
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	p.srv.Advance(t, 4*time.Second)
 	if n := attacksBy(readQuiet(p.c), p.attackerID); n < 2 {
 		t.Fatalf("attacker swings at the karma player = %d, want it to keep attacking", n)
@@ -176,7 +177,7 @@ func TestPlainClickOnUnflaggedPlayerFollows(t *testing.T) {
 	drainUntilQuiet(t, p.c)
 	full := p.victimHealth(t)
 
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, p.c, "follow ActionFailed"), serverpackets.OpcodeActionFailed, "follow ActionFailed")
 	near := func() bool {
 		// 2D: the follow walk now stops short of the target mid-leg, where
@@ -210,7 +211,7 @@ func TestShiftClickOnUnflaggedPlayerStaysPut(t *testing.T) {
 	selectPlayerTarget(t, p.c, p.victimID)
 	drainUntilQuiet(t, p.c)
 
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), true))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), true))
 	assertFrameOpcode(t, mustRead(t, p.c, "shift ActionFailed"), serverpackets.OpcodeActionFailed, "shift ActionFailed")
 	p.srv.Advance(t, 3*time.Second)
 	if frames := readQuiet(p.c); frameIndex(frames, serverpackets.OpcodeMoveToPawn, 0) >= 0 || attacksBy(frames, p.attackerID) != 0 {
@@ -233,7 +234,7 @@ func TestPlainClickOnStorePlayerOpensItsStore(t *testing.T) {
 	selectPlayerTarget(t, p.c, p.victimID)
 	drainUntilQuiet(t, p.c)
 
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, p.c, "store ActionFailed"), serverpackets.OpcodeActionFailed, "store ActionFailed")
 	face := mustRead(t, p.c, "store MoveToPawn")
 	assertFrameOpcode(t, face, serverpackets.OpcodeMoveToPawn, "store MoveToPawn")
@@ -267,11 +268,11 @@ func TestFollowClickedMidSwingWaitsForTheSwing(t *testing.T) {
 	hostile := p.srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 20, Y: hostileY, Z: hostileZ})
 	drainUntilQuiet(t, p.c)
 	targetHostile(t, p.c, hostile.ObjectID())
-	p.c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, p.c, p.attackerID)
 
 	selectPlayerTarget(t, p.c, p.victimID)
-	p.c.Send(encodeAction(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	p.c.Send(clientwire.Action(p.victimID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, p.c, "queued follow ActionFailed"), serverpackets.OpcodeActionFailed, "queued follow ActionFailed")
 	if x, _, _ := p.srv.PlayerPosition(t, p.attackerID); x != playerOrigin.X {
 		t.Fatalf("attacker walked off mid-swing to x=%d", x)

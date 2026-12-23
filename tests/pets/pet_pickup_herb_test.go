@@ -12,6 +12,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -413,7 +414,7 @@ func TestPetPickupRefusedWhenPetSlotsFull(t *testing.T) {
 
 	// The refusal released the stack: the owner can still pick it up.
 	x, y, z := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(groundID, int32(x+20), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(groundID, int32(x+20), int32(y), int32(z), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeGetItem, "owner GetItem")
 	h.srv.AdvanceUntil(t, "owner looted the refused stack", func() bool {
 		_, ok := h.srv.State.Object(groundID)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // A ticket a siege start passes over while a pickup holds it stays counted
@@ -60,7 +61,7 @@ func TestSiegeStartHeldTicketPickedUp(t *testing.T) {
 	drainUntilQuiet(t, w.gm)
 	ground.Release()
 
-	w.leader.Send(encodeAction(groundID, 0, 0, 0, false))
+	w.leader.Send(clientwire.Action(groundID, 0, 0, 0, false))
 	w.srv.SettlePickup(t, w.leaderID)
 	drainUntilQuiet(t, w.leader)
 	if n := carriedCount(t, w.srv, w.leaderID, gludioSwordTicket); n != 1 {
@@ -100,7 +101,7 @@ func TestOwnerRemovalDecaysAHeldTicketOnLetGo(t *testing.T) {
 	drainUntilQuiet(t, w.gm)
 	w.srv.SetInventorySlotLimit(t, w.leaderID, 0)
 	_, _, z := ground.Position()
-	w.leader.Send(encodeAction(groundID, x, y, int32(z), false))
+	w.leader.Send(clientwire.Action(groundID, x, y, int32(z), false))
 	assertFrameOpcode(t, w.leader.Read(), serverpackets.OpcodeActionFailed, "slots-full lead")
 	assertStaticSystemMessage(t, w.leader.Read(), serverpackets.SystemMessageSlotsFull)
 	drainUntilQuiet(t, w.leader)

@@ -15,6 +15,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -175,7 +176,7 @@ func TestPetAutoAttackDamageFeedbackReachesOwner(t *testing.T) {
 			drainUntilQuiet(t, h.client)
 			setSummonRoll(t, h.srv, h.ownerID, petActor, tt.roll())
 
-			h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+			h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 			drainFrames(t, h.client)
 			h.client.Send(encodeRequestActionUse(petAttackAction, false))
 
@@ -238,7 +239,7 @@ func TestServitorAutoAttackDamageFeedbackReachesOwner(t *testing.T) {
 	drainUntilQuiet(t, c)
 	setSummonRoll(t, srv, ownerID, servitor, landNoCrit())
 
-	c.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, c)
 	c.Send(encodeRequestActionUse(petAttackAction, false))
 

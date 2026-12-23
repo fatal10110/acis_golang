@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -39,7 +40,7 @@ func TestPickupRefusedAtConfiguredInventoryLimit(t *testing.T) {
 	srv.SeedGroundItem(t, 0, item.AdenaID, 5, spawnX, spawnY, spawnZ)
 	drainUntilQuiet(t, c)
 	adenaID := soleGroundObjectID(t, srv)
-	c.Send(encodeAction(adenaID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(adenaID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	srv.SettlePickup(t, objID)
@@ -51,7 +52,7 @@ func TestPickupRefusedAtConfiguredInventoryLimit(t *testing.T) {
 	srv.SeedGroundItem(t, 0, 30, 1, spawnX, spawnY, spawnZ)
 	drainUntilQuiet(t, c)
 	swordID := soleGroundObjectID(t, srv)
-	c.Send(encodeAction(swordID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(swordID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "slots-full lead")
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSlotsFull)
 	barrier(t, c)
@@ -95,14 +96,14 @@ func TestEquipToggleResendsStorageLimitWhenInventoryLimitMoves(t *testing.T) {
 	weapon := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(armor, false))
+	c.Send(clientwire.UseItem(armor, false))
 	assertStorageLimitAfterUserInfo(t, collectUntilQuiet(t, c), 85)
 
-	c.Send(encodeUseItem(armor, false))
+	c.Send(clientwire.UseItem(armor, false))
 	assertStorageLimitAfterUserInfo(t, collectUntilQuiet(t, c), 80)
 
 	for range 2 {
-		c.Send(encodeUseItem(weapon, false))
+		c.Send(clientwire.UseItem(weapon, false))
 		frames := collectUntilQuiet(t, c)
 		if storageLimitFrame(frames) >= 0 {
 			t.Fatal("toggling a weapon without an inventoryLimit bonus sent ExStorageMaxCount")

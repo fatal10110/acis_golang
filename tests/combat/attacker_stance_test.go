@@ -56,7 +56,7 @@ func TestMissedSwingsEnterNoAttackStance(t *testing.T) {
 	setPlayerRoll(t, srv, objID, 999)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 	srv.Advance(t, 5*time.Second)
 	frames := readQuiet(c)
@@ -111,7 +111,7 @@ func TestMissingPlayerCanRestart(t *testing.T) {
 	setPlayerRoll(t, srv, objID, 999)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 	srv.Advance(t, 2*time.Second)
 	c.Send(encodeMoveBackwardToLocation(-2000, 2000, 30))

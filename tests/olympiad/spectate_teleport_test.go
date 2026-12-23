@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -50,7 +51,7 @@ func TestOlympiadSpectateWaitsForTheEntryJump(t *testing.T) {
 	c := s.char(t, w)
 	left := c.CurrentLocation()
 
-	entry := spectatorLines(w.id, s.sendUnlanded(t, w, encodeHeroBypass("arenachange 0")))
+	entry := spectatorLines(w.id, s.sendUnlanded(t, w, clientwire.Bypass("arenachange 0")))
 	if want := []string{fmt.Sprintf("Teleport %d %d", spectatorSpot1.X, spectatorSpot1.Y), "Mode 3"}; !subsequence(entry, want) {
 		t.Fatalf("Charlie's entry = %q, want %q", entry, want)
 	}
@@ -64,7 +65,7 @@ func TestOlympiadSpectateWaitsForTheEntryJump(t *testing.T) {
 		want    []byte
 	}{
 		{"RequestOlympiadObserverEnd", encodeExRequest(clientpackets.OpcodeRequestOlympiadObserverEnd), nil},
-		{"arenachange 1", encodeHeroBypass("arenachange 1"), []byte{serverpackets.OpcodeActionFailed}},
+		{"arenachange 1", clientwire.Bypass("arenachange 1"), []byte{serverpackets.OpcodeActionFailed}},
 	} {
 		if got := s.sendUnlanded(t, w, early.payload); !bytes.Equal(testsupport.FrameOpcodes(got), early.want) {
 			t.Fatalf("%s before Appearing answered %x, want %x", early.name, testsupport.FrameOpcodes(got), early.want)

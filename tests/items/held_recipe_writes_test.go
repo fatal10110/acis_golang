@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -23,7 +24,7 @@ func TestHeldRecipesLandInOrder(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	allow := srv.RefuseWrites(t, "character_recipebook", "INSERT", "DELETE")
-	c.Send(encodeUseItem(recipeItem, false))
+	c.Send(clientwire.UseItem(recipeItem, false))
 	craftFrames(t, c)
 	c.Send(encodeRecipeRequest(clientpackets.OpcodeRequestRecipeBookDestroy, dwarvenRecipeID))
 	if frames := craftFrames(t, c); len(frames) == 0 || frames[len(frames)-1][0] != serverpackets.OpcodeRecipeBookItemList {

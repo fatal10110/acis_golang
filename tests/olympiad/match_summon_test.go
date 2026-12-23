@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -201,8 +202,8 @@ func TestOlympiadMatchStripsServitorHeroGearAndRestores(t *testing.T) {
 			t.Fatalf("Alpha's hero skill %d before the match = %d, want 1", id, got)
 		}
 	}
-	a.c.Send(encodeUseItem(sword))
-	a.c.Send(encodeUseItem(tunic))
+	a.c.Send(clientwire.UseItem(sword, false))
+	a.c.Send(clientwire.UseItem(tunic, false))
 	m.read(t)
 	servitor := m.callServitor(t, a)
 	might, ok := shippedSkills.defs.Definition(modelskill.Ref{ID: stripMight, Level: 1})

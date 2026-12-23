@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -42,10 +43,7 @@ func formPetParty(t *testing.T, h *petWorld, rule party.LootRule) (*testsupport.
 	mate := h.srv.DialClient(t, "player2", 1)
 	startInWorld(t, mate)
 
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString("Mate")
-	w.WriteInt32(int32(rule))
-	h.client.Send(w.Bytes())
+	h.client.Send(clientwire.JoinParty("Mate", int32(rule)))
 	drainUntilQuiet(t, h.client)
 	answer := wire.NewPacketWriter(clientpackets.OpcodeRequestAnswerJoinParty)
 	answer.WriteInt32(1)

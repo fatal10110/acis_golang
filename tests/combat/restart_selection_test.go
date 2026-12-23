@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
-	"github.com/fatal10110/acis_golang/shared/wire"
 
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
@@ -347,11 +346,8 @@ func TestRestartPointJailOverride(t *testing.T) {
 		// The login took the GM to the jail; walk off the jail point so
 		// the fixed restart, which keeps the player where they fell,
 		// cannot land there by itself.
-		w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-		for _, v := range []int{jailPoint.X + 400, jailPoint.Y, jailPoint.Z, jailPoint.X, jailPoint.Y, jailPoint.Z, 1} {
-			w.WriteInt32(int32(v))
-		}
-		c.Send(w.Bytes())
+		off := location.Location{X: jailPoint.X + 400, Y: jailPoint.Y, Z: jailPoint.Z}
+		c.Send(clientwire.MoveBackwardToLocation(off, jailPoint, 1))
 		drainUntilQuiet(t, c)
 		srv.Advance(t, 8*time.Second)
 		drainUntilQuiet(t, c)

@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -145,7 +146,7 @@ func TestBowMidShotPickupRunsAtShotEnd(t *testing.T) {
 	b := bootBowShooter(t)
 	x, y, z := int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z)
 
-	b.c.Send(encodeAction(b.groundID, x, y, z, false))
+	b.c.Send(clientwire.Action(b.groundID, x, y, z, false))
 	readUntilSlow(t, b.c, serverpackets.OpcodeActionFailed, "queued pickup ActionFailed")
 	readUntilSlow(t, b.c, serverpackets.OpcodeGetItem, "queued pickup GetItem")
 	b.assertBeforeReuseEnd(t, b.c.Now(), "queued pickup GetItem")

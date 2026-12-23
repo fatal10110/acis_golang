@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -98,7 +99,7 @@ func TestHerbBuffHalvedWithSummon(t *testing.T) {
 			drainUntilQuiet(t, c)
 			groundID := soleGroundObjectID(t, srv)
 
-			c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+			c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 			got, ok := herbIconSeconds(t, collectUntilQuiet(t, c))
 			if !ok {
 				t.Fatal("herb pickup sent no AbnormalStatusUpdate listing skill 2280")

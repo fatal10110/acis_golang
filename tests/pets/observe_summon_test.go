@@ -9,6 +9,7 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -29,7 +30,7 @@ func TestObserveRefusedWithSummonOut(t *testing.T) {
 	tower := o.srv.SpawnFolkNPCAt(t, gameservertest.FolkTemplate("Folk", 31031), location.Location{X: x + 30, Y: y, Z: z})
 	tower.SetObserverGroups([]int{612, 618})
 	drainUntilQuiet(t, o.client)
-	o.client.Send(encodeAction(tower.ObjectID(), int32(x), int32(y), int32(z), false))
+	o.client.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, o.client)
 	prefix := "npc_" + strconv.Itoa(int(tower.ObjectID())) + "_"
 
@@ -41,11 +42,11 @@ func TestObserveRefusedWithSummonOut(t *testing.T) {
 		{"618", "632", []byte{serverpackets.OpcodeActionFailed}},
 	} {
 		// Talk to the tower again, for its group links.
-		o.client.Send(encodeAction(tower.ObjectID(), int32(x), int32(y), int32(z), false))
+		o.client.Send(clientwire.Action(tower.ObjectID(), int32(x), int32(y), int32(z), false))
 		drainUntilQuiet(t, o.client)
-		o.client.Send(encodeBypass(prefix + "observe_group " + tc.group))
+		o.client.Send(clientwire.Bypass(prefix + "observe_group " + tc.group))
 		drainUntilQuiet(t, o.client)
-		o.client.Send(encodeBypass(prefix + "observe " + tc.seat))
+		o.client.Send(clientwire.Bypass(prefix + "observe " + tc.seat))
 		frames := drainFrames(t, o.client)
 		got := make([]byte, 0, len(frames))
 		for _, f := range frames {

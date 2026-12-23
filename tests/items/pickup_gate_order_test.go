@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // Reference for the tests below: PlayerAI.thinkPickUp answers a pickup with
@@ -46,7 +47,7 @@ func bootLockedPicker(t *testing.T, trading bool) (srv *gameservertest.Server, o
 func assertRefusedBy(t *testing.T, srv *gameservertest.Server, groundID int32, want int, what string) {
 	t.Helper()
 	c := srv.Client
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, what+" lead")
 	assertStaticSystemMessage(t, c.Read(), want)
 	assertNoFrame(t, c, "after the refusal: "+what)

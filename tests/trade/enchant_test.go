@@ -18,13 +18,6 @@ const (
 	enchantScrollD = 955
 )
 
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
-}
-
 func encodeRequestEnchantItem(objectID int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestEnchantItem)
 	w.WriteInt32(objectID)
@@ -35,7 +28,7 @@ func encodeRequestEnchantItem(objectID int32) []byte {
 // selection prompt pair.
 func selectEnchantScroll(t *testing.T, c *testsupport.ScriptedClient, scroll int32) {
 	t.Helper()
-	c.Send(encodeUseItem(scroll))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSelectItemToEnchant)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeChooseInventoryItem, "ChooseInventoryItem")
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 	"github.com/rs/zerolog"
@@ -103,7 +104,7 @@ func TestItemLogRecordsNonStackableChanges(t *testing.T) {
 		}
 	}
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	drainUntilQuiet(t, c)
 	assertItemRecords(t, &sink, "the equip", named("MODIFIED", "PAPERDOLL"))
@@ -126,7 +127,7 @@ func TestItemLogRecordsNonStackableChanges(t *testing.T) {
 	}
 	pickUp := func(groundID int32, what string) {
 		t.Helper()
-		c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+		c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, what+" pending-action release")
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, what+" GetItem")
 		srv.SettlePickup(t, objID)

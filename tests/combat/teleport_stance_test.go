@@ -36,7 +36,7 @@ func TestTeleportKeepsAttackStanceUntilItsTimeout(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 	srv.AdvanceUntil(t, "opening swing", func() bool { return hostile.CurrentHP() < hostile.MaxHP() })
 	awaitAutoAttackStart(t, c, objID)

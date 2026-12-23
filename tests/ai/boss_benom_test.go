@@ -20,6 +20,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/raid"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/internal/testsupport/scriptcontract"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -418,7 +419,7 @@ func TestDungeonGatekeeperDuringASiege(t *testing.T) {
 		t.Fatalf("pages on talking to the gatekeeper during the siege = %q, want its greeting", got)
 	}
 	x, y, _ := w.srv.PlayerPosition(t, w.player.ObjectID())
-	w.srv.Client.Send(encodeManagerBypass(fmt.Sprintf("npc_%d_Quest DungeonTeleporter", gk.ObjectID())))
+	w.srv.Client.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Quest DungeonTeleporter", gk.ObjectID())))
 	w.srv.Settle(t)
 	frames := w.srv.ReadQueued(t, w.srv.Client)
 	if got := managerHTML(frames); !slices.Equal(got, []string{"<html><body>35506-2.htm</body></html>\n"}) {

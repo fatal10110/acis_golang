@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -78,7 +79,7 @@ func TestFormalWearOverSetSendsSkillListPerStep(t *testing.T) {
 	dress := rig.srv.GiveItem(t, rig.objID, gameservertest.FormalWearID, 1)
 	startInWorld(t, rig.srv.Client)
 
-	rig.srv.Client.Send(encodeUseItem(dress, false))
+	rig.srv.Client.Send(clientwire.UseItem(dress, false))
 	frames := collectUntilQuiet(t, rig.srv.Client)
 	lists := skillLists(frames)
 	if len(lists) != 5 {
@@ -187,7 +188,7 @@ func TestWeaponSwapSendsSkillListPerItem(t *testing.T) {
 	baseHP := srv.PlayerMaxHP(t, objID)
 
 	use := func(obj int32) [][]byte {
-		c.Send(encodeUseItem(obj, false))
+		c.Send(clientwire.UseItem(obj, false))
 		frames := collectUntilQuiet(t, c)
 		srv.InventoryUpdates.Tick()
 		drainUntilQuiet(t, c)

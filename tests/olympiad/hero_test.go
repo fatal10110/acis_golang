@@ -12,6 +12,7 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -127,14 +128,6 @@ func lastFrame(t *testing.T, frames [][]byte, opcode byte) []byte {
 // userInfoHero reads UserInfo's hero byte, which follows the noble byte.
 func userInfoHero(frame []byte) byte { return frame[len(frame)-35] }
 
-// encodeUseItem asks to use (here, wear) the inventory item objectID.
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
-}
-
 // The election's nobles and heroes, besides the character logged in.
 const (
 	alpha   int32 = 9001 // class 88: 50 points, 10 matches, 3 wins
@@ -205,7 +198,7 @@ func TestHeroElection(t *testing.T) {
 	if got := userInfoHero(firstFrame(t, burst, serverpackets.OpcodeUserInfo)); got != 1 {
 		t.Fatalf("login UserInfo hero byte = %d, want 1", got)
 	}
-	c.Send(encodeUseItem(blade))
+	c.Send(clientwire.UseItem(blade, false))
 	drainFrames(t, c)
 
 	srv.Olympiad.SelectHeroes()

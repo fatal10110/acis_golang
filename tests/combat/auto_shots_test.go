@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
@@ -56,7 +57,7 @@ func TestAutoSoulshotsRechargeEverySwing(t *testing.T) {
 	// the equip and the first two swings.
 	c.Send(encodeRequestAutoSoulShot(autoSoulshotID, 1))
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	drainUntilQuiet(t, c)
 	var got int
 	onPlayerQueue(t, srv, objID, func(pc *player.Character) { got = pc.Inventory().ItemByObjectID(shots).Count })
@@ -82,7 +83,7 @@ func TestAutoSoulshotsRechargeEverySwing(t *testing.T) {
 	<-done
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	swings := readSwingShots(t, c, objID, 4)
 
 	want := []swingShots{

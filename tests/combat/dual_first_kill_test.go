@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -39,7 +40,7 @@ func TestDualSwingWhoseFirstHitKills(t *testing.T) {
 			c, objID := srv.Client, srv.SoleObjectID(t)
 			dual := srv.GiveItem(t, objID, dualSwordID, 1)
 			startInWorld(t, c)
-			c.Send(encodeUseItem(dual, false))
+			c.Send(clientwire.UseItem(dual, false))
 			drainUntilQuiet(t, c)
 
 			hostile := srv.SpawnHostileNPCAt(t, location.Location{X: hostileX - 30, Y: hostileY, Z: hostileZ})
@@ -53,7 +54,7 @@ func TestDualSwingWhoseFirstHitKills(t *testing.T) {
 			targetHostile(t, c, hostile.ObjectID())
 			hostile.SetCurrentHP(1)
 			drainUntilQuiet(t, c)
-			c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+			c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 			readUntilOwnAttack(t, c, objID, "the dual swing")
 			drainUntilQuiet(t, c)
 

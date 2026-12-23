@@ -7,19 +7,13 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func encodeRequestItemList() []byte {
 	return clientwire.SingleOpcode(clientpackets.OpcodeRequestItemList)
-}
-
-func encodeUseItem(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
 }
 
 func encodeAttackRequest(objectID int32, x, y, z int32, shift bool) []byte {
@@ -94,26 +88,10 @@ func encodeRequestPackageSendableItemList(objectID int32) []byte {
 	return w.Bytes()
 }
 
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
-}
-
 func encodeMoveBackwardToLocation(targetX, targetY, targetZ, originX, originY, originZ int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(targetX)
-	w.WriteInt32(targetY)
-	w.WriteInt32(targetZ)
-	w.WriteInt32(originX)
-	w.WriteInt32(originY)
-	w.WriteInt32(originZ)
-	w.WriteInt32(1)
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(
+		location.Location{X: int(targetX), Y: int(targetY), Z: int(targetZ)},
+		location.Location{X: int(originX), Y: int(originY), Z: int(originZ)}, 1)
 }
 
 // startInWorld selects slot 0 and enters the world, consuming the fixed

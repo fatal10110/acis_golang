@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -17,7 +18,7 @@ func TestReturnCommandClearsSelectedPetAfterPetDelete(t *testing.T) {
 	h := bootOwnerWithCollar(t)
 	pet, _ := h.spawnWolf(t)
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 	owner := ownerTargetReader(t, h)
 	if got := owner.Target(); got == nil || got.ObjectID() != pet.ObjectID() {

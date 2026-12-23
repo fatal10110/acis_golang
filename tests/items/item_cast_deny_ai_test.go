@@ -65,7 +65,7 @@ func landImmobileUntilAttacked(t *testing.T, srv *gameservertest.Server, objID i
 // requires its cast to start: the refused use left no reuse behind.
 func assertScrollUsableAgain(t *testing.T, srv *gameservertest.Server, objID, scroll int32) {
 	t.Helper()
-	srv.Client.Send(encodeUseItem(scroll, false))
+	srv.Client.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, srv.Client.Read(), objID, 2013, 1, 0, 5000)
 }
 
@@ -80,7 +80,7 @@ func TestItemSkillCastWhileTeleportingAnswersActionFailed(t *testing.T) {
 		t.Fatal("SetTeleporting(true) reported no change")
 	}
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "item cast while teleporting")
 	assertNoFrame(t, c, "after the refused item cast")
 	if srv.PlayerCastingNow(t, objID) {
@@ -100,7 +100,7 @@ func TestItemSkillCastWhileImmobileUntilAttackedAnswersActionFailed(t *testing.T
 	c := srv.Client
 	e := landImmobileUntilAttacked(t, srv, objID)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "item cast while immobile until attacked")
 	assertNoFrame(t, c, "after the refused item cast")
 	if srv.PlayerCastingNow(t, objID) {
@@ -126,7 +126,7 @@ func TestHeldItemSkillCastResumedWhileTeleportingGoesIdle(t *testing.T) {
 	c := srv.Client
 	sitAndSettle(t, srv)
 	standUp(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "held item cast")
 
 	live := onlineLivePlayer(t, srv, objID)
@@ -166,7 +166,7 @@ func TestHeldItemSkillCastDroppedByTeleport(t *testing.T) {
 	c := srv.Client
 	sitAndSettle(t, srv)
 	standUp(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "held item cast")
 
 	x, y, z := srv.PlayerPosition(t, objID)

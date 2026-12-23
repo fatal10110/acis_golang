@@ -63,7 +63,7 @@ func TestSummonEnteringBossZoneWithoutLeaveIsDismissed(t *testing.T) {
 				}
 				return
 			}
-			h.client.Send(encodeUseItem(h.collarID, false))
+			h.client.Send(clientwire.UseItem(h.collarID, false))
 			h.srv.AdvanceUntil(t, "wolf entered the lair and was dismissed", func() bool {
 				_, ok := h.srv.State.Summon(h.ownerID)
 				return summonEnters.Load() == 1 && !ok

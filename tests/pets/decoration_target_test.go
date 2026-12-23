@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -17,13 +18,13 @@ import (
 func TestChristmasTreeClickAnswersActionFailed(t *testing.T) {
 	t.Parallel()
 	h := bootOwnerWithCollar(t, seedItem{TemplateID: treeKitID, Count: 1})
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	frame := mustRead(t, h.client, "tree NPCInfo")
 	assertFrameOpcode(t, frame, serverpackets.OpcodeNPCInfo, "tree NPCInfo")
 	treeID := wire.NewReader(frame[1:]).ReadInt32()
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(h.ownerID, 0, 0, 0, false))
+	h.client.Send(clientwire.Action(h.ownerID, 0, 0, 0, false))
 	drainUntilQuiet(t, h.client)
 	obj, ok := h.srv.State.Player(h.ownerID)
 	if !ok {
@@ -41,8 +42,8 @@ func TestChristmasTreeClickAnswersActionFailed(t *testing.T) {
 		name    string
 		payload []byte
 	}{
-		{"plain click", encodeAction(treeID, 0, 0, 0, false)},
-		{"shift click", encodeAction(treeID, 0, 0, 0, true)},
+		{"plain click", clientwire.Action(treeID, 0, 0, 0, false)},
+		{"shift click", clientwire.Action(treeID, 0, 0, 0, true)},
 		{"forced click", encodeAttackRequest(treeID, 0, 0, 0, false)},
 		{"forced shift click", encodeAttackRequest(treeID, 0, 0, 0, true)},
 	} {
@@ -137,7 +138,7 @@ func TestDecorationNpcInfoShowsAServerSideTitle(t *testing.T) {
 // the opcode of the last NpcInfo the placer is shown.
 func lastTreeNpcInfo(t *testing.T, h *petWorld) *wire.Reader {
 	t.Helper()
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	var frame []byte
 	for _, f := range drainFrames(t, h.client) {
 		if f[0] == serverpackets.OpcodeNPCInfo {

@@ -14,6 +14,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -71,7 +72,7 @@ func (h *petWorld) joinBystander(t *testing.T) *testsupport.ScriptedClient {
 func selectPet(t *testing.T, c *testsupport.ScriptedClient, pet *summon.Actor) {
 	t.Helper()
 	x, y, z := pet.Position()
-	c.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 }
 

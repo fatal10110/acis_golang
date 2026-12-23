@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -188,7 +189,7 @@ func TestAutoBeastShotEnableChargesOwnerWeaponFirst(t *testing.T) {
 	srv.GiveItem(t, objID, 1463, 10)
 	srv.GiveItem(t, objID, 6645, 10)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)

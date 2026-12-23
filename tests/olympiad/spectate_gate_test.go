@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -18,7 +19,7 @@ func (s *spectate) assertArenaChangeRefused(t *testing.T, p *competitor, why str
 	t.Helper()
 	c := s.char(t, p)
 	at := c.CurrentLocation()
-	got := s.send(t, p, encodeHeroBypass("arenachange 0"))
+	got := s.send(t, p, clientwire.Bypass("arenachange 0"))
 	if ops := testsupport.FrameOpcodes(got); !bytes.Equal(ops, []byte{serverpackets.OpcodeActionFailed}) {
 		t.Fatalf("%s: arenachange answered %x (%q), want only ActionFailed", why, ops, spectatorLines(p.id, got))
 	}
@@ -79,7 +80,7 @@ func TestOlympiadSpectateGate(t *testing.T) {
 	s.flag(t, w, task.PvPFlagNone)
 
 	// With nothing barring it any more, the same click watches stadium 0.
-	s.send(t, w, encodeHeroBypass("arenachange 0"))
+	s.send(t, w, clientwire.Bypass("arenachange 0"))
 	if c := s.char(t, w); !c.ObserverMode() || c.OlympiadGameID() != 0 || !c.Invisible() || !c.Invul() {
 		t.Fatalf("allowed entry: observer=%v game=%d invisible=%v invul=%v, want watching stadium 0",
 			c.ObserverMode(), c.OlympiadGameID(), c.Invisible(), c.Invul())

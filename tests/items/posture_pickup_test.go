@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -20,7 +21,7 @@ func TestPickupWaitsForStandUp(t *testing.T) {
 	groundID := soleGroundObjectID(t, srv)
 	sitAndSettle(t, srv)
 	changePosture(t, c, true)
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued pickup")
 	barrier(t, c)
 	if _, ok := srv.State.Object(groundID); !ok {
@@ -51,7 +52,7 @@ func TestPickupDuringSitDownIsRejectedAtSettlement(t *testing.T) {
 	drainUntilQuiet(t, c)
 	groundID := soleGroundObjectID(t, srv)
 	changePosture(t, c, false)
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued pickup")
 	srv.SettlePosture(t, srv.SoleObjectID(t))
 	failed := false
@@ -80,9 +81,9 @@ func TestPickupReplacesQueuedEquipDuringStandUp(t *testing.T) {
 	groundID := soleGroundObjectID(t, srv)
 	sitAndSettle(t, srv)
 	changePosture(t, c, true)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	barrier(t, c)
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued pickup")
 	srv.Advance(t, 2500*time.Millisecond)
 	for {

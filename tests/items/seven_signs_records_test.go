@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -41,7 +42,7 @@ func TestUseRecordOfSevenSignsOpensRecordPage(t *testing.T) {
 		t.Fatalf("sign up: %v", err)
 	}
 
-	c.Send(encodeUseItem(record, false))
+	c.Send(clientwire.UseItem(record, false))
 	want := []byte{
 		0xf5, 0x01, 0x01, // page 1, competition
 		0x01, 0x00, 0x00, 0x00, // cycle 1

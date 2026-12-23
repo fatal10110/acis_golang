@@ -65,7 +65,7 @@ func TestStillDecorationInWaterShowsAttackableWithFullHP(t *testing.T) {
 	h.client.Send(clientwire.SingleOpcode(clientpackets.OpcodeAppearing))
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	frames := drainFrames(t, h.client)
 	var tree *npc.Decoration
 	for _, a := range water.Occupants() {

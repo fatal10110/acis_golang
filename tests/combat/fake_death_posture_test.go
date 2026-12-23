@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -147,7 +148,7 @@ func TestLateGetUpEndFreesThroneOfLaterSit(t *testing.T) {
 	}
 	srv.State.Spawn(throne, x, y, z, 0)
 	readUntil(t, vc, serverpackets.OpcodeStaticObjectInfo, "throne StaticObjectInfo")
-	vc.Send(encodeAction(throne.ObjectID(), int32(x), int32(y), int32(z), false))
+	vc.Send(clientwire.Action(throne.ObjectID(), int32(x), int32(y), int32(z), false))
 	readUntil(t, vc, serverpackets.OpcodeMyTargetSelected, "throne selected")
 	drainUntilQuiet(t, vc)
 	drainUntilQuiet(t, c)

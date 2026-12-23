@@ -10,6 +10,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -95,7 +96,7 @@ func openCapsule(t *testing.T, products string, slots int, extra ...gameserverte
 	srv.GiveItem(t, objID, capsuleWeaponID, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(capsule, false))
+	c.Send(clientwire.UseItem(capsule, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, capsuleSkillID, 1, 500, 0)
 	readUntilLaunched(t, c)
 	// The capsule opens at the hit, after the launch.

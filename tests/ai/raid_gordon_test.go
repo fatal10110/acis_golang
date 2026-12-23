@@ -16,10 +16,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/monster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/raid"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // gordonID is Gordon's NPC id.
@@ -187,12 +186,7 @@ func TestGordonHuntsTheWielderOfACursedWeapon(t *testing.T) {
 	}
 
 	zariche := layZariche(t, w.srv, w.at)
-	p := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	for _, v := range []int32{zariche.ObjectID(), int32(w.at.X), int32(w.at.Y), int32(w.at.Z)} {
-		p.WriteInt32(v)
-	}
-	p.WriteUint8(0)
-	w.srv.Client.Send(p.Bytes())
+	w.srv.Client.Send(clientwire.Action(zariche.ObjectID(), int32(w.at.X), int32(w.at.Y), int32(w.at.Z), false))
 	w.srv.AdvanceUntil(t, "Zariche picked up", func() bool {
 		_, lying := w.srv.State.Object(zariche.ObjectID())
 		return !lying

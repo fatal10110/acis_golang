@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -17,9 +18,9 @@ func TestQueuedSitDropsAttackBeforeLaterPetInteract(t *testing.T) {
 	pet, _ := h.spawnWolf(t)
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: 60, Y: 20, Z: 30})
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), 60, 20, 30, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), 60, 20, 30, false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), 60, 20, 30, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), 60, 20, 30, false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeAttack, "attack before sit")
 	h.client.Send(encodeRequestChangeWaitType(false))
 	for _, frame := range testsupport.SyncBarrierFrames(t, h.client, func() {
@@ -40,9 +41,9 @@ func TestQueuedSitDropsAttackBeforeLaterPetInteract(t *testing.T) {
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
 	placePet(t, pet, location.Location{X: px + 300, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	frames := drainFrames(t, h.client)
 	h.srv.Advance(t, 5*time.Second)
 	frames = append(frames, drainFrames(t, h.client)...)
@@ -70,7 +71,7 @@ func TestOwnedPetInteractWaitsForStandUp(t *testing.T) {
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
 	placePet(t, pet, location.Location{X: px + 50, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 	h.client.Send(encodeRequestChangeWaitType(false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeChangeWaitType, "sit")

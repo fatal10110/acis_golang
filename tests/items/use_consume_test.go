@@ -11,6 +11,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -159,7 +160,7 @@ func TestUseHealingPotionAppliesAndConsumes(t *testing.T) {
 	potion := srv.GiveItem(t, objID, 1060, 5)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	readExUseSharedGroupItem(t, c, 1060, 8, 10, 10)
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2031, 1, 0, 0)
 	assertSystemMessageSkill(t, c.Read(), serverpackets.SystemMessageUseS1, 2031, 1)
@@ -174,7 +175,7 @@ func TestUseHealingPotionAppliesAndConsumes(t *testing.T) {
 		t.Fatalf("persisted potion count = %d, want 4", inst.Count)
 	}
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "reuse SystemMessage")
 	if id := systemMessageID(t, frame); id != serverpackets.SystemMessageS1PreparedForReuse {
@@ -201,7 +202,7 @@ func TestUseEscapeScrollRunsAICastAndConsumes(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, 736, 3)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2013, 1, 0, 5000)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMagicSkillLaunched, "MagicSkillLaunched")
 
@@ -227,7 +228,7 @@ func TestItemCastLethalHPConsumeHasNoStatusAfterDie(t *testing.T) {
 	c, objID := srv.Client, srv.SoleObjectID(t)
 	scroll := srv.GiveItem(t, objID, 736, 1)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2013, 1, 1500, 0)
 	srv.DamagePlayerHP(t, objID, srv.PlayerCurrentHP(t, objID)-10)
 	srv.AdvanceUntil(t, "lethal item-cast HP cost", func() bool { return srv.PlayerDead(t, objID) })
@@ -265,11 +266,11 @@ func TestUseUnlockableKeyRejectsMonsterWithoutConsumption(t *testing.T) {
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: x + 5, Y: y, Z: z})
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeAction(hostile.ObjectID(), int32(x+5), int32(y), int32(z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(x+5), int32(y), int32(z), false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeValidateLocation, "select ValidateLocation")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMyTargetSelected, "select MyTargetSelected")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeStatusUpdate, "select StatusUpdate")
-	c.Send(encodeUseItem(key, false))
+	c.Send(clientwire.UseItem(key, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageInvalidTarget)
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("unlockable key rejection extra opcode = %#x, want none", queued[0][0])
@@ -296,7 +297,7 @@ func TestUseTwoSkillItemQueuesLaterAICast(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, gameservertest.TwoSkillScrollID, 2)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2014, 1, 0, 0)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued later item skill")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMagicSkillLaunched, "first MagicSkillLaunched")
@@ -328,7 +329,7 @@ func TestUseTwoSkillItemLaterSkillReuseStillLaunchesFirst(t *testing.T) {
 	startInWorld(t, c)
 	disablePlayerSkill(t, srv, objID, modelskill.Definition{ID: 2015, Level: 1}, time.Minute)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2014, 1, 0, 0)
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "later-skill reuse")
@@ -365,7 +366,7 @@ func TestUseTwoSkillItemWhileAttackingCastsOnlyLast(t *testing.T) {
 	c.Send(encodeAttackRequest(hostile.ObjectID(), originX, originY, originZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeAttack, "Attack")
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	ids := collectMagicSkillUseIDs(t, srv, c, 3*time.Second)
 	if len(ids) != 1 || ids[0] != 2015 {
 		t.Fatalf("MagicSkillUse skill ids = %v, want only 2015", ids)
@@ -425,20 +426,20 @@ func TestUseItemGates(t *testing.T) {
 	startInWorld(t, c)
 
 	t.Run("unknown object", func(t *testing.T) {
-		c.Send(encodeUseItem(99999, false))
+		c.Send(clientwire.UseItem(99999, false))
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "unknown item")
 		barrier(t, c)
 	})
 
 	t.Run("quest item", func(t *testing.T) {
-		c.Send(encodeUseItem(token, false))
+		c.Send(clientwire.UseItem(token, false))
 		assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotUseQuestItems)
 		barrier(t, c)
 	})
 
 	t.Run("operating a store", func(t *testing.T) {
 		srv.SetPlayerOperating(t, objID, true)
-		c.Send(encodeUseItem(potion, false))
+		c.Send(clientwire.UseItem(potion, false))
 		assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageItemsUnavailableForStore)
 		srv.SetPlayerOperating(t, objID, false)
 		barrier(t, c)
@@ -446,7 +447,7 @@ func TestUseItemGates(t *testing.T) {
 
 	t.Run("dead", func(t *testing.T) {
 		srv.MarkPlayerDead(t, objID)
-		c.Send(encodeUseItem(potion, false))
+		c.Send(clientwire.UseItem(potion, false))
 		assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "dead gate")
 		barrier(t, c)
 		if inst := mustFindItem(t, srv, objID, potion); inst.Count != 1 {
@@ -475,7 +476,7 @@ func TestUseFlyingConditionRejected(t *testing.T) {
 	startInWorld(t, c)
 
 	srv.SetPlayerFlying(t, objID, true)
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	assertSystemMessageItem(t, c.Read(), serverpackets.SystemMessageS1CannotBeUsed, 1060)
 	barrier(t, c)
 	if inst := mustFindItem(t, srv, objID, potion); inst.Count != 5 {
@@ -498,7 +499,7 @@ func TestDisabledItemUseIsSilent(t *testing.T) {
 	startInWorld(t, c)
 
 	srv.DisablePlayerItem(t, objID, potion, time.Minute)
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		reply := queued[0]
 		t.Fatalf("disabled item use replied %x, want no reply at all", reply)
@@ -524,7 +525,7 @@ func TestUseManaPotionRestoresMPAndConsumes(t *testing.T) {
 	srv.DrainPlayerMP(t, objID, 20)
 	before := srv.PlayerCurrentMP(t, objID)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2279, 2, 0, 0)
 	drainUntilQuiet(t, c)
 
@@ -569,7 +570,7 @@ func TestUseEnergyStoneCapsForceCharges(t *testing.T) {
 		}
 	}
 
-	c.Send(encodeUseItem(stone, false))
+	c.Send(clientwire.UseItem(stone, false))
 	first := collectUntilQuiet(t, c)
 	var sawCast, sawCharge, sawHUD bool
 	for _, f := range first {
@@ -587,7 +588,7 @@ func TestUseEnergyStoneCapsForceCharges(t *testing.T) {
 		t.Fatalf("first stone use frames missing cast=%t charge=%t hud=%t across %d frames", sawCast, sawCharge, sawHUD, len(first))
 	}
 
-	c.Send(encodeUseItem(stone, false))
+	c.Send(clientwire.UseItem(stone, false))
 	second := collectUntilQuiet(t, c)
 	sawMax := false
 	for _, f := range second {
@@ -626,14 +627,14 @@ func TestEscapeScrollReuseIsRejected(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, 736, 3)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2013, 1, 0, 5000)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMagicSkillLaunched, "MagicSkillLaunched")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, scroll, 2)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	frame := c.Read()
 	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "reuse SystemMessage")
 	if id := systemMessageID(t, frame); id != serverpackets.SystemMessageS1PreparedForReuse {
@@ -667,7 +668,7 @@ func TestUseManaPotionSendsStatusBeforeRestoredMessage(t *testing.T) {
 	srv.DrainPlayerMP(t, objID, srv.PlayerCurrentMP(t, objID))
 	drained := srv.PlayerCurrentMP(t, objID)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	frames := collectUntilQuiet(t, c)
 	msgAt := -1
 	var statusAt []int
@@ -737,7 +738,7 @@ func TestUseManaPotionOneRestoreBelowFullSendsOneStatus(t *testing.T) {
 		t.Fatalf("placing MP at %d applied %v", full-restore, got)
 	}
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	frames := collectUntilQuiet(t, c)
 	msgAt := -1
 	var statusAt []int

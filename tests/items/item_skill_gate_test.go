@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -110,7 +111,7 @@ func TestUseItemSkillWaitsOutStandUp(t *testing.T) {
 	sitAndSettle(t, srv)
 
 	standSent := standUp(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 
 	frame := c.Read()
@@ -143,7 +144,7 @@ func TestUseItemSkillStandUpNotEndedByStaleSitTimer(t *testing.T) {
 	changePosture(t, c, false)
 	srv.Advance(t, time.Second)
 	standSent := standUp(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 
 	frame := c.Read()
@@ -231,7 +232,7 @@ func TestUseItemSkillWhileSeatedIsRefused(t *testing.T) {
 	startInWorld(t, c)
 	sitAndSettle(t, srv)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotMoveWhileSitting)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "seated ActionFailed")
 	assertNoFrameFor(t, srv, c, 3*time.Second, "seated item use")
@@ -254,7 +255,7 @@ func TestUseItemSkillDuringSitDownIsRefusedOnceSeated(t *testing.T) {
 	startInWorld(t, c)
 
 	sitAt := sitDown(t, c)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 
 	frame := c.Read()
@@ -294,7 +295,7 @@ func TestUseItemSkillGateRefusesBeforeQueueing(t *testing.T) {
 	sitAndSettle(t, srv)
 
 	changePosture(t, c, true)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCannotUseSkillsWithFormalWear)
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "gate ActionFailed")
 	assertNoFrameFor(t, srv, c, 2*sitStandDelay, "refused item cast after stand-up")
@@ -317,7 +318,7 @@ func TestSitRequestDropsQueuedItemSkill(t *testing.T) {
 	sitAndSettle(t, srv)
 
 	changePosture(t, c, true)
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued item cast")
 	changePosture(t, c, false)
 	assertNoFrameFor(t, srv, c, 2*sitStandDelay, "replaced item cast")
@@ -355,12 +356,12 @@ func TestUseItemCtrlForcesItemSkillTarget(t *testing.T) {
 	startInWorld(t, c)
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: 40, Y: 20, Z: 30})
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(hostile.ObjectID(), 40, 20, 30, false))
+	c.Send(clientwire.Action(hostile.ObjectID(), 40, 20, 30, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeValidateLocation, "select ValidateLocation")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMyTargetSelected, "select MyTargetSelected")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeStatusUpdate, "select StatusUpdate")
 
-	c.Send(encodeUseItem(key, false))
+	c.Send(clientwire.UseItem(key, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageInvalidTarget)
 	assertNoFrame(t, c, "unforced key")
 
@@ -378,12 +379,12 @@ func TestUseItemCtrlForcesItemSkillTarget(t *testing.T) {
 		srv.AdvanceUntil(t, what+" cast end", func() bool { return !srv.PlayerCastingNow(t, objID) })
 		drainUntilQuiet(t, c)
 	}
-	c.Send(encodeUseItem(key, true))
+	c.Send(clientwire.UseItem(key, true))
 	assertKeyCastOnHostile("forced key")
 
 	sitAndSettle(t, srv)
 	changePosture(t, c, true)
-	c.Send(encodeUseItem(key, true))
+	c.Send(clientwire.UseItem(key, true))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "queued forced key")
 	assertKeyCastOnHostile("queued forced key")
 	assertItemCount(t, srv, objID, key, 1)
@@ -441,7 +442,7 @@ func TestUseItemSkillDuringFakeDeathGetUpIsRefused(t *testing.T) {
 		t.Fatalf("fake-death stop ChangeWaitType count = %d, want 2", seen[serverpackets.OpcodeChangeWaitType])
 	}
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "item use while getting up")
 	srv.SettlePosture(t, objID)
 	if seen := opcodesUntilQuiet(t, c); seen[serverpackets.OpcodeMagicSkillUse] != 0 {

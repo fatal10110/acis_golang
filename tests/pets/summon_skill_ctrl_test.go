@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -29,7 +30,7 @@ func bootWolfStrikerWithBystander(t *testing.T, strike modelskill.Definition) (*
 func (h *petWorld) targetPlayer(t *testing.T, objectID int32) {
 	t.Helper()
 	x, y, z := h.srv.PlayerPosition(t, objectID)
-	h.client.Send(encodeAction(objectID, int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(objectID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 }
 

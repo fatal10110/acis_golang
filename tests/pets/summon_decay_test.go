@@ -242,7 +242,7 @@ func TestPetCorpseWaitsForItsOwnerToComeBack(t *testing.T) {
 		t.Fatalf("returning owner holds adena %+v, want it still with the corpse", got.Snapshot())
 	}
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertStaticSystemMessage(t, mustRead(t, h.client, "collar refusal"), serverpackets.SystemMessageSummonOnlyOne)
 	drainUntilQuiet(t, h.client)
 
@@ -529,7 +529,7 @@ func TestCorpseMobSkillsOnServitorCorpse(t *testing.T) {
 			decay.attach(o.srv.State)
 			servitor := o.summonServitor(t)
 			x, y, z := servitor.Position()
-			o.client.Send(encodeAction(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
+			o.client.Send(clientwire.Action(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
 			readUntilOpcode(t, o.client, serverpackets.OpcodeMyTargetSelected, "servitor selected")
 			drainUntilQuiet(t, o.client)
 			o.killServitor(t, servitor)

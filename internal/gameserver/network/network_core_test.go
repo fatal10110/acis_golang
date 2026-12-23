@@ -406,13 +406,6 @@ func encodeRequestAutoSoulShot(itemID, typ int32) []byte {
 	return w.Bytes()
 }
 
-func encodeUseItem(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
-}
-
 func encodeRequestSkillCoolTime() []byte {
 	return wire.NewPacketWriter(clientpackets.OpcodeRequestSkillCoolTime).Bytes()
 }

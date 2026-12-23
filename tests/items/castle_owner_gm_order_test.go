@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -23,7 +24,7 @@ func TestAdminCastleSetGameMasterInClanOrder(t *testing.T) {
 	})
 	enterAsClanMember(w.leader)
 	drainUntilQuiet(t, w.leader)
-	w.leader.Send(encodeAction(w.leaderID, 0, 0, 0, false))
+	w.leader.Send(clientwire.Action(w.leaderID, 0, 0, 0, false))
 	drainUntilQuiet(t, w.leader)
 
 	cmd := wire.NewPacketWriter(clientpackets.OpcodeSendBypassBuildCmd)

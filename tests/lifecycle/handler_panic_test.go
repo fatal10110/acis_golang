@@ -9,8 +9,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // panicOnSend makes the next frame with opcode that any connection of srv
@@ -75,11 +75,9 @@ func TestPanicInCharacterSelectHandlerEndsSession(t *testing.T) {
 // encodeMoveInPlace is a MoveBackwardToLocation with movement mode 0, which
 // the read goroutine answers with ActionFailed alone.
 func encodeMoveInPlace() []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int32{spawnX + 50, spawnY, spawnZ, spawnX, spawnY, spawnZ, 0} {
-		w.WriteInt32(v)
-	}
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(
+		location.Location{X: spawnX + 50, Y: spawnY, Z: spawnZ},
+		location.Location{X: spawnX, Y: spawnY, Z: spawnZ}, 0)
 }
 
 // TestPanicInInWorldHandlerDetachesPlayer panics an in-world handler on the

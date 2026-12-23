@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -34,10 +35,10 @@ func itemCastApproach(t *testing.T, geo *gameservertest.GateGeo) (srv *gameserve
 	at := location.Location{X: x + 900, Y: y, Z: z}
 	hostile := srv.SpawnHostileNPCAt(t, at)
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(key, true))
+	c.Send(clientwire.UseItem(key, true))
 	// The read's 5s deadline covers delivery only, and the walk's start is
 	// over before a caller touches the walk from the test goroutine.
 	srv.Settle(t)

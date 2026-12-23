@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -135,7 +136,7 @@ func TestJailEndsStadiumWatch(t *testing.T) {
 	gm := s.addGM(t)
 	w := s.watcher
 	s.atManager(t, w)
-	s.send(t, w, encodeHeroBypass("arenachange 0"))
+	s.send(t, w, clientwire.Bypass("arenachange 0"))
 	c := s.char(t, w)
 	if !c.ObserverMode() || c.OlympiadGameID() != 0 {
 		t.Fatalf("Charlie does not watch stadium 0: observer=%v game=%d", c.ObserverMode(), c.OlympiadGameID())

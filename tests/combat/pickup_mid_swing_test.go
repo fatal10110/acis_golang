@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
@@ -40,7 +41,7 @@ func bootMidSwingPickup(t *testing.T, back int) midSwingPickup {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	readUntil(t, c, serverpackets.OpcodeAttack, "first swing")
 	return midSwingPickup{srv: srv, c: c, objID: objID, groundID: groundID, hostileID: hostile.ObjectID()}
 }
@@ -78,7 +79,7 @@ func TestMidSwingPickupReplacesTheAttack(t *testing.T) {
 			t.Parallel()
 			s := bootMidSwingPickup(t, tc.back)
 
-			s.c.Send(encodeAction(s.groundID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+			s.c.Send(clientwire.Action(s.groundID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 			assertFrameOpcode(t, s.c.Read(), serverpackets.OpcodeActionFailed, "queued pickup ActionFailed")
 			for i := 0; ; i++ {
 				frame := s.c.ReadWithTimeout(3 * time.Second)
@@ -106,9 +107,9 @@ func TestMidSwingAttackReplacesQueuedPickup(t *testing.T) {
 	s := bootMidSwingPickup(t, 0)
 	x, y, z := int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z)
 
-	s.c.Send(encodeAction(s.groundID, x, y, z, false))
+	s.c.Send(clientwire.Action(s.groundID, x, y, z, false))
 	assertFrameOpcode(t, s.c.Read(), serverpackets.OpcodeActionFailed, "queued pickup ActionFailed")
-	s.c.Send(encodeAction(s.hostileID, x, y, z, false))
+	s.c.Send(clientwire.Action(s.hostileID, x, y, z, false))
 
 	swung := false
 	s.srv.Advance(t, 3*time.Second)
@@ -134,7 +135,7 @@ func TestMidSwingPickupOfVanishedItemEndsTheAttack(t *testing.T) {
 	t.Parallel()
 	s := bootMidSwingPickup(t, 0)
 
-	s.c.Send(encodeAction(s.groundID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	s.c.Send(clientwire.Action(s.groundID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, s.c.Read(), serverpackets.OpcodeActionFailed, "queued pickup ActionFailed")
 	s.srv.DespawnGroundItem(t, s.groundID)
 

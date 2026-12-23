@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -41,7 +42,7 @@ func TestAdminCastleOwnerChangeDuringSiege(t *testing.T) {
 	}, gameservertest.WithSieges(siege.DefaultConfig()))
 	crown := w.srv.GiveItem(t, w.leaderID, lordsCrownID, 1)
 	w.enter(t)
-	w.leader.Send(encodeUseItem(crown, false))
+	w.leader.Send(clientwire.UseItem(crown, false))
 	drainUntilQuiet(t, w.leader)
 	drainUntilQuiet(t, w.gm)
 

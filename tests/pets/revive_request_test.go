@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -152,7 +153,7 @@ func newPetRevivalScene(t *testing.T) *petRevivalScene {
 func (s *petRevivalScene) resurrect(t *testing.T, objectID int32) {
 	t.Helper()
 	x, y, z := s.h.srv.PlayerPosition(t, s.healerID)
-	s.healer.Send(encodeAction(objectID, int32(x), int32(y), int32(z), false))
+	s.healer.Send(clientwire.Action(objectID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, s.healer)
 	s.healer.Send(encodeRequestMagicSkillUse(petResurrectSkillID))
 	s.h.srv.Settle(t)

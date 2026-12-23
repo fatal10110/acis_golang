@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/rs/zerolog"
@@ -83,7 +84,7 @@ func sendAgainstAsker(t *testing.T, srv *gameservertest.Server, client *testsupp
 	tmpl.ID, tmpl.TemplateID, tmpl.HPMax = int(askerID), int(askerID), 1_000_000
 	asker := srv.SpawnHostileNPCTemplateAt(t, tmpl, location.Location{X: x + 20, Y: y, Z: z})
 	drainUntilQuiet(t, client)
-	client.Send(encodeAction(asker.ObjectID(), int32(x), int32(y), int32(z), false))
+	client.Send(clientwire.Action(asker.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, client)
 	client.Send(encodeRequestActionUse(action, false))
 	return asker

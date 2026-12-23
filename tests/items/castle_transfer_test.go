@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -138,7 +139,7 @@ func TestAdminCastleSetTransfersOwnedCastle(t *testing.T) {
 			}
 			drainUntilQuiet(t, w.leader)
 
-			w.gm.Send(encodeAction(rivalID, 0, 0, 0, false))
+			w.gm.Send(clientwire.Action(rivalID, 0, 0, 0, false))
 			for _, c := range []*testsupport.ScriptedClient{w.gm, w.leader, rival} {
 				drainUntilQuiet(t, c)
 			}

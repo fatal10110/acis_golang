@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestKarmaPlayerCannotForceAttackBlessedPet has a level-30 player with
@@ -50,7 +51,7 @@ func TestKarmaPlayerCannotForceAttackBlessedPet(t *testing.T) {
 			drainUntilQuiet(t, pk)
 
 			x, y, z := wolf.Position()
-			pk.Send(encodeAction(wolf.ObjectID(), int32(x), int32(y), int32(z), false))
+			pk.Send(clientwire.Action(wolf.ObjectID(), int32(x), int32(y), int32(z), false))
 			drainUntilQuiet(t, pk)
 			full := wolf.HP()
 			// A second click on the selected pet is the forced attack.

@@ -90,7 +90,7 @@ func wearDualRig(t *testing.T, srv *gameservertest.Server, objID, weapon int32) 
 	c := srv.Client
 	startInWorld(t, c)
 	baseHP = srv.PlayerMaxHP(t, objID)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	for _, f := range collectUntilQuiet(t, c) {
 		if f[0] == serverpackets.OpcodeSkillList && skillListHas(t, f, dualRigEnchantSkillID) {
 			enchantSkill = true

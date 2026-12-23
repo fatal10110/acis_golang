@@ -13,6 +13,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -96,11 +97,11 @@ func assertNoCastFrames(t *testing.T, frames [][]byte, what string) {
 func TestCollarWhileMountedAnswersSummonOnlyOneBeforeCast(t *testing.T) {
 	t.Parallel()
 	h := bootOwnerWithCollar(t, seedItem{TemplateID: wyvernCollarID, Count: 1})
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 	drainFrames(t, h.client)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	frame := mustRead(t, h.client, "SUMMON_ONLY_ONE")
 	assertStaticSystemMessage(t, frame, serverpackets.SystemMessageSummonOnlyOne)
 	assertNoCastFrames(t, drainFrames(t, h.client), "collar use while mounted")
@@ -125,7 +126,7 @@ func TestTreeKitSilentMidCast(t *testing.T) {
 		t.Fatal("long cast not in flight")
 	}
 
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	if frames := drainFrames(t, h.client); len(frames) != 0 {
 		t.Fatalf("tree kit mid-cast = opcodes %x, want silence", frameOpcodes(frames))
 	}
@@ -267,7 +268,7 @@ func TestServitorCastWhileMountedRefusedBeforeCost(t *testing.T) {
 				seeds = append(seeds, seedItem{TemplateID: catConsumeItemID, Count: int32(tt.items)})
 			}
 			h := bootSummoner(t, seeds...)
-			h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+			h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 			readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 			drainUntilQuiet(t, h.client)
 			if !h.character(t).Mounted() {
@@ -451,7 +452,7 @@ func TestWyvernRejectedAfterCastStoppedMidRestore(t *testing.T) {
 	}
 	drainFrames(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	if frames := drainFrames(t, h.client); len(frames) != 0 {
 		t.Fatalf("wyvern collar after a stopped cast mid-restore = opcodes %x, want silence", frameOpcodes(frames))
 	}

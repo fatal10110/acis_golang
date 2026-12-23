@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -145,7 +146,7 @@ func bootWornBow(t *testing.T, bowID int32) (srv *gameservertest.Server, objID, 
 	arrows = srv.GiveItem(t, objID, fixtureArrowID, 10)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(bow, false))
+	c.Send(clientwire.UseItem(bow, false))
 	equipFrames = collectUntilQuiet(t, c)
 	equip = inventoryUpdateAfterTick(t, srv, c)
 	return srv, objID, bow, arrows, equip, equipFrames
@@ -185,7 +186,7 @@ func TestUnequipBowTakesArrowsOff(t *testing.T) {
 		namedID int32
 	}{
 		{"RequestUnEquipItem", func(int32) []byte { return encodeRequestUnEquipItem(int32(item.SlotLRHand)) }, fixtureArrowID},
-		{"UseItem", func(bow int32) []byte { return encodeUseItem(bow, false) }, fixtureBowID},
+		{"UseItem", func(bow int32) []byte { return clientwire.UseItem(bow, false) }, fixtureBowID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -252,7 +253,7 @@ func TestUseItemOnArrowsTogglesNothing(t *testing.T) {
 	srv, objID, _, arrows, _, _ := bootBowAndArrows(t)
 	c := srv.Client
 
-	c.Send(encodeUseItem(arrows, false))
+	c.Send(clientwire.UseItem(arrows, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "UseItem on arrows")
 	assertNoFrame(t, c, "after UseItem on arrows")
 	if worn := srv.PlayerInventory(t, objID).ItemAt(itemcontainer.LHand); worn == nil || worn.ObjectID != arrows {
@@ -272,7 +273,7 @@ func TestFishingRodLureGoesOnAndComesOffWithTheRod(t *testing.T) {
 		namedID int32
 	}{
 		{"RequestUnEquipItem", func(int32) []byte { return encodeRequestUnEquipItem(int32(item.SlotLRHand)) }, lureID},
-		{"UseItem", func(rod int32) []byte { return encodeUseItem(rod, false) }, fishingRodID},
+		{"UseItem", func(rod int32) []byte { return clientwire.UseItem(rod, false) }, fishingRodID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -318,11 +319,11 @@ func bootRodWithLure(t *testing.T) (srv *gameservertest.Server, objID, rod, lure
 	lure = srv.GiveItem(t, objID, lureID, 5)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(lure, false))
+	c.Send(clientwire.UseItem(lure, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "lure without a rod")
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(rod, false))
+	c.Send(clientwire.UseItem(rod, false))
 	drainUntilQuiet(t, c)
 	if e := inventoryUpdateAfterTick(t, srv, c)[rod]; e.equipped != 1 {
 		t.Fatalf("rod InventoryUpdate entry = %+v, want equipped", e)
@@ -331,7 +332,7 @@ func bootRodWithLure(t *testing.T) (srv *gameservertest.Server, objID, rod, lure
 		t.Fatal("a rod pulled something into the left hand")
 	}
 
-	c.Send(encodeUseItem(lure, false))
+	c.Send(clientwire.UseItem(lure, false))
 	frames := collectUntilQuiet(t, c)
 	if msgs := systemMessages(frames); len(msgs) != 0 {
 		t.Fatalf("lure put on with %d system messages, want none", len(msgs))

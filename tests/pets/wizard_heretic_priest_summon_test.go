@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/monster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/wizard"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -67,7 +68,7 @@ func TestWizardHereticPriestSendsTheSummonAfterItsOwner(t *testing.T) {
 	startInWorld(t, mate)
 	drainUntilQuiet(t, h.client)
 	drainUntilQuiet(t, mate)
-	h.client.Send(encodeJoinParty("Bystander"))
+	h.client.Send(clientwire.JoinParty("Bystander", 0))
 	drainUntilQuiet(t, h.client)
 	mate.Send(encodeAnswerJoinParty(1))
 	drainUntilQuiet(t, mate)

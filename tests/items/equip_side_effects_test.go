@@ -11,6 +11,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -140,7 +141,7 @@ func enterWithRiggedSword(t *testing.T, srv *gameservertest.Server, sword int32)
 	if baseHP < 0 {
 		t.Fatal("EnterWorld burst has no UserInfo")
 	}
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	on := readEquipSideEffects(t, collectUntilQuiet(t, c))
 	if !on.skillList || !on.swordSkill {
 		t.Fatalf("equip SkillList sent=%v lists item skill=%v, want both", on.skillList, on.swordSkill)
@@ -226,7 +227,7 @@ func TestDropWornFormalWearRelightsSkillList(t *testing.T) {
 	c := srv.Client
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(objects[formalWearID], false))
+	c.Send(clientwire.UseItem(objects[formalWearID], false))
 	assertSkillListDisabled(t, collectUntilQuiet(t, c), 1)
 
 	c.Send(encodeRequestDropItem(objects[formalWearID], 1, spawnX, spawnY, spawnZ))
@@ -313,7 +314,7 @@ func TestUseItemEquipToggleAnnouncesItem(t *testing.T) {
 				what string
 				msg  int
 			}{{"equip", tc.on}, {"unequip", tc.off}} {
-				c.Send(encodeUseItem(obj, false))
+				c.Send(clientwire.UseItem(obj, false))
 				messages := readUntilUserInfo(t, c)
 				if len(messages) != 1 {
 					t.Fatalf("%s sent %d system messages before UserInfo, want 1", step.what, len(messages))
@@ -346,7 +347,7 @@ func TestUseItemWeaponEquipRechargesAutoShots(t *testing.T) {
 	assertExAutoSoulShot(t, c.Read(), 1463, true)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertSystemMessageItem(t, c.Read(), serverpackets.SystemMessageS1Equipped, 30)
 	frame := c.Read()
 	if id := systemMessageID(t, frame); id != serverpackets.SystemMessageEnabledSoulshot {
@@ -368,11 +369,11 @@ func TestUseItemWeaponEquipRechargesAutoShots(t *testing.T) {
 	assertExAutoSoulShot(t, c.Read(), 1463, false)
 	drainUntilQuiet(t, c)
 	for range 2 {
-		c.Send(encodeUseItem(weapon, false))
+		c.Send(clientwire.UseItem(weapon, false))
 		readUntilUserInfo(t, c)
 		drainUntilQuiet(t, c)
 	}
-	c.Send(encodeUseItem(shot, false))
+	c.Send(clientwire.UseItem(shot, false))
 	reply := c.ReadWithTimeout(time.Second)
 	if reply == nil {
 		t.Fatal("direct soulshot use after re-equipping was silent: the weapon kept its charge through the unequip")
@@ -458,7 +459,7 @@ func TestUseItemWeaponEquipAutoShotGradeMismatchIsSilent(t *testing.T) {
 	assertExAutoSoulShot(t, c.Read(), 1464, true)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertSilentWeaponEquip(t, framesUntilUserInfo(t, c), 30, "grade-mismatched auto soulshot")
 	for _, f := range collectUntilQuiet(t, c) {
 		if f[0] == serverpackets.OpcodeActionFailed || f[0] == serverpackets.OpcodeSystemMessage {
@@ -505,7 +506,7 @@ func TestUseItemWeaponEquipDropsStaleAutoShot(t *testing.T) {
 		t.Fatal("destroying the stack cleared auto-use; the stale-entry path needs it left behind")
 	}
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertSilentWeaponEquip(t, framesUntilUserInfo(t, c), 30, "stale auto-use entry")
 	drainUntilQuiet(t, c)
 	srv.InventoryUpdates.Tick()
@@ -516,12 +517,12 @@ func TestUseItemWeaponEquipDropsStaleAutoShot(t *testing.T) {
 
 	// Take the weapon off, pick up a fresh stack of the same shot, and put
 	// the weapon on again: the entry is gone, so nothing recharges.
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	readUntilUserInfo(t, c)
 	drainUntilQuiet(t, c)
 	srv.SeedGroundItem(t, objID, 1463, 10, spawnX, spawnY, spawnZ)
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(soleGroundObjectID(t, srv), spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(soleGroundObjectID(t, srv), spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	srv.SettlePickup(t, objID)
@@ -532,7 +533,7 @@ func TestUseItemWeaponEquipDropsStaleAutoShot(t *testing.T) {
 		t.Fatalf("soulshots carried after pickup = %d, want 10", got)
 	}
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertSilentWeaponEquip(t, framesUntilUserInfo(t, c), 30, "re-equip after pickup")
 	drainUntilQuiet(t, c)
 	if got := carriedCount(t, srv, objID, 1463); got != 10 {
@@ -544,10 +545,10 @@ func TestUseItemWeaponEquipDropsStaleAutoShot(t *testing.T) {
 	c.Send(encodeRequestAutoSoulShot(1463, 1))
 	assertExAutoSoulShot(t, c.Read(), 1463, true)
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	readUntilUserInfo(t, c)
 	drainUntilQuiet(t, c)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertSystemMessageItem(t, c.Read(), serverpackets.SystemMessageS1Equipped, 30)
 	if id := systemMessageID(t, c.Read()); id != serverpackets.SystemMessageEnabledSoulshot {
 		t.Fatalf("message after S1_EQUIPPED with auto-use back on = %d, want EnabledSoulshot (%d)", id, serverpackets.SystemMessageEnabledSoulshot)

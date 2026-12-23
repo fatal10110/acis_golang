@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // pickupSeededHerb picks up the herb lying at the spawn point and returns
@@ -13,7 +14,7 @@ import (
 func pickupSeededHerb(t *testing.T, srv *gameservertest.Server, objID, groundID int32) (casts, reuse int) {
 	t.Helper()
 	c := srv.Client
-	c.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	for _, f := range collectUntilQuiet(t, c) {
 		switch {
 		case f[0] == serverpackets.OpcodeMagicSkillUse:

@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -25,7 +26,7 @@ func TestPetAttackCommandSendsPetAgainstTarget(t *testing.T) {
 	petActor, _ := h.spawnWolf(t)
 	hostile := h.srv.SpawnHostileNPC(t)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUse(petAttackAction, false))
 
@@ -62,7 +63,7 @@ func TestDecorativeSummonSpawnsTreeAndBlocksDuplicate(t *testing.T) {
 	h := bootOwnerWithCollar(t, seedItem{TemplateID: treeKitID, Count: 2})
 	treeKit := h.seededItem(t, treeKitID)
 
-	h.client.Send(encodeUseItem(treeKit, false))
+	h.client.Send(clientwire.UseItem(treeKit, false))
 	assertFrameOpcode(t, mustRead(t, h.client, "tree NPCInfo"), serverpackets.OpcodeNPCInfo, "tree NPCInfo")
 	assertFrameOpcode(t, mustRead(t, h.client, "tree run stance"), serverpackets.OpcodeChangeMoveType, "tree ChangeMoveType")
 	assertFrameOpcode(t, mustRead(t, h.client, "tree running NPCInfo"), serverpackets.OpcodeNPCInfo, "tree running NPCInfo")
@@ -74,7 +75,7 @@ func TestDecorativeSummonSpawnsTreeAndBlocksDuplicate(t *testing.T) {
 		t.Fatalf("decoration kit count = %d, want 1 after one use", got)
 	}
 
-	h.client.Send(encodeUseItem(treeKit, false))
+	h.client.Send(clientwire.UseItem(treeKit, false))
 	frame := mustRead(t, h.client, "duplicate rejection")
 	assertSystemMessageText(t, frame, 1142, "Tree")
 	drainUntilQuiet(t, h.client)
@@ -94,7 +95,7 @@ func TestWyvernCollarMountsPlayer(t *testing.T) {
 	wyvernCollar := h.seeded[wyvernCollarID][0]
 	secondCollar := wyvernCollar
 
-	h.client.Send(encodeUseItem(wyvernCollar, false))
+	h.client.Send(clientwire.UseItem(wyvernCollar, false))
 	ride := readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "Ride broadcast")
 	frame := ride[len(ride)-1]
 	r := wire.NewReader(frame[1:])
@@ -129,7 +130,7 @@ func TestWyvernCollarMountsPlayer(t *testing.T) {
 		t.Fatalf("MountObjectID() = %d, want control item %d", got, wyvernCollar)
 	}
 
-	h.client.Send(encodeUseItem(secondCollar, false))
+	h.client.Send(clientwire.UseItem(secondCollar, false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeSystemMessage, "SUMMON_ONLY_ONE")
 	assertStaticSystemMessage(t, frames[len(frames)-1], serverpackets.SystemMessageSummonOnlyOne)
 	drainUntilQuiet(t, h.client)

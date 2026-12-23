@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -65,7 +66,7 @@ func TestCursedWeaponGroundTimerWaitsForAHeldPickup(t *testing.T) {
 	ground.Release()
 
 	x, y, z := srv.PlayerPosition(t, id)
-	c.Send(encodeAction(ground.ObjectID(), int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(ground.ObjectID(), int32(x), int32(y), int32(z), false))
 	srv.AdvanceUntil(t, "weapon picked up", func() bool {
 		_, lying := srv.State.Object(ground.ObjectID())
 		return !lying

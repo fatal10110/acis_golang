@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -29,7 +30,7 @@ func isOwnerInteractFrame(frame []byte, ownerID int32, pet *summon.Actor) bool {
 func clickPetQueued(t *testing.T, h *petWorld, pet *summon.Actor, what string) {
 	t.Helper()
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	frames := h.srv.ReadQueued(t, h.client)
 	if !hasOpcode(frames, serverpackets.OpcodeActionFailed) {
 		t.Fatalf("pet click %s = opcodes %x, want ActionFailed", what, frameOpcodes(frames))
@@ -57,9 +58,9 @@ func queuePetInteractMidSwing(t *testing.T) (*petWorld, *summon.Actor) {
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: px + 30, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	for {
 		frame := mustRead(t, h.client, "owner swing")
 		if frame[0] == serverpackets.OpcodeAttack && wire.NewReader(frame[1:]).ReadInt32() == h.ownerID {
@@ -68,7 +69,7 @@ func queuePetInteractMidSwing(t *testing.T) (*petWorld, *summon.Actor) {
 	}
 
 	// Selecting the pet leaves the swing and the attack running.
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	h.srv.ReadQueued(t, h.client)
 	clickPetQueued(t, h, pet, "mid-swing")
 	return h, pet
@@ -136,7 +137,7 @@ func TestOwnedPetInteractMidCastRunsAtCastEnd(t *testing.T) {
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
 	placePet(t, pet, location.Location{X: px + 50, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 
 	h.client.Send(encodeRequestMagicSkillUse(longCastSkillID))

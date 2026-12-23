@@ -11,6 +11,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -70,7 +71,7 @@ func liveItemCount(t *testing.T, srv *gameservertest.Server, objID, templateID i
 func selectObject(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, playerID, objectID int32) {
 	t.Helper()
 	x, y, z := srv.PlayerPosition(t, playerID)
-	c.Send(encodeAction(objectID, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(objectID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 }
 
@@ -98,7 +99,7 @@ func TestPetScrollRevivesOwnDeadPet(t *testing.T) {
 	killPet(t, h, wolf)
 	selectObject(t, h.srv, h.client, h.ownerID, wolf.ObjectID())
 
-	h.client.Send(encodeUseItem(scroll, false))
+	h.client.Send(clientwire.UseItem(scroll, false))
 	frame := mustRead(t, h.client, "scroll MagicSkillUse")
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMagicSkillUse, "scroll MagicSkillUse")
 	r := wire.NewReader(frame[1:])
@@ -135,7 +136,7 @@ func TestPetScrollTargetRefusals(t *testing.T) {
 		t.Parallel()
 		h := bootOwnerWithCollarOpts(t, []gameservertest.Option{gameservertest.WithSkills(petScrollTable(t))},
 			seedItem{TemplateID: gameservertest.PetResurrectionScrollID, Count: 1})
-		h.client.Send(encodeUseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
+		h.client.Send(clientwire.UseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
 		assertOnlyFrame(t, h.client, serverpackets.SystemMessageInvalidTarget, "no-target scroll")
 		if got := liveItemCount(t, h.srv, h.ownerID, gameservertest.PetResurrectionScrollID); got != 1 {
 			t.Fatalf("scrolls = %d, want 1 kept", got)
@@ -149,7 +150,7 @@ func TestPetScrollTargetRefusals(t *testing.T) {
 		wolf, _ := h.spawnWolf(t)
 		drainUntilQuiet(t, h.client)
 		selectObject(t, h.srv, h.client, h.ownerID, wolf.ObjectID())
-		h.client.Send(encodeUseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
+		h.client.Send(clientwire.UseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
 		assertOnlyFrame(t, h.client, serverpackets.SystemMessageInvalidTarget, "living-pet scroll")
 		if got := liveItemCount(t, h.srv, h.ownerID, gameservertest.PetResurrectionScrollID); got != 1 {
 			t.Fatalf("scrolls = %d, want 1 kept", got)
@@ -162,12 +163,12 @@ func TestPetScrollTargetRefusals(t *testing.T) {
 			[]seedItem{{TemplateID: gameservertest.PetResurrectionScrollID, Count: 1}})
 		servitor := o.summonServitor(t)
 		x, y, z := servitor.Position()
-		o.client.Send(encodeAction(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
+		o.client.Send(clientwire.Action(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
 		readUntilOpcode(t, o.client, serverpackets.OpcodeMyTargetSelected, "servitor selected")
 		drainUntilQuiet(t, o.client)
 		o.killServitor(t, servitor)
 
-		o.client.Send(encodeUseItem(o.seeded[gameservertest.PetResurrectionScrollID][0], false))
+		o.client.Send(clientwire.UseItem(o.seeded[gameservertest.PetResurrectionScrollID][0], false))
 		assertSystemMessageSkill(t, mustRead(t, o.client, "dead-servitor scroll"), serverpackets.SystemMessageS1CannotBeUsed, petScrollSkillID, 1)
 		if queued := o.client.ReadQueued(); len(queued) != 0 {
 			t.Fatalf("dead-servitor scroll extra opcode = %#x, want none", queued[0][0])
@@ -191,7 +192,7 @@ func TestPetScrollWithoutSkillAnswersNothing(t *testing.T) {
 	drainUntilQuiet(t, h.client)
 	selectObject(t, h.srv, h.client, h.ownerID, h.ownerID)
 
-	h.client.Send(encodeUseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
+	h.client.Send(clientwire.UseItem(h.seeded[gameservertest.PetResurrectionScrollID][0], false))
 	if queued := h.client.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("scroll without skill answered opcode %#x, want nothing", queued[0][0])
 	}
@@ -223,7 +224,7 @@ func newPetScrollScene(t *testing.T) (*petRevivalScene, int32) {
 func (s *petRevivalScene) useScrollOn(t *testing.T, scroll, objectID int32) {
 	t.Helper()
 	selectObject(t, s.h.srv, s.healer, s.healerID, objectID)
-	s.healer.Send(encodeUseItem(scroll, false))
+	s.healer.Send(clientwire.UseItem(scroll, false))
 }
 
 // TestPetScrollRefusesOpenOffers: with a resurrection offer already open,

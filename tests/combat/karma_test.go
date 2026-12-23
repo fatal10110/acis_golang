@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -62,7 +63,7 @@ func TestKarmaBlocksRecallTeleportItemUse(t *testing.T) {
 	itemObjectID := srv.GiveItem(t, objID, recallItemTemplate, 5)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(itemObjectID, false))
+	c.Send(clientwire.UseItem(itemObjectID, false))
 	if queued := c.ReadQueued(); len(queued) != 0 {
 		t.Fatalf("karma-blocked item use reply = opcode %#x, want no reply (silent reject)", queued[0][0])
 	}
@@ -143,7 +144,7 @@ func TestPlayerKillGrantsPKKarma(t *testing.T) {
 // snapshot.
 func selectPlayerTarget(t *testing.T, c *scriptedClient, objectID int32) {
 	t.Helper()
-	c.Send(encodeAction(objectID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(objectID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "click ValidateLocation"), serverpackets.OpcodeValidateLocation, "click ValidateLocation")
 	frame := mustRead(t, c, "MyTargetSelected")
 	assertFrameOpcode(t, frame, serverpackets.OpcodeMyTargetSelected, "MyTargetSelected")

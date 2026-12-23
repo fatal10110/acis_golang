@@ -46,7 +46,7 @@ func TestSelectionAbortOnEquipRestoreReleasesThePlayer(t *testing.T) {
 	// template's full duration: the next login then pays the repeated-equip
 	// penalty, which is what makes its attach visible from outside.
 	startInWorld(t, c)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	drainUntilQuiet(t, c)
 	srv.ShadowItems.Tick()

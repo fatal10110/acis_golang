@@ -44,7 +44,7 @@ func TestShadowItemTickDuringSelectionDoesNotLoseItsExpiry(t *testing.T) {
 	// next login's repeated-equip minute leaves it one second, which the
 	// ItemList shows as 0 whole minutes.
 	startInWorld(t, c)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	drainUntilQuiet(t, c)
 	for i := 0; i < 239; i++ {

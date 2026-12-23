@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -15,7 +16,7 @@ func equipSword(t *testing.T, h *traders) int32 {
 	t.Helper()
 	sword := h.srv.GiveItem(t, h.firstID, swordID, 1)
 	h.enterAll(t)
-	h.first.Send(encodeUseItem(sword))
+	h.first.Send(clientwire.UseItem(sword, false))
 	h.srv.Settle(t)
 	drainFrames(t, h.first)
 	drainFrames(t, h.second)

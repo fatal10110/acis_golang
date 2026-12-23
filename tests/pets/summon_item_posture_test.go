@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -82,7 +83,7 @@ func TestCollarDuringSitDownIsHeldThenRefusedOnceSeated(t *testing.T) {
 	mpBefore := h.srv.PlayerCurrentMP(t, h.ownerID)
 	startOwnerSitDown(t, h)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, h.srv.ReadQueued(t, h.client), "collar mid sit-down")
 
 	h.srv.SettlePosture(t, h.ownerID)
@@ -110,7 +111,7 @@ func TestCollarDuringStandUpIsHeldUntilUp(t *testing.T) {
 	h := bootCollarSkill(t, summonCreature())
 	startOwnerStandUp(t, h)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, h.srv.ReadQueued(t, h.client), "collar mid stand-up")
 
 	// Well short of the stand-up's end the cast is still held.
@@ -156,7 +157,7 @@ func TestHeldCollarDestroyedBeforeUpIsRefused(t *testing.T) {
 	mpBefore := h.srv.PlayerCurrentMP(t, h.ownerID)
 	startOwnerStandUp(t, h)
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertHeldCollar(t, h, h.srv.ReadQueued(t, h.client), "collar mid stand-up")
 	h.client.Send(encodeRequestDestroyItem(h.collarID, 1))
 	h.srv.ReadQueued(t, h.client)
@@ -196,7 +197,7 @@ func TestSummonItemsDuringPostureTransitionProceed(t *testing.T) {
 			h := bootOwnerWithCollar(t, seedItem{TemplateID: treeKitID, Count: 1})
 			posture.start(t, h)
 
-			h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+			h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 			assertNoSittingRefusal(t, h.srv.ReadQueued(t, h.client), "tree kit mid "+posture.name)
 			if decorationCount(h) != 1 {
 				t.Fatalf("tree kit mid %s planted %d decorations, want 1", posture.name, decorationCount(h))
@@ -210,7 +211,7 @@ func TestSummonItemsDuringPostureTransitionProceed(t *testing.T) {
 			h := bootOwnerWithCollar(t, seedItem{TemplateID: wyvernCollarID, Count: 1})
 			posture.start(t, h)
 
-			h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+			h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 			assertNoSittingRefusal(t, readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "mount Ride"), "wyvern collar mid "+posture.name)
 			if !h.character(t).Mounted() {
 				t.Fatalf("wyvern collar mid %s did not mount", posture.name)
@@ -245,7 +246,7 @@ func TestSummonItemsWhileSeatedAnswerCannotMoveSitting(t *testing.T) {
 			}
 			sitOwner(t, h)
 
-			h.client.Send(encodeUseItem(used, false))
+			h.client.Send(clientwire.UseItem(used, false))
 			frames := drainFrames(t, h.client)
 			if len(frames) != 1 {
 				t.Fatalf("%s seated = opcodes %x, want CANT_MOVE_SITTING alone", tt.name, frameOpcodes(frames))
@@ -289,11 +290,11 @@ func TestCollarAttemptGateRefusesBeforeHoldOrStart(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			h := bootOwnerWithCollar(t, seedItem{TemplateID: gameservertest.FormalWearID, Count: 1})
-			h.client.Send(encodeUseItem(h.seededItem(t, gameservertest.FormalWearID), false))
+			h.client.Send(clientwire.UseItem(h.seededItem(t, gameservertest.FormalWearID), false))
 			drainUntilQuiet(t, h.client)
 			tt.start(t, h)
 
-			h.client.Send(encodeUseItem(h.collarID, false))
+			h.client.Send(clientwire.UseItem(h.collarID, false))
 			frames := h.srv.ReadQueued(t, h.client)
 			if got, want := frameOpcodes(frames), []byte{serverpackets.OpcodeSystemMessage, serverpackets.OpcodeActionFailed, serverpackets.OpcodeSystemMessage}; string(got) != string(want) {
 				t.Fatalf("collar in formal wear %s = opcodes %x, want %x", tt.name, got, want)

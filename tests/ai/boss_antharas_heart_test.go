@@ -21,6 +21,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/antharas"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -261,7 +262,7 @@ func enterHeart(t *testing.T, w *baiumWorld) [][]byte {
 	if got := baiumPageNames(w.talkTo(t, soleBaiumNPC(t, w, heartID))); !slices.Equal(got, []string{"13001-01.htm"}) {
 		t.Fatalf("the Heart's pages = %q, want its first page", got)
 	}
-	w.srv.Client.Send(encodeManagerBypass("Quest HeartOfWarding enter"))
+	w.srv.Client.Send(clientwire.Bypass("Quest HeartOfWarding enter"))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, w.srv.Client)
 }

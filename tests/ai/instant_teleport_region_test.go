@@ -6,9 +6,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // farJump is far enough to land outside the 3x3 block of regions around
@@ -19,12 +18,7 @@ const farJump = 6000
 // position update.
 func (w *warriorWorld) walkStep(t *testing.T, from, to location.Location) [][]byte {
 	t.Helper()
-	p := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int{to.X, to.Y, to.Z, from.X, from.Y, from.Z} {
-		p.WriteInt32(int32(v))
-	}
-	p.WriteInt32(1)
-	w.srv.Client.Send(p.Bytes())
+	w.srv.Client.Send(clientwire.MoveBackwardToLocation(to, from, 1))
 	w.srv.Settle(t)
 	w.srv.TickPositions()
 	return w.srv.ReadQueued(t, w.srv.Client)

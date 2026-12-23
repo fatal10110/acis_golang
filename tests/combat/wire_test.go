@@ -8,22 +8,13 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 func encodeLogout() []byte {
 	return wire.NewPacketWriter(clientpackets.OpcodeLogout).Bytes()
-}
-
-func encodeAction(objectID int32, x, y, z int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
 }
 
 // encodeAttackRequest mirrors the client's AttackRequest: the same
@@ -51,22 +42,9 @@ func encodeRequestChangeWaitType(stand bool) []byte {
 }
 
 func encodeMoveBackwardToLocation(targetX, targetY, targetZ int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(targetX)
-	w.WriteInt32(targetY)
-	w.WriteInt32(targetZ)
-	w.WriteInt32(10)
-	w.WriteInt32(20)
-	w.WriteInt32(30)
-	w.WriteInt32(1)
-	return w.Bytes()
-}
-
-func encodeUseItem(objectID int32, ctrl bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(wire.BoolInt32(ctrl))
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(
+		location.Location{X: int(targetX), Y: int(targetY), Z: int(targetZ)},
+		location.Location{X: 10, Y: 20, Z: 30}, 1)
 }
 
 func encodeRequestMagicSkillUse(skillID int32, ctrl, shift bool) []byte {

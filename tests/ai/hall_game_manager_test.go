@@ -21,6 +21,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/hall"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -210,13 +211,6 @@ func bootGameManager(t *testing.T, s gameManagerSetup) *warriorWorld {
 	return bootHalls(t, 0, s.draw, location.Location{}, raidBoot{opts: opts, ready: ready}, templates...)
 }
 
-// encodeManagerBypass is a RequestBypassToServer of command.
-func encodeManagerBypass(command string) []byte {
-	p := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	p.WriteString(command)
-	return p.Bytes()
-}
-
 // managerHTML returns the text of each NpcHtmlMessage among frames.
 func managerHTML(frames [][]byte) []string {
 	var out []string
@@ -277,7 +271,7 @@ func (w *warriorWorld) managerTalk(t *testing.T, f *npc.Folk) [][]byte {
 func (w *warriorWorld) managerCommand(t *testing.T, f *npc.Folk, command string) [][]byte {
 	t.Helper()
 	w.managerTalk(t, f)
-	w.srv.Client.Send(encodeManagerBypass("Quest GameManager " + command))
+	w.srv.Client.Send(clientwire.Bypass("Quest GameManager " + command))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, w.srv.Client)
 }

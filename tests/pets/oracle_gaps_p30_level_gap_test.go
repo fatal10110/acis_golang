@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -45,7 +46,7 @@ func bootGappedWolf(t *testing.T, petLevel int) (*petWorld, *summon.Actor, *npc.
 	}
 	hostile := h.srv.SpawnHostileNPC(t)
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 	return h, actor, hostile
 }

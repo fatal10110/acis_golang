@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -81,7 +82,7 @@ func TestGroundItemsRestartRoundTrip(t *testing.T) {
 	c2 := srv2.Client
 	startInWorld(t, c2)
 
-	c2.Send(encodeAction(groundID, spawnX, spawnY, spawnZ, false))
+	c2.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c2.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	assertFrameOpcode(t, c2.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	assertFrameOpcode(t, c2.Read(), serverpackets.OpcodeDeleteObject, "pickup DeleteObject")

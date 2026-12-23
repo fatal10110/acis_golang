@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -108,7 +109,7 @@ func TestHostileHPStatusFollowsTargetersAndBarSegments(t *testing.T) {
 	statuses, _ := statusFramesFor(t, c, id)
 	assertStatusFrames(t, "unwatched damage", statuses)
 
-	c.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	statuses, _ = statusFramesFor(t, c, id)
 	assertStatusFrames(t, "target select", statuses, statusFixture(id, wantMaxHP, 440, wantCurHP, 437))
 	drainUntilQuiet(t, w)
@@ -172,7 +173,7 @@ func TestPlayerStatusGoesOnlyToSelfWithCPAndMP(t *testing.T) {
 	})
 	player.SetSpawnProtection(false)
 	x, y, z := srv.PlayerPosition(t, objID)
-	w.Send(encodeAction(objID, int32(x), int32(y), int32(z), false))
+	w.Send(clientwire.Action(objID, int32(x), int32(y), int32(z), false))
 	statuses, _ := statusFramesFor(t, w, objID)
 	maxHP, curHP := int32(srv.PlayerMaxHP(t, objID)), int32(player.CurrentHP())
 	assertStatusFrames(t, "observer target select", statuses, statusFixture(objID, wantMaxHP, maxHP, wantCurHP, curHP))
@@ -224,7 +225,7 @@ func TestHostileHPStatusFramesAreOwnedPerTargeter(t *testing.T) {
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
 	for _, client := range []*scriptedClient{c, w} {
-		client.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+		client.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	}
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
@@ -257,7 +258,7 @@ func TestHostileSetHPRefreshesTargeterBar(t *testing.T) {
 	id := hostile.ObjectID()
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
-	c.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	drainUntilQuiet(t, c)
 
 	// 430 <= dec 438.75: sent; checks move to dec=430, inc=431.25.
@@ -318,7 +319,7 @@ func TestHostileMPChangeReEvaluatesTargeterBar(t *testing.T) {
 	}
 	drainUntilQuiet(t, c)
 	drainUntilQuiet(t, w)
-	c.Send(encodeAction(id, hostileX, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(id, hostileX, hostileY, hostileZ, false))
 	drainUntilQuiet(t, c)
 
 	for _, step := range []struct {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -54,7 +55,7 @@ func TestItemPassiveStatChangesSendOwnUserInfo(t *testing.T) {
 		t.Fatal("EnterWorld burst has no UserInfo")
 	}
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	on := collectUntilQuiet(t, c)
 	if got, want := statUserInfoHPs(t, on), []int32{baseHP + riggedSwordHPBonus, baseHP + riggedSwordHPBonus + riggedSwordPassiveHP}; !slices.Equal(got, want) {
 		t.Fatalf("equip stat UserInfo MaxHPs = %v, want %v (item, then its skill)", got, want)
@@ -62,7 +63,7 @@ func TestItemPassiveStatChangesSendOwnUserInfo(t *testing.T) {
 	srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	off := collectUntilQuiet(t, c)
 	if got, want := statUserInfoHPs(t, off), []int32{baseHP + riggedSwordPassiveHP, baseHP}; !slices.Equal(got, want) {
 		t.Fatalf("unequip stat UserInfo MaxHPs = %v, want %v (item gone with the passive left, then the passive gone)", got, want)

@@ -9,9 +9,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -63,12 +63,7 @@ func (m *match) pickUpZariche(t *testing.T, p *competitor) {
 	if ground == nil {
 		t.Fatal("no Zariche on the ground")
 	}
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	for _, v := range []int{int(ground.ObjectID()), x, y, z} {
-		w.WriteInt32(int32(v))
-	}
-	w.WriteUint8(0)
-	p.c.Send(w.Bytes())
+	p.c.Send(clientwire.Action(ground.ObjectID(), int32(x), int32(y), int32(z), false))
 	m.srv.Settle(t)
 	m.read(t)
 	if c, ok := m.character(t, p).(interface{ CursedWeaponID() int32 }); !ok || c.CursedWeaponID() != zaricheID {

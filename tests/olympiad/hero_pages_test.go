@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -41,12 +42,6 @@ func seedStatements(t *testing.T, stmts []string) func(*sql.DB) {
 	}
 }
 
-func encodeHeroBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 func encodeWriteHeroWords(message string) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeExtended)
 	w.WriteUint16(clientpackets.OpcodeRequestWriteHeroWords)
@@ -58,7 +53,7 @@ func encodeWriteHeroWords(message string) []byte {
 // answers with, from no object; "" when nothing answers.
 func heroPage(t *testing.T, c *testsupport.ScriptedClient, command string) string {
 	t.Helper()
-	c.Send(encodeHeroBypass(command))
+	c.Send(clientwire.Bypass(command))
 	frames := drainFrames(t, c)
 	if len(frames) == 0 {
 		return ""

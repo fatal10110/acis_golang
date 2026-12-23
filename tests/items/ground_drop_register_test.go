@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -167,7 +168,7 @@ func TestPickedItemNeverSavedOrRestoredTwice(t *testing.T) {
 	picked := soleGroundObjectID(t, srv)
 	pickedSnap := srv.GroundItems.Snapshots(nil)[0]
 
-	c.Send(encodeAction(picked, spawnX, spawnY, spawnZ, false))
+	c.Send(clientwire.Action(picked, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	drainUntilQuiet(t, c)

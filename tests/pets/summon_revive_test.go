@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/vitals"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -81,7 +82,7 @@ func bootResurrectingPetOwner(t *testing.T, exp int64, extra ...gameservertest.O
 func castResurrection(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, casterID, objectID int32) {
 	t.Helper()
 	x, y, z := srv.PlayerPosition(t, casterID)
-	c.Send(encodeAction(objectID, int32(x), int32(y), int32(z), false))
+	c.Send(clientwire.Action(objectID, int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, c)
 	c.Send(encodeRequestMagicSkillUse(petResurrectSkillID))
 	srv.Settle(t)

@@ -21,6 +21,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/boss/valakas"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/ai/defaultnpc"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -211,7 +212,7 @@ func enterVolcano(t *testing.T, w *baiumWorld) [][]byte {
 	if got := baiumPageNames(w.talkTo(t, soleBaiumNPC(t, w, volcanoID))); !slices.Equal(got, []string{"heart_of_volcano001.htm"}) {
 		t.Fatalf("the Heart's pages = %q, want its first page", got)
 	}
-	w.srv.Client.Send(encodeManagerBypass("Quest HeartOfVolcano enter"))
+	w.srv.Client.Send(clientwire.Bypass("Quest HeartOfVolcano enter"))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, w.srv.Client)
 }

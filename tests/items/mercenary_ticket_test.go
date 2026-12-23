@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -130,7 +131,7 @@ func bootTicketWorld(t *testing.T, s ticketSetup, extra ...gameservertest.Option
 // was sent.
 func (w *castleWorld) useTicket(t *testing.T, objectID int32) [][]byte {
 	t.Helper()
-	w.leader.Send(encodeUseItem(objectID, false))
+	w.leader.Send(clientwire.UseItem(objectID, false))
 	return collectFrames(w.leader)
 }
 
@@ -274,14 +275,14 @@ func TestMercenaryTicketPlacement(t *testing.T) {
 	}
 
 	// The game master, no lord of Gludio, may not pick the ticket up.
-	w.gm.Send(encodeAction(clericGround, 0, 0, 0, false))
+	w.gm.Send(clientwire.Action(clericGround, 0, 0, 0, false))
 	gmFrames := collectFrames(w.gm)
 	if len(gmFrames) != 2 || systemMessageID(t, gmFrames[0]) != serverpackets.SystemMessageNotMercenaryOfOwnCastleCannotCancelPositioning || gmFrames[1][0] != serverpackets.OpcodeActionFailed {
 		t.Fatalf("game master's pickup: opcodes %x, want the not-your-mercenary message then ActionFailed", opcodesOf(gmFrames))
 	}
 
 	// The lord picks it up: it no longer counts.
-	w.leader.Send(encodeAction(clericGround, 0, 0, 0, false))
+	w.leader.Send(clientwire.Action(clericGround, 0, 0, 0, false))
 	w.srv.SettlePickup(t, w.leaderID)
 	drainUntilQuiet(t, w.leader)
 	drainUntilQuiet(t, w.gm)

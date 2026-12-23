@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -25,13 +26,7 @@ func encodeRequestActionUse(actionID int32) []byte {
 }
 
 func encodeAction(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(spawnX)
-	w.WriteInt32(spawnY)
-	w.WriteInt32(spawnZ)
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, spawnX, spawnY, spawnZ, false)
 }
 
 // sellRow is one SetPrivateStoreListSell or RequestPrivateStoreBuy row:

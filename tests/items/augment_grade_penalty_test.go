@@ -11,6 +11,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -110,7 +111,7 @@ func TestAugmentedWeaponAboveExpertiseCountsAugmentationOnce(t *testing.T) {
 	c := srv.Client
 	bare := srv.PlayerMaxHP(t, objID)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	on := collectUntilQuiet(t, c)
 	if etc := etcStatusFrames(on); len(etc) != 1 || !etcStatusGradePenalty(t, etc[0]) {
 		t.Fatalf("equip frames %x: want one EtcStatusUpdate showing the grade penalty", testsupport.FrameOpcodes(on))
@@ -138,7 +139,7 @@ func TestAugmentedWeaponFollowsExpertiseWhileWorn(t *testing.T) {
 	srv, objID, weapon := bootAugmentedGradeWeapon(t)
 	c := srv.Client
 	bare19 := srv.PlayerMaxHP(t, objID)
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	drainUntilQuiet(t, c)
 	if got, want := srv.PlayerMaxHP(t, objID), bare19+gradeWeaponHP+gradeAugmentHP; got != want {
 		t.Fatalf("max HP wearing the weapon above Expertise = %d, want %d", got, want)

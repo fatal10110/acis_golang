@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -47,7 +48,7 @@ func bootGearOwner(t *testing.T, npcID int, seeds ...seedItem) *petWorld {
 // requires the refusal message alone, with the item still the owner's.
 func (h *petWorld) requireOwnerUseRefused(t *testing.T, templateID int32, messageID int) {
 	t.Helper()
-	frames := h.sendAndTick(t, encodeUseItem(h.seededItem(t, templateID), false))
+	frames := h.sendAndTick(t, clientwire.UseItem(h.seededItem(t, templateID), false))
 	if len(frames) != 1 {
 		t.Fatalf("refused pet item use sent %x, want the refusal message alone", frameOpcodes(frames))
 	}
@@ -71,7 +72,7 @@ func TestOwnerUsePetWeaponPutsItOnThePet(t *testing.T) {
 	h.settleInventoryUpdates(t)
 	weaponID := h.seededItem(t, fixturePetWeaponID)
 
-	frames := h.sendAndTick(t, encodeUseItem(weaponID, false))
+	frames := h.sendAndTick(t, clientwire.UseItem(weaponID, false))
 	put := findSystemMessage(t, frames, serverpackets.SystemMessagePetPutOnS1)
 	if put == nil {
 		t.Fatalf("use frames = %x, want PET_PUT_ON_S1", frameOpcodes(frames))

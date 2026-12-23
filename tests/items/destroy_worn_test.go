@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -83,7 +84,7 @@ func TestDestroyWornOverGradeWeaponClearsGradePenalty(t *testing.T) {
 	sword := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	equipFrames := collectUntilQuiet(t, c)
 	if etc := etcStatusFrames(equipFrames); len(etc) != 1 || !etcStatusGradePenalty(t, etc[0]) {
 		t.Fatalf("equip EtcStatusUpdate frames = %d, want one showing the grade penalty", len(etc))
@@ -136,7 +137,7 @@ func TestDestroyWornItemResendsStorageLimit(t *testing.T) {
 	armor := srv.GiveItem(t, objID, inventoryLimitArmorID, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(armor, false))
+	c.Send(clientwire.UseItem(armor, false))
 	assertStorageLimitAfterUserInfo(t, collectUntilQuiet(t, c), 85)
 	srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, c)
@@ -184,7 +185,7 @@ func TestDestroyWornArrowsOnlyWhenWholeStackGoes(t *testing.T) {
 // InventoryUpdate.
 func wearAndSettle(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, objectID int32) {
 	t.Helper()
-	c.Send(encodeUseItem(objectID, false))
+	c.Send(clientwire.UseItem(objectID, false))
 	readSkippingEquipNoise(t, c, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, objectID, 1)

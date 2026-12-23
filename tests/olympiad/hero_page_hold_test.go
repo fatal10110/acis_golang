@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -32,7 +33,7 @@ func TestHeroPageNameHoldsNoQueue(t *testing.T) {
 	id := srv.SoleObjectID(t)
 
 	release := srv.LockTable(t, "characters")
-	c.Send(encodeHeroBypass("_diary?class=88&page=1"))
+	c.Send(clientwire.Bypass("_diary?class=88&page=1"))
 	srv.AwaitLockWait(t, "SELECT obj_Id, char_name")
 	srv.AwaitQueueRuns(t, id)
 	release()

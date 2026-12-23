@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -34,7 +35,7 @@ func TestAttackApproachTracksMovedTarget(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "MoveToPawn"), serverpackets.OpcodeMoveToPawn, "approach")
 
 	mover := srv.PlayerMove(t, objID)
@@ -80,7 +81,7 @@ func rethinkApproach(t *testing.T, seed func(srv *gameservertest.Server, objID i
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertFrameOpcode(t, mustRead(t, c, "MoveToPawn"), serverpackets.OpcodeMoveToPawn, "approach")
 	for range 3 {
 		srv.TickPositions()
@@ -139,7 +140,7 @@ func TestAttackClickMidApproachResendsMoveToPawn(t *testing.T) {
 	// Some of the walk passes after the last position update.
 	srv.Advance(t, 300*time.Millisecond)
 
-	c.Send(encodeAction(hostileID, int32(before.X), int32(before.Y), int32(before.Z), false))
+	c.Send(clientwire.Action(hostileID, int32(before.X), int32(before.Y), int32(before.Z), false))
 	srv.Settle(t)
 	here := srv.PlayerMove(t, objID).Position()
 	if here.X <= before.X || here.Y != before.Y {
@@ -163,7 +164,7 @@ func TestWeaponEquipMidApproachResendsMoveToPawn(t *testing.T) {
 		sword = srv.GiveItem(t, objID, 30, 1)
 	})
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	srv.Settle(t)
 	here := srv.PlayerMove(t, objID).Position()
 	frames := readQuiet(c)
@@ -220,7 +221,7 @@ func TestAttackApproachStopsAtWall(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	approach := mustRead(t, c, "MoveToPawn")
 	assertFrameOpcode(t, approach, serverpackets.OpcodeMoveToPawn, "approach")
 	if i := pawnMoveFrom([][]byte{approach}, 0, objID, hostile.ObjectID(), physicalAttackRange(t, srv, objID), playerOrigin); i < 0 {

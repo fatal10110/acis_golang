@@ -15,6 +15,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -66,7 +67,7 @@ func TestEscapeScrollRecallsToTown(t *testing.T) {
 	startInWorld(t, c)
 	homeX, homeY, _ := srv.PlayerPosition(t, objID)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertMagicSkillUseSelf(t, c.Read(), objID, 2013, 1, 20000, 0)
 
 	srv.Advance(t, 19*time.Second)

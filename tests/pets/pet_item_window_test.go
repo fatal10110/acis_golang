@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -143,7 +144,7 @@ const enchantScrollID = int32(955)
 // selection active, and consumes the selection prompt pair.
 func (h *petWorld) selectEnchantScroll(t *testing.T) {
 	t.Helper()
-	h.client.Send(encodeUseItem(h.seededItem(t, enchantScrollID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, enchantScrollID), false))
 	assertStaticSystemMessage(t, mustRead(t, h.client, "SELECT_ITEM_TO_ENCHANT"), serverpackets.SystemMessageSelectItemToEnchant)
 	assertFrameOpcode(t, mustRead(t, h.client, "ChooseInventoryItem"), serverpackets.OpcodeChooseInventoryItem, "ChooseInventoryItem")
 }

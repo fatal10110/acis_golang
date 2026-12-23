@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -66,7 +67,7 @@ func TestWyvernRiderUsesMountFootprint(t *testing.T) {
 		t.Fatalf("attacker at %d reaches the unmounted player, want out of range", offset)
 	}
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "Ride broadcast")
 	readUntilOpcode(t, h.client, serverpackets.OpcodeUserInfo, "mounted UserInfo")
 
@@ -94,7 +95,7 @@ func TestWyvernRiderCannotAttack(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: px + 20, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "Ride broadcast")
 	drainUntilQuiet(t, h.client)
 
@@ -106,10 +107,10 @@ func TestWyvernRiderCannotAttack(t *testing.T) {
 		t.Fatalf("wyvern rider %T AttackDisabled() = false, want true", obj)
 	}
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
 	before := hostile.CurrentHP()
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeActionFailed, "rider attack ActionFailed")
 	frames = append(frames, drainFrames(t, h.client)...)
 	for _, f := range frames {
@@ -132,12 +133,12 @@ func TestMountedPlayerCannotEquipWeapon(t *testing.T) {
 		gameservertest.WithNPCs(npc.NewTable([]*npc.Template{wolfTemplate(), treeTemplate(), wyvernTemplate()})),
 	}, seedItem{TemplateID: wyvernCollarID, Count: 1}, seedItem{TemplateID: swordID, Count: 1})
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "Ride broadcast")
 	drainUntilQuiet(t, h.client)
 
 	sword := h.seededItem(t, swordID)
-	h.client.Send(encodeUseItem(sword, false))
+	h.client.Send(clientwire.UseItem(sword, false))
 	assertStaticSystemMessage(t, mustRead(t, h.client, "mounted equip refusal"), serverpackets.SystemMessageCannotEquipItemDueToBadCondition)
 	if extra := drainFrames(t, h.client); len(extra) != 0 {
 		t.Fatalf("mounted equip refusal sent %d more frames (first opcode %#x), want none", len(extra), extra[0][0])

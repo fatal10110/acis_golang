@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
 )
@@ -73,7 +74,7 @@ func TestSwingAbortedAtItsHitIdlesThePlayer(t *testing.T) {
 	hitAt := time.Duration(playerAttackMillis(t, srv, objID)/2) * time.Millisecond
 
 	targetHostile(t, c, hostile.ObjectID())
-	c.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	// The read stops at the Attack, so the clock stands at the swing's start.
 	readUntilOwnAttack(t, c, objID, "the swing")
 	if !hostile.Die(nil, nil) {

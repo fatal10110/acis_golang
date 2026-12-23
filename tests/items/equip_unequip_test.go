@@ -7,6 +7,7 @@ import (
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	sqltest "github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -29,7 +30,7 @@ func TestEquipUnequipRoundTrip(t *testing.T) {
 	weapon := srv.GiveItem(t, objID, 30, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	e := readInventoryUpdateFor(t, c, weapon, 1)
@@ -84,7 +85,7 @@ func TestUnequipMessageReflectsEnchantLevel(t *testing.T) {
 			startInWorld(t, c)
 
 			// Equip first so unequip has something on the paperdoll.
-			c.Send(encodeUseItem(chest, false))
+			c.Send(clientwire.UseItem(chest, false))
 			assertFrameOpcode(t, readSkippingEquipNoise(t, c, "equip UserInfo"), serverpackets.OpcodeUserInfo, "equip UserInfo")
 			srv.InventoryUpdates.Tick()
 			readInventoryUpdateFor(t, c, chest, 1)
@@ -151,7 +152,7 @@ func TestDeadPlayerItemGates(t *testing.T) {
 	}
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	readSkippingEquipNoise(t, c, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)
@@ -159,7 +160,7 @@ func TestDeadPlayerItemGates(t *testing.T) {
 
 	srv.MarkPlayerDead(t, objID)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "dead use gate")
 	barrier(t, c)
 
@@ -238,7 +239,7 @@ func TestEquipBroadcastsCharInfoToObservers(t *testing.T) {
 	drainUntilQuiet(t, observer)
 	drainUntilQuiet(t, c)
 
-	c.Send(encodeUseItem(weapon, false))
+	c.Send(clientwire.UseItem(weapon, false))
 	readSkippingEquipNoise(t, c, "equip UserInfo")
 	srv.InventoryUpdates.Tick()
 	readInventoryUpdateFor(t, c, weapon, 1)
@@ -297,7 +298,7 @@ func TestUnequipDuringCastIsRejected(t *testing.T) {
 	scroll := srv.GiveItem(t, objID, 736, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMagicSkillUse, "scroll cast")
 	c.Read() // MagicSkillLaunched
 

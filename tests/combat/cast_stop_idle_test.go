@@ -142,10 +142,10 @@ func TestCastStopWalksThenStopsForQueuedAttackOutOfReach(t *testing.T) {
 	drainUntilQuiet(t, c)
 	// The far monster becomes the selection mid-cast; the second click
 	// queues the attack on it.
-	c.Send(encodeAction(far.ObjectID(), hostileX+400, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(far.ObjectID(), hostileX+400, hostileY, hostileZ, false))
 	readUntil(t, c, serverpackets.OpcodeMyTargetSelected, "far monster selection")
 	drainUntilQuiet(t, c)
-	c.Send(encodeAction(far.ObjectID(), hostileX+400, hostileY, hostileZ, false))
+	c.Send(clientwire.Action(far.ObjectID(), hostileX+400, hostileY, hostileZ, false))
 	assertFrameOpcode(t, mustRead(t, c, "mid-cast attack ActionFailed"), serverpackets.OpcodeActionFailed, "mid-cast attack ActionFailed")
 
 	stopCastOnQueue(t, pc)

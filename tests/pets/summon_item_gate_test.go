@@ -9,6 +9,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -24,9 +25,9 @@ func startOwnerSwing(t *testing.T, h *petWorld) {
 	px, py, pz := h.srv.PlayerPosition(t, h.ownerID)
 	hostile := h.srv.SpawnHostileNPCAt(t, location.Location{X: px + 30, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainUntilQuiet(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	for {
 		frame := mustRead(t, h.client, "owner swing")
 		if frame[0] == serverpackets.OpcodeAttack && wire.NewReader(frame[1:]).ReadInt32() == h.ownerID {
@@ -63,7 +64,7 @@ func TestSummonItemsMidSwingAnswerCannotSummonInCombat(t *testing.T) {
 			}
 			startOwnerSwing(t, h)
 
-			h.client.Send(encodeUseItem(used, false))
+			h.client.Send(clientwire.UseItem(used, false))
 			frames := h.srv.ReadQueued(t, h.client)
 			if len(frames) == 0 {
 				t.Fatalf("%s mid-swing: no answer", tt.name)
@@ -110,7 +111,7 @@ func TestWyvernCollarInStanceWithoutSwingMounts(t *testing.T) {
 		t.Fatalf("owner after the hit: in combat %v dead %v, want in combat and alive", rider.InCombat(), rider.Dead())
 	}
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeRide, "mount Ride")
 	for _, f := range frames {
 		if f[0] == serverpackets.OpcodeSystemMessage && wire.NewReader(f[1:]).ReadInt32() == serverpackets.SystemMessageYouCannotSummonInCombat {
@@ -151,7 +152,7 @@ func TestCollarCastStartPrecedesSummonAPet(t *testing.T) {
 	t.Parallel()
 	h := bootCollarSkill(t, summonCreature())
 
-	h.client.Send(encodeUseItem(h.collarID, false))
+	h.client.Send(clientwire.UseItem(h.collarID, false))
 	assertFrameOpcode(t, mustRead(t, h.client, "collar MagicSkillUse"), serverpackets.OpcodeMagicSkillUse, "collar MagicSkillUse")
 	gauge := mustRead(t, h.client, "collar SetupGauge")
 	assertFrameOpcode(t, gauge, serverpackets.OpcodeSetupGauge, "collar SetupGauge")
@@ -181,7 +182,7 @@ func TestRefusedCollarCastStillSendsSummonAPet(t *testing.T) {
 		h.spawnWolf(t)
 		h.returnPet(t)
 
-		h.client.Send(encodeUseItem(h.collarID, false))
+		h.client.Send(clientwire.UseItem(h.collarID, false))
 		frames := drainFrames(t, h.client)
 		if got, want := frameOpcodes(frames), []byte{serverpackets.OpcodeSystemMessage, serverpackets.OpcodeActionFailed, serverpackets.OpcodeSystemMessage}; string(got) != string(want) {
 			t.Fatalf("collar on reuse = opcodes %x, want %x", got, want)
@@ -198,7 +199,7 @@ func TestRefusedCollarCastStillSendsSummonAPet(t *testing.T) {
 		summon.MPConsume = 100_000
 		h := bootCollarSkill(t, summon)
 
-		h.client.Send(encodeUseItem(h.collarID, false))
+		h.client.Send(clientwire.UseItem(h.collarID, false))
 		frames := drainFrames(t, h.client)
 		if got, want := frameOpcodes(frames), []byte{serverpackets.OpcodeSystemMessage, serverpackets.OpcodeSystemMessage}; string(got) != string(want) {
 			t.Fatalf("collar short of MP = opcodes %x, want NOT_ENOUGH_MP then SUMMON_A_PET", got)
@@ -231,7 +232,7 @@ func TestRefusedCollarCastStillSendsSummonAPet(t *testing.T) {
 		runOn(t, h.srv.PlayerQueue(t, h.ownerID), func() { owner.EffectList().Add(mute) })
 		drainUntilQuiet(t, h.client)
 
-		h.client.Send(encodeUseItem(h.collarID, false))
+		h.client.Send(clientwire.UseItem(h.collarID, false))
 		frames := drainFrames(t, h.client)
 		if got, want := frameOpcodes(frames), []byte{serverpackets.OpcodeSystemMessage}; string(got) != string(want) {
 			t.Fatalf("muted collar = opcodes %x, want SUMMON_A_PET alone", got)

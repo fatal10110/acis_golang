@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // enterVortex opens the Angelic Vortex's page, asks it for the way up and
@@ -36,7 +37,7 @@ func (w *baiumWorld) openVortex(t *testing.T) {
 // frames of the answer.
 func (w *baiumWorld) askVortexEntry(t *testing.T) [][]byte {
 	t.Helper()
-	w.srv.Client.Send(encodeManagerBypass("Quest BaiumAngelicVortex enter"))
+	w.srv.Client.Send(clientwire.Bypass("Quest BaiumAngelicVortex enter"))
 	w.srv.Settle(t)
 	return w.srv.ReadQueued(t, w.srv.Client)
 }

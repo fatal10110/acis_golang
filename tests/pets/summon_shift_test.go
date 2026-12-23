@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -28,7 +29,7 @@ func encodeRequestActionUseShift(actionID int32, ctrl, shift bool) []byte {
 // commandAt selects targetID at at and presses actionID with shift.
 func (h *petWorld) commandAt(t *testing.T, targetID int32, at location.Location, actionID int32, shift bool) {
 	t.Helper()
-	h.client.Send(encodeAction(targetID, int32(at.X), int32(at.Y), int32(at.Z), false))
+	h.client.Send(clientwire.Action(targetID, int32(at.X), int32(at.Y), int32(at.Z), false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUseShift(actionID, false, shift))
 	h.handled(t)
@@ -151,7 +152,7 @@ func TestShiftStrikeOutOfRangeGoesIdle(t *testing.T) {
 	hostile := h.srv.SpawnHostileNPCAt(t, farHostileAt)
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(farHostileAt.X), int32(farHostileAt.Y), int32(farHostileAt.Z), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(farHostileAt.X), int32(farHostileAt.Y), int32(farHostileAt.Z), false))
 	drainFrames(t, h.client)
 	h.client.Send(encodeRequestActionUseShift(wolfStrikeAction, false, true))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeActionFailed, "strike ActionFailed")

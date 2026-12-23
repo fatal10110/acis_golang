@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -150,7 +151,7 @@ func TestBowShotWithoutReclickSendsNoActionFailed(t *testing.T) {
 // behind the cast as the next CAST intention and answered with ActionFailed.
 func queueItemCastMidCast(t *testing.T, c *scriptedClient, scroll int32) {
 	t.Helper()
-	c.Send(encodeUseItem(scroll, false))
+	c.Send(clientwire.UseItem(scroll, false))
 	readUntil(t, c, serverpackets.OpcodeActionFailed, "queued item cast ActionFailed")
 }
 

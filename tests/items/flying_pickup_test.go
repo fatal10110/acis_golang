@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -59,7 +60,7 @@ func TestFlyingPlayerClickOnGroundItemAnswersActionFailed(t *testing.T) {
 			what string
 			id   int32
 		}{{"adena", adena}, {"mercenary ticket", ticket}} {
-			rider.client.Send(encodeAction(target.id, 0, 0, 0, false))
+			rider.client.Send(clientwire.Action(target.id, 0, 0, 0, false))
 			frames := collectFrames(rider.client)
 			if len(frames) != 1 || frames[0][0] != serverpackets.OpcodeActionFailed {
 				t.Fatalf("flying %s's click on the %s: opcodes %x, want ActionFailed alone", rider.name, target.what, opcodesOf(frames))

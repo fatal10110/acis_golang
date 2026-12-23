@@ -38,7 +38,7 @@ func TestSpecialChristmasTreeAura(t *testing.T) {
 	t.Parallel()
 	h, far, farClient := bootChristmasTree(t, true)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	placed := drainFrames(t, h.client)
 	if len(placed) == 0 || placed[0][0] != serverpackets.OpcodeNPCInfo {
 		t.Fatal("placing the special tree did not show its NpcInfo first")
@@ -120,7 +120,7 @@ func TestPlainChristmasTreeHasNoAura(t *testing.T) {
 	t.Parallel()
 	h, _, _ := bootChristmasTree(t, false)
 
-	h.client.Send(encodeUseItem(h.seededItem(t, treeKitID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, treeKitID), false))
 	placed := drainFrames(t, h.client)
 	if len(placed) == 0 || placed[0][0] != serverpackets.OpcodeNPCInfo {
 		t.Fatal("placing the plain tree did not show its NpcInfo first")

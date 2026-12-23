@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -61,7 +62,7 @@ func TestWyvernRiderFramesCarryTheWyvernsBody(t *testing.T) {
 		t.Fatalf("unmounted body = %v/%v, want it to differ from the wyvern's", ownRadius, ownHeight)
 	}
 
-	h.client.Send(encodeUseItem(h.seededItem(t, wyvernCollarID), false))
+	h.client.Send(clientwire.UseItem(h.seededItem(t, wyvernCollarID), false))
 	frames := readUntilOpcode(t, h.client, serverpackets.OpcodeSetupGauge, "feed gauge")
 	var userInfos [][]byte
 	for _, f := range frames {

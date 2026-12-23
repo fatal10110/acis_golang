@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -84,7 +85,7 @@ func bootFollowUpCaster(t *testing.T) followUpCaster {
 // may be interleaved with the selection's replies.
 func (f followUpCaster) selectAmidFrames(t *testing.T, id int32) {
 	t.Helper()
-	f.c.Send(encodeAction(id, int32(f.origin.X), int32(f.origin.Y), int32(f.origin.Z), false))
+	f.c.Send(clientwire.Action(id, int32(f.origin.X), int32(f.origin.Y), int32(f.origin.Z), false))
 	for i := 0; i < 100; i++ {
 		frame := f.c.ReadWithTimeout(time.Second)
 		if frame == nil {
@@ -103,7 +104,7 @@ func (f followUpCaster) attackMonster(t *testing.T, id int32) {
 	t.Helper()
 	f.selectAmidFrames(t, id)
 	drainUntilQuiet(t, f.c)
-	f.c.Send(encodeAction(id, int32(f.origin.X), int32(f.origin.Y), int32(f.origin.Z), false))
+	f.c.Send(clientwire.Action(id, int32(f.origin.X), int32(f.origin.Y), int32(f.origin.Z), false))
 	if got := f.nextAttackTarget(t, "first swing"); got != id {
 		t.Fatalf("first swing target = %d, want %d", got, id)
 	}
@@ -223,7 +224,7 @@ func TestNextActionAttackItemSkillRefusedForMPStillAttacks(t *testing.T) {
 	f.selectAmidFrames(t, f.a)
 	drainUntilQuiet(t, f.c)
 
-	f.c.Send(encodeUseItem(f.scroll, false))
+	f.c.Send(clientwire.UseItem(f.scroll, false))
 	refusal := readUntil(t, f.c, serverpackets.OpcodeSystemMessage, "NOT_ENOUGH_MP")[0]
 	if got := wireReader(refusal[1:]).ReadInt32(); got != int32(serverpackets.SystemMessageNotEnoughMP) {
 		t.Fatalf("refusal system message = %d, want NOT_ENOUGH_MP (%d)", got, serverpackets.SystemMessageNotEnoughMP)

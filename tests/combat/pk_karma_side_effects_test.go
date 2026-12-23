@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -128,7 +129,7 @@ func bootPKKillSceneSeeded(t *testing.T, karma int, extra []gameservertest.Optio
 	inv := obj.(interface {
 		Inventory() *itemcontainer.Inventory
 	}).Inventory()
-	c.Send(encodeUseItem(knifeObjID, false))
+	c.Send(clientwire.UseItem(knifeObjID, false))
 	srv.AdvanceUntil(t, "knife equipped", func() bool { return inv.ItemByObjectID(knifeObjID).Equipped() })
 	killer := obj.(task.PvPFlagActor)
 	runOnKiller := func(fn func()) {

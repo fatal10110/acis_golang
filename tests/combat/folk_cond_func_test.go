@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
@@ -81,7 +82,7 @@ func TestBehindGatedCritFuncAgainstFolkTarget(t *testing.T) {
 			})
 			drainUntilQuiet(t, c)
 
-			c.Send(encodeAction(folk.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
+			c.Send(clientwire.Action(folk.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 			drainUntilQuiet(t, c)
 			c.Send(encodeAttackRequest(folk.ObjectID(), int32(at.X), int32(at.Y), int32(at.Z), false))
 			hit, _ := firstHitFeedback(t, c, objID)

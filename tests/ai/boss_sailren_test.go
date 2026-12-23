@@ -22,6 +22,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -307,7 +308,7 @@ func (w *sailrenWorld) joinMate(t *testing.T, at location.Location) sailrenMate 
 	w.srv.ReadQueued(t, m.c)
 	w.srv.ReadQueued(t, w.srv.Client)
 
-	w.srv.Client.Send(encodeJoinParty("Mate"))
+	w.srv.Client.Send(clientwire.JoinParty("Mate", 0))
 	w.srv.ReadQueued(t, m.c)
 	m.c.Send(encodeAnswerJoinParty(1))
 	w.srv.ReadQueued(t, m.c)
@@ -374,7 +375,7 @@ func (w *sailrenWorld) enter(t *testing.T, c *testsupport.ScriptedClient, event 
 	if got := baiumPageNames(w.srv.ReadQueued(t, c)); len(got) == 0 || slices.ContainsFunc(got, func(p string) bool { return p != "32109" }) {
 		t.Fatalf("the statue's first pages = %q, want its own", got)
 	}
-	c.Send(encodeManagerBypass("Quest StatueOfShilen " + event))
+	c.Send(clientwire.Bypass("Quest StatueOfShilen " + event))
 	w.srv.Settle(t)
 	return baiumPageNames(w.srv.ReadQueued(t, c))
 }
@@ -391,7 +392,7 @@ func (w *sailrenWorld) wantPage(t *testing.T, c *testsupport.ScriptedClient, eve
 // last showed, and returns the names of the pages it answered with.
 func (w *sailrenWorld) bypass(t *testing.T, c *testsupport.ScriptedClient, event string) []string {
 	t.Helper()
-	c.Send(encodeManagerBypass("Quest StatueOfShilen " + event))
+	c.Send(clientwire.Bypass("Quest StatueOfShilen " + event))
 	w.srv.Settle(t)
 	return baiumPageNames(w.srv.ReadQueued(t, c))
 }
@@ -491,7 +492,7 @@ func TestStatueOfShilenLetsThePartyIn(t *testing.T) {
 	}
 	w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.ReadQueued(t, mate.c)
-	w.srv.Client.Send(encodeManagerBypass("Quest StatueOfShilen enter"))
+	w.srv.Client.Send(clientwire.Bypass("Quest StatueOfShilen enter"))
 	w.srv.Settle(t)
 	roles := map[int32]string{w.player.ObjectID(): "player", mate.id: "mate"}
 	wantAntharasFrames(t, "enter", w.srv.ReadQueued(t, w.srv.Client), roles,

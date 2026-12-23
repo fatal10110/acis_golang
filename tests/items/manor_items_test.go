@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -188,7 +189,7 @@ func TestSeedSowsTargetedMonster(t *testing.T) {
 		mob := spawnGludioSuccubus(t, srv, succubus)
 		selectAt(t, c, mob.ObjectID(), targetCastSpot)
 
-		c.Send(encodeUseItem(seed, false))
+		c.Send(clientwire.UseItem(seed, false))
 		reuse = assertTargetCast(t, c, objID, mob.ObjectID(), 2097, 1800)
 		srv.AdvanceUntil(t, "Sowing cast ends", func() bool { return !srv.PlayerCastingNow(t, objID) })
 		frames := collectUntilQuiet(t, c)
@@ -288,7 +289,7 @@ func TestSeedRefusals(t *testing.T) {
 			startInWorld(t, c)
 			tc.setup(t, scene{srv: srv, succubus: succubus, objID: objID})
 
-			c.Send(encodeUseItem(seed, false))
+			c.Send(clientwire.UseItem(seed, false))
 			assertRefusedAlone(t, srv, objID, tc.message, tc.name)
 			assertItemCount(t, srv, objID, seed, 3)
 		})
@@ -318,7 +319,7 @@ func TestHarvesterHarvestsSownCorpse(t *testing.T) {
 	killForCorpse(t, srv, mob)
 	selectAt(t, c, mob.ObjectID(), targetCastSpot)
 
-	c.Send(encodeUseItem(harvester, false))
+	c.Send(clientwire.UseItem(harvester, false))
 	assertTargetCast(t, c, objID, mob.ObjectID(), 2098, 500)
 	srv.AdvanceUntil(t, "Harvesting cast ends", func() bool { return !srv.PlayerCastingNow(t, objID) })
 	srv.InventoryUpdates.Tick()
@@ -365,7 +366,7 @@ func TestHarvesterRefusals(t *testing.T) {
 				selectAt(t, c, mob.ObjectID(), targetCastSpot)
 			}
 
-			c.Send(encodeUseItem(harvester, false))
+			c.Send(clientwire.UseItem(harvester, false))
 			assertRefusedAlone(t, srv, objID, tc.message, tc.name)
 			assertItemCount(t, srv, objID, harvester, 1)
 		})

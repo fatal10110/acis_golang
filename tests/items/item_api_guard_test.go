@@ -64,7 +64,7 @@ func TestItemAPIRefusesCursedWeaponChanges(t *testing.T) {
 	cursed := srv.GiveItem(t, objID, apiCursedID, 1)
 	sword := srv.GiveItem(t, objID, apiSwordID, 1)
 	startInWorld(t, c)
-	c.Send(encodeUseItem(cursed, false))
+	c.Send(clientwire.UseItem(cursed, false))
 	drainUntilQuiet(t, c)
 	api := newItemAPI(t, srv, objID)
 	if got := api.list().item(t, cursed); got.Location != "PAPERDOLL" {

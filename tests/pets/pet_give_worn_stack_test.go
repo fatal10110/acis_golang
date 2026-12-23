@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -40,8 +41,8 @@ func TestGivePartOfWornStackToPetLeavesRestWorn(t *testing.T) {
 	h.spawnWolf(t)
 	h.settleInventoryUpdates(t)
 	rod, lure := h.seededItem(t, giveRodID), h.seededItem(t, giveLureID)
-	h.sendAndTick(t, encodeUseItem(rod, false))
-	h.sendAndTick(t, encodeUseItem(lure, false))
+	h.sendAndTick(t, clientwire.UseItem(rod, false))
+	h.sendAndTick(t, clientwire.UseItem(lure, false))
 	inv := h.srv.PlayerInventory(t, h.ownerID)
 	if worn := inv.ItemAt(itemcontainer.LHand); worn == nil || worn.ObjectID != lure {
 		t.Fatalf("left hand before the give = %v, want the lure %d", worn, lure)

@@ -1,6 +1,10 @@
 package pets
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+)
 
 // petStopAction is the pet shortcut that cancels the pet's current intention.
 const petStopAction = int32(17)
@@ -17,7 +21,7 @@ func TestPetTargetAndIntentSurviveAnotherActorsCommands(t *testing.T) {
 	petActor, _ := h.spawnWolf(t)
 	hostile := h.srv.SpawnHostileNPC(t)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), hostileX, hostileY, hostileZ, false))
 	drainFrames(t, h.client)
 
 	for range 50 {

@@ -123,7 +123,7 @@ func (w *castleWorld) enter(t *testing.T) {
 	w.gm.Send(clientwire.RequestGameStart(0))
 	w.gm.Send(clientwire.EnterWorld())
 	drainUntilQuiet(t, w.gm)
-	w.gm.Send(encodeAction(w.leaderID, 0, 0, 0, false))
+	w.gm.Send(clientwire.Action(w.leaderID, 0, 0, 0, false))
 	drainUntilQuiet(t, w.gm)
 	drainUntilQuiet(t, w.leader)
 }
@@ -238,7 +238,7 @@ func TestAdminCastleSetAndRemoveOwner(t *testing.T) {
 		t.Fatalf("hasCastle after set = %d, want 1", got)
 	}
 
-	w.leader.Send(encodeUseItem(crown, false))
+	w.leader.Send(clientwire.UseItem(crown, false))
 	drainUntilQuiet(t, w.leader)
 	drainUntilQuiet(t, w.gm) // the leader's new look
 	w.srv.FlushItems(t)

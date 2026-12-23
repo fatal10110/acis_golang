@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -61,7 +62,7 @@ func bootOwnerHealer(t *testing.T) (*petWorld, *summon.Actor) {
 	h := &petWorld{srv: srv, client: srv.Client, ownerID: ownerID, collarID: collarID, seeded: map[int32][]int32{}}
 	pet, _ := h.spawnWolf(t)
 	x, y, z := pet.Position()
-	h.client.Send(encodeAction(pet.ObjectID(), int32(x), int32(y), int32(z), false))
+	h.client.Send(clientwire.Action(pet.ObjectID(), int32(x), int32(y), int32(z), false))
 	drainUntilQuiet(t, h.client)
 	return h, pet
 }

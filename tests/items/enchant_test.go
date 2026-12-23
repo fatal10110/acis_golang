@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -49,7 +50,7 @@ func assertEnchantResult(t *testing.T, frame []byte, result serverpackets.Enchan
 // selection prompt pair.
 func openEnchantSelection(t *testing.T, c *testsupport.ScriptedClient, scrollObj, scrollTemplate int32) {
 	t.Helper()
-	c.Send(encodeUseItem(scrollObj, false))
+	c.Send(clientwire.UseItem(scrollObj, false))
 	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageSelectItemToEnchant)
 	assertChooseInventoryItem(t, c.Read(), scrollTemplate)
 }

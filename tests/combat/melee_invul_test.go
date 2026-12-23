@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable/attackabletest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -234,7 +235,7 @@ func TestInvulnerableHostileTakesNoMeleeDamage(t *testing.T) {
 	beforeHP := target.CurrentHP()
 
 	targetHostile(t, c, target.ObjectID())
-	c.Send(encodeAction(target.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(target.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 
 	srv.AdvanceUntil(t, "invulnerable NPC registers attacker hate", func() bool {
@@ -267,7 +268,7 @@ func TestAttackerWithoutDamagePermissionDealsNoMeleeDamage(t *testing.T) {
 	beforeHP := target.CurrentHP()
 
 	targetHostile(t, c, target.ObjectID())
-	c.Send(encodeAction(target.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+	c.Send(clientwire.Action(target.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 	assertAttackBy(t, c, objID)
 
 	srv.Advance(t, 3*time.Second)

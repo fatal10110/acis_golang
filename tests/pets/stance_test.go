@@ -8,9 +8,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // TestAttackStanceTimeoutBroadcastsSummonAutoAttackStop pins that a
@@ -32,9 +31,9 @@ func TestAttackStanceTimeoutBroadcastsSummonAutoAttackStop(t *testing.T) {
 	hostile := srv.SpawnHostileNPCAt(t, location.Location{X: px + 20, Y: py, Z: pz})
 	drainUntilQuiet(t, h.client)
 
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	drainFrames(t, h.client)
-	h.client.Send(encodeAction(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
+	h.client.Send(clientwire.Action(hostile.ObjectID(), int32(px), int32(py), int32(pz), false))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeAutoAttackStart, "owner AutoAttackStart")
 
 	h.client.Send(encodeMoveBackwardToLocation(int32(px-2000), int32(py+2000), int32(pz)))
@@ -67,15 +66,9 @@ func TestAttackStanceTimeoutBroadcastsSummonAutoAttackStop(t *testing.T) {
 }
 
 func encodeMoveBackwardToLocation(targetX, targetY, targetZ int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(targetX)
-	w.WriteInt32(targetY)
-	w.WriteInt32(targetZ)
-	w.WriteInt32(10)
-	w.WriteInt32(20)
-	w.WriteInt32(30)
-	w.WriteInt32(1)
-	return w.Bytes()
+	return clientwire.MoveBackwardToLocation(
+		location.Location{X: int(targetX), Y: int(targetY), Z: int(targetZ)},
+		location.Location{X: 10, Y: 20, Z: 30}, 1)
 }
 
 func mustObjectID(t *testing.T, frame []byte) int32 {

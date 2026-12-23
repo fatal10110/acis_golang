@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -66,10 +67,10 @@ func TestWeaponUseItemWaitsOutCast(t *testing.T) {
 	sword := srv.GiveItem(t, objID, swordID, 1)
 	startInWorld(t, c)
 
-	c.Send(encodeUseItem(potion, false))
+	c.Send(clientwire.UseItem(potion, false))
 	for frame := c.Read(); frame[0] != serverpackets.OpcodeMagicSkillUse; frame = c.Read() {
 	}
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertRightHandEmpty(t, srv, objID, "mid-cast")
 	if !srv.PlayerCastingNow(t, objID) {
 		t.Fatal("the potion cast ended before the queued toggle was checked")
@@ -110,7 +111,7 @@ func TestWeaponUseItemWaitsOutStandUp(t *testing.T) {
 	sitAndSettle(t, srv)
 
 	standSent := standUp(t, c)
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertRightHandEmpty(t, srv, objID, "mid-stand-up")
 
 	readUntilEquipped(t, c, swordID)
@@ -151,7 +152,7 @@ func TestWeaponUseItemWhileTeleportingAnswersActionFailed(t *testing.T) {
 		t.Fatal("SetTeleporting(true) reported no change")
 	}
 
-	c.Send(encodeUseItem(sword, false))
+	c.Send(clientwire.UseItem(sword, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "denied UseItem")
 	assertNoFrame(t, c, "after the denied UseItem")
 	assertRightHandEmpty(t, srv, objID, "after the denied UseItem")

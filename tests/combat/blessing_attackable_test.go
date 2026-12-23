@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -86,12 +87,12 @@ func TestQueuedAttackOnBlessedPlayerDoesNotLand(t *testing.T) {
 			drainUntilQuiet(t, d.pk)
 
 			targetHostile(t, d.pk, hostile.ObjectID())
-			d.pk.Send(encodeAction(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+			d.pk.Send(clientwire.Action(hostile.ObjectID(), int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 			assertAttackBy(t, d.pk, d.pkID)
 
 			full := d.victimHPCP(t)
 			selectPlayerTarget(t, d.pk, d.victID)
-			d.pk.Send(encodeAction(d.victID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
+			d.pk.Send(clientwire.Action(d.victID, int32(playerOrigin.X), int32(playerOrigin.Y), int32(playerOrigin.Z), false))
 			for _, f := range readQuiet(d.pk) {
 				if f[0] == serverpackets.OpcodeSystemMessage && wireReader(f[1:]).ReadInt32() == int32(serverpackets.SystemMessageTargetIncorrect) {
 					t.Fatal("mid-swing click was refused up front; it must be queued behind the swing")
