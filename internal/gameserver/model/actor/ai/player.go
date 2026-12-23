@@ -6,6 +6,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 )
 
 // PlayerAttackActor is the actor state used by the player physical-attack
@@ -73,9 +74,9 @@ func NewPlayerAttack(actor PlayerAttackActor, move PlayerMoveController, attack 
 	return &PlayerAttack{actor: actor, move: move, attack: attack}
 }
 
-// SetLogger records where a think error (a movement the controller refused:
-// a zero speed, an overlong duration) surfaced from a hook with no caller
-// left to return it to is logged. The zero value discards it.
+// SetLogger sets the logger that traces a movement error (a zero speed, an
+// overlong duration) surfaced from a hook with no caller left to return it
+// to. The zero value discards it.
 func (p *PlayerAttack) SetLogger(log zerolog.Logger) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -134,9 +135,7 @@ func (p *PlayerAttack) start(target attackable.Combatant, shift, request bool) b
 	p.deferred = false
 	p.dropNextLocked()
 	accepted, _, err := p.thinkLocked(false)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "attack start", err)
 	return accepted
 }
 
@@ -176,9 +175,7 @@ func (p *PlayerAttack) ResumeAfterCast(stopped bool) (resumed, actionFailed bool
 	}
 	p.deferred = false
 	_, actionFailed, err := p.thinkLocked(stopped)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "attack after stopped cast", err)
 	return true, actionFailed
 }
 
@@ -222,9 +219,7 @@ func (p *PlayerAttack) AttackAfterCast(target attackable.Combatant, shift, stopp
 	p.deferred = false
 	p.dropNextLocked()
 	_, actionFailed, err := p.thinkLocked(stopped)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "attack after cast", err)
 	return actionFailed
 }
 
@@ -258,7 +253,7 @@ func (p *PlayerAttack) Target() attackable.Combatant {
 // intention went idle (the actor can't act, is sitting, lost the target, or
 // can't attack it once in range), or the actor is still busy with a swing, a
 // bow reuse or a cast and the attack waits for it. An attack waiting on a
-// cast is not current and is not thought. Any broadcast error is logged
+// cast is not current and is not thought. Any movement error is traced
 // through SetLogger — Think's own callers are void hooks with no return path
 // of their own.
 func (p *PlayerAttack) Think() (actionFailed bool) {
@@ -268,9 +263,7 @@ func (p *PlayerAttack) Think() (actionFailed bool) {
 		return false
 	}
 	_, actionFailed, err := p.thinkLocked(false)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "attack think", err)
 	return actionFailed
 }
 
@@ -298,9 +291,7 @@ func (p *PlayerAttack) FinishedAttack() (actionFailed bool) {
 		}
 	}
 	_, actionFailed, err := p.thinkLocked(false)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "finished attack", err)
 	return actionFailed
 }
 
@@ -334,9 +325,7 @@ func (p *PlayerAttack) ThinkQueued() (actionFailed bool) {
 		return false
 	}
 	_, actionFailed, err := p.thinkLocked(false)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("ai: player attack think")
-	}
+	move.TraceError(&p.log, p.actor.ObjectID(), "queued attack", err)
 	return actionFailed
 }
 
@@ -377,6 +366,7 @@ func (p *PlayerAttack) thinkLocked(castStopping bool) (accepted, actionFailed bo
 		if following {
 			return true, false, err
 		}
+		move.TraceError(&p.log, p.actor.ObjectID(), "attack chase", err)
 	}
 
 	p.move.Stop()

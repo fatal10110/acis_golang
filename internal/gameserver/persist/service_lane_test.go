@@ -106,7 +106,7 @@ func TestServicesHoldTheirWritesApart(t *testing.T) {
 	RetryWrite(w, RaidPointsOwner, zerolog.Nop(), "points", store.write("points 1"))
 	RetryWrite(w, RaidPointsOwner, zerolog.Nop(), "points", store.write("points 2"))
 	RetryWrite(w, BuyListStockOwner, zerolog.Nop(), "stock", store.write("stock"))
-	ServiceWrite(w, zerolog.Nop(), "nobles", store.write("nobles"))
+	RetryWrite(w, ServiceOwner, zerolog.Nop(), "nobles", store.write("nobles"))
 	drainLanes(t, w)
 	store.assertLanded(t, "stock", "nobles")
 	if !w.Holds(RaidPointsOwner) || w.Holds(BuyListStockOwner) || w.Holds(ServiceOwner) {

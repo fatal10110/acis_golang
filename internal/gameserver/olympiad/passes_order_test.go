@@ -135,8 +135,7 @@ func TestPassesClaimNotStoredPaysNothing(t *testing.T) {
 	}
 
 	// A claim that could not wait for its row pays nothing either and is
-	// open again; its row landing later costs the noble the claim, never
-	// pays it twice.
+	// open again; its turn on the lane coming later stores nothing.
 	store := &recordingStore{}
 	writes := &heldWriter{}
 	o := passesOlympiad(store, writes)
@@ -149,7 +148,7 @@ func TestPassesClaimNotStoredPaysNothing(t *testing.T) {
 		t.Fatalf("record after a claim past its deadline = %+v, want it unclaimed: %+v", n, unclaimed)
 	}
 	writes.run()
-	if len(store.saves) != 1 || !store.saves[0][1].Rewarded {
-		t.Fatalf("saves = %+v, want the late claim's row", store.saves)
+	if len(store.saves) != 0 {
+		t.Fatalf("saves = %+v, want none for a claim given up", store.saves)
 	}
 }

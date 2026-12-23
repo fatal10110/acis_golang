@@ -247,6 +247,7 @@ func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *
 	if err != nil {
 		return nil, nil, err
 	}
+	moveCtl.SetLogger(log)
 
 	actorRef := &w.actor
 	routeMove := &w.routeMove
@@ -342,13 +343,13 @@ func (c *hostileControl) Emit(ev event.Event) {
 			return
 		}
 		if err := c.hostile.AttackFinished(); err != nil {
-			c.log.Warn().Err(err).Msg("ai: hostile attack finished")
+			move.TraceError(c.log, c.hostile.ObjectID(), "attack finished", err)
 		}
 	case event.AttackRethink:
 		c.runAI()
 	case event.CastFinished:
 		if err := c.hostile.CastFinished(e); err != nil {
-			c.log.Warn().Err(err).Msg("ai: hostile cast finished")
+			move.TraceError(c.log, c.hostile.ObjectID(), "cast finished", err)
 		}
 	case event.CastAborted:
 		// Every AI cast abort path (Launch revalidation failure,
@@ -363,13 +364,13 @@ func (c *hostileControl) Emit(ev event.Event) {
 
 func (c *hostileControl) think() {
 	if err := c.hostile.Think(); err != nil {
-		c.log.Warn().Err(err).Msg("ai: hostile think")
+		move.TraceError(c.log, c.hostile.ObjectID(), "think", err)
 	}
 }
 
 func (c *hostileControl) runAI() {
 	if err := c.hostile.RunAI(); err != nil {
-		c.log.Warn().Err(err).Msg("ai: hostile run")
+		move.TraceError(c.log, c.hostile.ObjectID(), "run ai", err)
 	}
 }
 
@@ -385,7 +386,7 @@ type hostileRoute struct {
 // it nowhere.
 func (r *hostileRoute) Walk(name string) {
 	if err := r.walker.Walk(r.ref, name, r.ref.Instance.Template.Alias); err != nil {
-		r.log.Debug().Err(err).Str("route", name).Msg("npc: route walk")
+		move.TraceError(r.log, r.ref.ObjectID(), "route walk", err)
 	}
 }
 

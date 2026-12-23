@@ -6,6 +6,7 @@ import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -70,7 +71,7 @@ func (h *Hostile) AutoAttackTargetValid(target attackable.Combatant, rangeVal in
 	if _, ok := h.brain.DesiresIfBuilt().NonMovingAttack(target); ok {
 		following, err := h.brain.MaybeStartOffensiveFollow(target)
 		if err != nil {
-			h.logger().Debug().Err(err).Int32("object_id", h.ObjectID()).Msg("npc: offensive follow broadcast")
+			move.TraceError(h.logger(), h.ObjectID(), "offensive follow", err)
 		}
 		if following {
 			return false

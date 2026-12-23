@@ -10,6 +10,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+
+	"github.com/rs/zerolog"
 )
 
 // Located is the position and footprint of a live actor a Controller reads
@@ -114,6 +116,9 @@ type Controller struct {
 	self            Actor
 	sink            event.Sink
 	positionUpdates PositionUpdateRegistry
+	// log traces the movement errors the controller's requests drop; nil
+	// discards them.
+	log *zerolog.Logger
 
 	mu                     sync.Mutex
 	offensiveTarget        attackable.Combatant
@@ -142,6 +147,17 @@ func NewController(move *CreatureMove, self Actor, sink event.Sink, positionUpda
 	c := &Controller{move: move, self: self, sink: sink, positionUpdates: positionUpdates}
 	move.setOwner(c)
 	return c, nil
+}
+
+// SetLogger sets the logger that traces the movement errors this controller
+// drops. Call it once, before the actor is published.
+func (c *Controller) SetLogger(log *zerolog.Logger) {
+	c.log = log
+}
+
+// traceError records a movement error step drops.
+func (c *Controller) traceError(step string, err error) {
+	TraceError(c.log, c.self.ObjectID(), step, err)
 }
 
 // segmentAdvanced re-broadcasts a route split across geopath waypoints on
@@ -409,6 +425,7 @@ func (c *Controller) pawnFriendlyFollowTick() {
 	}
 	ev, outcome, err := c.move.MoveToPawnWithPathOutcome(target, c.friendlyOffset)
 	if err != nil {
+		c.traceError("friendly follow", err)
 		return
 	}
 	c.applyPathFindOutcome(outcome)
@@ -549,6 +566,11 @@ func (c *Controller) maybeStartFollow(target attackable.Combatant, offset int, m
 			// Can't actually approach (for example, zero speed): don't
 			// report "still moving" — that would strand the caller waiting
 			// on progress that will never happen.
+			step := "offensive follow"
+			if mode == FollowFriendly {
+				step = "friendly follow"
+			}
+			c.traceError(step, err)
 			c.clearFollow()
 			return false, nil
 		}
@@ -582,6 +604,9 @@ func (c *Controller) MoveHome(home location.Location) error {
 	ev, outcome, err := c.move.MoveToLocationWithPathOutcome(home)
 	c.syncRetarget(before)
 	if err != nil {
+		// Traced here as well as returned: a return-home has no caller that
+		// acts on it.
+		c.traceError("move home", err)
 		return err
 	}
 	c.applyPathFindOutcome(outcome)
@@ -599,6 +624,7 @@ func (c *Controller) MoveToLocation(target location.Location) (bool, error) {
 	ev, outcome, err := c.move.MoveToLocationWithPathOutcome(target)
 	c.syncRetarget(before)
 	if err != nil {
+		c.traceError("move to location", err)
 		return false, nil
 	}
 	c.applyPathFindOutcome(outcome)
@@ -616,6 +642,7 @@ func (c *Controller) MoveStraightToLocation(target location.Location) (bool, err
 	ev, err := c.move.MoveStraightToLocation(target)
 	c.syncRetarget(before)
 	if err != nil {
+		c.traceError("move straight to location", err)
 		return false, nil
 	}
 	c.broadcastMoveStart(ev)
@@ -640,6 +667,7 @@ func (c *Controller) MoveToPawn(target Pawn, offset int) bool {
 	ev, outcome, err := c.move.MoveToPawnWithPathOutcome(target, offset)
 	c.syncRetarget(before)
 	if err != nil {
+		c.traceError("move to pawn", err)
 		return false
 	}
 	c.applyPathFindOutcome(outcome)
