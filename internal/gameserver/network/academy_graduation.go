@@ -22,21 +22,32 @@ func (l *GameClientLink) graduateFromAcademy(live *livePlayer, classID int) {
 		return
 	}
 	cl, name, points := g.Clan, live.CharacterName(), g.Points
+	// The members are told directly, from this queue, ahead of what leaving
+	// shows them of live: frames posted to their queues could be overtaken
+	// by it. They are posted only when the score crossed 0, to stay behind
+	// the skill changes posted there.
+	members := l.onlineClanMembers(cl, 0)
+	tellMembers := func(send func(frameReceiver)) {
+		for _, member := range members {
+			if g.Crossed != 0 {
+				send(queuedMember{actor: live, member: member})
+			} else {
+				send(member)
+			}
+		}
+	}
 	broadcastFrame(func() wire.Frame {
 		return serverpackets.FrameSystemMessageStringNumber(serverpackets.SystemMessageClanMemberGraduatedFromAcademy, name, int32(points))
 	}, func(send func(frameReceiver)) {
 		send(live)
-		for _, member := range l.onlineClanMembers(cl, 0) {
-			send(queuedMember{actor: live, member: member})
-		}
+		tellMembers(send)
 	})
 	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageAcademyMembershipTerminated))
 	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageYouHaveWithdrawnFromClan))
-	l.broadcastToClanQueued(cl, live,
-		func() wire.Frame { return serverpackets.FramePledgeShowMemberListDelete(name) },
-		func() wire.Frame {
-			return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1HasWithdrawnFromTheClan, name)
-		})
+	broadcastFrame(func() wire.Frame { return serverpackets.FramePledgeShowMemberListDelete(name) }, tellMembers)
+	broadcastFrame(func() wire.Frame {
+		return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1HasWithdrawnFromTheClan, name)
+	}, tellMembers)
 	l.leaveClan(live, cl, g.Member, live.ConditionActor(), func() { l.clanService().ApplyGraduated(live.Character, g.Member) })
 	clan.GiveGraduateCirclet(live.Character, l.nextObjectID)
 }

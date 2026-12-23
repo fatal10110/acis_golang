@@ -210,7 +210,7 @@ func (c castCanceledBroadcast) Emit(ev event.Event) {
 }
 
 // AttackingHostile is a stationary hostile NPC wired with a real
-// attack.Controller (see attack.NewAttackable), so a suite can trigger one
+// attack.Controller (see attack.New), so a suite can trigger one
 // deterministic melee swing at a live target and observe the resulting
 // Attack frame and damage. Unlike SpawnMovingHostileNPCAtGeo it stays
 // parked: only DoAttack drives it, never the AI loop.
@@ -322,7 +322,7 @@ func (s *Server) SpawnAttackingHostileNPCTemplate(t *testing.T, tmpl *npc.Templa
 	t.Helper()
 	actorRef := &hostileActorRef{}
 	signal := &attackFinishedSignal{finished: make(chan struct{}, 1), chance: s.castEffects.Chance}
-	attackCtl := attack.NewAttackable(actorRef, signal, nil)
+	attackCtl := attack.New(actorRef, signal, nil)
 	hostile := s.spawnHostile(t, tmpl, at, attackCtl)
 	actorRef.CreatureActor = hostile
 	signal.hostile = hostile
@@ -463,7 +463,7 @@ func (s *Server) spawnMovingHostileInstance(t *testing.T, inst *npc.Instance, at
 		t.Fatalf("new move controller: %v", err)
 	}
 	actorRef := &hostileActorRef{}
-	attackCtl := attack.NewAttackable(actorRef, control, live.Queue())
+	attackCtl := attack.New(actorRef, control, live.Queue())
 	hostile, err := npc.NewHostile(inst, live, moveCtl, attackCtl)
 	if err != nil {
 		t.Fatalf("new hostile npc: %v", err)

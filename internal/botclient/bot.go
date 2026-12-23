@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/network/serverpackets"
+	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 	"github.com/fatal10110/acis_golang/shared/opcode"
 )
 
@@ -44,9 +45,8 @@ type botState struct {
 	self    Self
 	dead    bool
 	targets map[int32]npcSighting
-	// loggingOut is set once Logout is sent. An ActionFailed after it (a
-	// refused logout, as in combat, or one already in flight) is then
-	// signaled on refused; LeaveWorld sets leftWorld.
+	// loggingOut is set once Logout is sent. A refusal of the logout, as in
+	// combat, is then signaled on refused; LeaveWorld sets leftWorld.
 	loggingOut bool
 	leftWorld  bool
 	refused    chan struct{}
@@ -106,13 +106,21 @@ func (s *botState) observe(raw []byte) error {
 		if s.loggingOut {
 			s.leftWorld = true
 		}
-	case opcode.GameServerActionFailed:
-		if s.loggingOut {
-			select {
-			case s.refused <- struct{}{}:
-			default:
-			}
+	case opcode.GameServerSystemMessage:
+		// The message tells a refusal apart: the ActionFailed ending it
+		// also answers actions still unanswered when Logout was sent.
+		if !s.loggingOut {
+			return nil
 		}
+		return apply(raw, serverpackets.DecodeSystemMessage, func(p serverpackets.SystemMessage) {
+			switch p.ID {
+			case wireconst.SystemMessageCannotLogoutWhileFighting, wireconst.SystemMessageNoLogoutHere:
+				select {
+				case s.refused <- struct{}{}:
+				default:
+				}
+			}
+		})
 	}
 	return nil
 }
@@ -260,16 +268,12 @@ func (b *bot) play(ctx context.Context, g *GameConn, self Self) {
 	b.logout(g, state, readErr)
 }
 
-// logoutRefusalGrace is how long a logout waits for LeaveWorld after an
-// ActionFailed: one already in flight before the Logout is followed by
-// LeaveWorld and the close, a refusal by nothing.
-const logoutRefusalGrace = time.Second
-
 // logout sends Logout and waits for the server to close the connection.
-// The server refuses a logout in combat and keeps the connection open, so a
-// refusal, like a silent server, ends in closing the connection. The outcome
-// is counted as action "logout" (LeaveWorld then the close),
-// "logout_refused" or "logout_timeout".
+// The server refuses a logout in combat or where none is allowed and keeps
+// the connection open, so a refusal, like a silent server, ends in closing
+// the connection. The outcome is counted as action "logout" (LeaveWorld then
+// the close), "logout_refused" (the server said why not) or "logout_timeout"
+// (neither within the timeout).
 func (b *bot) logout(g *GameConn, state *botState, readErr <-chan error) {
 	state.mu.Lock()
 	state.loggingOut = true
@@ -281,36 +285,24 @@ func (b *bot) logout(g *GameConn, state *botState, readErr <-chan error) {
 	}
 	t := time.NewTimer(b.cfg.Timeout)
 	defer t.Stop()
-	refused := false
-	for {
-		select {
-		case <-readErr:
-			state.mu.Lock()
-			left := state.leftWorld
-			state.mu.Unlock()
-			if left {
-				b.rec.action("logout")
-			} else {
-				b.rec.disconnect(errors.New("closed after Logout without LeaveWorld"))
-			}
-			return
-		case <-state.refused:
-			if !refused {
-				refused = true
-				t.Reset(min(logoutRefusalGrace, b.cfg.Timeout))
-			}
-			continue
-		case <-t.C:
-			if refused {
-				b.rec.action("logout_refused")
-			} else {
-				b.rec.action("logout_timeout")
-			}
+	select {
+	case <-readErr:
+		state.mu.Lock()
+		left := state.leftWorld
+		state.mu.Unlock()
+		if left {
+			b.rec.action("logout")
+		} else {
+			b.rec.disconnect(errors.New("closed after Logout without LeaveWorld"))
 		}
-		g.Close()
-		<-readErr
 		return
+	case <-state.refused:
+		b.rec.action("logout_refused")
+	case <-t.C:
+		b.rec.action("logout_timeout")
 	}
+	g.Close()
+	<-readErr
 }
 
 // act sends the packets of one behavior tick.

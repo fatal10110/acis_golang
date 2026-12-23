@@ -14,17 +14,17 @@ import (
 // crypt, character creation (or selection of an existing one), EnterWorld,
 // then the full behavior cycle against a visible monster.
 func TestBotSwarmPlaysThroughLoginAndGameServer(t *testing.T) {
-	srv := gameservertest.Boot(t, gameservertest.WithProductionTickers())
+	spawn := location.Location{X: 10, Y: 20, Z: gameservertest.SpawnZ}
+	// In sight but never in reach, however long the run takes: an attack
+	// that lands, or a hit taken, leaves the bot in attack stance, where the
+	// server rightly refuses its logout. The wall between them, farther from
+	// the monster than any attack reaches, stops every walk across it.
+	geo := walledGeo{FlatGeo: gameservertest.FlatGeo{Z: spawn.Z}, x: spawn.X + 500}
+	srv := gameservertest.Boot(t, gameservertest.WithProductionTickers(), gameservertest.WithGeo(geo))
 	// swarm0 already has a character and selects it; the others create one.
 	srv.SeedCharacterFor(t, "swarm0", "Swarm0", 1, 0)
-	spawn := location.Location{X: 10, Y: 20, Z: gameservertest.SpawnZ}
-	// In sight but out of reach within the run: an attack that lands, or a
-	// hit taken, leaves the bot in attack stance, where the server rightly
-	// refuses its logout, so a bot that gets that close would end the run
-	// with logout_refused on a slow machine. The run is back to back and
-	// lasts well under the walk this takes.
 	monster := location.Location{X: spawn.X + 1000, Y: spawn.Y, Z: spawn.Z}
-	srv.SpawnMovingHostileNPCTemplate(t, gameservertest.MovingHostileTemplate("Monster"), monster, monster)
+	srv.SpawnMovingHostileNPCTemplateAtGeo(t, gameservertest.MovingHostileTemplate("Monster"), monster, monster, geo)
 
 	cfg := botclient.DefaultConfig()
 	cfg.LoginAddr = srv.StartLoginClients(t)
@@ -80,4 +80,19 @@ func TestBotSwarmPlaysThroughLoginAndGameServer(t *testing.T) {
 	if online != 0 {
 		t.Errorf("%d swarm characters still online after logout", online)
 	}
+}
+
+// walledGeo is a flat floor cut in two by a wall at x that no walk crosses.
+type walledGeo struct {
+	gameservertest.FlatGeo
+	x int
+}
+
+func (g walledGeo) CanMove(ox, _, _, tx, _, _ int) bool { return (ox < g.x) == (tx < g.x) }
+
+func (g walledGeo) ValidLocation(ox, oy, oz, tx, ty, tz int) location.Location {
+	if g.CanMove(ox, oy, oz, tx, ty, tz) {
+		return location.Location{X: tx, Y: ty, Z: tz}
+	}
+	return location.Location{X: ox, Y: oy, Z: oz}
 }

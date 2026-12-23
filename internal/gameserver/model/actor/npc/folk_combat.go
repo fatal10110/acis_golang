@@ -294,6 +294,12 @@ func (f *Folk) Guard() bool { return false }
 // aggro controls that act only on one do nothing on it.
 func (f *Folk) Attackable() bool { return false }
 
+// TestCursesOnAttack reports false: a raid curses only players and summons.
+func (f *Folk) TestCursesOnAttack(attackable.Combatant) bool { return false }
+
+// NotePvPAttack does nothing: an NPC attacks for no player.
+func (f *Folk) NotePvPAttack(attackable.Combatant) {}
+
 // Running reports the NPC's run stance: it spawns running, or walking
 // for a route walker in walk mode; a hit, or an attack or cast desire it
 // acts on, switches it to run, and its AI going idle back to walk.
