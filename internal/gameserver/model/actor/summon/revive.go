@@ -21,7 +21,7 @@ import (
 // stopped.
 //
 // A corpse its owner left behind revives too, on the queue of its own the
-// corpse moved to (AdoptCorpseQueue), and stays where it stood up, since its
+// corpse moved to (LeaveWithOwner), and stays where it stood up, since its
 // owner is not in the world to follow. A pet is handed to its owner's next
 // session alive (RelinkOwner). A servitor stays nobody's: it has given up
 // its owner's summon slot (LeaveWithOwner), is never handed back, and its

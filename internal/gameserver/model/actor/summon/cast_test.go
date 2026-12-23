@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -30,6 +31,7 @@ func (*recordingCast) CurrentSkillIsMagic() bool                   { return fals
 func (*recordingCast) Now() time.Time                              { return time.Time{} }
 func (*recordingCast) Interrupt(time.Time) bool                    { return false }
 func (*recordingCast) StopInFlight() bool                          { return false }
+func (*recordingCast) SetQueue(*sim.Queue)                         {}
 func (*recordingCast) SkillOnCooldown(*modelskill.Definition) bool { return false }
 func (c *recordingCast) InterruptCastOnDamage(damage float64, _ int, _ func(float64) float64, roll int, immune bool) bool {
 	c.rolls = append(c.rolls, castBreakRoll{damage: damage, roll: roll, immune: immune, hp: c.a.HP()})

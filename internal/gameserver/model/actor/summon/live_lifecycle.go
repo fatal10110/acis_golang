@@ -3,7 +3,6 @@ package summon
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -205,7 +204,7 @@ func (a *Actor) CancelDeparture() {
 // summon leaves with it. A corpse stays where it lies, and its owner's
 // session is done with it (event.CorpseLeftBehind): a pet's row is saved now,
 // while its items stay with the corpse, and the corpse's work moves to a
-// queue of its own (AdoptCorpseQueue).
+// queue of its own (MoveTo).
 //
 // A pet's corpse keeps its owner's summon slot and is handed to the owner's
 // next session when the owner comes back (RelinkOwner); until then its decay
@@ -243,19 +242,6 @@ func (a *Actor) ShownAsOwnedBy(playerID int32) bool {
 	return a.OwnerID() == playerID && (a.isPet || !a.OwnerLeft())
 }
 
-// AdoptCorpseQueue moves the work of a corpse whose owner left onto q, a
-// queue of its own, since the owner's queue closes with the owner's session:
-// its decay, its movement and its effects. A pet's corpse revived while its
-// owner is away (Revive) lives on q, until its owner comes back for it
-// (RelinkOwner); the runtime moves the rest of its work there as well.
-//
-// Call it as the owner of the queue a leaves, the leaving owner's, so none
-// of a's work runs during the move.
-func (a *Actor) AdoptCorpseQueue(q *sim.Queue) {
-	a.queue.Store(q)
-	a.effects.SetQueue(q)
-}
-
 // despawn takes a out of the world and reports whether this call did so.
 func (a *Actor) despawn(state *world.State) bool {
 	if state == nil {
@@ -289,6 +275,7 @@ func (a *Actor) despawn(state *world.State) bool {
 		// Stop the periodic effect sweep from reaching this summon's list
 		// once it leaves the world for good, even if it still holds a buff.
 		a.EffectList().Untrack()
+		a.stopOffensiveFollow(true)
 		a.emit(event.Despawned{})
 	})
 	return ran

@@ -1,7 +1,6 @@
 package summon
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
@@ -45,13 +44,12 @@ func (a *Actor) OwnerItemCount(templateID int32) int {
 
 // RelinkOwner hands a pet its owner left behind as a corpse to that owner's
 // new session: from here on it answers to owner, reads owner's inventory for
-// its collar, and its work runs on q, owner's queue. It is then fully the new
-// session's pet again; event.OwnerRelinked tells the runtime to move the rest
-// of its work onto q. A corpse can then be revived and, once revived,
-// commanded. A pet revived while its owner was away (Revive) comes back
+// its collar, and its work runs on q, owner's queue (MoveTo). The queue of its
+// own it leaves closes. It is then fully the new session's pet again. A corpse
+// can then be revived and, once revived, commanded. A pet revived while its owner was away (Revive) comes back
 // alive where it stands: its owner-heal, if it is a baby pet, carries on on
 // q, and owner's collar is lifted to the level the pet has since regained. It
-// keeps what it was doing, so it follows its new owner only once told to,
+// keeps its intention, so it follows its new owner only once told to,
 // as a revived pet whose owner was away follows no one.
 //
 // It reports false, changing nothing, for a servitor, a summon whose owner
@@ -74,14 +72,12 @@ func (a *Actor) RelinkOwner(owner Owner, inv *itemcontainer.Inventory, q *sim.Qu
 	}
 	a.bindOwner(owner, inv)
 	a.vitals.mu.Unlock()
-	a.queue.Store(q)
-	a.effects.SetQueue(q)
-	a.emit(event.OwnerRelinked{})
+	left := a.Queue()
+	a.MoveTo(q)
+	if left != nil {
+		left.Close()
+	}
 	if !a.Dead() {
-		// The owner-heal and the feeding ticked on the queue the pet
-		// leaves, which closes with the relink.
-		a.moveBabyHeal()
-		a.moveLifeTask()
 		a.liftCollar(inv)
 	}
 	// Last, so nothing that waits for the owner to be back (a later
@@ -108,8 +104,8 @@ func (a *Actor) liftCollar(inv *itemcontainer.Inventory) {
 }
 
 // Post runs fn on a's queue and reports whether a queue accepted it. A job
-// accepted by a queue a has since moved off (AdoptCorpseQueue, RelinkOwner)
-// is handed on to the queue a moved to rather than run beside a's work there:
+// accepted by a queue a has since moved off (MoveTo) is handed on to the queue
+// a moved to rather than run beside a's work there:
 // a moves only while the queue it leaves is owned, from a task on it or
 // through sim.RunOwned, so the check each job makes before running cannot
 // race the move.
