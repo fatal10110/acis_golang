@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/itemapi"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
@@ -39,8 +40,8 @@ func onlineAccounts(state *world.State) []string {
 // to the hexid file the next boot reads, and reports every account in the
 // world as the online roster, in as many messages as it needs. A failed
 // hexid write is logged and keeps the link.
-func onLoginLink(links *app.LoginLinks, status *network.LoginStatus, state *world.State, hexIDPath string, hexID []byte, log zerolog.Logger) func(*network.LoginLink) {
-	return func(ll *network.LoginLink) {
+func onLoginLink(links *app.LoginLinks, status *loginlink.Status, state *world.State, hexIDPath string, hexID []byte, log zerolog.Logger) func(*loginlink.Link) {
+	return func(ll *loginlink.Link) {
 		links.Set(ll)
 		status.Registered(ll.ServerName)
 		if err := link.WriteHexIDFile(hexIDPath, int(ll.ServerID), hexID, time.Now()); err != nil {
@@ -91,7 +92,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *
 	})
 }
 
-func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *app.LoginLinks, status *network.LoginStatus, clients *network.GameClientLink, state *world.State, bans *app.ClientBans, log zerolog.Logger) {
+func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *app.LoginLinks, status *loginlink.Status, clients *network.GameClientLink, state *world.State, bans *app.ClientBans, log zerolog.Logger) {
 	var cancel context.CancelFunc
 	var wg sync.WaitGroup
 	lc.Append(fx.Hook{
@@ -102,11 +103,11 @@ func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				auth := func() network.LoginServerAuth { return status.Auth(cfg.Auth) }
-				network.Maintain(runCtx, cfg.LoginAddr, auth, network.LoginLinkHandlers{
-					PlayerAuthResponse: network.PlayerAuthAnswers(validator, links.Get, log),
+				auth := func() loginlink.Auth { return status.Auth(cfg.Auth) }
+				loginlink.Maintain(runCtx, cfg.LoginAddr, auth, loginlink.Handlers{
+					PlayerAuthResponse: network.PlayerAuthAnswers(validator, links.ForClients, log),
 					KickPlayer:         clients.KickPlayer,
-				}, network.DefaultReconnectDelay, onLoginLink(links, status, state, paths.HexIDPath, cfg.Auth.HexID, log), log)
+				}, loginlink.DefaultReconnectDelay, onLoginLink(links, status, state, paths.HexIDPath, cfg.Auth.HexID, log), log)
 			}()
 
 			addr := gameBindAddress(startCtx, cfg.ListenAddr, net.DefaultResolver.LookupIPAddr, log)

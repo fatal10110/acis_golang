@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -42,7 +43,7 @@ type ServerConfig struct {
 	ListenAddr          string
 	AcceptFilter        netutil.AcceptFilterConfig
 	LoginAddr           string
-	Auth                network.LoginServerAuth
+	Auth                loginlink.Auth
 	Database            db.Config
 	AllowCursedWeapons  bool
 	AllowWater          bool

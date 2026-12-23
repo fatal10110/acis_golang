@@ -12,6 +12,7 @@ import (
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -32,6 +33,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -155,28 +157,28 @@ func assertSystemMessageStringSkillNameFrame(t *testing.T, frame []byte, message
 // deterministic flood-gate assertions.
 var testLinkNow func() time.Time
 
-func newTestGameClientLink(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
+func newTestGameClientLink(t *testing.T, loginLink func() LoginLink, validator *SessionValidator) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
 	t.Helper()
 	return newTestGameClientLinkWithLog(t, loginLink, validator, zerolog.Nop())
 }
 
-func newTestGameClientLinkWithLog(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
+func newTestGameClientLinkWithLog(t *testing.T, loginLink func() LoginLink, validator *SessionValidator, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
 	t.Helper()
 	return newTestGameClientLinkWithSkillsAndLog(t, loginLink, validator, nil, log)
 }
 
-func newTestGameClientLinkWithSkillsAndLog(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator, skills *skillstate.Persistence, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
+func newTestGameClientLinkWithSkillsAndLog(t *testing.T, loginLink func() LoginLink, validator *SessionValidator, skills *skillstate.Persistence, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, state *world.State) {
 	t.Helper()
 	addr, chars, items, _, state = newTestGameClientLinkWithSkillsShortcutsAndLog(t, loginLink, validator, skills, log)
 	return addr, chars, items, state
 }
 
-func newTestGameClientLinkWithSkillsShortcutsAndLog(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator, skills *skillstate.Persistence, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
+func newTestGameClientLinkWithSkillsShortcutsAndLog(t *testing.T, loginLink func() LoginLink, validator *SessionValidator, skills *skillstate.Persistence, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
 	t.Helper()
 	return newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t, loginLink, validator, skills, nil, modelskill.BookPolicy{}, nil, log)
 }
 
-func newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator, skills *skillstate.Persistence, crests *datacache.Crests, spellbooks modelskill.BookPolicy, trees *modelskill.Trees, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
+func newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t *testing.T, loginLink func() LoginLink, validator *SessionValidator, skills *skillstate.Persistence, crests *datacache.Crests, spellbooks modelskill.BookPolicy, trees *modelskill.Trees, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
 	t.Helper()
 	return newTestGameClientLinkWithSkillsShortcutsCrestsKarmaAndLog(t, loginLink, validator, skills, crests, spellbooks, trees, true, log)
 }
@@ -185,7 +187,7 @@ func newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t *testing.T, loginLin
 // constructor; karmaPlayerCanTeleport plugs the players.properties
 // KarmaPlayerCanTeleport gate so karma-teleport-rejection tests can run it
 // false without disturbing every other caller's default-true setup.
-func newTestGameClientLinkWithSkillsShortcutsCrestsKarmaAndLog(t *testing.T, loginLink func() *LoginLink, validator *SessionValidator, skills *skillstate.Persistence, crests *datacache.Crests, spellbooks modelskill.BookPolicy, trees *modelskill.Trees, karmaPlayerCanTeleport bool, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
+func newTestGameClientLinkWithSkillsShortcutsCrestsKarmaAndLog(t *testing.T, loginLink func() LoginLink, validator *SessionValidator, skills *skillstate.Persistence, crests *datacache.Crests, spellbooks modelskill.BookPolicy, trees *modelskill.Trees, karmaPlayerCanTeleport bool, log zerolog.Logger) (addr string, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
 	t.Helper()
 	db := sqltest.SharedDB(t)
 	chars = gamesql.NewCharacterStore(db)
@@ -306,18 +308,18 @@ func newLinkedGameClientWithSkillsShortcutsSeed(t *testing.T, skills *skillstate
 func newLinkedGameClientWithSkillsShortcutsCrestsSeed(t *testing.T, skills *skillstate.Persistence, shortcutSeed func(*gamesql.ShortcutStore), crests *datacache.Crests, spellbooks modelskill.BookPolicy, trees *modelskill.Trees, seed func(*gamesql.CharacterStore, *gamesql.ItemStore), wantChars int) (c *testsupport.ScriptedClient, chars *gamesql.CharacterStore, items *gamesql.ItemStore, shortcuts *gamesql.ShortcutStore, state *world.State) {
 	t.Helper()
 
-	loginAddr, servers, sessions := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	loginAddr, servers, sessions := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
 	validator := NewSessionValidator()
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	loginLink, err := DialLoginLink(context.Background(), loginAddr, auth, LoginLinkHandlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
+	auth := loginlink.Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	loginLink, err := loginlink.Dial(context.Background(), loginAddr, auth, loginlink.Handlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	t.Cleanup(func() { loginLink.Close() })
 
-	addr, chars, items, shortcuts, state := newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t, func() *LoginLink { return loginLink }, validator, skills, crests, spellbooks, trees, zerolog.Nop())
+	addr, chars, items, shortcuts, state := newTestGameClientLinkWithSkillsShortcutsCrestsAndLog(t, func() LoginLink { return loginLink }, validator, skills, crests, spellbooks, trees, zerolog.Nop())
 	if seed != nil {
 		seed(chars, items)
 	}

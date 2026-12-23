@@ -316,7 +316,7 @@ type GameClientLink struct {
 	// AuthLogin for an account already claimed evicts the prior connection
 	// instead of being rejected.
 	clients       *ClientRegistry
-	loginLink     func() *LoginLink
+	loginLink     func() LoginLink
 	roster        *manager.Roster
 	subclasses    subclassStore
 	craft         *craft.Service
@@ -352,7 +352,7 @@ type GameClientLink struct {
 	positions   *task.PositionUpdates
 	gameClock   *task.GameClock
 	shutdown    *shutdown.Countdown
-	loginStatus *LoginStatus
+	loginStatus LoginStatus
 	sevenSigns  *sevensigns.State
 	festival    *festival.Manager
 	olympiad    *olympiad.Olympiad
@@ -577,7 +577,7 @@ type GameClientLinkConfig struct {
 	// Enchanting is what item enchants roll and grant: the enchant and
 	// skill-enchant dice and the armor sets.
 	Enchanting EnchantingConfig
-	LoginLink  func() *LoginLink
+	LoginLink  func() LoginLink
 	Roster     *manager.Roster
 	// Subclasses writes the subclass rows a village master's subclass
 	// commands add and replace.
@@ -840,7 +840,7 @@ type GameClientLinkConfig struct {
 	Shutdown *shutdown.Countdown
 	// LoginStatus is the status the login server lists the server under;
 	// required for //server.
-	LoginStatus *LoginStatus
+	LoginStatus LoginStatus
 }
 
 // missingService names the first domain service cfg leaves out that the link

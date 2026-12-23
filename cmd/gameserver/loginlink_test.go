@@ -14,7 +14,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/loginserver"
@@ -63,7 +63,7 @@ func (acceptRegistrations) CreateGameServer(context.Context, model.GameServer) e
 
 // syncLink waits until the login server has read everything sent on l so
 // far: it answers a session check only after the messages before it.
-func syncLink(t *testing.T, l *network.LoginLink, answers <-chan string) {
+func syncLink(t *testing.T, l *loginlink.Link, answers <-chan string) {
 	t.Helper()
 	if err := l.SendPlayerAuthRequest(link.PlayerAuthRequest{Account: "sync"}); err != nil {
 		t.Fatalf("send sync request: %v", err)
@@ -84,11 +84,11 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 	servers.Register(1, []byte{0x55, 0x66, 0x77, 0x08})
 	key := []byte{0x11, 0x22, 0x33, 0x44}
 
-	l, err := network.DialLoginLink(context.Background(), addr,
-		network.LoginServerAuth{ServerID: 1, AcceptAlternateID: true, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 300},
-		network.LoginLinkHandlers{}, zerolog.Nop())
+	l, err := loginlink.Dial(context.Background(), addr,
+		loginlink.Auth{ServerID: 1, AcceptAlternateID: true, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 300},
+		loginlink.Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	defer l.Close()
 	if l.ServerID != 2 {
@@ -97,7 +97,7 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 
 	paths := app.Paths{HexIDPath: filepath.Join(t.TempDir(), "hexid.txt")}
 	links := app.NewLoginLinks()
-	status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
+	status := loginlink.NewStatus(false, 300, func(link.ServerStatus) {})
 	onLoginLink(links, status, world.New(), paths.HexIDPath, key, zerolog.Nop())(l)
 	if links.Get() != l {
 		t.Fatal("link not published")
@@ -127,16 +127,16 @@ func TestOnLoginLinkKeepsLinkWhenHexIDWriteFails(t *testing.T) {
 	key := []byte{0x11, 0x22, 0x33, 0x44}
 	servers.Register(1, key)
 	answers := make(chan string, 1)
-	l, err := network.DialLoginLink(context.Background(), addr,
-		network.LoginServerAuth{ServerID: 1, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 300},
-		network.LoginLinkHandlers{PlayerAuthResponse: func(account string, _ bool) { answers <- account }}, zerolog.Nop())
+	l, err := loginlink.Dial(context.Background(), addr,
+		loginlink.Auth{ServerID: 1, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 300},
+		loginlink.Handlers{PlayerAuthResponse: func(account string, _ bool) { answers <- account }}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	defer l.Close()
 
 	links := app.NewLoginLinks()
-	status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
+	status := loginlink.NewStatus(false, 300, func(link.ServerStatus) {})
 	onLoginLink(links, status, world.New(), filepath.Join(t.TempDir(), "missing", "hexid.txt"), key, zerolog.Nop())(l)
 
 	syncLink(t, l, answers)
@@ -159,11 +159,11 @@ func TestOnLoginLinkReportsRosterLargerThanOneFrame(t *testing.T) {
 	key := []byte{0x11, 0x22, 0x33, 0x44}
 	servers.Register(1, key)
 	answers := make(chan string, 1)
-	l, err := network.DialLoginLink(context.Background(), addr,
-		network.LoginServerAuth{ServerID: 1, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 5000},
-		network.LoginLinkHandlers{PlayerAuthResponse: func(account string, _ bool) { answers <- account }}, zerolog.Nop())
+	l, err := loginlink.Dial(context.Background(), addr,
+		loginlink.Auth{ServerID: 1, HexID: key, HostName: "*", Port: 7777, MaxPlayers: 5000},
+		loginlink.Handlers{PlayerAuthResponse: func(account string, _ bool) { answers <- account }}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	defer l.Close()
 
@@ -174,7 +174,7 @@ func TestOnLoginLinkReportsRosterLargerThanOneFrame(t *testing.T) {
 	for i := range online {
 		state.AddPlayer(&rosterPlayerStub{id: int32(i + 1), account: fmt.Sprintf("roster%08d", i)})
 	}
-	onLoginLink(app.NewLoginLinks(), network.NewLoginStatus(false, 5000, func(link.ServerStatus) {}),
+	onLoginLink(app.NewLoginLinks(), loginlink.NewStatus(false, 5000, func(link.ServerStatus) {}),
 		state, filepath.Join(t.TempDir(), "hexid.txt"), key, zerolog.Nop())(l)
 
 	syncLink(t, l, answers)

@@ -13,6 +13,7 @@ import (
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -24,6 +25,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -54,12 +56,12 @@ func newLinkedSQLGameClientFull(t *testing.T, skills *skillstate.Persistence, sh
 	if crests == nil {
 		crests = datacache.NewCrestsIn("")
 	}
-	loginAddr, servers, sessions := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	loginAddr, servers, sessions := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 	validator := NewSessionValidator()
-	loginLink, err := DialLoginLink(context.Background(), loginAddr, LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}, LoginLinkHandlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
+	loginLink, err := loginlink.Dial(context.Background(), loginAddr, loginlink.Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}, loginlink.Handlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	t.Cleanup(func() { loginLink.Close() })
 	state = world.New()
@@ -91,7 +93,7 @@ func newLinkedSQLGameClientFull(t *testing.T, skills *skillstate.Persistence, sh
 			GroundItems:      task.NewGroundItems(state, task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: 1}, time.Now, nil),
 			InventoryUpdates: inventoryUpdates,
 		},
-		LoginLink:     func() *LoginLink { return loginLink },
+		LoginLink:     func() LoginLink { return loginLink },
 		Roster:        roster,
 		Templates:     templates,
 		ItemTemplates: itemTemplates,

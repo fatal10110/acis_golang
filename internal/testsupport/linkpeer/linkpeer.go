@@ -7,7 +7,10 @@ package linkpeer
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"encoding/hex"
 	"net"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -113,4 +116,27 @@ func (p *Peer) serve(priv *rsa.PrivateKey, serverID byte, name string) {
 			return
 		}
 	}
+}
+
+// ReferencePayload returns the payload of the line of kind whose attributes
+// or accounts read key in the golden file at path (internal/link's
+// link.golden), as the reference sent it.
+func ReferencePayload(t testing.TB, path, kind, key string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(data)) {
+		fields := strings.Fields(line)
+		if len(fields) == 3 && fields[0] == kind && fields[1] == key {
+			payload, err := hex.DecodeString(fields[2])
+			if err != nil {
+				t.Fatal(err)
+			}
+			return payload
+		}
+	}
+	t.Fatalf("%s has no %s %s line", path, kind, key)
+	return nil
 }

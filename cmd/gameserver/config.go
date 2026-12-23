@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -879,7 +880,7 @@ func gameServerConfigFromProperties(paths app.Paths, serverProps, hexProps *conf
 		ListenAddr:   netutil.ListenAddress(listenHost, listenPort),
 		AcceptFilter: acceptFilter,
 		LoginAddr:    net.JoinHostPort(serverProps.String("LoginHost", "127.0.0.1"), strconv.Itoa(loginPort)),
-		Auth: network.LoginServerAuth{
+		Auth: loginlink.Auth{
 			ServerID:          serverID,
 			AcceptAlternateID: serverProps.Bool("AcceptAlternateID", true),
 			HexID:             hexID,
