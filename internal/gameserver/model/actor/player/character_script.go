@@ -178,7 +178,7 @@ func (c *Character) reduceScriptAdena(count int) bool {
 // unequipForTake takes inst off when c wears it.
 func (c *Character) unequipForTake(inst *item.Instance) {
 	if inst.Equipped() {
-		c.emit(event.UnequipRequested{ObjectID: inst.ObjectID})
+		c.scriptRules.Gear.TakeOff(inst.ObjectID)
 	}
 }
 
@@ -278,5 +278,5 @@ func (c *Character) OnlineClanLeader() (*Character, bool) {
 // (OnOwnQueue), the cast runs inside the call; from any other, on c's queue
 // once the calling task is done.
 func (c *Character) CallSkill(targetID int32, ref modelskill.Ref) {
-	c.emit(event.SkillCalled{TargetID: targetID, Skill: ref, OwnQueue: c.OnOwnQueue()})
+	c.scriptRules.Skills.CallSkill(targetID, ref)
 }

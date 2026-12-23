@@ -909,6 +909,7 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	// The intention source reads cast, combat and move, all built above.
 	c.SetIntentionSource(live)
 	c.SetCubicHost(cubicHost{live})
+	c.SetScriptRules(newScriptRules(live))
 	if l.festival != nil {
 		c.SetFestivalRoster(l.festival)
 	}

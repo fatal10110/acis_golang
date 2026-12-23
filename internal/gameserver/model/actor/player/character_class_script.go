@@ -6,16 +6,16 @@ import (
 )
 
 // RequestClassChange moves c to classID as a script asks: the whole occupation
-// change, done by c's controller before the call returns. Nothing happens while
-// another class change of c is in progress.
+// change, done before the call returns. Nothing happens while another class
+// change of c is in progress.
 func (c *Character) RequestClassChange(classID int) {
-	c.emit(event.ClassChangeRequested{ClassID: classID})
+	c.scriptRules.Class.ChangeClass(classID)
 }
 
 // RequestBaseClass makes classID c's base class as a script asks, with
 // that class's template as the base body.
 func (c *Character) RequestBaseClass(classID int) {
-	c.emit(event.BaseClassChangeRequested{ClassID: classID})
+	c.scriptRules.Class.SetBaseClass(classID)
 }
 
 // BroadcastUserInfo shows c anew: its own full view to c, its public view to
