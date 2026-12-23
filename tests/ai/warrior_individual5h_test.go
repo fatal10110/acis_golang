@@ -138,14 +138,22 @@ func bootIndividual5h(t *testing.T, extra raidBoot, templates ...*npc.Template) 
 }
 
 // ind5hWalk runs h's AI and movement until it walks on its move-to
-// desire, then until it arrives.
+// desire, then until it arrives. A swing or cast in flight holds the AI's
+// desire selection for as long as it takes, so no cycle is spent on one.
 func (w *ind1World) ind5hWalk(t *testing.T, h *npc.Hostile) {
 	t.Helper()
-	for i := 0; h.AI().CurrentIntention() != actorai.IntentionMoveTo || !h.IsMoving(); i++ {
+	walking := func() bool { return h.AI().CurrentIntention() == actorai.IntentionMoveTo && h.IsMoving() }
+	for i := 0; !walking(); i++ {
 		if i == 10 {
-			t.Fatal("no walk after ten cycles")
+			t.Fatalf("no walk after ten cycles: %v %+v", h.AI().CurrentIntention(), h.AI().Desires().Snapshot())
 		}
-		cycle(t, w.srv)
+		w.srv.AdvanceUntil(t, "the walk, or no swing or cast in flight", func() bool {
+			return walking() || !h.AttackingNow() && !h.CastingNow()
+		})
+		// The end of a swing or cast may have started the walk by itself.
+		if !walking() {
+			cycle(t, w.srv)
+		}
 		for h.IsMoving() && h.AI().CurrentIntention() != actorai.IntentionMoveTo {
 			w.srv.TickPositions()
 		}
