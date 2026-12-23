@@ -77,7 +77,7 @@ func newSessionValidator(timeout time.Duration) *SessionValidator {
 
 // Resolve delivers ok as the login server's answer to accountName's oldest
 // outstanding request. Assign this as a LoginLink's
-// LoginLinkHandlers.PlayerAuthResponse.
+// loginlink.Handlers.PlayerAuthResponse.
 func (v *SessionValidator) Resolve(accountName string, ok bool) {
 	v.ResolveThen(accountName, ok, nil)
 }
@@ -195,7 +195,7 @@ func (v *SessionValidator) abandon(req *authRequest) {
 // the failed send and leaves the client connected with no answer until the
 // client gives up; closing frees the connection slot and the account
 // claim, and the client sees the same "no answer" either way.
-func (v *SessionValidator) Validate(ctx context.Context, client *Client, req clientpackets.AuthLogin, loginLink *LoginLink) (bool, error) {
+func (v *SessionValidator) Validate(ctx context.Context, client *Client, req clientpackets.AuthLogin, loginLink LoginLink) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}

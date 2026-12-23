@@ -1,17 +1,16 @@
 package network
 
 import (
-	"net"
+	"context"
 	"testing"
-	"time"
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
-	"github.com/fatal10110/acis_golang/shared/crypt"
-	"github.com/fatal10110/acis_golang/shared/wire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkpeer"
 )
 
 // TestAdminBanAccountOfLeavingPlayerReachesLogin pins that //ban account on
@@ -19,34 +18,16 @@ import (
 // server: the target's queue is closed by then, so a request posted there
 // would be dropped while the GM is told the account is banned.
 func TestAdminBanAccountOfLeavingPlayerReachesLogin(t *testing.T) {
-	loginConn, loginPeer := net.Pipe()
-	t.Cleanup(func() { loginConn.Close(); loginPeer.Close() })
-	loginLink := &LoginLink{
-		conn:   loginConn,
-		crypt:  crypt.NewLinkCrypt(),
-		log:    zerolog.Nop(),
-		done:   make(chan struct{}),
-		frames: wire.NewFrameReader(loginConn),
+	peer := linkpeer.Start(t, 1, "Bartz")
+	loginLink, err := loginlink.Dial(context.Background(), peer.Addr(), loginlink.Auth{ServerID: 1, HostName: "*", Port: 7777, MaxPlayers: 300},
+		loginlink.Handlers{}, zerolog.Nop())
+	if err != nil {
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
-
-	received := make(chan link.ChangeAccessLevel, 1)
-	go func() {
-		frame, err := wire.NewFrameReader(loginPeer).ReadFrame()
-		if err != nil {
-			return
-		}
-		payload := append([]byte(nil), frame...)
-		if err := crypt.NewLinkCrypt().Decrypt(payload); err != nil {
-			t.Errorf("decrypt login frame: %v", err)
-			return
-		}
-		req, err := link.DecodeChangeAccessLevel(payload)
-		if err != nil {
-			t.Errorf("decode login frame: %v", err)
-			return
-		}
-		received <- req
-	}()
+	t.Cleanup(func() { _ = loginLink.Close() })
+	if first := peer.Next(t); first[0] != link.OpcodeServerStatus {
+		t.Fatalf("first frame opcode = %#x, want ServerStatus", first[0])
+	}
 
 	state := world.New()
 	gmCap := &testsupport.FrameCapture{}
@@ -61,15 +42,14 @@ func TestAdminBanAccountOfLeavingPlayerReachesLogin(t *testing.T) {
 	// refuses new tasks.
 	target.Queue().Close()
 
-	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop(), LoginLink: func() *LoginLink { return loginLink }})
+	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop(), LoginLink: func() LoginLink { return loginLink }})
 	l.adminBan(gm, "admin_ban account Leaver")
 
-	select {
-	case req := <-received:
-		if req.Account != "leaveracct" || req.Level != accountBannedLevel {
-			t.Fatalf("login server got %+v, want account leaveracct level %d", req, accountBannedLevel)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("login server never received the account ban")
+	req, err := link.DecodeChangeAccessLevel(peer.Next(t))
+	if err != nil {
+		t.Fatalf("decode login frame: %v", err)
+	}
+	if req.Account != "leaveracct" || req.Level != accountBannedLevel {
+		t.Fatalf("login server got %+v, want account leaveracct level %d", req, accountBannedLevel)
 	}
 }

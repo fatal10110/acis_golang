@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"sync"
@@ -6,12 +6,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/link"
 )
 
-// LoginStatus is what the game server tells the login server about itself
+// Status is what the game server tells the login server about itself
 // beyond its registration: the status it is listed under, whether it is
 // reserved for game masters, and its player cap. Every change is pushed to
 // the login server at once; a later registration advertises the reserved
 // flag and the cap as they then are. Its fields are guarded by mu.
-type LoginStatus struct {
+type Status struct {
 	send func(link.ServerStatus)
 
 	mu         sync.Mutex
@@ -21,36 +21,36 @@ type LoginStatus struct {
 	serverName string
 }
 
-// NewLoginStatus returns the status of a server booted reserved for game
+// NewStatus returns the status of a server booted reserved for game
 // masters when gmOnly, capped at maxPlayers. send pushes a status change to
 // the login server, dropping it while unlinked. The listed status starts
 // as Auto even on a reserved server; registering advertises the
 // reservation on its own.
-func NewLoginStatus(gmOnly bool, maxPlayers int32, send func(link.ServerStatus)) *LoginStatus {
-	return &LoginStatus{send: send, typ: link.ServerTypeAuto, gmOnly: gmOnly, maxPlayers: maxPlayers}
+func NewStatus(gmOnly bool, maxPlayers int32, send func(link.ServerStatus)) *Status {
+	return &Status{send: send, typ: link.ServerTypeAuto, gmOnly: gmOnly, maxPlayers: maxPlayers}
 }
 
 // Type is the status the server last listed itself under.
-func (s *LoginStatus) Type() link.ServerType {
+func (s *Status) Type() link.ServerType {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.typ
 }
 
 // SetType lists the server under t.
-func (s *LoginStatus) SetType(t link.ServerType) {
+func (s *Status) SetType(t link.ServerType) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.setType(t)
 }
 
-func (s *LoginStatus) setType(t link.ServerType) {
+func (s *Status) setType(t link.ServerType) {
 	s.send(link.ServerStatus{Status: &t})
 	s.typ = t
 }
 
 // GMOnly reports whether the server is reserved for game masters.
-func (s *LoginStatus) GMOnly() bool {
+func (s *Status) GMOnly() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.gmOnly
@@ -58,7 +58,7 @@ func (s *LoginStatus) GMOnly() bool {
 
 // SetGMOnly reserves the server for game masters, or opens it to everyone,
 // and lists it so.
-func (s *LoginStatus) SetGMOnly(on bool) {
+func (s *Status) SetGMOnly(on bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if on {
@@ -70,14 +70,14 @@ func (s *LoginStatus) SetGMOnly(on bool) {
 }
 
 // MaxPlayers is the server's advertised player cap.
-func (s *LoginStatus) MaxPlayers() int32 {
+func (s *Status) MaxPlayers() int32 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.maxPlayers
 }
 
 // SetMaxPlayers advertises n as the server's player cap.
-func (s *LoginStatus) SetMaxPlayers(n int32) {
+func (s *Status) SetMaxPlayers(n int32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.send(link.ServerStatus{MaxPlayers: &n})
@@ -86,7 +86,7 @@ func (s *LoginStatus) SetMaxPlayers(n int32) {
 
 // ServerName is the name the login server last registered the server
 // under, empty before the first registration.
-func (s *LoginStatus) ServerName() string {
+func (s *Status) ServerName() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.serverName
@@ -94,7 +94,7 @@ func (s *LoginStatus) ServerName() string {
 
 // Registered records the name the login server registered the server
 // under.
-func (s *LoginStatus) Registered(name string) {
+func (s *Status) Registered(name string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.serverName = name
@@ -104,7 +104,7 @@ func (s *LoginStatus) Registered(name string) {
 // a new registration does. The listed status a registration sends is the
 // reservation's, not Type: a server listed down before it lost its link is
 // listed open again once it registers anew.
-func (s *LoginStatus) Auth(base LoginServerAuth) LoginServerAuth {
+func (s *Status) Auth(base Auth) Auth {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	base.MaxPlayers = s.maxPlayers

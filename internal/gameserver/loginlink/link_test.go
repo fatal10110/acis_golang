@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"bytes"
@@ -8,8 +8,6 @@ import (
 	"encoding/binary"
 	"io"
 	"net"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -17,67 +15,11 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/link"
-	"github.com/fatal10110/acis_golang/internal/loginserver"
-	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 	"github.com/fatal10110/acis_golang/shared/crypt"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
-
-// newTestLoginServer starts a real login-server-side GS-LS link acceptor on
-// an ephemeral port, giving loginlink_test.go's DialLoginLink calls a live
-// server to complete the full handshake against, not just hand-rolled wire
-// bytes.
-func newTestLoginServer(t *testing.T, allowNewServers bool) (addr string, servers *manager.ServerRegistry, sessions *manager.SessionStore) {
-	t.Helper()
-	return newTestLoginServerWith(t, allowNewServers, nil, nil)
-}
-
-// newTestLoginServerWith is newTestLoginServer behind flood (none when nil),
-// serving on the listener wrap returns for the bound one (the bound one
-// itself when wrap is nil).
-func newTestLoginServerWith(t *testing.T, allowNewServers bool, flood *netutil.FloodGuard, wrap func(net.Listener) net.Listener) (addr string, servers *manager.ServerRegistry, sessions *manager.SessionStore) {
-	t.Helper()
-
-	dir := t.TempDir()
-	namesPath := filepath.Join(dir, "serverNames.xml")
-	if err := os.WriteFile(namesPath, []byte(`<?xml version='1.0'?><list>
-		<server id="1" name="Bartz" />
-		<server id="2" name="Sieghardt" />
-	</list>`), 0o644); err != nil {
-		t.Fatalf("write serverNames.xml: %v", err)
-	}
-	names, err := manager.LoadServerNames(namesPath)
-	if err != nil {
-		t.Fatalf("LoadServerNames: %v", err)
-	}
-
-	keys, err := manager.NewRSAKeyPool()
-	if err != nil {
-		t.Fatalf("NewRSAKeyPool: %v", err)
-	}
-
-	servers = manager.NewServerRegistry()
-	sessions = manager.NewSessionStore()
-	bans := manager.NewIPBanList(zerolog.Nop())
-
-	gsLink := loginserver.NewGameServerLink(servers, names, keys, sessions, bans, nil, nil, allowNewServers, flood, loginserver.NewLinkRoster(), zerolog.Nop())
-
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	served := ln
-	if wrap != nil {
-		served = wrap(ln)
-	}
-	go gsLink.Serve(ctx, served)
-
-	return ln.Addr().String(), servers, sessions
-}
 
 func TestGenerateDynamicKeyRedrawsOnLeadingZeroByte(t *testing.T) {
 	badDraw := append([]byte{0x00}, bytes.Repeat([]byte{0xaa}, dynamicKeySize-1)...)
@@ -105,27 +47,25 @@ func TestGenerateDynamicKeyAcceptsNonZeroLeadingDraw(t *testing.T) {
 	}
 }
 
-var testHexID = []byte{0x01, 0x02, 0x03, 0x04}
-
 func TestDialLoginLinkRegistersAndAuths(t *testing.T) {
 	// Fast tests never exercise a fresh registration, so the DB-backed
 	// stores stay nil and unused: pre-register the server id as if from a
 	// prior boot's DB load, same as the login server's own acceptor tests.
-	addr, servers, _ := newTestLoginServer(t, true)
-	servers.Register(1, testHexID)
+	addr, servers, _ := linkserver.Start(t, true)
+	servers.Register(1, linkserver.HexID)
 
-	auth := LoginServerAuth{
+	auth := Auth{
 		ServerID:          1,
 		AcceptAlternateID: false,
-		HexID:             testHexID,
+		HexID:             linkserver.HexID,
 		HostName:          "*",
 		Port:              7777,
 		MaxPlayers:        300,
 	}
 
-	l, err := DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	l, err := Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("Dial: %v", err)
 	}
 	defer l.Close()
 
@@ -140,13 +80,13 @@ func TestDialLoginLinkRegistersAndAuths(t *testing.T) {
 }
 
 func TestDialLoginLinkSendsInitialServerStatus(t *testing.T) {
-	addr, servers, _ := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	addr, servers, _ := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	l, err := DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	auth := Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	l, err := Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("Dial: %v", err)
 	}
 	defer l.Close()
 
@@ -164,50 +104,50 @@ func TestDialLoginLinkSendsInitialServerStatus(t *testing.T) {
 }
 
 func TestDialLoginLinkWrongHexIDRejected(t *testing.T) {
-	addr, servers, _ := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	addr, servers, _ := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
-	auth := LoginServerAuth{ServerID: 1, HexID: []byte{0xff, 0xff}, HostName: "*", Port: 7777, MaxPlayers: 300}
+	auth := Auth{ServerID: 1, HexID: []byte{0xff, 0xff}, HostName: "*", Port: 7777, MaxPlayers: 300}
 
-	_, err := DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	_, err := Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err == nil {
-		t.Fatal("DialLoginLink: want error for mismatched hex id, got nil")
+		t.Fatal("Dial: want error for mismatched hex id, got nil")
 	}
 	if !strings.Contains(err.Error(), link.ReasonWrongHexID.String()) {
-		t.Fatalf("DialLoginLink error = %v, want it to mention %q", err, link.ReasonWrongHexID)
+		t.Fatalf("Dial error = %v, want it to mention %q", err, link.ReasonWrongHexID)
 	}
 }
 
 func TestDialLoginLinkAlreadyLoggedInRejected(t *testing.T) {
-	addr, servers, _ := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	addr, servers, _ := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	auth := Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
 
-	first, err := DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	first, err := Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("first DialLoginLink: %v", err)
+		t.Fatalf("first Dial: %v", err)
 	}
 	defer first.Close()
 
-	_, err = DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	_, err = Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err == nil {
-		t.Fatal("second DialLoginLink: want error for already-logged-in server, got nil")
+		t.Fatal("second Dial: want error for already-logged-in server, got nil")
 	}
 	if !strings.Contains(err.Error(), link.ReasonAlreadyLoggedIn.String()) {
-		t.Fatalf("second DialLoginLink error = %v, want it to mention %q", err, link.ReasonAlreadyLoggedIn)
+		t.Fatalf("second Dial error = %v, want it to mention %q", err, link.ReasonAlreadyLoggedIn)
 	}
 }
 
 func TestDialLoginLinkPlayerAuthRequestRoundTrip(t *testing.T) {
-	addr, servers, sessions := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	addr, servers, sessions := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
 	responses := make(chan struct {
 		account string
 		ok      bool
 	}, 1)
-	handlers := LoginLinkHandlers{
+	handlers := Handlers{
 		PlayerAuthResponse: func(account string, ok bool) {
 			responses <- struct {
 				account string
@@ -216,10 +156,10 @@ func TestDialLoginLinkPlayerAuthRequestRoundTrip(t *testing.T) {
 		},
 	}
 
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	l, err := DialLoginLink(context.Background(), addr, auth, handlers, zerolog.Nop())
+	auth := Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	l, err := Dial(context.Background(), addr, auth, handlers, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("Dial: %v", err)
 	}
 	defer l.Close()
 
@@ -244,13 +184,13 @@ func TestDialLoginLinkPlayerAuthRequestRoundTrip(t *testing.T) {
 }
 
 func TestDialLoginLinkPlayerInGameAndStatus(t *testing.T) {
-	addr, servers, _ := newTestLoginServer(t, true)
-	servers.Register(1, testHexID)
+	addr, servers, _ := linkserver.Start(t, true)
+	servers.Register(1, linkserver.HexID)
 
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	l, err := DialLoginLink(context.Background(), addr, auth, LoginLinkHandlers{}, zerolog.Nop())
+	auth := Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	l, err := Dial(context.Background(), addr, auth, Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("Dial: %v", err)
 	}
 	defer l.Close()
 
@@ -288,14 +228,14 @@ func TestDialLoginLinkPlayerInGameAndStatus(t *testing.T) {
 
 func TestLoginLinkSendFailureEndsLink(t *testing.T) {
 	conn := newWriteFailBlockingReadConn()
-	l := &LoginLink{
+	l := &Link{
 		conn:   conn,
 		crypt:  crypt.NewLinkCrypt(),
 		log:    zerolog.Nop(),
 		done:   make(chan struct{}),
 		frames: wire.NewFrameReader(conn),
 	}
-	go l.readLoop(LoginLinkHandlers{})
+	go l.readLoop(Handlers{})
 
 	err := l.SendPlayerAuthRequest(link.PlayerAuthRequest{
 		Account: "acc1",
@@ -321,14 +261,14 @@ func TestLoginLinkUnknownOpcodeKeepsLinkOpen(t *testing.T) {
 	game, login := net.Pipe()
 	t.Cleanup(func() { login.Close() })
 
-	l := &LoginLink{
+	l := &Link{
 		conn:   game,
 		crypt:  crypt.NewLinkCrypt(),
 		log:    zerolog.Nop(),
 		done:   make(chan struct{}),
 		frames: wire.NewFrameReader(game),
 	}
-	go l.readLoop(LoginLinkHandlers{})
+	go l.readLoop(Handlers{})
 
 	if err := wire.WriteFrame(login, crypt.NewLinkCrypt().Encrypt([]byte{0xff})); err != nil {
 		t.Fatalf("write unknown opcode: %v", err)
@@ -400,13 +340,13 @@ func TestDialLoginLinkRevisionMismatch(t *testing.T) {
 
 	fake.acceptAndSendInitLS(badInitLS)
 
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	_, err := DialLoginLink(context.Background(), fake.addr(), auth, LoginLinkHandlers{}, zerolog.Nop())
+	auth := Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	_, err := Dial(context.Background(), fake.addr(), auth, Handlers{}, zerolog.Nop())
 	if err == nil {
-		t.Fatal("DialLoginLink: want error for protocol revision mismatch, got nil")
+		t.Fatal("Dial: want error for protocol revision mismatch, got nil")
 	}
 	if !strings.Contains(err.Error(), "revision") {
-		t.Fatalf("DialLoginLink error = %v, want it to mention revision", err)
+		t.Fatalf("Dial error = %v, want it to mention revision", err)
 	}
 }
 

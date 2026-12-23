@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"testing"
@@ -14,14 +14,14 @@ import (
 // other client's messages.
 func TestLoginLinkOversizedSendKeepsLinkOpen(t *testing.T) {
 	conn := newWriteFailBlockingReadConn()
-	l := &LoginLink{
+	l := &Link{
 		conn:   conn,
 		crypt:  crypt.NewLinkCrypt(),
 		log:    zerolog.Nop(),
 		done:   make(chan struct{}),
 		frames: wire.NewFrameReader(conn),
 	}
-	go l.readLoop(LoginLinkHandlers{})
+	go l.readLoop(Handlers{})
 	t.Cleanup(func() { l.Close() })
 
 	if err := l.send(make([]byte, wire.MaxFrameLength)); err == nil {

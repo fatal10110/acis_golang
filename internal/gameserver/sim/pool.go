@@ -178,7 +178,7 @@ func (p *Pool) work(s *slot, idle chan<- struct{}) {
 // drain runs up to drainSlice of q's tasks, then requeues q at the back of
 // the run queue if more are pending. A queue with pending tasks is always
 // either in the run queue or being drained, so accepted tasks run even while
-// the pool is stopping.
+// the pool is stopping. The tasks of a stopped queue are taken and dropped.
 func (p *Pool) drain(q *Queue, s *slot, batch *[drainSlice]func()) {
 	q.mu.Lock()
 	n := q.tasks.take(batch[:])
@@ -215,6 +215,9 @@ func (p *Pool) drain(q *Queue, s *slot, batch *[drainSlice]func()) {
 		for ; i < n; i++ {
 			fn := batch[i]
 			batch[i] = nil
+			if q.stopped.Load() {
+				continue
+			}
 			p.run(s, q, fn)
 		}
 	})

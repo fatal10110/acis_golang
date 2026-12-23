@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 )
 
 // recordingListener hands every connection it accepts to accepted as well,
@@ -53,10 +54,10 @@ func TestMaintainRelinksAfterTheLoginServerDropsTheLink(t *testing.T) {
 		MaxConnectionsPerIP:  1,
 	}, zerolog.Nop())
 	accepted := make(chan net.Conn, 64)
-	addr, servers, _ := newTestLoginServerWith(t, false, guard, func(ln net.Listener) net.Listener {
+	addr, servers, _ := linkserver.StartWith(t, false, guard, func(ln net.Listener) net.Listener {
 		return recordingListener{Listener: ln, accepted: accepted}
 	})
-	servers.Register(1, testHexID)
+	servers.Register(1, linkserver.HexID)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	waits := make(chan time.Duration)
@@ -68,14 +69,14 @@ func TestMaintainRelinksAfterTheLoginServerDropsTheLink(t *testing.T) {
 		}
 		return elapse
 	}
-	links := make(chan *LoginLink, 4)
-	auth := func() LoginServerAuth {
-		return LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	links := make(chan *Link, 4)
+	auth := func() Auth {
+		return Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
 	}
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)
-		maintain(ctx, addr, auth, LoginLinkHandlers{}, DefaultReconnectDelay, after, func(l *LoginLink) { links <- l }, zerolog.Nop())
+		maintain(ctx, addr, auth, Handlers{}, DefaultReconnectDelay, after, func(l *Link) { links <- l }, zerolog.Nop())
 	}()
 	t.Cleanup(func() {
 		cancel()
@@ -118,7 +119,7 @@ func TestMaintainRelinksAfterTheLoginServerDropsTheLink(t *testing.T) {
 	// The login side releases the dropped connection and marks the server
 	// offline just after it closes; a dial that beats either is refused
 	// and waits the delay again.
-	var second *LoginLink
+	var second *Link
 	for attempt := 1; second == nil; attempt++ {
 		if attempt > 32 {
 			t.Fatal("no reconnect admitted after 32 delays")

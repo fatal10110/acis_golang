@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 	"github.com/fatal10110/acis_golang/shared/crypt"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -58,10 +59,10 @@ func TestMaintainStopsDuringStalledHandshake(t *testing.T) {
 			stopped := make(chan struct{})
 			go func() {
 				defer close(stopped)
-				auth := func() LoginServerAuth {
-					return LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+				auth := func() Auth {
+					return Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
 				}
-				Maintain(ctx, fake.addr(), auth, LoginLinkHandlers{}, DefaultReconnectDelay, nil, zerolog.Nop())
+				Maintain(ctx, fake.addr(), auth, Handlers{}, DefaultReconnectDelay, nil, zerolog.Nop())
 			}()
 
 			conn := within(t, accepted, "the link connection")

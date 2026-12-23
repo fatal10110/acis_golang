@@ -231,12 +231,11 @@ type Olympiad struct {
 	log    zerolog.Logger
 	queue  *sim.Queue
 
-	// run serializes the calendar steps with Stop. It guards the fields
-	// below it.
-	run     sync.Mutex
-	stopped bool
-	timer   *sim.Timer
-	due     step
+	// The fields from here to registrationEnd, but for finished, are owned
+	// by queue: Restore sets them before Start posts to it, its tasks alone
+	// touch them from then on, and Stop once the queue has stopped.
+	timer *sim.Timer
+	due   step
 	// olympiadEnd and nextPoints are Unix milliseconds.
 	olympiadEnd int64
 	nextPoints  int64
@@ -298,7 +297,6 @@ func (o *Olympiad) Restore(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	o.run.Lock()
 	o.olympiadEnd, o.nextPoints = st.End, st.NextPoints
 	o.election = st.Election
 	finished := st.Election
@@ -306,7 +304,6 @@ func (o *Olympiad) Restore(ctx context.Context) error {
 		finished--
 	}
 	o.finished.Store(finished)
-	o.run.Unlock()
 	o.mu.Lock()
 	o.cycle = st.Cycle
 	if st.ValidationEnd != 0 {
@@ -327,11 +324,6 @@ func (o *Olympiad) Restore(ctx context.Context) error {
 // (#4695).
 func (o *Olympiad) Start() {
 	o.queue.Post(func() {
-		o.run.Lock()
-		defer o.run.Unlock()
-		if o.stopped {
-			return
-		}
 		now := o.queue.Now()
 		o.mu.Lock()
 		validation, validationEnd := o.period == Validation, o.periodEnd
@@ -354,20 +346,13 @@ func (o *Olympiad) Start() {
 	})
 }
 
-// Stop cancels the pending calendar step, waits for a running one, queues
-// the save of the cycle number and the nobles' records, and waits until
-// ctx ends for every write it queued to run. A write still queued then, or
-// held because it failed, is run once more when the writer drains.
+// Stop cancels the pending calendar step, drops any task of the calendar
+// not started yet, waits for a running one, queues the save of the cycle
+// number and the nobles' records, and waits until ctx ends for every write
+// it queued to run. A write still queued then, or held because it failed, is
+// run once more when the writer drains.
 func (o *Olympiad) Stop(ctx context.Context) {
-	o.queue.Close()
-	o.run.Lock()
-	defer o.run.Unlock()
-	o.stopped = true
-	if o.timer != nil {
-		o.timer.Stop()
-		o.timer = nil
-	}
-	o.stopGames()
+	o.queue.Stop()
 	if o.games != nil {
 		o.games.close()
 	}
@@ -420,11 +405,6 @@ func (o *Olympiad) Cycle() int32 {
 
 // fire runs the due calendar step, on the queue, then schedules the next.
 func (o *Olympiad) fire() {
-	o.run.Lock()
-	defer o.run.Unlock()
-	if o.stopped {
-		return
-	}
 	o.timer = nil
 	switch o.due {
 	case stepCompetitionEnd:
@@ -576,11 +556,6 @@ func (o *Olympiad) startCycle() {
 // validation period starting over.
 func (o *Olympiad) SelectHeroes() {
 	o.queue.Post(func() {
-		o.run.Lock()
-		defer o.run.Unlock()
-		if o.stopped {
-			return
-		}
 		if o.timer != nil {
 			o.timer.Stop()
 			o.timer = nil

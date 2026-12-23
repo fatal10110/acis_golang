@@ -9,6 +9,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
@@ -30,12 +31,12 @@ func TestOnLoginLinkRosterFollowsServerStatusOnTheWire(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			peer := linkpeer.Start(t, 1, "Bartz")
-			status := network.NewLoginStatus(false, 300, func(link.ServerStatus) {})
-			l, err := network.DialLoginLink(context.Background(), peer.Addr(), status.Auth(network.LoginServerAuth{
+			status := loginlink.NewStatus(false, 300, func(link.ServerStatus) {})
+			l, err := loginlink.Dial(context.Background(), peer.Addr(), status.Auth(loginlink.Auth{
 				ServerID: 1, HostName: "*", Port: 7777, MaxPlayers: 300,
-			}), network.LoginLinkHandlers{}, zerolog.Nop())
+			}), loginlink.Handlers{}, zerolog.Nop())
 			if err != nil {
-				t.Fatalf("DialLoginLink: %v", err)
+				t.Fatalf("loginlink.Dial: %v", err)
 			}
 			defer l.Close()
 
@@ -71,14 +72,14 @@ func TestOnLoginLinkRosterFollowsServerStatusOnTheWire(t *testing.T) {
 func TestPlayerAuthAnswerWithoutWaitingClientSendsNoPlayerInGame(t *testing.T) {
 	t.Parallel()
 	peer := linkpeer.Start(t, 1, "Bartz")
-	l, err := network.DialLoginLink(context.Background(), peer.Addr(), network.LoginServerAuth{ServerID: 1, HostName: "*", Port: 7777, MaxPlayers: 300},
-		network.LoginLinkHandlers{}, zerolog.Nop())
+	l, err := loginlink.Dial(context.Background(), peer.Addr(), loginlink.Auth{ServerID: 1, HostName: "*", Port: 7777, MaxPlayers: 300},
+		loginlink.Handlers{}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	defer l.Close()
 
-	answer := network.PlayerAuthAnswers(network.NewSessionValidator(), func() *network.LoginLink { return l }, zerolog.Nop())
+	answer := network.PlayerAuthAnswers(network.NewSessionValidator(), func() network.LoginLink { return l }, zerolog.Nop())
 	answer("ghost", true)
 	if err := l.SendPlayerInGame([]string{"marker"}); err != nil {
 		t.Fatal(err)

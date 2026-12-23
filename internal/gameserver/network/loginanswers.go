@@ -9,7 +9,7 @@ import "github.com/rs/zerolog"
 // client proceeds into the world; then the client is released. An answer no client waits on any
 // more (evicted, timed out) reports nothing, and a rejection reports
 // nothing.
-func PlayerAuthAnswers(validator *SessionValidator, loginLink func() *LoginLink, log zerolog.Logger) func(account string, ok bool) {
+func PlayerAuthAnswers(validator *SessionValidator, loginLink func() LoginLink, log zerolog.Logger) func(account string, ok bool) {
 	return func(account string, ok bool) {
 		validator.ResolveThen(account, ok, func() {
 			if link := loginLink(); link != nil {

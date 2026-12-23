@@ -180,11 +180,9 @@ type Lottery struct {
 	// unsaved is nil when only stored tickets count.
 	unsaved UnsavedItems
 
-	// run serializes the calendar steps with Stop. It guards the fields
-	// below it.
-	run     sync.Mutex
-	stopped bool
-	// last is the newest round, as the games table holds it.
+	// last is the newest round, as the games table holds it. It is owned by
+	// queue: Restore sets it before Start posts to it, and its tasks alone
+	// touch it from then on.
 	last      StoredRound
 	lastFound bool
 
@@ -227,8 +225,6 @@ func (l *Lottery) Restore(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	l.run.Lock()
-	defer l.run.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, r := range rounds {
@@ -246,25 +242,15 @@ func (l *Lottery) Start() {
 	if !l.cfg.Enabled {
 		return
 	}
-	l.queue.Post(func() {
-		l.run.Lock()
-		defer l.run.Unlock()
-		if !l.stopped {
-			l.startRound()
-		}
-	})
+	l.queue.Post(l.startRound)
 }
 
-// Stop cancels the pending calendar steps and waits for a running one. The
-// writes already queued land, and the held ones are run once more, when the
-// writer drains; a drawing whose tickets are still being read, or waits to
-// read them again, is dropped, and is drawn again at the next boot.
-func (l *Lottery) Stop() {
-	l.queue.Close()
-	l.run.Lock()
-	defer l.run.Unlock()
-	l.stopped = true
-}
+// Stop cancels the pending calendar steps, drops one not started yet and
+// waits for a running one. The writes already queued land, and the held ones
+// are run once more, when the writer drains; a drawing whose tickets are
+// still being read, or waits to read them again, is dropped, and is drawn
+// again at the next boot.
+func (l *Lottery) Stop() { l.queue.Stop() }
 
 // Status returns the lottery as it stands.
 func (l *Lottery) Status() Status {
@@ -320,7 +306,7 @@ func (l *Lottery) now() int64 { return l.queue.Now().UnixMilli() }
 
 // startRound resumes the newest stored round when it is still running, draws
 // it when its drawing is at most two minutes away, and otherwise puts the
-// next round on sale, drawn on the coming Saturday at 19:00. Runs under run.
+// next round on sale, drawn on the coming Saturday at 19:00. Runs on queue.
 func (l *Lottery) startRound() {
 	now := l.now()
 	if l.lastFound && !l.last.Finished {
@@ -377,7 +363,7 @@ func nextDrawing(from int64, loc *time.Location) int64 {
 	return next
 }
 
-// closeSales stops ticket sales ahead of the drawing. Runs under run.
+// closeSales stops ticket sales ahead of the drawing. Runs on queue.
 func (l *Lottery) closeSales() {
 	l.mu.Lock()
 	l.status.Selling = false
@@ -386,7 +372,7 @@ func (l *Lottery) closeSales() {
 }
 
 // finish draws the running round: five distinct numbers from 1 to 20, then,
-// once the round's tickets are read, the prizes. Runs under run.
+// once the round's tickets are read, the prizes. Runs on queue.
 func (l *Lottery) finish() {
 	var nums [5]int
 	for i := range nums {
@@ -408,7 +394,7 @@ func (l *Lottery) finish() {
 }
 
 // draw reads the tickets of round, drawn as drawn, and settles it; attempt
-// counts the reads tried. Runs under run.
+// counts the reads tried. Runs on queue.
 //
 // A read that fails, even partway through, settles nothing: the round stays
 // unfinished with its jackpot untouched, nothing is announced or stored, and
@@ -431,13 +417,7 @@ func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
 		defer cancel()
 		tickets, err := l.readTickets(ctx, round)
-		l.queue.Post(func() {
-			l.run.Lock()
-			defer l.run.Unlock()
-			if !l.stopped {
-				l.settleRead(round, drawn, attempt, tickets, err)
-			}
-		})
+		l.queue.Post(func() { l.settleRead(round, drawn, attempt, tickets, err) })
 	}
 	if !l.writes.Enqueue(persist.LotteryOwner, job) {
 		l.log.Error().Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets: job dropped, drawing postponed")
@@ -475,7 +455,7 @@ func (l *Lottery) readTickets(ctx context.Context, round int32) ([]Numbers, erro
 }
 
 // settleRead settles round with the tickets a read returned, or, when the
-// read failed, postpones the drawing. Runs under run.
+// read failed, postpones the drawing. Runs on queue.
 func (l *Lottery) settleRead(round int32, drawn Numbers, attempt int, tickets []Numbers, err error) {
 	if err != nil {
 		l.log.Error().Err(err).Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets, drawing postponed")
@@ -485,15 +465,14 @@ func (l *Lottery) settleRead(round int32, drawn Numbers, attempt int, tickets []
 	l.settle(round, drawn, tickets)
 }
 
-// redraw tries the drawing of round again drawRetryDelay later. Runs under
-// run.
+// redraw tries the drawing of round again drawRetryDelay later. Runs on queue.
 func (l *Lottery) redraw(round int32, drawn Numbers, attempt int) {
 	l.after(drawRetryDelay.Milliseconds(), func() { l.draw(round, drawn, attempt+1) })
 }
 
 // settle pays out round, drawn as drawn with tickets sold: it counts the
 // winners of each place, announces the drawing, stores it, and starts the
-// next round a minute later. Runs under run.
+// next round a minute later. Runs on queue.
 func (l *Lottery) settle(round int32, drawn Numbers, tickets []Numbers) {
 	var count1, count2, count3, count4 int32
 	for _, t := range tickets {
@@ -550,13 +529,7 @@ func (c Config) Payout(prize int32, winners [4]int32) (prize1, prize2, prize3, n
 // after runs step on the queue in delayMillis, at once when it is not
 // positive, unless the lottery stops first.
 func (l *Lottery) after(delayMillis int64, step func()) {
-	l.queue.After(time.Duration(max(delayMillis, 0))*time.Millisecond, func() {
-		l.run.Lock()
-		defer l.run.Unlock()
-		if !l.stopped {
-			step()
-		}
-	})
+	l.queue.After(time.Duration(max(delayMillis, 0))*time.Millisecond, step)
 }
 
 // write queues fn on the lottery's persistence lane, or runs it at once
