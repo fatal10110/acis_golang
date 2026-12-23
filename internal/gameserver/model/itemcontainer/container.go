@@ -74,11 +74,10 @@ func cmpDesc(a, b int64) int {
 // equip-capable collection (a player or pet's own inventory) is an
 // Inventory, which wraps a Container and adds paperdoll slots.
 //
-// SlotLimit caps how many item stacks/instances the container can hold; 0
-// means unlimited, matching the base behavior every container has until a
-// caller sets a real limit (pet config, clan config, ...) — this package
-// doesn't load config itself. A player inventory takes its live limit from
-// its owner instead (Inventory.SetLimiter).
+// A warehouse or freight takes the source of its slot limit at construction
+// (see ValidateCapacity); this package doesn't load config or read owner
+// stats itself. An inventory takes its limits from its owner instead
+// (Inventory.SetLimiter).
 //
 // mu guards the membership map and its template index. Mutable item fields
 // are guarded by item.Instance once an instance is visible outside
@@ -87,8 +86,9 @@ type Container struct {
 	ownerID   int32
 	location  item.Location
 	templates *item.Table
-
-	SlotLimit int
+	// limit reports how many item stacks/instances the container may hold
+	// right now, nil for no limit. It is set once at construction.
+	limit func() int
 
 	mu    sync.RWMutex
 	items map[int32]*item.Instance
@@ -160,10 +160,12 @@ func (c *Container) clearLocked() {
 }
 
 // NewContainerWithPersister returns an empty container whose items persist
-// through persist.
-func NewContainerWithPersister(ownerID int32, location item.Location, templates *item.Table, persist item.Persister) *Container {
+// through persist. limit reports how many item stacks/instances it may hold
+// and is asked each time ValidateCapacity judges; nil is no limit.
+func NewContainerWithPersister(ownerID int32, location item.Location, templates *item.Table, persist item.Persister, limit func() int) *Container {
 	c := NewContainer(ownerID, location, templates)
 	c.persist = persist
+	c.limit = limit
 	return c
 }
 
@@ -550,8 +552,9 @@ func (c *Container) DestroyAllItems() {
 
 // Receiver is a container a transfer moves items into: a whole instance
 // arrives through Add, split-off units through AddCreated, and a stackable
-// item merges into the stack ItemByTemplateID names. A freight container
-// answers all three by its active town.
+// item merges into the stack ItemByTemplateID names. A freight is a
+// Receiver only as used from a town (Freight.At), which answers all three by
+// that town.
 type Receiver interface {
 	Add(inst *item.Instance) (result *item.Instance, absorbed bool)
 	AddCreated(templateID int32, count int, nextID func() (int32, error)) (*item.Instance, error)
@@ -690,9 +693,17 @@ func (c *Container) Restore(items []*item.Instance) {
 }
 
 // ValidateCapacity reports whether adding slotCount more stacks/instances
-// keeps the container within SlotLimit. A SlotLimit of 0 means unlimited.
+// keeps the container within its limit as it is now. Adding nothing always
+// fits, and so does anything in a container with no limit; a limit of 0
+// admits nothing.
+//
+// The limit is read with no container lock held: the owner's may read the
+// paperdoll.
 func (c *Container) ValidateCapacity(slotCount int) bool {
-	return slotsFit(c.Size(), slotCount, c.SlotLimit, c.SlotLimit > 0)
+	if c.limit == nil {
+		return true
+	}
+	return slotsFit(c.Size(), slotCount, c.limit(), true)
 }
 
 // slotsFit reports whether slotCount more stacks fit beside size held ones

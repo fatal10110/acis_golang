@@ -249,12 +249,10 @@ func TestContainer_Transfer_UsesFreightVisibleTownHooks(t *testing.T) {
 	src := NewContainer(0x10000001, item.LocationWarehouse, freightTestTemplates())
 	dst := newFreight(0x10000002, freightTestTemplates())
 
-	dst.ActiveLocation = 1
-	townOne := dst.AddNew(freightTestStackableID, 10, 0x20000002)
-	dst.ActiveLocation = 2
+	townOne := dst.AddNew(1, freightTestStackableID, 10, 0x20000002)
 	inst := src.AddNew(freightTestStackableID, 5, 0x20000001)
 
-	result, _, freed, _ := src.Transfer(inst.ObjectID, 5, dst, nil)
+	result, _, freed, _ := src.Transfer(inst.ObjectID, 5, dst.At(2), nil)
 	if result == nil {
 		t.Fatalf("Transfer() returned nil")
 	}
@@ -273,12 +271,12 @@ func TestContainer_Transfer_UsesFreightVisibleTownHooks(t *testing.T) {
 }
 
 func TestContainer_ValidateCapacity(t *testing.T) {
-	c := newTestContainer()
-	if !c.ValidateCapacity(1000) {
-		t.Errorf("ValidateCapacity() with SlotLimit=0 (unlimited) should always be true")
+	if !newTestContainer().ValidateCapacity(1000) {
+		t.Errorf("ValidateCapacity() without a limit should always be true")
 	}
 
-	c.SlotLimit = 2
+	limit := 2
+	c := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), nil, func() int { return limit })
 	c.AddNew(daggerTemplateID, 1, 0x20000001)
 	if !c.ValidateCapacity(1) {
 		t.Errorf("ValidateCapacity(1) with 1/2 slots used should be true")
@@ -289,5 +287,15 @@ func TestContainer_ValidateCapacity(t *testing.T) {
 	}
 	if !c.ValidateCapacity(0) {
 		t.Errorf("ValidateCapacity(0) should always be true regardless of the limit")
+	}
+
+	// The limit is asked on every check, and 0 admits nothing.
+	limit = 3
+	if !c.ValidateCapacity(1) {
+		t.Errorf("ValidateCapacity(1) after the limit grew to 3 should be true")
+	}
+	limit = 0
+	if c.ValidateCapacity(1) {
+		t.Errorf("ValidateCapacity(1) under a limit of 0 should be false")
 	}
 }

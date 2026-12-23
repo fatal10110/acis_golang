@@ -127,7 +127,7 @@ func TestTransferItemFullMoveUpdatesMovedInstance(t *testing.T) {
 func TestPickupGroundReportsCapacityBeforeLootLock(t *testing.T) {
 	templates := testTemplates()
 	inv := itemcontainer.NewPlayerInventory(1, templates)
-	inv.SlotLimit = 1
+	inv.SetLimiter(slotLimitOf(1))
 	inv.AddNew(20, 1, 600)
 	tmpl, ok := templates.Get(item.AdenaID)
 	if !ok {
