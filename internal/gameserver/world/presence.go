@@ -32,6 +32,12 @@ type Presence struct {
 	// after the forget and discover passes.
 	knownFrom atomic.Pointer[Region]
 
+	// departures counts the moves asked of the object that its own queue has
+	// yet to make, departTo where the last asked one puts it back on the
+	// grid at once, nil for nowhere; see State.Depart.
+	departures atomic.Int32
+	departTo   atomic.Pointer[Region]
+
 	latch atomic.Bool
 	busy  atomic.Bool
 }

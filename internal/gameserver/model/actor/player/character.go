@@ -57,9 +57,6 @@ type Character struct {
 	// active subclass's class. Other actors' queues read it (CharInfo,
 	// target conditions), so it is atomic.
 	activeClassID atomic.Int32
-	// departures counts the teleports asked of the character from another
-	// queue that its own queue has yet to make; see Depart.
-	departures atomic.Int32
 	// subclasses holds the character's subclass slots and, while one of
 	// them is active, the base class's progression; see subclass.go.
 	subclasses subclassState

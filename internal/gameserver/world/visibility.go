@@ -655,7 +655,8 @@ func containsRegion(regions []*Region, r *Region) bool {
 
 // Knows reports whether target currently occupies one of the regions
 // surrounding t's own (the 3x3 block) — the range within which the two
-// objects see each other. Objects off the grid know nothing.
+// objects see each other. Objects off the grid know nothing, and a target
+// marked gone from there (State.Depart) is not known.
 func Knows(t, target Tracked) bool {
 	a := t.presence().currentRegion()
 	if a == nil {
@@ -665,14 +666,14 @@ func Knows(t, target Tracked) bool {
 	if b == nil {
 		return false
 	}
-	dx, dy := a.tileX-b.tileX, a.tileY-b.tileY
-	return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1
+	return within(a, b, 1) && !target.presence().goneFrom(a, 1)
 }
 
 // ForEachKnown calls fn for every object in t's surrounding regions,
-// excluding t itself. It does nothing when t is off the grid. The objects are
-// collected into pooled scratch first, so no region lock is held while fn
-// runs. A caller that wants only players uses KnownPlayers.
+// excluding t itself and those gone from there (State.Depart). It does
+// nothing when t is off the grid. The objects are collected into pooled
+// scratch first, so no region lock is held while fn runs. A caller that wants
+// only players uses KnownPlayers.
 func (s *State) ForEachKnown(t Tracked, fn func(Tracked)) {
 	scratch := knownScratch.Get().(*[]Tracked)
 	known := s.AppendKnown((*scratch)[:0], t)
@@ -687,20 +688,22 @@ func (s *State) ForEachKnown(t Tracked, fn func(Tracked)) {
 }
 
 // AppendKnown appends every object in t's surrounding regions to out,
-// excluding t itself. It does nothing when t is off the grid. While t's own
-// region change is still delivering callbacks, the surroundings are those of
-// the region t left. Reusing out lets hot broadcast paths keep one grown
-// snapshot buffer instead of allocating a fresh known-list slice per event.
+// excluding t itself and those gone from there (State.Depart). It does
+// nothing when t is off the grid. While t's own region change is still
+// delivering callbacks, the surroundings are those of the region t left.
+// Reusing out lets hot broadcast paths keep one grown snapshot buffer instead
+// of allocating a fresh known-list slice per event.
 func (s *State) AppendKnown(out []Tracked, t Tracked) []Tracked {
 	r := t.presence().knownRegion()
 	if r == nil {
 		return out
 	}
+	from := len(out)
 	var regionBuf [9]*Region
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendObjectsExcept(out, t.ObjectID())
 	}
-	return out
+	return dropGone(out, from, r)
 }
 
 // AppendKnownMatching is AppendKnown keeping only the objects for which
@@ -713,19 +716,20 @@ func (s *State) AppendKnownMatching(out []Tracked, t Tracked, keep func(Tracked)
 	if r == nil {
 		return out
 	}
+	from := len(out)
 	var regionBuf [9]*Region
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendMatchingExcept(out, t.ObjectID(), keep)
 	}
-	return out
+	return dropGone(out, from, r)
 }
 
 // KnownPlayers yields every player in t's surrounding regions, excluding t
-// itself: the recipients of a broadcast about t. It yields nothing when t is
-// off the grid, and follows the same surroundings as AppendKnown. The
-// players are collected into pooled scratch first, so no region lock is held
-// while the loop body runs, and a broadcast keeps no known-list storage of
-// its own.
+// itself and those gone from there (State.Depart): the recipients of a
+// broadcast about t. It yields nothing when t is off the grid, and follows
+// the same surroundings as AppendKnown. The players are collected into pooled
+// scratch first, so no region lock is held while the loop body runs, and a
+// broadcast keeps no known-list storage of its own.
 func (s *State) KnownPlayers(t Tracked) iter.Seq[Tracked] {
 	return func(yield func(Tracked) bool) {
 		r := t.presence().knownRegion()
@@ -738,6 +742,7 @@ func (s *State) KnownPlayers(t Tracked) iter.Seq[Tracked] {
 		for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 			players = region.appendPlayersExcept(players, t.ObjectID())
 		}
+		players = dropGone(players, 0, r)
 		defer func() {
 			clear(players)
 			*scratch = players[:0]
@@ -763,18 +768,20 @@ func (s *State) AppendAround(out []Tracked, x, y int, except int32) []Tracked {
 	if !ok {
 		return out
 	}
+	from := len(out)
 	var regionBuf [9]*Region
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendObjectsExcept(out, except)
 	}
-	return out
+	return dropGone(out, from, r)
 }
 
 // ForEachKnownInRadius calls fn for every object within radius units of t
-// in 3D, excluding t itself, widened by each bodied side's collision
-// radius. The search widens to as many region rings as the radius spans,
-// and a radius of -1 matches every object in the searched regions. It does
-// nothing when t is off the grid.
+// in 3D, excluding t itself and those gone from the searched regions
+// (State.Depart), widened by each bodied side's collision radius. The search
+// widens to as many region rings as the radius spans, and a radius of -1
+// matches every object in the searched regions. It does nothing when t is off
+// the grid.
 func (s *State) ForEachKnownInRadius(t Tracked, radius int, fn func(Tracked)) {
 	s.forEachKnownInRadius(t, radius, rangeBody3D, fn)
 }
@@ -782,7 +789,8 @@ func (s *State) ForEachKnownInRadius(t Tracked, radius int, fn func(Tracked)) {
 // ForEachKnownIn2DRadius calls fn for every object whose point position lies
 // within radius units of t's on the horizontal plane, excluding t itself.
 // Height differences are ignored and collision radii never widen the check.
-// Region search and the -1 radius behave as in ForEachKnownInRadius.
+// Region search, the -1 radius and the objects gone behave as in
+// ForEachKnownInRadius.
 func (s *State) ForEachKnownIn2DRadius(t Tracked, radius int, fn func(Tracked)) {
 	s.forEachKnownInRadius(t, radius, rangePoint2D, fn)
 }
@@ -819,10 +827,11 @@ func (s *State) forEachKnownInRadius(t Tracked, radius int, metric rangeMetric, 
 	var regionBuf [49]*Region
 	var objectBuf [knownInRadiusObjectCap]Tracked
 	objects := objectBuf[:0]
-	for _, region := range s.AppendNeighbors(regionBuf[:0], r, searchDepth(radius)) {
+	depth := searchDepth(radius)
+	for _, region := range s.AppendNeighbors(regionBuf[:0], r, depth) {
 		objects = region.appendObjects(objects[:0])
 		for _, o := range objects {
-			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) {
+			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) || o.presence().goneFrom(r, depth) {
 				continue
 			}
 			fn(o)

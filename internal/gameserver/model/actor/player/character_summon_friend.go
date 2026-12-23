@@ -32,8 +32,8 @@ type SummonFriendRequester interface {
 // TeleportTo moves the character to (x, y, z), scattered within radius. It
 // may be called from any queue: the teleport runs on the character's own
 // queue, after the calling task on a single loop and possibly beside it on a
-// pool, so the caller may still read the old position. NPCs stop knowing the
-// character inside the call (see Depart).
+// pool, so the caller may still read the old position. the world
+// around it stops knowing the character inside the call (world.State.Depart).
 func (c *Character) TeleportTo(x, y, z, radius int) {
 	c.emit(event.TeleportRequested{X: x, Y: y, Z: z, Radius: radius})
 }
@@ -49,20 +49,6 @@ func (c *Character) TeleportOnQueue(x, y, z, radius int) {
 // still landing is made once that landing completes.
 func (c *Character) ForceTeleport(x, y, z, radius int, ownQueue bool) {
 	c.emit(event.TeleportRequested{X: x, Y: y, Z: z, Radius: radius, OwnQueue: ownQueue, Forced: true})
-}
-
-// Depart marks the character as gone from where it stands while a teleport
-// asked of it from another queue is still to be made on its own: NPCs stop
-// knowing it at once. arrive ends the mark; call it once, when that move has
-// been made or given up.
-func (c *Character) Depart() (arrive func()) {
-	c.departures.Add(1)
-	return func() { c.departures.Add(-1) }
-}
-
-// Departing reports whether such a teleport is still to be made.
-func (c *Character) Departing() bool {
-	return c.departures.Load() > 0
 }
 
 // ItemCount is the held count of itemID, for the summon teleport's

@@ -161,12 +161,7 @@ func (s *summonSink) emitMotion(ev event.Event) bool {
 			q.Post(func() { l.instantTeleportSummon(actor, j) })
 		}
 	case event.SummonTeleportRequested:
-		// A script asks it from any queue: the teleport runs on the
-		// summon's own queue.
-		j := e.Jump
-		if q := actor.Queue(); q != nil {
-			q.Post(func() { l.teleportSummon(actor, j) })
-		}
+		l.askSummonTeleport(actor, e.Jump)
 	default:
 		return false
 	}
