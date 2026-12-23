@@ -368,7 +368,7 @@ func TestSummonDespawnSurvivesAPanickingAbort(t *testing.T) {
 	servitor := newTestServitor(t, owner)
 
 	sink := &summonSink{link: newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop()}), actor: servitor}
-	brain := ai.NewSummon(servitor, panickingSummonMove{}, attack.NewPlayable(servitor, sink, nil))
+	brain := ai.NewSummon(servitor, panickingSummonMove{}, attack.New(servitor, sink, nil))
 	servitor.Attach(summon.Runtime{AI: brain, Sink: sink})
 	summon.SpawnBesideOwner(state, servitor, owner, location.Location{})
 

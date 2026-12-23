@@ -73,32 +73,29 @@ type CreatureActor interface {
 	CalcStat(s stat.Stat, base float64) float64
 	// AddHP restores HP, clamped to max HP, and returns the applied amount.
 	AddHP(amount float64) float64
-}
 
-// PlayableActor is a creature controlled by a player or owned by one.
-type PlayableActor interface {
-	CreatureActor
-
-	InPeaceZone() bool
-	// TestCursesOnAttack applies the raid curse for attacking a raid-related
-	// target and reports whether it blocked the attack.
+	// Attackable reports a hostile NPC, as against a civilian one: its
+	// controller reports its attack's end (AttackEnded) and never swings at
+	// a creature faking death.
+	Attackable() bool
+	// TestCursesOnAttack applies the raid curse a player or summon takes for
+	// attacking a raid-related target and reports whether it blocked the
+	// attack.
 	TestCursesOnAttack(attackable.Combatant) bool
 	// NotePvPAttack records a physical hit about to land on target for PvP
 	// flagging of the acting player: the actor itself or a summon's owner.
 	NotePvPAttack(attackable.Combatant)
 }
 
-// PlayerActor is the player-only attack surface.
+// PlayerActor is what the controller needs of a player on top of
+// CreatureActor.
 type PlayerActor interface {
-	PlayableActor
-
 	CheckAndEquipArrows() bool
 	WeaponMPConsume() int
 	MP() int
 	ConsumeBowShot()
 	NotifyBowDraw(gaugeMs int)
 	ClearRecentFakeDeath()
-	ClientActionFailed()
 	// BroadcastStatus reports a change to the player's HP, MP or CP that its
 	// own writer left unreported.
 	BroadcastStatus()
@@ -147,16 +144,9 @@ type Hit struct {
 // another actor's effect aborts the attack synchronously from its own queue
 // (AbortAll from a stun → ActionsStopRequested → Stop).
 type Controller struct {
-	actor    CreatureActor
-	playable PlayableActor
-	player   PlayerActor
-
-	// attackable marks a hostile NPC's controller: it reports its attack's
-	// end (AttackEnded) and never swings at a creature faking death.
-	attackable bool
-	// npc marks any NPC's controller: its AI re-runs desire selection as the
-	// hit animation ends and as a bow shot lands (AttackRethink).
-	npc bool
+	actor CreatureActor
+	// player is actor's player-only surface, nil for every other kind.
+	player PlayerActor
 
 	mu             sync.RWMutex
 	attacking      bool
@@ -181,35 +171,22 @@ func (c *Controller) SetQueue(q *sim.Queue) {
 	c.timers = sim.MoveTimers(c.timers, q)
 }
 
-// Every constructor takes the sink that receives the controller's events,
-// among them AttackStanceRequested, as each damaging hit lands, and
-// AttackFinished, once the swing finishes (the swing lands and, for non-bow
-// weapons, the actor is free to attack again). A nil sink drops them all.
-// The queue, the owning actor's, runs the controller's scheduled hit and
-// finish callbacks; an attack needs one.
-
-// NewPlayable returns an attack controller with playable-specific rules.
-func NewPlayable(actor PlayableActor, sink event.Sink, queue *sim.Queue) *Controller {
-	return &Controller{actor: actor, playable: actor, sink: sink, queue: queue}
+// New returns the attack controller of actor, whose Kind and Attackable
+// decide the rules it follows. They are read as an attack needs them, not
+// here: actor may still be a reference its owner fills in once built.
+//
+// sink receives the controller's events, among them AttackStanceRequested,
+// as each damaging hit lands, and AttackFinished, once the swing finishes
+// (the swing lands and, for non-bow weapons, the actor is free to attack
+// again). A nil sink drops them all. queue, the owning actor's, runs the
+// controller's scheduled hit and finish callbacks; an attack needs one.
+func New(actor CreatureActor, sink event.Sink, queue *sim.Queue) *Controller {
+	player, _ := actor.(PlayerActor)
+	return &Controller{actor: actor, player: player, sink: sink, queue: queue}
 }
 
-// NewPlayer returns an attack controller with player-specific rules.
-func NewPlayer(actor PlayerActor, sink event.Sink, queue *sim.Queue) *Controller {
-	return &Controller{actor: actor, playable: actor, player: actor, sink: sink, queue: queue}
-}
-
-// NewAttackable returns an attack controller with hostile NPC-specific
-// rules.
-func NewAttackable(actor CreatureActor, sink event.Sink, queue *sim.Queue) *Controller {
-	return &Controller{actor: actor, attackable: true, npc: true, sink: sink, queue: queue}
-}
-
-// NewNPC returns the attack controller of an NPC that is not attackable, a
-// civilian NPC: the base creature rules, with its AI re-running desire
-// selection on the attack phases as any NPC's does.
-func NewNPC(actor CreatureActor, sink event.Sink, queue *sim.Queue) *Controller {
-	return &Controller{actor: actor, npc: true, sink: sink, queue: queue}
-}
+// playable reports whether the actor is a player or a summon.
+func (c *Controller) playable() bool { return c.actor.Kind().Playable() }
 
 func (c *Controller) emit(e event.Event) {
 	if c.sink != nil {
@@ -284,7 +261,7 @@ func (c *Controller) check(target attackable.Combatant) (bool, event.AttackRefus
 			}
 		}
 	}
-	if c.attackable && target.FakeDeath() {
+	if c.actor.Attackable() && target.FakeDeath() {
 		return false, 0
 	}
 	return true, 0
@@ -312,8 +289,8 @@ func (c *Controller) gateAllows(target attackable.Combatant) (bool, event.Attack
 		return false, event.AttackRefusedCantSeeTarget
 	}
 
-	if c.playable != nil && target.Kind().Playable() {
-		if c.playable.InPeaceZone() {
+	if c.playable() && target.Kind().Playable() {
+		if c.actor.InPeaceZone() {
 			return false, event.AttackRefusedInPeaceZone
 		}
 		if target.InPeaceZone() {
@@ -382,8 +359,8 @@ func (c *Controller) DoAttack(target attackable.Combatant) {
 				if !ok || !rules.AttackableBy(c.actor) {
 					return
 				}
-				if c.playable != nil && candidate.Kind().Playable() {
-					if candidate.InPeaceZone() || !primaryIsPlayable || !rules.AttackableWithoutForceBy(c.playable) {
+				if c.playable() && candidate.Kind().Playable() {
+					if candidate.InPeaceZone() || !primaryIsPlayable || !rules.AttackableWithoutForceBy(c.actor) {
 						return
 					}
 				}
@@ -552,7 +529,7 @@ func (c *Controller) swingHitTimer(groups []scheduledHit) func() {
 			c.actor.SetChargedShot(item.ShotSoul, false)
 			c.breakCursedCP(main)
 		}
-		if c.playable != nil {
+		if c.playable() {
 			c.emit(event.ShotsRechargeRequested{Physical: true})
 		}
 	}
@@ -600,15 +577,11 @@ func (c *Controller) deliverFirstHits(seq uint64, hits []Hit, onHitTimer func())
 		c.abort()
 		return false
 	}
-	if main.RaidRelated() {
-		if c.playable != nil && c.playable.TestCursesOnAttack(main) {
-			c.abort()
-			return false
-		}
+	if main.RaidRelated() && c.actor.TestCursesOnAttack(main) {
+		c.abort()
+		return false
 	}
-	if c.playable != nil {
-		c.playable.NotePvPAttack(main)
-	}
+	c.actor.NotePvPAttack(main)
 	onHitTimer()
 	for _, hit := range hits {
 		c.deliverHit(hit)
@@ -643,7 +616,7 @@ func (c *Controller) swingLive(seq uint64) bool {
 // Unlike Stop, it is not silent for a playable: its AI hears of the abort.
 func (c *Controller) abort() {
 	c.Stop()
-	if c.playable != nil {
+	if c.playable() {
 		c.emit(event.AttackAborted{})
 	}
 }
@@ -668,7 +641,7 @@ func (c *Controller) deliverHit(hit Hit) {
 	hit.Target.NotifyAttacked(c.actor)
 	reflected := c.reflectedDamage(hit)
 	hit.Target.TakeDamage(hit.Damage, c.actor)
-	if c.playable != nil {
+	if c.playable() {
 		c.emit(event.HitDamageApplied{})
 	}
 	if reflected > 0 {
@@ -710,9 +683,6 @@ func (c *Controller) actingPlayerLevel() (int, bool) {
 	if c.player != nil {
 		return c.actor.Level(), true
 	}
-	if c.playable == nil {
-		return 0, false
-	}
 	owner, ok := c.actor.Owner()
 	if !ok || owner == nil {
 		return 0, false
@@ -751,7 +721,7 @@ func breakTargetCast(hit Hit) {
 // nothing. A summon stays silent on a miss and against its own owner, who
 // would otherwise read the hit twice.
 func (c *Controller) reportHit(hit Hit) {
-	if c.playable == nil {
+	if !c.playable() {
 		return
 	}
 	if c.player == nil {
@@ -813,10 +783,10 @@ func (c *Controller) finishAttack(seq uint64, target attackable.Combatant) {
 	c.emit(event.AttackFinished{})
 }
 
-// emitEnded tells an NPC's AI that its attack on target ended, ahead of
-// the re-run that end causes. Other actors' attacks report no such end.
+// emitEnded tells a hostile NPC's AI that its attack on target ended, ahead
+// of the re-run that end causes. Other actors' attacks report no such end.
 func (c *Controller) emitEnded(target attackable.Combatant) {
-	if c.attackable {
+	if c.actor.Attackable() {
 		c.emit(event.AttackEnded{Target: target})
 	}
 }
@@ -834,7 +804,7 @@ func (c *Controller) endHitAnimation() {
 // emitRethink asks an NPC's AI to re-run desire selection. Other actors'
 // AI does not re-run on attack phases.
 func (c *Controller) emitRethink() {
-	if c.npc {
+	if c.actor.Kind() == actor.KindNPC {
 		c.emit(event.AttackRethink{})
 	}
 }

@@ -748,6 +748,9 @@ func skillListEntriesGreyed(c *player.Character, skills *skillstate.Persistence,
 	return entries
 }
 
+// The attack controller finds a player's own rules through this surface.
+var _ attack.PlayerActor = (*livePlayer)(nil)
+
 // The production movement geo answers the sight queries a player takes from
 // it; a double without them leaves the player seeing everything.
 var (
@@ -883,7 +886,7 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 		return nil, fmt.Errorf("attach live player: %w", err)
 	}
 	moveCtl.SetLogger(&l.log)
-	attackCtl := attack.NewPlayer(live, live, creatureLive.Queue())
+	attackCtl := attack.New(live, live, creatureLive.Queue())
 	combat := ai.NewPlayerAttack(live, moveCtl, attackCtl)
 	combat.SetLogger(l.log)
 
