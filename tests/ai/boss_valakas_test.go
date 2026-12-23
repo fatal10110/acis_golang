@@ -462,8 +462,9 @@ func TestValakasResetsAfterFifteenQuietMinutes(t *testing.T) {
 			teleports = append(teleports, line)
 		}
 	}
+	// The reference sends the players away first (Valakas.java:794-795): off
+	// their region, they are not shown it leaving.
 	if want := []string{
-		"S TeleportToLocation obj=valakas loc=" + valakasSleepPlace + " fast=0",
 		fmt.Sprintf("S TeleportToLocation obj=player loc=%d,%d,%d fast=0", x, y, z),
 	}; !slices.Equal(teleports, want) {
 		t.Fatalf("16 minutes teleports:\n got %q\nwant %q", teleports, want)

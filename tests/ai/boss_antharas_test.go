@@ -510,8 +510,9 @@ func TestAntharasResetsAfterFifteenQuietMinutes(t *testing.T) {
 			teleports = append(teleports, line)
 		}
 	}
+	// The reference sends the players away first (Antharas.java:184-185): off
+	// their region, they are not shown it leaving.
 	if want := []string{
-		"S TeleportToLocation obj=antharas loc=-105200,-253104,-15264 fast=0",
 		fmt.Sprintf("S TeleportToLocation obj=player loc=%d,%d,%d fast=0", x, y, z),
 	}; !slices.Equal(teleports, want) {
 		t.Fatalf("16 minutes teleports:\n got %q\nwant %q", teleports, want)

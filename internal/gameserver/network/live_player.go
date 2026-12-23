@@ -262,6 +262,11 @@ type livePlayer struct {
 	// deferredTeleports once it lands. teleportMu guards it.
 	deferredPunishTeleport func()
 
+	// arrive ends the departure mark (world.State.Depart) of the teleport
+	// or recall this player's queue is making for another queue, nil outside
+	// one. Only that queue touches it.
+	arrive func()
+
 	// interactMu is taken from another actor's queue for the same reason
 	// as pickupMu.
 	interactMu sync.Mutex

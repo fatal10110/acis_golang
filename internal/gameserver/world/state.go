@@ -3,6 +3,7 @@ package world
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
 )
@@ -27,6 +28,9 @@ type State struct {
 	// playerOrder holds the online players' ids in the order the
 	// online-player table lists them (ListedPlayers); playersMu guards it.
 	playerOrder hashorder.Set
+
+	// departureSeq numbers the departure marks; see State.Depart.
+	departureSeq atomic.Uint64
 
 	// mu is the world lock. It serializes every change of region membership
 	// and region activity, and every placement except a Move that stays in
