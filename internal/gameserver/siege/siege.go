@@ -250,8 +250,11 @@ type counters struct {
 
 // Engine holds every castle's siege.
 //
-// mu guards every siege and the counters. It is taken before any castle
-// or clan lock and never while holding one; nothing the engine calls
+// mu guards every siege and the counters, and owns every castle's siege date
+// and whether it is closed to change: the castle keeps the stored values, and
+// once the server runs they change only under mu, so a change and the
+// calendar's next step stay together. mu is taken before any castle or clan
+// lock and never while holding one; nothing the engine calls
 // while holding it calls back into the engine. The Notifier and the
 // battlefields are called once mu is released. A castle gate's status
 // update takes mu under the world doors' lock (ShowsDoorHP); the engine

@@ -173,18 +173,12 @@ func (c *Castle) SetTimeRegistrationOver(over bool) {
 // a day before its date, in Unix milliseconds.
 func (c *Castle) RegistrationsEnd() int64 { return c.SiegeDate() - commons.DayMs }
 
-// SiegeHourKept is the siege hour choice that keeps the siege at its
-// default hour, 18:00; see SetSiegeHourChoice.
-const SiegeHourKept = 6
-
-// SetSiegeHourChoice moves the siege to 12 hours past the hour choice, as
-// SetSiegeHour does.
-func (c *Castle) SetSiegeHourChoice(choice int) bool { return c.SetSiegeHour(choice + 12) }
-
-// SetSiegeHour moves the siege to hour on its day, in the server's time
-// zone, an hour past 23 rolling into the next day, closes the date to
-// change and stores both. It reports false, changing nothing, when the date
-// is already closed to change (#5114).
+// SetSiegeHour moves the stored siege date to hour on its day, in the server's
+// time zone, an hour past 23 rolling into the next day, closes the date to
+// change and stores both. It reports false, changing nothing, when the date is
+// already closed to change (#5114). The siege calendar owns the date: a
+// running server moves it through siege.Engine.SetHourChoice, which re-arms
+// the calendar with it.
 func (c *Castle) SetSiegeHour(hour int) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
