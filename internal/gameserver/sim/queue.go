@@ -7,6 +7,7 @@ package sim
 import (
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -48,7 +49,10 @@ type Queue struct {
 	scheduled bool         // Pool only: q is in the run queue or being drained
 	backlog   bool         // Pool only: pending tasks crossed highWater and have not dropped back below it
 	closed    bool
-	accepted  uint64 // tasks and timer expiries the executor took from q, ever
+	// stopped is set by Stop, under mu. The executors read it with draining
+	// held, before each task, and skip the task once it is set.
+	stopped  atomic.Bool
+	accepted uint64 // tasks and timer expiries the executor took from q, ever
 	// timers heads the list of armed timers and tickers, linked through
 	// Timer.prev and Timer.succ; Close walks it to cancel them.
 	timers *Timer
@@ -56,7 +60,7 @@ type Queue struct {
 
 // Post appends fn to the queue. It never runs fn inline and never waits for
 // other tasks. Once the queue is closed or its pool is stopping it drops fn
-// and returns false; a task Post accepted always runs.
+// and returns false; a task Post accepted always runs, unless Stop drops it.
 func (q *Queue) Post(fn func()) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -117,16 +121,47 @@ func ClockNow(q *Queue) time.Time {
 func (q *Queue) Close() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	q.close(false)
+}
+
+// Stop closes q for good and returns once none of its tasks runs or ever
+// will: it cancels every timer and ticker, those AfterPastClose armed too,
+// refuses later posts and timers, drops the tasks accepted but not started,
+// and waits for the running one. The caller then owns what the tasks owned.
+// It is for an owner whose unstarted tasks are void once it stops; Close
+// keeps them. Nothing may wait for a task of a queue that stops, since a
+// dropped one never reports back. Like any helper that waits for a queue it
+// must not be called from a task. Safe to call more than once.
+func (q *Queue) Stop() {
+	AssertNotOnQueue()
+	q.mu.Lock()
+	q.stopped.Store(true)
+	q.close(true)
+	q.mu.Unlock()
+	// A drain that starts from here on, or that is past its running task,
+	// sees stopped and runs nothing more.
+	drainAs(q, func() {})
+}
+
+// close refuses later posts and cancels the armed timers, those AfterPastClose
+// armed only when pastClose is set. Callers hold q.mu.
+func (q *Queue) close(pastClose bool) {
 	q.closed = true
 	for t := q.timers; t != nil; {
 		succ := t.succ
-		if !t.pastClose {
+		if pastClose || !t.pastClose {
 			t.done = true
 			t.ct.Stop()
 			q.unlink(t)
 		}
 		t = succ
 	}
+}
+
+// refusesTimer reports whether q arms no more timers of the kind pastClose
+// tells. Callers hold q.mu.
+func (q *Queue) refusesTimer(pastClose bool) bool {
+	return q.stopped.Load() || q.closed && !pastClose
 }
 
 // link adds the armed t to q's timer list. Callers hold q.mu.
@@ -164,7 +199,7 @@ func (q *Queue) After(d time.Duration, fn func()) *Timer {
 // AfterPastClose is After for a step that must still run when q closes
 // before it comes due: Close leaves it armed, and it arms on a closed queue
 // too. Its expiry runs as one of q's tasks, behind the ones q accepted
-// before it, unless the timer is stopped or q's pool is stopping.
+// before it, unless the timer or q is stopped or q's pool is stopping.
 func (q *Queue) AfterPastClose(d time.Duration, fn func()) *Timer {
 	return q.arm(d, 0, fn, true)
 }
@@ -196,7 +231,7 @@ func (q *Queue) arm(d, period time.Duration, fn func(), pastClose bool) *Timer {
 	t := &Timer{q: q, fn: fn, period: period, pastClose: pastClose}
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.closed && !pastClose {
+	if q.refusesTimer(pastClose) {
 		t.done = true
 		return t
 	}
@@ -214,7 +249,7 @@ type Timer struct {
 	period time.Duration // 0 for a one-shot
 	next   time.Time     // deadline of the armed expiry
 	ct     clockTimer
-	done   bool // stopped, cancelled by Close, or a one-shot that ran
+	done   bool // stopped, cancelled by Close or Stop, or a one-shot that ran
 	// ran marks a one-shot whose fn has started and that nothing stopped
 	// since: Rearm may arm it again.
 	ran bool
@@ -295,13 +330,13 @@ func (t *Timer) run() {
 // Rearm arms again a one-shot whose fn has run, from inside fn or later, to
 // run fn once more d from now. It reuses t and its clock timer, so it
 // allocates nothing. It reports false and arms nothing when fn has not run,
-// when t was stopped since, or when q is closed and t is not an
-// AfterPastClose timer.
+// when t was stopped since, when q is stopped, or when q is closed and t is
+// not an AfterPastClose timer.
 func (t *Timer) Rearm(d time.Duration) bool {
 	q := t.q
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if !t.ran || q.closed && !t.pastClose {
+	if !t.ran || q.refusesTimer(t.pastClose) {
 		return false
 	}
 	t.ran, t.done = false, false
