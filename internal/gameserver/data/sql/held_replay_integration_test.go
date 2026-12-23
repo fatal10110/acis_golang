@@ -96,8 +96,9 @@ func TestRefusedHallRowsAreReported(t *testing.T) {
 	}
 }
 
-// TestConcurrentTopicInsertsAllLand: topics two lanes insert at once are all
-// stored, though their not-stored-yet checks lock against each other.
+// TestConcurrentTopicInsertsAllLand: topics four lanes insert at once are all
+// stored, none deadlocking against another's not-stored-yet check. InsertTopic
+// runs nothing again, so one deadlock fails the test.
 func TestConcurrentTopicInsertsAllLand(t *testing.T) {
 	ctx := context.Background()
 	db := sqltest.SharedDB(t)
@@ -119,11 +120,35 @@ func TestConcurrentTopicInsertsAllLand(t *testing.T) {
 		})
 	}
 	wg.Wait()
+	for _, table := range []string{"bbs_topic", "bbs_post"} {
+		var n int
+		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+table+" WHERE forum_id BETWEEN 7100 AND 7103").Scan(&n); err != nil {
+			t.Fatalf("count %s: %v", table, err)
+		}
+		if n != lanes*each {
+			t.Fatalf("%s rows stored = %d, want %d", table, n, lanes*each)
+		}
+	}
+}
+
+// TestTopicInsertWaitEndsWithContext: an insert waiting behind another one
+// gives up with its context and stores nothing.
+func TestTopicInsertWaitEndsWithContext(t *testing.T) {
+	db := sqltest.SharedDB(t)
+	forums := NewForumStore(db)
+	forums.insertTurn <- struct{}{} // another insert is running
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	topic := bbs.Topic{ID: 1, ForumID: 7201, Name: "Topic", Date: 1, OwnerName: "Alice", OwnerID: 7}
+	post := bbs.Post{OwnerName: "Alice", OwnerID: 7, Date: 1, TopicID: 1, ForumID: 7201, Text: "text"}
+	if err := forums.InsertTopic(ctx, topic, post); !errors.Is(err, context.Canceled) {
+		t.Fatalf("insert = %v, want %v", err, context.Canceled)
+	}
 	var n int
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM bbs_post WHERE forum_id BETWEEN 7100 AND 7103").Scan(&n); err != nil {
+	if err := db.QueryRowContext(context.Background(), "SELECT (SELECT COUNT(*) FROM bbs_topic WHERE forum_id = 7201) + (SELECT COUNT(*) FROM bbs_post WHERE forum_id = 7201)").Scan(&n); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if n != lanes*each {
-		t.Fatalf("posts stored = %d, want %d", n, lanes*each)
+	if n != 0 {
+		t.Fatalf("rows stored = %d, want 0", n)
 	}
 }
