@@ -25,6 +25,9 @@ const (
 	adena          = 57
 )
 
+// Name of the timer the script both starts and handles.
+const moveTimer = "65301"
+
 // spawns are the places Suki moves to.
 func spawns() []script.Loc {
 	return []script.Loc{
@@ -73,7 +76,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			s.PlaySound(p, script.SoundAccept)
 			s.TakeItems(p, scrollOfEscape, 1)
 
-			s.StartTimer("65301", e.NPC, nil, 3000*time.Millisecond)
+			s.StartTimer(moveTimer, e.NPC, nil, 3000*time.Millisecond)
 		} else {
 			htmltext = "32013-03a.htm"
 			st.Exit(true)
@@ -84,7 +87,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 
 // onTimer moves Suki to a place other than the one she stands at.
 func (q quest) onTimer(s *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "65301") {
+	if strings.EqualFold(e.Name, moveTimer) {
 		places := spawns()
 		chance := s.Rnd(4)
 

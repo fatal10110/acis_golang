@@ -24,6 +24,15 @@ const (
 	adena               = 57
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	corruptedTimer = "corrupted"
+	defenderTimer  = "defender"
+	defender2Timer = "defender2"
+	defender3Timer = "defender3"
+	attackerTimer  = "attacker"
+)
+
 // shrineOfLoyalty are the Shrine of Loyalty monsters whose deaths give
 // Marks of Halisha to the saga of the one credited.
 func shrineOfLoyalty() []int32 { return []int32{21646, 21647, 21648, 21649, 21650, 21651} }
@@ -285,7 +294,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			}
 			corrupted.SetScriptValue(p.ObjectID())
 			q.f.busy.Set(npc, corrupted)
-			s.StartTimer("corrupted", corrupted, p, 500*time.Millisecond)
+			s.StartTimer(corruptedTimer, corrupted, p, 500*time.Millisecond)
 			htmltext = "7-02.htm"
 		} else if corrupted := q.f.busy.Get(npc); corrupted != nil && corrupted.ScriptValue() == p.ObjectID() {
 			htmltext = "7-03.htm"
@@ -364,8 +373,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			q.f.busy.Set(npc, defender)
 			q.f.spawns.Set(defender, attacker)
 
-			s.StartTimer("defender", defender, p, 500*time.Millisecond)
-			s.StartTimer("attacker", attacker, p, 500*time.Millisecond)
+			s.StartTimer(defenderTimer, defender, p, 500*time.Millisecond)
+			s.StartTimer(attackerTimer, attacker, p, 500*time.Millisecond)
 
 			htmltext = "10-02.htm"
 		} else if defender := q.f.busy.Get(npc); defender != nil && defender.ScriptValue() == p.ObjectID() {
@@ -396,8 +405,8 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		s.GiveItems(p, sg.ItemAmulet6th, 1)
 
 		npc.Say(script.NpcString(sg.MsgDefenderReward))
-		s.CancelTimers(script.TimerName("defender2"), script.TimerNPC(npc))
-		s.CancelTimers(script.TimerName("defender3"), script.TimerNPC(npc))
+		s.CancelTimers(script.TimerName(defender2Timer), script.TimerNPC(npc))
+		s.CancelTimers(script.TimerName(defender3Timer), script.TimerNPC(npc))
 		npc.DeleteMe()
 	}
 	return htmltext
@@ -408,17 +417,17 @@ func (q quest) onTimer(s *script.Script, e script.Timer) string {
 	sg, npc, p := q.sg, e.NPC, e.Player
 	switch {
 	// The corrupted knight appears.
-	case strings.EqualFold(e.Name, "corrupted"):
+	case strings.EqualFold(e.Name, corruptedTimer):
 		npc.Say(script.NpcString(sg.MsgCorruptedSpawn, p.Name()))
 	// The defender appears, then cheers the player on every 10 s while
 	// its attacker stands.
-	case strings.EqualFold(e.Name, "defender"):
+	case strings.EqualFold(e.Name, defenderTimer):
 		npc.Say(script.NpcString(sg.MsgDefenderSpawn))
-		s.StartTimer("defender2", npc, p, 1500*time.Millisecond)
-	case strings.EqualFold(e.Name, "defender2"):
+		s.StartTimer(defender2Timer, npc, p, 1500*time.Millisecond)
+	case strings.EqualFold(e.Name, defender2Timer):
 		npc.Say(script.NpcString(sg.MsgDefenderCombat, p.Name()))
-		s.StartTimer("defender3", npc, p, 10000*time.Millisecond)
-	case strings.EqualFold(e.Name, "defender3"):
+		s.StartTimer(defender3Timer, npc, p, 10000*time.Millisecond)
+	case strings.EqualFold(e.Name, defender3Timer):
 		if s.CheckPlayerCondition(p, npc, 17) == nil {
 			return ""
 		}
@@ -428,10 +437,10 @@ func (q quest) onTimer(s *script.Script, e script.Timer) string {
 				msg = sg.MsgDefenderCombatIdle1
 			}
 			npc.Say(script.NpcString(msg, p.Name()))
-			s.StartTimer("defender3", npc, p, 10000*time.Millisecond)
+			s.StartTimer(defender3Timer, npc, p, 10000*time.Millisecond)
 		}
 	// The attacker appears.
-	case strings.EqualFold(e.Name, "attacker"):
+	case strings.EqualFold(e.Name, attackerTimer):
 		npc.Say(script.NpcString(sg.MsgAttackerSpawn, p.Name()))
 	}
 	return ""

@@ -43,6 +43,12 @@ const (
 	caradineLetter    = 7678
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	fallenTimer = "fallen" // turns the fallen unicorn into the pure white one
+	pureTimer   = "pure"   // takes the pure white unicorn away
+)
+
 // quest holds the pure white unicorn the fallen unicorn's timer spawned,
 // shared by every player: one at a time. The unicorn is let go however it
 // leaves, talked to, on its own 30 second despawn or killed, so the next
@@ -140,14 +146,14 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 // seconds, and takes the pure white one away once it has been talked to.
 func (q quest) onTimer(s *script.Script, e script.Timer) string {
 	switch {
-	case strings.EqualFold(e.Name, "fallen"):
+	case strings.EqualFold(e.Name, fallenTimer):
 		if q.pureUnicorn.Empty() {
 			e.NPC.DeleteMe()
 
 			// Spawn Pure Unicorn (spawn for 30 seconds).
 			q.pureUnicorn.Set(s.Spawner().AddSpawn(pureUnicorn, e.NPC, false, 30000*time.Millisecond))
 		}
-	case strings.EqualFold(e.Name, "pure"):
+	case strings.EqualFold(e.Name, pureTimer):
 		if unicorn := q.pureUnicorn.Get(); unicorn != nil {
 			// Despawn Pure Unicorn.
 			unicorn.DeleteMe()
@@ -162,7 +168,7 @@ func (q quest) onTimer(s *script.Script, e script.Timer) string {
 // new one spawned, it would take that one away.
 func (q quest) onDecayed(s *script.Script, e script.Decayed) {
 	if q.pureUnicorn.ClearIf(e.NPC) {
-		s.CancelTimer("pure", e.NPC, nil)
+		s.CancelTimer(pureTimer, e.NPC, nil)
 	}
 }
 
@@ -302,7 +308,7 @@ func startedTalk(s *script.Script, e script.Talk, st *script.QuestState) string 
 		case 9:
 			return "31746-01.htm"
 		case 10:
-			s.StartTimer("fallen", e.NPC, nil, 3000*time.Millisecond)
+			s.StartTimer(fallenTimer, e.NPC, nil, 3000*time.Millisecond)
 			return "31746-02.htm"
 		}
 	case pureUnicorn:
@@ -310,7 +316,7 @@ func startedTalk(s *script.Script, e script.Talk, st *script.QuestState) string 
 		case 10:
 			st.SetCond(11)
 			s.PlaySound(p, script.SoundMiddle)
-			s.StartTimer("pure", e.NPC, nil, 3000*time.Millisecond)
+			s.StartTimer(pureTimer, e.NPC, nil, 3000*time.Millisecond)
 			return "31747-01.htm"
 		case 11:
 			return "31747-02.htm"

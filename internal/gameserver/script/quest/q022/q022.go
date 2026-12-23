@@ -46,6 +46,12 @@ const (
 	sayGhostLeaves = 2251
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	ghostDeleteTimer = "ghost_delete" // takes the priest's ghost away
+	attackTimer      = "attack_timer" // ends the fight the soul of the well has to survive
+)
+
 // ghostSpawn is where Tifaren calls the ghost of the priest.
 func ghostSpawn() script.Loc { return script.Loc{X: 38418, Y: -49894, Z: -1104, Heading: 0} }
 
@@ -129,7 +135,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		st.SetCond(8)
 		s.PlaySound(p, script.SoundMiddle)
 		if ghost := q.ghost.Get(); ghost != nil {
-			s.StartTimer("ghost_delete", ghost, nil, 3000*time.Millisecond)
+			s.StartTimer(ghostDeleteTimer, ghost, nil, 3000*time.Millisecond)
 		}
 	case strings.EqualFold(e.Name, "31328-10.htm"):
 		st.SetCond(9)
@@ -164,9 +170,9 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 // meanwhile swaps nothing.
 func (q quest) onTimer(s *script.Script, e script.Timer) string {
 	switch {
-	case strings.EqualFold(e.Name, "ghost_delete"):
+	case strings.EqualFold(e.Name, ghostDeleteTimer):
 		q.ghost.Get().DeleteMe()
-	case strings.EqualFold(e.Name, "attack_timer"):
+	case strings.EqualFold(e.Name, attackTimer):
 		if e.NPC.Dead() {
 			return ""
 		}
@@ -346,7 +352,7 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 		return
 	}
 	if st.Cond() == 10 {
-		s.StartTimer("attack_timer", e.NPC, p, 20000*time.Millisecond)
+		s.StartTimer(attackTimer, e.NPC, p, 20000*time.Millisecond)
 	}
 }
 
@@ -378,7 +384,7 @@ func (q quest) onMyDying(s *script.Script, e script.MyDying) {
 			st.SetCond(5)
 		}
 	} else {
-		s.CancelTimers(script.TimerName("attack_timer"), script.TimerNPC(q.soul.Get()))
+		s.CancelTimers(script.TimerName(attackTimer), script.TimerNPC(q.soul.Get()))
 		q.soul.Clear()
 	}
 }

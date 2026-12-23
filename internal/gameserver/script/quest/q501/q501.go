@@ -62,6 +62,9 @@ const (
 	skillStatuePoison = 4083
 )
 
+// Name of the timer the script both starts and handles.
+const dieTimer = "die"
+
 // boxesOfAthrea are the monsters that stand in the boxes' places.
 func boxesOfAthrea() []int32 { return []int32{27173, 27174, 27175, 27176, 27177} }
 
@@ -170,7 +173,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 		} else {
 			// The player is sacrificed and dies.
 			e.NPC.AddCastDesire(p, skill.Ref{ID: skillStatuePoison, Level: 1}, 100000)
-			s.StartTimer("die", nil, p, 4000*time.Millisecond)
+			s.StartTimer(dieTimer, nil, p, 4000*time.Millisecond)
 		}
 	// Athrea
 	case strings.EqualFold(e.Name, "30758-03.htm"):
@@ -254,7 +257,7 @@ func (q quest) spawnBoxes(s *script.Script, clanID int32) {
 // onTimer pays the sacrifice of a player who dies of the Statue's poison.
 func onTimer(s *script.Script, e script.Timer) string {
 	p := e.Player
-	if e.Name == "die" && p.Dead() {
+	if e.Name == dieTimer && p.Dead() {
 		lst := s.CheckClanLeaderCondition(p, nil, 2)
 		if lst == nil {
 			return ""

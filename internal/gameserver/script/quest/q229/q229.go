@@ -101,6 +101,9 @@ const (
 	evertZeruelKilled = 22936
 )
 
+// Name of the timer the script both starts and handles.
+const zeruelDespawnTimer = "zeruel_despawn"
+
 // quest holds the Zeruel each of the two errands called, each shared by every
 // player: one at a time, until it decays.
 type quest struct {
@@ -280,7 +283,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 
 // onTimer makes the Zeruel Orim called leave, once a hit has told it to.
 func (q quest) onTimer(_ *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "zeruel_despawn") {
+	if strings.EqualFold(e.Name, zeruelDespawnTimer) {
 		if z := q.zeruelOrim.Get(); z != nil && script.Same(e.NPC, z) {
 			e.NPC.StopAttack()
 			e.NPC.DeleteMe()
@@ -513,7 +516,7 @@ func (q quest) onAttacked(s *script.Script, e script.Attacked) {
 			st.SetCond(5)
 			s.PlaySound(p, script.SoundMiddle)
 			e.NPC.Say(script.NpcString(orimZeruelChat))
-			s.StartTimer("zeruel_despawn", e.NPC, nil, 1000*time.Millisecond)
+			s.StartTimer(zeruelDespawnTimer, e.NPC, nil, 1000*time.Millisecond)
 		} else if z := q.zeruelEvert.Get(); z != nil && script.Same(e.NPC, z) && st.Cond() == 9 && e.NPC.IsScriptValue(0) {
 			// Claimed atomically so two simultaneous attackers' hooks keep the first hitter.
 			if p.RightHandItemID() == swordOfBinding && e.NPC.CompareAndSwapScriptValue(0, p.ObjectID()) {

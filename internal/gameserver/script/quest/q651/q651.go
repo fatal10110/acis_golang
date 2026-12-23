@@ -22,6 +22,9 @@ const (
 // scrollOfEscape is the item Ivan asks for.
 const scrollOfEscape = 736
 
+// Name of the timer the script both starts and handles.
+const moveTimer = "65101"
+
 // spawns returns the spots Ivan can stand at, in the order the position
 // numbers them.
 func spawns() []script.Loc {
@@ -68,7 +71,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			st.SetCond(1)
 			s.PlaySound(e.Player, script.SoundAccept)
 			s.TakeItems(e.Player, scrollOfEscape, 1)
-			s.StartTimer("65101", e.NPC, nil, 3000*time.Millisecond)
+			s.StartTimer(moveTimer, e.NPC, nil, 3000*time.Millisecond)
 		} else {
 			st.Exit(true)
 		}
@@ -79,7 +82,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 // onTimer moves Ivan: he leaves the world and stands up again at another
 // of his spots, drawn until it differs from the last one.
 func (q quest) onTimer(s *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "65101") {
+	if strings.EqualFold(e.Name, moveTimer) {
 		chance := s.Rnd(3)
 		for chance == q.currentPosition.Get() {
 			chance = s.Rnd(3)

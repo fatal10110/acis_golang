@@ -70,6 +70,9 @@ const (
 // The class the test is open to.
 const classOrcShaman = 50
 
+// Name of the timer the script both starts and handles.
+const firstOrcDespawnTimer = "f_orc_despawn"
+
 // quest holds the First Orc Martankus called, shared by every player: one at
 // a time, until a talk to it starts the timer that sends it away.
 type quest struct {
@@ -157,7 +160,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 	case strings.EqualFold(e.Name, "30643-02.htm"):
 		st.SetCond(7)
 		s.PlaySound(p, script.SoundMiddle)
-		s.StartTimer("f_orc_despawn", nil, nil, firstOrcLifetime)
+		s.StartTimer(firstOrcDespawnTimer, nil, nil, firstOrcLifetime)
 	case strings.EqualFold(e.Name, "30649-04.htm"):
 		st.SetCond(4)
 		s.PlaySound(p, script.SoundMiddle)
@@ -187,7 +190,7 @@ func (q quest) callFirstOrc(s *script.Script) {
 
 // onTimer sends the First Orc away.
 func (q quest) onTimer(_ *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "f_orc_despawn") {
+	if strings.EqualFold(e.Name, firstOrcDespawnTimer) {
 		if o := q.firstOrc.Get(); o != nil {
 			o.DeleteMe()
 			q.firstOrc.Clear()
