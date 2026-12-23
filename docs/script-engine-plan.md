@@ -374,11 +374,13 @@ maker. An id no script binds now runs only the built-in attackable AI, as in the
    the move is made or refused (`world.State.Depart`, #5737). A summon, or a player lingering
    without a client, lands inside the reference's call: those who do not see the landing from
    where they stand lose it at once, those around the landing who do not see it yet get to know
-   it once its queue has run (#5830). Running it inline would write another player's state from the caller's queue while
-   that player's own queue changes it, or wait on that queue, which deadlocks when two players'
-   hooks swap each other (WarriorBase `SwapPosition`): a teleport touches state only that queue
-   owns (#3710), and the skill's handlers own the caster's state, a self-target recall or
-   teleport moving the caster inside the cast (#3843).
+   it once its queue has run (#5830). Of several players teleported by one hook, each still sees
+   the teleports asked before its own, as in the reference. Running it inline would write another
+   player's state from the caller's queue while that player's own queue changes it, or wait on
+   that queue, which deadlocks when two players' hooks swap each other (WarriorBase
+   `SwapPosition`): a teleport touches state only that queue owns (#3710), and the skill's
+   handlers own the caster's state, a self-target recall or teleport moving the caster inside
+   the cast (#3843).
    From a hook the engine runs on that player's own queue, the ordinary teleport
    (`Player.TeleportTo`, #4046), the instant teleport (`Player.InstantTeleportTo`,
    `Script.InstantTeleportNear`) and the skill call with that player as caster

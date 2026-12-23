@@ -32,8 +32,8 @@ type SummonFriendRequester interface {
 // TeleportTo moves the character to (x, y, z), scattered within radius. It
 // may be called from any queue: the teleport runs on the character's own
 // queue, after the calling task on a single loop and possibly beside it on a
-// pool, so the caller may still read the old position. the world
-// around it stops knowing the character inside the call (world.State.Depart).
+// pool, so the caller may still read the old position. The world around it
+// stops knowing the character inside the call (world.State.Depart).
 func (c *Character) TeleportTo(x, y, z, radius int) {
 	c.emit(event.TeleportRequested{X: x, Y: y, Z: z, Radius: radius})
 }

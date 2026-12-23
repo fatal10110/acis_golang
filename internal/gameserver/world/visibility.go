@@ -656,7 +656,8 @@ func containsRegion(regions []*Region, r *Region) bool {
 // Knows reports whether target currently occupies one of the regions
 // surrounding t's own (the 3x3 block) — the range within which the two
 // objects see each other. Objects off the grid know nothing, and a target
-// marked gone from there (State.Depart) is not known.
+// marked gone from there (State.Depart), before t was if t is too, is not
+// known.
 func Knows(t, target Tracked) bool {
 	a := t.presence().currentRegion()
 	if a == nil {
@@ -666,7 +667,7 @@ func Knows(t, target Tracked) bool {
 	if b == nil {
 		return false
 	}
-	return within(a, b, 1) && !target.presence().goneFrom(a, 1)
+	return within(a, b, 1) && !target.presence().goneFrom(a, 1, t.presence().departingSince())
 }
 
 // ForEachKnown calls fn for every object in t's surrounding regions,
@@ -703,7 +704,7 @@ func (s *State) AppendKnown(out []Tracked, t Tracked) []Tracked {
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendObjectsExcept(out, t.ObjectID())
 	}
-	return dropGone(out, from, r)
+	return dropGone(out, from, r, t.presence().departingSince())
 }
 
 // AppendKnownMatching is AppendKnown keeping only the objects for which
@@ -721,7 +722,7 @@ func (s *State) AppendKnownMatching(out []Tracked, t Tracked, keep func(Tracked)
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendMatchingExcept(out, t.ObjectID(), keep)
 	}
-	return dropGone(out, from, r)
+	return dropGone(out, from, r, t.presence().departingSince())
 }
 
 // KnownPlayers yields every player in t's surrounding regions, excluding t
@@ -742,7 +743,7 @@ func (s *State) KnownPlayers(t Tracked) iter.Seq[Tracked] {
 		for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 			players = region.appendPlayersExcept(players, t.ObjectID())
 		}
-		players = dropGone(players, 0, r)
+		players = dropGone(players, 0, r, t.presence().departingSince())
 		defer func() {
 			clear(players)
 			*scratch = players[:0]
@@ -773,7 +774,7 @@ func (s *State) AppendAround(out []Tracked, x, y int, except int32) []Tracked {
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, 1) {
 		out = region.appendObjectsExcept(out, except)
 	}
-	return dropGone(out, from, r)
+	return dropGone(out, from, r, unmarked)
 }
 
 // ForEachKnownInRadius calls fn for every object within radius units of t
@@ -828,10 +829,11 @@ func (s *State) forEachKnownInRadius(t Tracked, radius int, metric rangeMetric, 
 	var objectBuf [knownInRadiusObjectCap]Tracked
 	objects := objectBuf[:0]
 	depth := searchDepth(radius)
+	since := t.presence().departingSince()
 	for _, region := range s.AppendNeighbors(regionBuf[:0], r, depth) {
 		objects = region.appendObjects(objects[:0])
 		for _, o := range objects {
-			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) || o.presence().goneFrom(r, depth) {
+			if o.ObjectID() == t.ObjectID() || !inRange(radius, t, o, metric) || o.presence().goneFrom(r, depth, since) {
 				continue
 			}
 			fn(o)

@@ -1,6 +1,7 @@
 package npcs
 
 import (
+	"encoding/binary"
 	"slices"
 	"sync"
 	"testing"
@@ -161,6 +162,96 @@ func TestAskedTeleportTakesThePlayerFromItsSurroundings(t *testing.T) {
 			})
 		}
 	}
+}
+
+// moves lists the TeleportToLocation and DeleteObject of the two players
+// among frames.
+func moves(frames [][]byte, jumper, bystander askedPlayer) []string {
+	names := map[uint32]string{uint32(jumper.ObjectID()): "jumper", uint32(bystander.ObjectID()): "bystander"}
+	kinds := map[byte]string{serverpackets.OpcodeTeleportToLocation: "teleport", serverpackets.OpcodeDeleteObject: "delete"}
+	var out []string
+	for _, f := range frames {
+		kind, ok := kinds[f[0]]
+		if !ok {
+			continue
+		}
+		if name, ok := names[binary.LittleEndian.Uint32(f[1:])]; ok {
+			out = append(out, kind+" "+name)
+		}
+	}
+	return out
+}
+
+// TestAskedTeleportsOfTwoPlayers pins a hook that teleports one player, then
+// another next to it: the reference makes the first teleport whole before
+// the second, so the second player is shown it, and the first, gone by then,
+// is not shown the second's.
+func TestAskedTeleportsOfTwoPlayers(t *testing.T) {
+	t.Parallel()
+	bothMoves := []string{"teleport jumper", "delete jumper", "teleport bystander"}
+	ask := func(jumper, bystander askedPlayer) {
+		x, y, z := jumper.Position()
+		jumper.TeleportTo(x+20_000, y, z, 0)
+		bystander.TeleportTo(x+20_000, y, z, 0)
+	}
+	check := func(t *testing.T, jumper, bystander askedPlayer, wantBystander []string) {
+		t.Helper()
+		if got, want := moves(drainFrames(t, jumper.client), jumper, bystander), []string{"teleport jumper"}; !slices.Equal(
+			slices.DeleteFunc(got, func(s string) bool { return s == "delete bystander" }), want) {
+			t.Errorf("the first player got %q, want %q", got, want)
+		}
+		if wantBystander == nil {
+			return
+		}
+		if got := moves(drainFrames(t, bystander.client), jumper, bystander); !slices.Equal(got, wantBystander) {
+			t.Errorf("the second player got %q, want %q", got, wantBystander)
+		}
+	}
+
+	t.Run("inline", func(t *testing.T) {
+		t.Parallel()
+		srv, jumper, bystander, witness := bootAsked(t)
+		if !srv.DrivesClock() {
+			t.Skip("on the pool the players' queues run in either order; the cases below hold them")
+		}
+		onNPCQueue(t, srv, witness, func() { ask(jumper, bystander) })
+		check(t, jumper, bystander, bothMoves)
+	})
+	// On the pool the players' queues are held, so that the hook is over
+	// before either moves, and let go one after the other.
+	t.Run("first player's queue first", func(t *testing.T) {
+		t.Parallel()
+		srv, jumper, bystander, witness := bootAsked(t, gameservertest.WithRealPool())
+		first, second := srv.PlayerQueue(t, jumper.ObjectID()), srv.PlayerQueue(t, bystander.ObjectID())
+		parkedFirst, openFirst := park(t, first)
+		parkedSecond, openSecond := park(t, second)
+		<-parkedFirst
+		<-parkedSecond
+		onNPCQueue(t, srv, witness, func() {
+			ask(jumper, bystander)
+			first.Post(openSecond)
+			openFirst()
+		})
+		check(t, jumper, bystander, bothMoves)
+	})
+	// Asked of again after the second, the first player still left before it.
+	t.Run("second player's queue first", func(t *testing.T) {
+		t.Parallel()
+		srv, jumper, bystander, witness := bootAsked(t, gameservertest.WithRealPool())
+		first, second := srv.PlayerQueue(t, jumper.ObjectID()), srv.PlayerQueue(t, bystander.ObjectID())
+		parkedFirst, openFirst := park(t, first)
+		parkedSecond, openSecond := park(t, second)
+		<-parkedFirst
+		<-parkedSecond
+		x, y, z := jumper.Position()
+		onNPCQueue(t, srv, witness, func() {
+			ask(jumper, bystander)
+			jumper.TeleportTo(x+20_000, y, z, 0)
+			second.Post(openFirst)
+			openSecond()
+		})
+		check(t, jumper, bystander, nil)
+	})
 }
 
 // TestAskedRecallRefused pins a recall that finds nowhere to go (this server
