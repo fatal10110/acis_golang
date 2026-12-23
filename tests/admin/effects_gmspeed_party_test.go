@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -18,7 +19,7 @@ func TestAdminEffectsGMSpeedParty(t *testing.T) {
 	gm := srv.Client
 	enterWorld(t, gm)
 	user, _ := addPlayer(t, srv, "player2", "Player", userLevel)
-	user.Send(encodeJoinParty("Admin", 0))
+	user.Send(clientwire.JoinParty("Admin", 0))
 	drain(t, gm)
 	gm.Send(encodeAnswerJoinParty(1))
 	drain(t, gm)

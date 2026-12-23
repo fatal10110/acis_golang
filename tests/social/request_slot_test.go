@@ -4,8 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestFriendInviteToTargetHoldingPartyInvitation pins RequestFriendInvite's
@@ -18,10 +17,7 @@ func TestFriendInviteToTargetHoldingPartyInvitation(t *testing.T) {
 	p.enterAll(t)
 	carol, _ := p.third(t, "player3", "Carol")
 
-	join := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	join.WriteString("Bobby")
-	join.WriteInt32(0)
-	carol.Send(join.Bytes())
+	carol.Send(clientwire.JoinParty("Bobby", 0))
 	assertOpcode(t, p.bobby.Read(), serverpackets.OpcodeAskJoinParty, "Carol's AskJoinParty")
 	drainUntilQuiet(t, carol)
 

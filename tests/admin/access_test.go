@@ -11,6 +11,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestAdminCommandAccess pins the gate both admin entries share
@@ -30,12 +31,12 @@ func TestAdminCommandAccess(t *testing.T) {
 		assertTexts(t, exchange(t, c, encodeBuildCmd("admin")), "You don't have the access right to use this command.")
 		// An admin_ link no validated page offered is dropped before the
 		// gate (owner-approved, #4654): a player is never sent one.
-		assertTexts(t, exchange(t, c, encodeBypass("admin_admin")))
-		assertTexts(t, exchange(t, c, encodeBypass("admin_teleport 1 2 3")))
+		assertTexts(t, exchange(t, c, clientwire.Bypass("admin_admin")))
+		assertTexts(t, exchange(t, c, clientwire.Bypass("admin_teleport 1 2 3")))
 		// An unknown command answers a non-GM nothing; neither entry leaves
 		// a client action pending.
 		assertTexts(t, exchange(t, c, encodeBuildCmd("nosuchcommand")))
-		assertTexts(t, exchange(t, c, encodeBypass("admin_nosuchcommand")))
+		assertTexts(t, exchange(t, c, clientwire.Bypass("admin_nosuchcommand")))
 	})
 	t.Run("admin", func(t *testing.T) {
 		t.Parallel()
@@ -45,13 +46,13 @@ func TestAdminCommandAccess(t *testing.T) {
 
 		assertTexts(t, exchange(t, c, encodeBuildCmd("nosuchcommand x")), "The command nosuchcommand doesn't exist.")
 		// A link no validated page offered is dropped (owner-approved, #4654).
-		assertTexts(t, exchange(t, c, encodeBypass("admin_nosuchcommand")))
+		assertTexts(t, exchange(t, c, clientwire.Bypass("admin_nosuchcommand")))
 		// Command words are matched as spelled: the table's admin_admin is
 		// not admin_ADMIN.
 		assertTexts(t, exchange(t, c, encodeBuildCmd("ADMIN")), "The command ADMIN doesn't exist.")
 		// The typed text is trimmed before its word is read.
 		assertPage(t, exchange(t, c, encodeBuildCmd("  admin  ")), "<title>Main menu</title>")
-		assertPage(t, exchange(t, c, encodeBypass("admin_admin")), "<title>Main menu</title>")
+		assertPage(t, exchange(t, c, clientwire.Bypass("admin_admin")), "<title>Main menu</title>")
 		assertPage(t, exchange(t, c, encodeBuildCmd("admin 2")), "<title>Game menu</title>")
 		assertPage(t, exchange(t, c, encodeBuildCmd("admin game")), "<title>Game menu</title>")
 		// A named panel with no page falls back to the main one.
@@ -106,7 +107,7 @@ func TestAdminCommandAudit(t *testing.T) {
 	c := srv.Client
 	enterWorld(t, c)
 	exchange(t, c, encodeBuildCmd(" admin 2 "))
-	exchange(t, c, encodeBypass("admin_admin"))
+	exchange(t, c, clientwire.Bypass("admin_admin"))
 	exchange(t, c, encodeAction(objID))
 	exchange(t, c, encodeBuildCmd("link main_menu.htm"))
 

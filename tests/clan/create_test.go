@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -109,7 +110,7 @@ func TestFoundClanRefusesTakenNameAndLowLevel(t *testing.T) {
 	drainFrames(t, w.member)
 	w.member.Send(encodeAction(w.master.ObjectID(), w.at))
 	drainFrames(t, w.member)
-	w.member.Send(encodeBypass("npc_" + itoa(w.master.ObjectID()) + "_create_clan KNIGHTS"))
+	w.member.Send(clientwire.Bypass("npc_" + itoa(w.master.ObjectID()) + "_create_clan KNIGHTS"))
 	frames = drainFrames(t, w.member)
 	frame, ok := firstOpcode(frames, serverpackets.OpcodeSystemMessage)
 	if !ok {

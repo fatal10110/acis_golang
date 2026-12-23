@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -21,10 +22,7 @@ import (
 // accepts.
 func (w *rainbowWorld) joinParty(t *testing.T, from, to *testsupport.ScriptedClient, toName string) {
 	t.Helper()
-	req := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	req.WriteString(toName)
-	req.WriteInt32(0)
-	from.Send(req.Bytes())
+	from.Send(clientwire.JoinParty(toName, 0))
 	w.srv.Settle(t)
 	answer := wire.NewPacketWriter(clientpackets.OpcodeRequestAnswerJoinParty)
 	answer.WriteInt32(1)

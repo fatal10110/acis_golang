@@ -363,7 +363,7 @@ func TestChatParty(t *testing.T) {
 	p.enterAll(t)
 	carol, _ := p.third(t, "player3", "Carol")
 
-	p.alice.Send(encodeJoinParty("Bobby"))
+	p.alice.Send(clientwire.JoinParty("Bobby", 0))
 	drainUntilQuiet(t, p.alice)
 	p.bobby.Send(encodeAnswerJoinParty(1))
 	p.bobby.Send(encodeBlock(clientpackets.BlockAdd, "Alice"))
@@ -483,13 +483,6 @@ func (b *syncBuffer) messages(t *testing.T) []string {
 		out = append(out, msg)
 	}
 	return out
-}
-
-func encodeJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func encodeAnswerJoinParty(response int32) []byte {

@@ -263,7 +263,7 @@ func requireMessage(t *testing.T, what string, frames [][]byte, msg int, release
 func TestPrivateWarehouseDepositAndWithdraw(t *testing.T) {
 	t.Parallel()
 	w := bootKeeper(t, whAdena, [][2]int32{{swordID, 1}, {potionID, 10}, {tunicID, 1}})
-	w.c.Send(encodeUseItem(w.items[tunicID]))
+	w.c.Send(clientwire.UseItem(w.items[tunicID], false))
 	drainUntilQuiet(t, w.c)
 	sword, potion := w.items[swordID], w.items[potionID]
 
@@ -696,9 +696,9 @@ func TestPackageSendGates(t *testing.T) {
 	}
 	w := bootFreight(t, freightAdena, [][2]int32{{scrollID, 1}, {swordID, 1}}, gameservertest.WithItemTemplates(item.NewTable(catalog)))
 	scroll, sword := w.items[scrollID], w.items[swordID]
-	w.c.Send(encodeUseItem(scroll))
+	w.c.Send(clientwire.UseItem(scroll, false))
 	drainUntilQuiet(t, w.c)
-	w.c.Send(encodeUseItem(sword))
+	w.c.Send(clientwire.UseItem(sword, false))
 	drainUntilQuiet(t, w.c)
 
 	w.c.Send(encodePackageSend(w.receiver.ID, whRow{scroll, 1}, whRow{sword, 1}))

@@ -3,6 +3,7 @@ package boat
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -26,7 +27,7 @@ func TestGroundClickAnswersActionFailedAwayFromEntrances(t *testing.T) {
 			t.Parallel()
 			srv, c, me, _ := bootPassenger(t, tc.at, 0)
 			target := offset(tc.at, 300, 0)
-			c.Send(encodeMoveBackward(target, tc.at))
+			c.Send(clientwire.MoveBackwardToLocation(target, tc.at, 1))
 			assertLog(t, "ground click", passengerLog(t, srv, c), af, move(me, target, tc.at))
 		})
 	}

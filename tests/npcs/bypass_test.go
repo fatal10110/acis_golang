@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -49,12 +50,6 @@ func dialogPages() map[string]string {
 	}
 }
 
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 func encodeLinkHTML(link string) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestLinkHtml)
 	w.WriteString(link)
@@ -64,7 +59,7 @@ func encodeLinkHTML(link string) []byte {
 // bypass sends command and returns every frame it is answered with.
 func (w *folkWorld) bypass(t *testing.T, command string) [][]byte {
 	t.Helper()
-	w.c.Send(encodeBypass(command))
+	w.c.Send(clientwire.Bypass(command))
 	return drainFrames(t, w.c)
 }
 
@@ -278,7 +273,7 @@ func TestBypassWarehouseCancelsEnchantSelection(t *testing.T) {
 	w.at.X, w.at.Y, w.at.Z = x, y, z
 	f := w.spawnFolk(t, folkTemplate("WarehouseKeeper", 30005), 50)
 
-	w.c.Send(encodeUseItem(scroll))
+	w.c.Send(clientwire.UseItem(scroll, false))
 	drainUntilQuiet(t, w.c)
 	w.openAnyNpcPage(t)
 	frames := w.bypass(t, npcCommand(f, "Chat 1"))
@@ -344,13 +339,6 @@ func TestBypassCommandFamilies(t *testing.T) {
 		assertAnswer(t, w.bypass(t, command), nil, nil, "")
 	}
 	assertAnswer(t, w.bypass(t, "unknown_command"), nil, nil, "")
-}
-
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func encodeTradeRequest(objectID int32) []byte {

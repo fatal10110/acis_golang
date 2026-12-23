@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/secondclasschange"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -109,12 +110,12 @@ func TestSecondClassChangeGraduatesAcademyMember(t *testing.T) {
 		"npc_" + strconv.Itoa(int(hannavalt.ObjectID())) + "_Quest SecondClassChange",
 		"Quest SecondClassChange master_human_elf_fighter-30.htm",
 	} {
-		graduate.Send(encodeBypass(cmd))
+		graduate.Send(clientwire.Bypass(cmd))
 		if got := only(drainFrames(t, graduate), serverpackets.OpcodeNpcHtmlMessage); len(got) != 1 {
 			t.Fatalf("%s: pages = %d, want 1", cmd, len(got))
 		}
 	}
-	graduate.Send(encodeBypass("Quest SecondClassChange GL"))
+	graduate.Send(clientwire.Bypass("Quest SecondClassChange GL"))
 	frames := drainFrames(t, graduate)
 	drainFrames(t, leader)
 

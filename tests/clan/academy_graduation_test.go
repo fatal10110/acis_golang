@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -161,7 +162,7 @@ func bootGraduationWith(t *testing.T, opts []gameservertest.Option, classID, lev
 func (w *graduationWorld) change(t *testing.T, menu string, classID int) (member, leader [][]byte) {
 	t.Helper()
 	command := func(cmd string) [][]byte {
-		w.graduate.Send(encodeBypass("npc_" + strconv.Itoa(int(w.manager.ObjectID())) + "_" + cmd))
+		w.graduate.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.manager.ObjectID())) + "_" + cmd))
 		return drainFrames(t, w.graduate)
 	}
 	command(menu)

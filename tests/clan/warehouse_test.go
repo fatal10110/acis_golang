@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -133,7 +134,7 @@ func (w *whClanWorld) talkToKeeper(t *testing.T, c *testsupport.ScriptedClient, 
 
 func (w *whClanWorld) keeperCommand(t *testing.T, c *testsupport.ScriptedClient, command string) [][]byte {
 	t.Helper()
-	c.Send(encodeBypass("npc_" + itoa(w.keeper.ObjectID()) + "_" + command))
+	c.Send(clientwire.Bypass("npc_" + itoa(w.keeper.ObjectID()) + "_" + command))
 	return drainFrames(t, c)
 }
 

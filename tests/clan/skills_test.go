@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -344,7 +345,7 @@ func TestClanSkillRefusals(t *testing.T) {
 		drainFrames(t, w.member)
 		w.member.Send(encodeAction(w.master.ObjectID(), w.at))
 		drainFrames(t, w.member)
-		w.member.Send(encodeBypass("npc_" + itoa(w.master.ObjectID()) + "_learn_clan_skills"))
+		w.member.Send(clientwire.Bypass("npc_" + itoa(w.master.ObjectID()) + "_learn_clan_skills"))
 		frames := drainFrames(t, w.member)
 		if view := clanSkillView(t, frames); !slices.Equal(view, []string{"NpcHtmlMessage", "ActionFailed", "ActionFailed"}) {
 			t.Fatalf("member's learn_clan_skills = %v, want the refusal page", view)

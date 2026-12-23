@@ -20,6 +20,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/quest/q655"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/siegablehall/wildbeastreserve"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -232,7 +233,7 @@ func beastPages(t *testing.T) map[string]string {
 // got back.
 func (w *flagWarWorld) beastBypass(t *testing.T, event string) [][]byte {
 	t.Helper()
-	w.c.Send(encodeBypass("Quest " + beastScriptName + " " + event))
+	w.c.Send(clientwire.Bypass("Quest " + beastScriptName + " " + event))
 	w.srv.Settle(t)
 	return drainFrames(t, w.c)
 }

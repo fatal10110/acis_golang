@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestOlympiadClassRankingHoldsNoQueue holds the month's standings while the
@@ -26,7 +27,7 @@ func TestOlympiadClassRankingHoldsNoQueue(t *testing.T) {
 	w.offer(t, manager, "Olympiad 2_88")
 
 	release := w.srv.LockTable(t, "olympiad_nobles_eom")
-	w.c.Send(encodeBypass(npcCommand(manager, "Olympiad 2_88")))
+	w.c.Send(clientwire.Bypass(npcCommand(manager, "Olympiad 2_88")))
 	w.srv.AwaitLockWait(t, "SELECT characters.char_name")
 	w.srv.AwaitQueueRuns(t, w.player)
 	release()

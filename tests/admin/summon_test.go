@@ -16,9 +16,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -75,10 +75,7 @@ func summonAdminOptions(t *testing.T) []gameservertest.Option {
 // callPet has ownerID, playing c, use collar and returns the pet it calls.
 func callPet(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient, ownerID, collar int32) *summon.Actor {
 	t.Helper()
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(collar)
-	w.WriteInt32(0)
-	c.Send(w.Bytes())
+	c.Send(clientwire.UseItem(collar, false))
 	var pet *summon.Actor
 	srv.AdvanceUntil(t, "pet in the world", func() bool {
 		obj, ok := srv.State.Summon(ownerID)

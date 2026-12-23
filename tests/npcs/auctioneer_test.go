@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -187,7 +188,7 @@ func (w *auctionWorld) open(t *testing.T) string {
 // bypass sends the auctioneer command and returns the answer.
 func (w *auctionWorld) bypass(t *testing.T, command string) [][]byte {
 	t.Helper()
-	w.c.Send(encodeBypass("npc_" + w.oid() + "_" + command))
+	w.c.Send(clientwire.Bypass("npc_" + w.oid() + "_" + command))
 	return drainFrames(t, w.c)
 }
 
