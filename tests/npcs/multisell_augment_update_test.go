@@ -1,12 +1,12 @@
 package npcs
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Reference: MultiSellChoose.java:307-313 adds each product of a list
@@ -33,44 +33,12 @@ func TestMultisellKeptAugmentationReachesInventoryUpdate(t *testing.T) {
 	if blade == nil {
 		t.Fatal("no blade after the exchange")
 	}
-	type entry struct {
-		state        uint16
-		augmentation int32
+	got := gameservertest.InventoryEntries(t, drainFrames(t, w.c), msBladeID)
+	want := []gameservertest.InventoryEntry{
+		{State: uint16(itemcontainer.UpdateAdded), ObjectID: blade.ObjectID},
+		{State: uint16(itemcontainer.UpdateModified), ObjectID: blade.ObjectID, Augmentation: aug.Attributes},
 	}
-	var got []entry
-	for _, f := range drainFrames(t, w.c) {
-		if f[0] != serverpackets.OpcodeInventoryUpdate {
-			continue
-		}
-		r := wire.NewReader(f[1:])
-		n := r.ReadUint16()
-		for range n {
-			state := r.ReadUint16()
-			r.ReadUint16() // category
-			objectID := r.ReadInt32()
-			r.ReadInt32()  // template id
-			r.ReadInt32()  // count
-			r.ReadUint16() // sub-category
-			r.ReadUint16() // custom type 1
-			r.ReadUint16() // equipped
-			r.ReadInt32()  // body slot
-			r.ReadUint16() // enchant
-			r.ReadUint16() // custom type 2
-			augmentation := r.ReadInt32()
-			r.ReadInt32() // mana
-			if objectID == blade.ObjectID {
-				got = append(got, entry{state, augmentation})
-			}
-		}
-		if err := r.Err(); err != nil {
-			t.Fatalf("read InventoryUpdate: %v", err)
-		}
-	}
-	want := []entry{
-		{uint16(itemcontainer.UpdateAdded), 0},
-		{uint16(itemcontainer.UpdateModified), aug.Attributes},
-	}
-	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+	if !slices.Equal(got, want) {
 		t.Fatalf("blade InventoryUpdate entries = %+v, want %+v", got, want)
 	}
 }
