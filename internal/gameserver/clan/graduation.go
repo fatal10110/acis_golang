@@ -21,6 +21,9 @@ type Graduation struct {
 	Member Member
 	// Points is the reputation the clan earned.
 	Points int
+	// Crossed is the reported change's: whether those points took the
+	// clan's score across 0, which changes its members' skills.
+	Crossed int
 }
 
 // graduationPoints is the reputation a member that joined the academy at
@@ -71,6 +74,7 @@ func (s *Service) Graduate(c *player.Character, classID int, now time.Time) (Gra
 	g := Graduation{Clan: cl, Points: graduationPoints(m.LvlJoinedAcademy)}
 	earned, moved = s.addReputationLocked(cl, g.Points)
 	earned.ActorID, earned.ActorLeft = c.ID, true
+	g.Crossed = earned.Crossed
 	g.Member, _ = s.removeLocked(cl, c.ID, 0, c, now)
 	return g, true
 }

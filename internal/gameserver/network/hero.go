@@ -152,8 +152,7 @@ func (l *GameClientLink) claimHero(live *livePlayer) {
 	}
 	l.clanService().AddReputation(cl, heroClaimReputation, live.ObjectID())
 	name := h.Name
-	l.broadcastToClanQueued(cl, live,
-		func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
+	l.broadcastClanHeaderQueued(cl, live,
 		func() wire.Frame {
 			return serverpackets.FrameSystemMessageStringNumber(serverpackets.SystemMessageClanMemberS1BecameHeroAndGainedS2ReputationPoints, name, heroClaimReputation)
 		})

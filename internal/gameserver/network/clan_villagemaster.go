@@ -150,8 +150,7 @@ func (l *GameClientLink) raiseClanLevel(live *livePlayer) {
 			}
 			// Queued behind the clan skill changes a reputation price may
 			// have posted to each member.
-			l.broadcastToClanQueued(cl, live,
-				func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
+			l.broadcastClanHeaderQueued(cl, live,
 				func() wire.Frame {
 					return serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanLevelIncreased)
 				})
