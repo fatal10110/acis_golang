@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -202,12 +203,6 @@ func encodeSay2(typ int32, text string) []byte {
 	return w.Bytes()
 }
 
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 func encodeBuildCmd(command string) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeSendBypassBuildCmd)
 	w.WriteString(command)
@@ -215,13 +210,7 @@ func encodeBuildCmd(command string) []byte {
 }
 
 func encodeAction(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(spawnX)
-	w.WriteInt32(spawnY)
-	w.WriteInt32(spawnZ)
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, spawnX, spawnY, spawnZ, false)
 }
 
 // systemMessage returns a SystemMessage frame's id and parameters: a

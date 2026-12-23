@@ -117,7 +117,7 @@ func (w *clanWorld) talkToMaster(t *testing.T) {
 // returns the founder's answer.
 func (w *clanWorld) masterCommand(t *testing.T, command string) [][]byte {
 	t.Helper()
-	w.leader.Send(encodeBypass("npc_" + strconv.Itoa(int(w.master.ObjectID())) + "_" + command))
+	w.leader.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.master.ObjectID())) + "_" + command))
 	return drainFrames(t, w.leader)
 }
 
@@ -157,19 +157,7 @@ func (w *clanWorld) leaveWorld(t *testing.T, c *testsupport.ScriptedClient) {
 }
 
 func encodeAction(objectID int32, at location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
 func encodeRequestJoinPledge(target, pledgeType int32) []byte {

@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -129,7 +130,7 @@ func (w *clanWorld) masterCommandBy(t *testing.T, c *testsupport.ScriptedClient,
 	if _, ok := firstOpcode(drainFrames(t, c), serverpackets.OpcodeNpcHtmlMessage); !ok {
 		t.Fatal("talking to the village master opened no page")
 	}
-	c.Send(encodeBypass("npc_" + strconv.Itoa(int(w.master.ObjectID())) + "_" + command))
+	c.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.master.ObjectID())) + "_" + command))
 	return drainFrames(t, c)
 }
 

@@ -28,7 +28,7 @@ func (p *recordingPersister) Persist(inst *item.Instance) {
 // mutation, so persistence follows the item rather than the call site.
 func TestContainerItemPersisterCoversAddedItems(t *testing.T) {
 	rec := &recordingPersister{}
-	c := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), rec)
+	c := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), rec, nil)
 
 	inst := c.AddNew(potionTemplateID, 5, 0x20000001)
 	if inst == nil {
@@ -61,7 +61,7 @@ func TestContainerItemPersisterCoversAddedItems(t *testing.T) {
 // items row pointing at the container the item just left.
 func TestContainerAddKeepsPersisterOfUnwiredDestination(t *testing.T) {
 	rec := &recordingPersister{}
-	source := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), rec)
+	source := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), rec, nil)
 
 	inst := source.AddNew(daggerTemplateID, 1, 0x20000001)
 	if inst == nil {
@@ -92,7 +92,7 @@ func TestContainerAddKeepsPersisterOfUnwiredDestination(t *testing.T) {
 // any row it had must be deleted rather than left behind double-counting
 // them after a restart.
 func TestContainerAddAbsorbedItemReportsDestruction(t *testing.T) {
-	c := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), &recordingPersister{})
+	c := NewContainerWithPersister(0x10000001, item.LocationWarehouse, testTemplates(), &recordingPersister{}, nil)
 
 	if first := c.AddNew(adenaTemplateID, 100, 0x20000001); first == nil {
 		t.Fatal("AddNew() = nil")
@@ -123,9 +123,9 @@ func TestContainerAddAbsorbedItemReportsDestruction(t *testing.T) {
 // TestFreightAddAbsorbedItemReportsDestruction covers the same merge path
 // through Freight's own Add.
 func TestFreightAddAbsorbedItemReportsDestruction(t *testing.T) {
-	f := NewFreightWithPersister(0x10000001, testTemplates(), &recordingPersister{})
+	f := NewFreightWithPersister(0x10000001, testTemplates(), &recordingPersister{}, nil)
 
-	if first := f.AddNew(adenaTemplateID, 100, 0x20000001); first == nil {
+	if first := f.AddNew(0, adenaTemplateID, 100, 0x20000001); first == nil {
 		t.Fatal("AddNew() = nil")
 	}
 
@@ -137,7 +137,7 @@ func TestFreightAddAbsorbedItemReportsDestruction(t *testing.T) {
 		}
 	}})
 
-	if _, absorbed := f.Add(incoming); !absorbed {
+	if _, absorbed := f.Add(0, incoming); !absorbed {
 		t.Fatal("Add() did not absorb a stackable item")
 	}
 	if !destroyed {
@@ -226,7 +226,7 @@ func TestInventoryReleasePersistenceStopsHeldItems(t *testing.T) {
 // moved into an unwired container keeps its coverage.
 func TestContainerReleasePersistenceKeepsItemsThatLeft(t *testing.T) {
 	rec := &recordingPersister{}
-	source := NewContainerWithPersister(0x10000001, item.LocationInventory, testTemplates(), rec)
+	source := NewContainerWithPersister(0x10000001, item.LocationInventory, testTemplates(), rec, nil)
 	inst := source.AddNew(daggerTemplateID, 1, 0x20000001)
 	if inst == nil || !source.Remove(inst) {
 		t.Fatal("setup: could not add and remove the item")

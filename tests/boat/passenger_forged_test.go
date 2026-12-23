@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -17,7 +18,7 @@ func TestForgedFarStepOffRefused(t *testing.T) {
 	board(t, srv, c, b)
 	// A ground click on the deck ends the boarding walk, which lets it step
 	// off.
-	c.Send(encodeMoveBackward(runeShore, runeDock))
+	c.Send(clientwire.MoveBackwardToLocation(runeShore, runeDock, 1))
 	passengerLog(t, srv, c)
 
 	far := location.Location{X: runeDock.X + 50000, Y: runeDock.Y + 50000, Z: -3610}

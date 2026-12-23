@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -199,7 +200,7 @@ func (w *sellWorld) requireSilent(t *testing.T, what string) {
 func TestSellWindowListsSellableItems(t *testing.T) {
 	t.Parallel()
 	w := bootSeller(t, [2]int32{swordID, 1}, [2]int32{potionID, 10}, [2]int32{soulshotID, 50}, [2]int32{tunicID, 1})
-	w.c.Send(encodeUseItem(w.items[tunicID]))
+	w.c.Send(clientwire.UseItem(w.items[tunicID], false))
 	drainUntilQuiet(t, w.c)
 	f := w.spawnFolk(t, folkTemplate("Merchant", merchantID), 50)
 	w.talkTo(t, f)
@@ -259,7 +260,7 @@ func TestSellWindowWithNothingToSell(t *testing.T) {
 func TestSellItemsPaysHalfTheReferencePrice(t *testing.T) {
 	t.Parallel()
 	w := bootSeller(t, [2]int32{swordID, 1}, [2]int32{potionID, 10}, [2]int32{soulshotID, 50}, [2]int32{tunicID, 1})
-	w.c.Send(encodeUseItem(w.items[tunicID]))
+	w.c.Send(clientwire.UseItem(w.items[tunicID], false))
 	drainUntilQuiet(t, w.c)
 	w.srv.InventoryUpdates.Tick()
 	drainUntilQuiet(t, w.c)
@@ -347,7 +348,7 @@ func TestSellItemRefusals(t *testing.T) {
 	}
 
 	// near is still the target: selecting it again would talk to it.
-	w.c.Send(encodeUseItem(w.items[scrollID]))
+	w.c.Send(clientwire.UseItem(w.items[scrollID], false))
 	drainUntilQuiet(t, w.c)
 	w.c.Send(encodeRequestSellItem(0, sellRow{w.items[scrollID], scrollID, 1}, sellRow{w.items[potionID], potionID, 1}))
 	drainUntilQuiet(t, w.c)

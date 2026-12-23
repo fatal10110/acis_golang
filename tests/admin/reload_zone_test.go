@@ -13,9 +13,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // reloadZoneLair is the boss zone id both zone sets of the reload tests
@@ -65,16 +64,6 @@ func exchangeZones(t *testing.T, c *testsupport.ScriptedClient, payload []byte) 
 	}
 	t.Fatal("no manor-list barrier within 2000 frames")
 	return nil
-}
-
-// encodeWalk is MoveBackwardToLocation from from to to.
-func encodeWalk(to, from location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int{to.X, to.Y, to.Z, from.X, from.Y, from.Z} {
-		w.WriteInt32(int32(v))
-	}
-	w.WriteInt32(1)
-	return w.Bytes()
 }
 
 // TestAdminReloadZone pins //reload zone (ZoneManager.reload): the boss
@@ -192,7 +181,7 @@ func TestAdminReloadZoneRaceFree(t *testing.T) {
 		{location.Location{X: spawnX, Y: spawnY, Z: spawnZ}, location.Location{X: 400, Y: spawnY, Z: spawnZ}, false},
 		{location.Location{X: 400, Y: spawnY, Z: spawnZ}, location.Location{X: spawnX, Y: spawnY, Z: spawnZ}, true},
 	} {
-		walker.Send(encodeWalk(leg.to, leg.from))
+		walker.Send(clientwire.MoveBackwardToLocation(leg.to, leg.from, 1))
 		// A burst of reloads races the first steps, the game master's link
 		// running them while the clock drives the walk; one more goes out
 		// between each advance of the clock, so reloads keep landing while

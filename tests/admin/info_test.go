@@ -22,12 +22,11 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // Fixture ids of the //info scenarios.
@@ -228,10 +227,7 @@ func TestAdminInfoPetPage(t *testing.T) {
 	gm := srv.Client
 	enterWorld(t, gm)
 
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(collar)
-	w.WriteInt32(0)
-	gm.Send(w.Bytes())
+	gm.Send(clientwire.UseItem(collar, false))
 	var pet *summon.Actor
 	srv.AdvanceUntil(t, "pet in the world", func() bool {
 		obj, ok := srv.State.Summon(gmID)

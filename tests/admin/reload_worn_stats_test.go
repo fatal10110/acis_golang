@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -71,7 +72,7 @@ func TestReloadThenUnequipDropsWornItemStats(t *testing.T) {
 	if got := lastMaxHP(t, exchange(t, gm, encodeUnequip(int32(item.SlotRHand)))); got != worn-wornHPBonus {
 		t.Fatalf("max HP after taking the sword off = %d, want %d", got, worn-wornHPBonus)
 	}
-	if got := lastMaxHP(t, exchange(t, gm, encodeUseItem(sword))); got != worn {
+	if got := lastMaxHP(t, exchange(t, gm, clientwire.UseItem(sword, false))); got != worn {
 		t.Fatalf("max HP after wearing the sword again = %d, want %d", got, worn)
 	}
 }
@@ -140,13 +141,6 @@ func TestReloadedAwayShadowItemStopsDecayingOnUnequip(t *testing.T) {
 func encodeUnequip(bodySlot int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestUnEquipItem)
 	w.WriteInt32(bodySlot)
-	return w.Bytes()
-}
-
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
 	return w.Bytes()
 }
 

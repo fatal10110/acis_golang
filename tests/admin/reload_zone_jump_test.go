@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -68,7 +69,7 @@ func TestAdminReloadZoneAfterAJumpKeepsTheHeldRegion(t *testing.T) {
 		t.Fatalf("the reload after the jump entered the landing point's peace zone (holds %v)", occupantIDs(peace))
 	}
 
-	gm.Send(encodeWalk(location.Location{X: landing.X, Y: landing.Y + 1_000, Z: landing.Z}, landing))
+	gm.Send(clientwire.MoveBackwardToLocation(location.Location{X: landing.X, Y: landing.Y + 1_000, Z: landing.Z}, landing, 1))
 	srv.Settle(t)
 	srv.TickPositions()
 	frames = exchangeZones(t, gm, nil)

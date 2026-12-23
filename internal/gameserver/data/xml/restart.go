@@ -1,8 +1,8 @@
 package xml
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/restart"
 	sharedxml "github.com/fatal10110/acis_golang/shared/data/xml"
+	"github.com/fatal10110/acis_golang/shared/model/restart"
 )
 
 // LoadRestartPoints is sharedxml.LoadRestartPoints.

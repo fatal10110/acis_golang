@@ -359,7 +359,7 @@ func TestSubclassRegistersNoRecipe(t *testing.T) {
 
 	// The recipe item is used up and the recipe reported added, but the
 	// book, the base class's, takes nothing on a subclass.
-	frames := w.send(t, encodeUseItem(recipeObject))
+	frames := w.send(t, clientwire.UseItem(recipeObject, false))
 	if len(frames) != 2 || systemMessageID(frames[0]) != smRecipeAdded || frames[1][0] != serverpackets.OpcodeRecipeBookItemList {
 		t.Fatalf("register answer = %x, want S1_ADDED then the page", opcodes(frames))
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -115,7 +116,7 @@ func TestReloadedAwayWornWeaponUnequipTakesOffWhatItBrought(t *testing.T) {
 	}
 	mask := rigged.Mask()
 
-	on := exchange(t, gm, encodeUseItem(weapon))
+	on := exchange(t, gm, clientwire.UseItem(weapon, false))
 	if !srv.PlayerInventory(t, gmID).IsWearingType(mask) {
 		t.Fatalf("worn mask wearing the weapon lacks its type %#x", mask)
 	}

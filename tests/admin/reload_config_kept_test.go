@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -88,7 +89,7 @@ func TestAdminReloadConfigTakesPartyRange(t *testing.T) {
 	member, memberID := addPlayer(t, srv, "member", "Member", userLevel)
 	drain(t, gm)
 
-	gm.Send(wireJoinParty("Member"))
+	gm.Send(clientwire.JoinParty("Member", 0))
 	for range 50 {
 		if frame := member.Read(); frame[0] == serverpackets.OpcodeAskJoinParty {
 			break
@@ -121,14 +122,6 @@ func TestAdminReloadConfigTakesPartyRange(t *testing.T) {
 	if got := srv.PlayerInventory(t, memberID).ItemCount(item.AdenaID, -1, true); got != before+50 {
 		t.Fatalf("far member carries %d adena, want %d: the reloaded unlimited range shares the pickup", got, before+50)
 	}
-}
-
-// wireJoinParty invites name into a finders-keepers party.
-func wireJoinParty(name string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(0)
-	return w.Bytes()
 }
 
 func wireAnswerJoinParty(response int32) []byte {

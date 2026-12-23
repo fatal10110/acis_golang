@@ -87,7 +87,7 @@ func TestGiveToPetChecksCapacityBeforeMutation(t *testing.T) {
 	templates := testTemplates()
 	playerInv := itemcontainer.NewPlayerInventory(1, templates)
 	petInv := itemcontainer.NewPetInventory(2, templates)
-	petInv.SlotLimit = 1
+	petInv.SetLimiter(slotLimitOf(1))
 	petInv.AddNew(20, 1, 600)
 	pet := mustTestPet(t, summon.PetConfig{ObjectID: 2, NPCID: 12077, Inventory: petInv})
 	inst := playerInv.AddNew(30, 1, 500)
@@ -169,7 +169,7 @@ func TestPickupGroundItemSucceedsOverPetWeightLimit(t *testing.T) {
 		{ID: 9002, Kind: item.KindEtcItem, Stackable: true, Dropable: true, Tradable: true, Destroyable: true, Duration: -1, Weight: 50, EtcItem: &item.EtcItemDetail{}},
 	})
 	petInv := itemcontainer.NewPetInventory(2, templates)
-	petInv.WeightLimit = 1
+	petInv.SetLimiter(weightLimitOf(1))
 	pet := mustTestPet(t, summon.PetConfig{ObjectID: 2, NPCID: 12077, Inventory: petInv})
 	tmpl, ok := templates.Get(9002)
 	if !ok {
@@ -228,7 +228,7 @@ func TestPickupGroundRejectsLootLockedItem(t *testing.T) {
 func TestPickupGroundReportsCapacityBeforeLootLock(t *testing.T) {
 	templates := testTemplates()
 	petInv := itemcontainer.NewPetInventory(2, templates)
-	petInv.SlotLimit = 1
+	petInv.SetLimiter(slotLimitOf(1))
 	petInv.AddNew(20, 1, 600)
 	owner := &pickupTestOwner{id: 1}
 	pet := mustTestPet(t, summon.PetConfig{ObjectID: 2, NPCID: 12077, Inventory: petInv, Owner: owner})

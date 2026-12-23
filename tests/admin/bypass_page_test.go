@@ -2,6 +2,8 @@ package admin
 
 import (
 	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestAdminLinkNeedsOfferingPage pins the owner-approved divergence of
@@ -14,14 +16,14 @@ func TestAdminLinkNeedsOfferingPage(t *testing.T) {
 	c := srv.Client
 	enterWorld(t, c)
 
-	if frames := exchange(t, c, encodeBypass("admin_admin 2")); len(frames) != 0 {
+	if frames := exchange(t, c, clientwire.Bypass("admin_admin 2")); len(frames) != 0 {
 		t.Fatalf("admin link before any page = %x, want nothing", opcodes(frames))
 	}
 	assertPage(t, exchange(t, c, encodeBuildCmd("admin")), "<title>Main menu</title>")
-	assertPage(t, exchange(t, c, encodeBypass("admin_admin 2")), "<title>Game menu</title>")
+	assertPage(t, exchange(t, c, clientwire.Bypass("admin_admin 2")), "<title>Game menu</title>")
 	// The game menu does not offer a teleport to given coordinates.
-	if frames := exchange(t, c, encodeBypass("admin_teleport 1 2 3")); len(frames) != 0 {
+	if frames := exchange(t, c, clientwire.Bypass("admin_teleport 1 2 3")); len(frames) != 0 {
 		t.Fatalf("admin link the page did not offer = %x, want nothing", opcodes(frames))
 	}
-	assertPage(t, exchange(t, c, encodeBypass("admin_admin")), "<title>Main menu</title>")
+	assertPage(t, exchange(t, c, clientwire.Bypass("admin_admin")), "<title>Main menu</title>")
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
@@ -39,7 +40,7 @@ func TestClanWarehouseDepositLosesToDissolution(t *testing.T) {
 
 	// The leader's page still offers the dissolution. Every frame is read
 	// as it comes: a drain would wait for the parked deposit too.
-	w.leader.Send(encodeBypass("npc_" + itoa(w.master.ObjectID()) + "_dissolve_clan"))
+	w.leader.Send(clientwire.Bypass("npc_" + itoa(w.master.ObjectID()) + "_dissolve_clan"))
 	for {
 		if ids := messages(t, [][]byte{w.leader.Read()}); len(ids) == 1 && ids[0] == msgClanHasDispersed {
 			break

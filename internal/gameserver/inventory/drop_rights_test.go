@@ -66,7 +66,6 @@ func TestMayDiscardLetsGMDropWhenDiscardsAreOff(t *testing.T) {
 // the transaction right.
 func TestSendPackageOutOfReachNeedsGM(t *testing.T) {
 	svc := NewService(&testIDs{next: 900})
-	fits := func(int) bool { return true }
 	for _, tc := range []struct {
 		name     string
 		atKeeper bool
@@ -78,7 +77,7 @@ func TestSendPackageOutOfReachNeedsGM(t *testing.T) {
 		{"restricted game master away from a keeper", false, admin.AccessLevel{IsGM: true}, StoreNotAuthorized},
 		{"restricted player at a keeper", true, admin.AccessLevel{}, StoreNotAuthorized},
 	} {
-		if _, got, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, fits, tc.atKeeper, tc.rights); got != tc.want {
+		if _, got, _ := svc.SendPackage(nil, nil, nil, Holder{}, 0, tc.atKeeper, tc.rights); got != tc.want {
 			t.Errorf("%s: SendPackage = %v, want %v", tc.name, got, tc.want)
 		}
 	}

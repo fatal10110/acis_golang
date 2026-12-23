@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // signsPages answers every Seven Signs, festival and Olympiad page these
@@ -257,7 +258,7 @@ func TestFestivalGuidePages(t *testing.T) {
 		if c.f != dawnGuide {
 			continue
 		}
-		w.c.Send(encodeBypass(fmt.Sprintf("npc_%d_Festival 1", dawnGuide.ObjectID())))
+		w.c.Send(clientwire.Bypass(fmt.Sprintf("npc_%d_Festival 1", dawnGuide.ObjectID())))
 		assertAnswer(t, drainFrames(t, w.c), chatWindowAnswer, dawnGuide,
 			"<html><body>My html is missing:<br>data/html/seven_signs/festival/festival_2b.htm</body></html>")
 	}

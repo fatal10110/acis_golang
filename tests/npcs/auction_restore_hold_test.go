@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // TestAuctionBidFormRestoreHoldsNoQueue holds the items table under a
@@ -43,7 +44,7 @@ func TestAuctionBidFormRestoreHoldsNoQueue(t *testing.T) {
 	}
 	defer unlock()
 
-	w.c.Send(encodeBypass("npc_" + oid + "_bid1 22"))
+	w.c.Send(clientwire.Bypass("npc_" + oid + "_bid1 22"))
 	awaitWarehouseReadOnLock(t, w)
 	ran := make(chan struct{})
 	if !w.srv.PlayerQueue(t, w.player).Post(func() { close(ran) }) {

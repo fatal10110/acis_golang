@@ -102,13 +102,7 @@ func (w *folkWorld) talk(t *testing.T, f *npc.Folk, shift bool) [][]byte {
 }
 
 func encodeAction(objectID int32, at location.Location, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(int32(at.X))
-	w.WriteInt32(int32(at.Y))
-	w.WriteInt32(int32(at.Z))
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
+	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), shift)
 }
 
 func startInWorld(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient) {

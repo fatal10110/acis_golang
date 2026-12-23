@@ -26,16 +26,6 @@ func selectOnly(t *testing.T, srv *gameservertest.Server, c *testsupport.Scripte
 	srv.AwaitHandled(t)
 }
 
-func encodeAction(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteUint8(0)
-	return w.Bytes()
-}
-
 // TestSelectedCharacterIsFoundBeforeEnterWorld pins a character between its
 // selection and EnterWorld: lookups by name and id find it, so a whisper
 // and a friend's private message reach its client and the friend's
@@ -74,7 +64,7 @@ func TestSelectedCharacterIsFoundBeforeEnterWorld(t *testing.T) {
 	assertSystemMessageText(t, p.alice.Read(), serverpackets.SystemMessageS1Online, "Bobby")
 	assertStaticSystemMessage(t, p.alice.Read(), serverpackets.SystemMessageFriendListFooter)
 
-	p.alice.Send(encodeAction(p.bobbyID))
+	p.alice.Send(clientwire.Action(p.bobbyID, 0, 0, 0, false))
 	assertOpcode(t, p.alice.Read(), serverpackets.OpcodeActionFailed, "click on a selected character")
 	assertSilent(t, p.alice, "click on a selected character")
 

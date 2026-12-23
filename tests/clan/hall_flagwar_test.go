@@ -22,6 +22,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/siegablehall/banditstronghold"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -368,7 +369,7 @@ func (w *flagWarWorld) talk(t *testing.T, n flagWarNPC) [][]byte {
 // back.
 func (w *flagWarWorld) bypass(t *testing.T, event string) [][]byte {
 	t.Helper()
-	w.c.Send(encodeBypass("Quest " + banditScriptName + " " + event))
+	w.c.Send(clientwire.Bypass("Quest " + banditScriptName + " " + event))
 	w.srv.Settle(t)
 	return drainFrames(t, w.c)
 }

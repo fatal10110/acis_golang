@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -30,13 +31,6 @@ const (
 	fishingSkillID   = 1312
 	fishingRodID     = int32(6530)
 )
-
-func encodeUseItem(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0) // ctrl
-	return w.Bytes()
-}
 
 func encodeRequestMagicSkillUse(skillID int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeRequestMagicSkillUse)
@@ -76,7 +70,7 @@ func TestSummonItemAboardRefused(t *testing.T) {
 			}, gameservertest.WithSummonItems(summons))
 			board(t, srv, c, b)
 
-			c.Send(encodeUseItem(used))
+			c.Send(clientwire.UseItem(used, false))
 			assertLog(t, tt.name+" aboard", passengerLog(t, srv, c), sm(serverpackets.SystemMessageNotCallPetFromThisLocation))
 			if got := srv.PlayerInventory(t, me).ItemCount(tt.template, -1, false); got != 1 {
 				t.Fatalf("%s count %d after the refusal, want 1", tt.name, got)
@@ -145,7 +139,7 @@ func TestFishingAboardRefused(t *testing.T) {
 		}
 		rod = srv.GiveItem(t, objID, fishingRodID, 1)
 	}, gameservertest.WithSkills(skills), gameservertest.WithItemTemplates(catalog))
-	c.Send(encodeUseItem(rod))
+	c.Send(clientwire.UseItem(rod, false))
 	readUntilQuiet(c)
 	board(t, srv, c, b)
 
