@@ -74,7 +74,7 @@ func (in *Inline) NextTimer() (time.Time, bool) {
 }
 
 // Run runs posted tasks in post order, including the ones they post, until
-// none remain.
+// none remain. Those of a stopped queue are dropped.
 func (in *Inline) Run() {
 	for {
 		in.mu.Lock()
@@ -88,7 +88,11 @@ func (in *Inline) Run() {
 		in.tasks[in.head] = inlineTask{}
 		in.head++
 		in.mu.Unlock()
-		drainAs(t.q, t.fn)
+		drainAs(t.q, func() {
+			if !t.q.stopped.Load() {
+				t.fn()
+			}
+		})
 	}
 }
 

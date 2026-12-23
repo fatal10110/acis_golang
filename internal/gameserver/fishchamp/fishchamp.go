@@ -152,7 +152,6 @@ type Championship struct {
 	savePending bool
 	// saveWanted is set by a change that unlock is to queue a save for.
 	saveWanted bool
-	stopped    bool
 }
 
 // New returns a championship persisting through store, a save queued on
@@ -224,16 +223,14 @@ func (c *Championship) Start() {
 	c.scheduleFinish()
 }
 
-// Stop cancels the calendar, then saves the championship as it stands. A
-// save already queued still lands; it writes the same state.
+// Stop cancels the calendar, waiting for a week's end that is running and
+// dropping one that has not started, then saves the championship as it
+// stands. A save already queued still lands; it writes the same state.
 func (c *Championship) Stop(ctx context.Context) error {
 	if !c.cfg.Enabled {
 		return nil
 	}
-	c.queue.Close()
-	c.mu.Lock()
-	c.stopped = true
-	c.mu.Unlock()
+	c.queue.Stop()
 	return c.save(ctx)
 }
 
@@ -246,9 +243,7 @@ func (c *Championship) scheduleFinish() {
 	c.queue.After(delay, func() {
 		c.mu.Lock()
 		defer c.unlock()
-		if !c.stopped {
-			c.finish()
-		}
+		c.finish()
 	})
 }
 
