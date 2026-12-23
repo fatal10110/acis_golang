@@ -1,10 +1,6 @@
 package player
 
-import (
-	"testing"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-)
+import "testing"
 
 // TestIsNewbieMatchesReference pins Player.isNewbie: at most one class
 // change and level 25 or lower, and with checkLowLevel level 6 or higher.
@@ -36,21 +32,49 @@ func TestIsNewbieMatchesReference(t *testing.T) {
 	}
 }
 
-// TestDetachingCharacterGetsNoScriptClanReputation: a script's reputation
-// reward is a give, which a detaching character never gets.
-func TestDetachingCharacterGetsNoScriptClanReputation(t *testing.T) {
+// scriptWrites counts the writes a character's scripts asked for.
+type scriptWrites struct{ reputation, noble int }
+
+func (w *scriptWrites) AddReputation(int) { w.reputation++ }
+func (w *scriptWrites) ChangeClass(int)   {}
+func (w *scriptWrites) SetBaseClass(int)  {}
+func (w *scriptWrites) MakeNoble()        { w.noble++ }
+
+// TestDetachingCharacterGetsNoScriptReward: a script's reputation reward and
+// its noble status are gives, which a detaching character never gets.
+func TestDetachingCharacterGetsNoScriptReward(t *testing.T) {
 	c, err := NewCharacter(1, humanFighterTemplate(), "acct", "leader", 0, 0, 0, SexMale)
 	if err != nil {
 		t.Fatalf("NewCharacter() error: %v", err)
 	}
-	rec := recordEvents(c)
-	c.AddScriptClanReputation(10)
-	if got := event.Count[event.ClanReputationAdded](rec); got != 1 {
-		t.Fatalf("reputation requests = %d, want 1", got)
+	w := &scriptWrites{}
+	c.SetScriptRules(ScriptRules{Class: w, Clan: w})
+	reward := func() {
+		c.AddScriptClanReputation(10)
+		c.MakeScriptNoble()
+	}
+	reward()
+	if want := (scriptWrites{reputation: 1, noble: 1}); *w != want {
+		t.Fatalf("writes = %+v, want %+v", *w, want)
 	}
 	c.MarkDetaching()
-	c.AddScriptClanReputation(10)
-	if got := event.Count[event.ClanReputationAdded](rec); got != 1 {
-		t.Fatalf("reputation requests after detach = %d, want still 1", got)
+	reward()
+	if want := (scriptWrites{reputation: 1, noble: 1}); *w != want {
+		t.Fatalf("writes after detach = %+v, want still %+v", *w, want)
 	}
+}
+
+// TestScriptWriteWithoutRulesPanics: a write nothing can carry out aborts the
+// script instead of being lost unseen.
+func TestScriptWriteWithoutRulesPanics(t *testing.T) {
+	c, err := NewCharacter(1, humanFighterTemplate(), "acct", "leader", 0, 0, 0, SexMale)
+	if err != nil {
+		t.Fatalf("NewCharacter() error: %v", err)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("RequestClassChange() without script rules returned")
+		}
+	}()
+	c.RequestClassChange(1)
 }

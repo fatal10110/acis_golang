@@ -909,7 +909,7 @@ func TestActorSinksHandEachObserverAnOwnedCopy(t *testing.T) {
 			}
 			d.Attach(DoorSinks(state)(d))
 			state.Spawn(d, 0, 0, 0, 0)
-			d.BroadcastStatus()
+			d.BroadcastStatus(d.Status())
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1147,7 +1147,6 @@ func TestLivePlayerSessionOnlyEventSet(t *testing.T) {
 		event.CastStopAck{},
 		event.CastFinished{},
 		event.FusionCastersStopRequested{},
-		event.UnequipRequested{},
 	}
 	for _, ev := range sessionOnlyEvents {
 		if !sessionOnly(ev) {

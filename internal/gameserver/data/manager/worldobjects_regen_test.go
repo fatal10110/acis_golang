@@ -64,9 +64,9 @@ func TestDoorRegenTickDroppedWhenRescheduledWhileInFlight(t *testing.T) {
 	regen.Tick(interleavedRegen{w: objects, between: func() {
 		// Healed to full (regeneration stops), then hit again (a fresh
 		// schedule starts from now).
-		objects.doorMu.Lock()
+		objects.lockDoors()
 		objects.setDoorHP(gate, float64(gate.MaxHP()), false)
-		objects.doorMu.Unlock()
+		objects.unlockDoors()
 		objects.ReduceDoorHP(regenTestDoorID, 4)
 	}})
 

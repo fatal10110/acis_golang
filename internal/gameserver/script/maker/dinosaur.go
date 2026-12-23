@@ -7,6 +7,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const sailrenCallTimer = "1002"
+
 // Rhamphorhynchus is the maker of the rhamphorhynchi of Sailren's lair,
 // the second of the lair's three dinosaur makers: Velociraptor's maker
 // whose group's last NPC leaving, while the flag is down, runs 1001 on
@@ -42,11 +45,11 @@ func Tyrannosaurus() script.Maker {
 		OnNPCDeleted: func(m *script.Maker, e script.MakerNPC) {
 			g := e.Group
 			if g.Alive() == 0 {
-				g.After(180000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "1002"}) })
+				g.After(180000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: sailrenCallTimer}) })
 			}
 		},
 		OnTimer: func(m *script.Maker, e script.MakerTimer) {
-			if strings.EqualFold(e.Name, "1002") {
+			if strings.EqualFold(e.Name, sailrenCallTimer) {
 				e.Group.SendMakerEvent("rune20_mb2017_04m1", "11042", 0, 0)
 			}
 			base.Timer(m, e)

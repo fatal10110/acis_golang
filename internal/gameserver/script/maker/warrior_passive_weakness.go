@@ -7,6 +7,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const passiveWeaknessTimer = "1000"
+
 // WarriorPassiveWeakness is the open-door maker of the Imperial Tomb's
 // first hall. Half a second after its group's last NPC leaves, timer 1000
 // closes the doors its TDoorName1 to TDoorName4 memos name (the first two
@@ -16,7 +19,7 @@ func WarriorPassiveWeakness() script.Maker {
 	base := openDoorHooks(&enabledMemo{})
 	return script.Maker{MakerHooks: base.With(script.MakerHooks{
 		OnTimer: func(m *script.Maker, e script.MakerTimer) {
-			if !strings.EqualFold(e.Name, "1000") {
+			if !strings.EqualFold(e.Name, passiveWeaknessTimer) {
 				return
 			}
 			g := e.Group
@@ -39,7 +42,7 @@ func WarriorPassiveWeakness() script.Maker {
 		OnNPCDeleted: func(m *script.Maker, e script.MakerNPC) {
 			g := e.Group
 			if g.Alive() == 0 {
-				g.After(500*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "1000"}) })
+				g.After(500*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: passiveWeaknessTimer}) })
 			}
 		},
 	})}
