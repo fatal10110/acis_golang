@@ -130,3 +130,25 @@ func TestConcurrentTopicInsertsAllLand(t *testing.T) {
 		}
 	}
 }
+
+// TestTopicInsertWaitEndsWithContext: an insert waiting behind another one
+// gives up with its context and stores nothing.
+func TestTopicInsertWaitEndsWithContext(t *testing.T) {
+	db := sqltest.SharedDB(t)
+	forums := NewForumStore(db)
+	forums.insertTurn <- struct{}{} // another insert is running
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	topic := bbs.Topic{ID: 1, ForumID: 7201, Name: "Topic", Date: 1, OwnerName: "Alice", OwnerID: 7}
+	post := bbs.Post{OwnerName: "Alice", OwnerID: 7, Date: 1, TopicID: 1, ForumID: 7201, Text: "text"}
+	if err := forums.InsertTopic(ctx, topic, post); !errors.Is(err, context.Canceled) {
+		t.Fatalf("insert = %v, want %v", err, context.Canceled)
+	}
+	var n int
+	if err := db.QueryRowContext(context.Background(), "SELECT (SELECT COUNT(*) FROM bbs_topic WHERE forum_id = 7201) + (SELECT COUNT(*) FROM bbs_post WHERE forum_id = 7201)").Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 0 {
+		t.Fatalf("rows stored = %d, want 0", n)
+	}
+}
