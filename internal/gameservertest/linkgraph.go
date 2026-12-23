@@ -110,11 +110,6 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 	if o.handAI || o.productionTickers {
 		ai = v.AI
 	}
-	if o.productionTickers {
-		if o.attackStance == nil && o.attackStanceNow == nil {
-			o.attackStanceNow = time.Now
-		}
-	}
 	o.skills = v.Skills
 	gclConfig := network.GameClientLinkConfig{
 		ReadIdleTimeout: b.idle.timeout,
@@ -267,11 +262,8 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 		}
 		gclConfig.Summoning.Store = failingPetNameStore{PetStore: petStore, err: o.petNameLookupErr, hold: o.petNameLookupHold}
 	}
-	// Assign through the interface only when set: a typed-nil
-	// *task.AttackStance would otherwise become a non-nil interface and defeat
-	// the link's nil checks.
 	attackStance := o.attackStance
-	if attackStance == nil && o.attackStanceNow != nil {
+	if attackStance == nil {
 		attackStance = v.AttackStance
 	}
 	b.attackStance = attackStance
@@ -283,7 +275,7 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 	}
 	if o.attackStanceTracker != nil {
 		gclConfig.Combat.AttackStance = o.attackStanceTracker
-	} else if attackStance != nil {
+	} else {
 		gclConfig.Combat.AttackStance = attackStance
 	}
 	if o.pvpFlags != nil {

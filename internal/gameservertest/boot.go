@@ -24,7 +24,8 @@
 //   - faults and holds: failing, slow or blocked stores, and the holds a test
 //     releases to order two goroutines;
 //   - optional services: the sieges, manor, lottery, fishing championship
-//     and derby the graph builds only when an option asks for them;
+//     and derby the graph builds only when an option asks for them, and the
+//     cursed weapons, on unless an option turns them off;
 //   - the network edge: the login server Boot dials, the login link, the idle
 //     read timeout and the stand-ins for the services a link needs.
 //
@@ -388,8 +389,9 @@ func WithSpellbooks(policy modelskill.BookPolicy) Option {
 // WithCrests supplies a pre-populated crest cache.
 func WithCrests(crests *datacache.Crests) Option { return func(o *options) { o.crests = crests } }
 
-// WithCursedWeapons supplies cursed weapon tables. The first one also
-// runs the cursed weapons' lifecycle (Server.CursedWeapons), restored from
+// WithCursedWeapons replaces the cursed weapon table (default: the shipped
+// two weapons, never dropped by chance). The first table given runs the
+// cursed weapons' lifecycle (Server.CursedWeapons), restored from
 // cursed_weapons at boot, its timers driven by Server.TickCursedWeapons.
 func WithCursedWeapons(tables ...*entity.CursedWeaponTable) Option {
 	return func(o *options) { o.cursedWeapons = tables }
@@ -555,8 +557,9 @@ func WithFallingDamage(enabled bool) Option {
 	return func(o *options) { o.disableFallingDamage = !enabled }
 }
 
-// WithAttackStance supplies the combat-stance tracker wired into the link
-// (default: nil, so stance is neither tracked nor consulted).
+// WithAttackStance replaces the combat-stance tracker wired into the link
+// (default: the production one over Boot's world state, Server.AttackStance,
+// whose one-second tick is not started).
 func WithAttackStance(tracker *task.AttackStance) Option {
 	return func(o *options) { o.attackStance = tracker }
 }
@@ -584,9 +587,9 @@ func WithAttackStanceTracker(tracker network.AttackStanceTracker) Option {
 	return func(o *options) { o.attackStanceTracker = tracker }
 }
 
-// WithAttackStanceClock builds the production combat-stance timeout
-// adapter over Boot's world state, driven by now so tests can expire the
-// 15-second inactivity window without waiting.
+// WithAttackStanceClock drives the production combat-stance tracker by now
+// (default time.Now), so tests can expire the 15-second inactivity window
+// without waiting.
 func WithAttackStanceClock(now func() time.Time) Option {
 	return func(o *options) { o.attackStanceNow = now }
 }
@@ -1308,8 +1311,8 @@ type Server struct {
 	cancel       context.CancelFunc
 	waitHandlers func()
 
-	// CursedWeapons is the cursed weapons' lifecycle WithCursedWeapons
-	// runs; nil without it.
+	// CursedWeapons is the cursed weapons' lifecycle, over the default table
+	// or WithCursedWeapons'; nil with WithoutCursedWeapons.
 	CursedWeapons *cursedweapon.Manager
 	// cursedLink drops a monster kill's cursed weapon and runs the cursed
 	// weapons' timers.
@@ -2189,6 +2192,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		rateSP:                 1,
 		characterDeleteAfter:   gamemanager.DefaultDeleteAfter,
 	}
+	o.cursedWeapons = []*entity.CursedWeaponTable{shippedCursedWeaponFixture(t)}
 	for _, opt := range opts {
 		opt(o)
 	}
@@ -2369,11 +2373,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	var ai *task.AI
 	if o.handAI || o.productionTickers {
 		ai = graph.AI
-	}
-	if o.productionTickers {
-		if o.attackStance == nil && o.attackStanceNow == nil {
-			o.attackStanceNow = time.Now
-		}
 	}
 	stock := graph.BuyListStock
 	killRewards := graph.KillRewards.Settings
