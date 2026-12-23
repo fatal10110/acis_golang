@@ -31,8 +31,8 @@ func (w *WorldObjects) WatchDoor(id int, kind door.WatchKind, key any, fn func(*
 	if w == nil {
 		return false
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok {
 		return false
@@ -51,8 +51,8 @@ func (w *WorldObjects) WatchDoor(id int, kind door.WatchKind, key any, fn func(*
 }
 
 // doorRun says where a door change's watcher calls run: in place, with
-// doorMu released around them, or queued for the caller to run once it
-// releases doorMu.
+// doorMu released around them and the change's effects so far applied, or
+// queued for the caller to run once it releases doorMu.
 type doorRun struct {
 	inline bool
 	queued []func()
@@ -69,7 +69,7 @@ func (r *doorRun) fire() {
 }
 
 // watchDoorChange calls obj's watchers, which its state change just
-// broadcast, as run says; the caller holds doorMu.
+// queued the broadcast of, as run says; the caller holds doorMu.
 func (w *WorldObjects) watchDoorChange(obj *door.Object, run *doorRun) {
 	ws := w.watchers[obj]
 	if ws == nil {
@@ -93,7 +93,7 @@ func (w *WorldObjects) watchDoorChange(obj *door.Object, run *doorRun) {
 		run.queued = append(run.queued, call)
 		return
 	}
-	w.doorMu.Unlock()
-	defer w.doorMu.Lock()
+	w.unlockDoors()
+	defer w.lockDoors()
 	call()
 }

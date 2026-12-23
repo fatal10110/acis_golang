@@ -344,9 +344,11 @@ type doorSink struct {
 // its revive to every known observer.
 func (s *doorSink) Emit(ev event.Event) {
 	var build func() wire.Frame
-	switch ev.(type) {
-	case event.StatusChanged:
-		build = func() wire.Frame { return serverpackets.DoorFrameBuilder{}.StatusUpdate(s.door, s.door.ShowsHP()) }
+	switch e := ev.(type) {
+	case event.DoorStatusChanged:
+		build = func() wire.Frame {
+			return serverpackets.DoorFrameBuilder{}.StatusUpdate(s.door, e, s.door.ShowsHP())
+		}
 	case event.Revived:
 		build = func() wire.Frame { return serverpackets.FrameRevive(s.door.ObjectID()) }
 	default:

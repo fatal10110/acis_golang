@@ -1,6 +1,7 @@
 package serverpackets
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	layout "github.com/fatal10110/acis_golang/shared/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/opcode"
@@ -52,15 +53,23 @@ func FrameDoorInfo(d doorPacketObject, showHP bool) wire.Frame {
 // constructors, so the domain door package never touches wire encoding.
 type DoorFrameBuilder struct{}
 
-// StatusUpdate builds d's current-state status update frame.
-func (DoorFrameBuilder) StatusUpdate(d *door.Object, showHP bool) wire.Frame {
-	return FrameDoorStatusUpdate(d, showHP)
+// StatusUpdate builds d's status update frame for status, the state one of
+// its changes left it in.
+func (DoorFrameBuilder) StatusUpdate(d *door.Object, status event.DoorStatusChanged, showHP bool) wire.Frame {
+	return frameDoorStatus(layout.DoorStatusUpdate{
+		ObjectID: d.ObjectID(),
+		Closed:   !status.Opened,
+		Damage:   int32(status.Damage),
+		ShowHP:   showHP,
+		DoorID:   int32(d.DoorID()),
+		MaxHP:    int32(status.MaxHP),
+		HP:       int32(status.HP),
+	})
 }
 
-// FrameDoorStatusUpdate builds a door state update packet.
+// FrameDoorStatusUpdate builds a door state update packet for d's state now.
 func FrameDoorStatusUpdate(d doorPacketObject, showHP bool) wire.Frame {
-	w := newWriter()
-	layout.EncodeDoorStatusUpdate(w, layout.DoorStatusUpdate{
+	return frameDoorStatus(layout.DoorStatusUpdate{
 		ObjectID: d.ObjectID(),
 		Closed:   !d.Opened(),
 		Damage:   int32(d.Damage()),
@@ -69,6 +78,11 @@ func FrameDoorStatusUpdate(d doorPacketObject, showHP bool) wire.Frame {
 		MaxHP:    int32(d.MaxHP()),
 		HP:       int32(d.HP()),
 	})
+}
+
+func frameDoorStatus(status layout.DoorStatusUpdate) wire.Frame {
+	w := newWriter()
+	layout.EncodeDoorStatusUpdate(w, status)
 	return wire.OwnedFrame(w.Frame(), w, releaseFrameWriter)
 }
 
