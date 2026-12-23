@@ -17,12 +17,12 @@ import (
 // armed on the left queue may act for a after the move:
 //
 //   - The recurring tasks are stopped there and started again on q.
-//   - A one-shot timer in flight there (a walk's arrival, a swing's hit or
-//     finish, a cast's steps) is not carried over. A corpse has none that
-//     matters: its death stopped its walk, swing and cast. A pet revived
-//     meanwhile loses the rest of the swing or cast it is in when its
-//     owner's session takes it over, since closing the queue cancels every
-//     timer left on it, an expiry already waiting to run included.
+//   - The steps left of a swing or cast in flight (its hits, its finish) move
+//     to q and come due when they would have. A corpse has none, but a pet
+//     revived while its owner was away can be mid-swing or mid-cast when the
+//     owner's next session takes it over.
+//   - A walk's arrival timer is not carried over: closing the queue cancels
+//     it, and the walk's position updates, which run on q, end the walk.
 //   - A job the left queue accepted before the move still runs there; one
 //     posted through Post is handed on to q.
 func (a *Actor) MoveTo(q *sim.Queue) {

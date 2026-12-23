@@ -168,12 +168,17 @@ type Controller struct {
 	sink           event.Sink
 }
 
-// SetQueue moves the controller's scheduled hit and finish callbacks onto q,
-// the queue its actor has just moved to.
+// SetQueue moves the controller's scheduled hit, finish and bow cooldown
+// callbacks onto q, the queue its actor has just moved to, those of a swing
+// in flight included: they keep their deadlines. Call it before the old
+// queue closes. The end of the hit animation window (endHitAnimation) stays
+// behind; the swing's finish closes the window too, and only an NPC, which
+// never changes queue, acts on it sooner.
 func (c *Controller) SetQueue(q *sim.Queue) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.queue = q
+	c.timers = sim.MoveTimers(c.timers, q)
 }
 
 // Every constructor takes the sink that receives the controller's events,

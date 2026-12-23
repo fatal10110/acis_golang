@@ -311,6 +311,24 @@ func (t *Timer) Rearm(d time.Duration) bool {
 	return true
 }
 
+// MoveTimers arms the one-shots of timers that are still to run on q, each at
+// the deadline it had, and returns the new timers, in timers' storage. One
+// whose expiry is posted on its old queue but has not run is still to run, and
+// is due on q at once. A timer whose fn has started, or that was stopped, is
+// left out, so no fn runs twice. Call it before the old queue closes, since
+// Close cancels its timers.
+func MoveTimers(timers []*Timer, q *Queue) []*Timer {
+	moved := timers[:0]
+	for _, t := range timers {
+		// Nothing writes a stopped one-shot's deadline again.
+		if t.Stop() {
+			moved = append(moved, q.arm(t.next.Sub(q.Now()), 0, t.fn, t.pastClose))
+		}
+	}
+	clear(timers[len(moved):])
+	return moved
+}
+
 // Ticker is a periodic callback armed by Queue.Every.
 type Ticker Timer
 
