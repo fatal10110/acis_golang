@@ -172,14 +172,14 @@ func FrameTradeStart(partnerID int32, items []*item.Instance, templates *item.Ta
 }
 
 func writeTradeStart(w *wire.Writer, partnerID int32, items []*item.Instance, templates *item.Table) error {
-	available := availableTradeStartItems(items, templates)
-	count, err := wire.Uint16Count(len(available))
+	known := knownTradeStartItems(items, templates)
+	count, err := wire.Uint16Count(len(known))
 	if err != nil {
 		return err
 	}
 	layout.EncodeTradeStartHead(w, partnerID, int(count))
 	var row layout.TradeItem
-	for _, offer := range available {
+	for _, offer := range known {
 		st := offer.inst.Snapshot()
 		fillTradeItem(&row, offer.tmpl, st.ObjectID, st.TemplateID, st.Count, st.EnchantLevel, st.CustomType1, st.CustomType2)
 		layout.EncodeTradeItem(w, &row)
@@ -304,18 +304,16 @@ type tradeStartItem struct {
 	tmpl *item.Template
 }
 
-func availableTradeStartItems(items []*item.Instance, templates *item.Table) []tradeStartItem {
+// knownTradeStartItems pairs each of items with its template, leaving out one
+// templates does not hold. Which items may be offered is the caller's choice.
+func knownTradeStartItems(items []*item.Instance, templates *item.Table) []tradeStartItem {
 	out := make([]tradeStartItem, 0, len(items))
 	for _, inst := range items {
 		if inst == nil {
 			continue
 		}
-		st := inst.Snapshot()
-		if st.Location != item.LocationInventory {
-			continue
-		}
-		tmpl, ok := templates.Get(st.TemplateID)
-		if !ok || !inst.Tradable(tmpl) || inst.QuestItem(tmpl) {
+		tmpl, ok := templates.Get(inst.Snapshot().TemplateID)
+		if !ok {
 			continue
 		}
 		out = append(out, tradeStartItem{inst: inst, tmpl: tmpl})

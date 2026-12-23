@@ -234,15 +234,14 @@ func (s *Service) Choose(c *player.Character, list *modelmultisell.List, npcID i
 		if p.ItemID < 0 {
 			continue
 		}
-		if !p.Stackable() {
-			slots += p.Count * amount
-			newIDs += p.Count * amount
-		} else if inv.ItemByTemplateID(p.ItemID) == nil {
-			slots++
-			if p.ItemID != clanReputationID && !newStacks[p.ItemID] {
-				newStacks[p.ItemID] = true
-				newIDs++
-			}
+		taken := itemcontainer.SlotsTaken(inv, p.ItemID, p.Stackable(), p.Count*amount)
+		slots += taken
+		switch {
+		case !p.Stackable():
+			newIDs += taken
+		case taken > 0 && p.ItemID != clanReputationID && !newStacks[p.ItemID]:
+			newStacks[p.ItemID] = true
+			newIDs++
 		}
 		weight += p.Count * amount * int(p.Weight())
 	}
@@ -502,17 +501,19 @@ func (s *Service) giveProducts(c *player.Character, inv *itemcontainer.Inventory
 		}
 		count := p.Count * amount
 		if p.Stackable() {
-			add(inv, p.ItemID, count, nextID)
+			// Joins a held stack, or starts one.
+			_, _ = inv.AddCreated(p.ItemID, count, nextID)
 		} else {
 			for i := range count {
-				inst := add(inv, p.ItemID, 1, nextID)
-				if inst == nil || !list.MaintainEnchantment {
-					continue
+				var marks itemcontainer.Marks
+				if list.MaintainEnchantment {
+					marks.Enchant = p.EnchantLevel
+					if i < len(augmentations) {
+						marks.Augmentation = &augmentations[i]
+					}
 				}
-				if i < len(augmentations) {
-					inv.SetAugmentation(inst, augmentations[i])
-				}
-				inv.SetEnchantLevel(inst, p.EnchantLevel)
+				// Every id was reserved before the price was taken.
+				_, _ = inv.AddMarked(p.ItemID, marks, nextID)
 			}
 		}
 		switch {
@@ -536,12 +537,4 @@ func (s *Service) payReputation(c *player.Character, points int, out *Outcome) {
 	if change, changed := s.clans.AddReputation(cl, points); changed {
 		out.Notices = append(out.Notices, ClanReputationChanged{Clan: cl, Change: change})
 	}
-}
-
-// add creates count units of itemID in inv as one new instance, joining a
-// held stack of a stackable item, which takes no object id. It returns nil
-// when itemID has no template or no object id could be allocated.
-func add(inv *itemcontainer.Inventory, itemID int32, count int, nextID func() (int32, error)) *item.Instance {
-	inst, _ := inv.AddCreated(itemID, count, nextID)
-	return inst
 }

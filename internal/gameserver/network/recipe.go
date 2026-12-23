@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
@@ -92,7 +93,7 @@ func (l *GameClientLink) destroyRecipe(live *livePlayer, req clientpackets.Reque
 	}
 	if removed && l.belongings.recipeBooks != nil {
 		recipeID := r.ID
-		l.queueRowWrite(live.ObjectID(), "delete recipe", func(ctx context.Context, ownerID int32) error {
+		l.holdRowWrite(live.ObjectID(), "delete recipe", func(ctx context.Context, ownerID int32) error {
 			return l.belongings.recipeBooks.Delete(ctx, ownerID, recipeID)
 		})
 	}
@@ -149,7 +150,7 @@ func (l *GameClientLink) useRecipeItem(live *livePlayer, inst *item.Instance, tm
 	}
 	if reg.Stored && l.belongings.recipeBooks != nil {
 		recipeID := reg.Registered.ID
-		l.queueRowWrite(live.ObjectID(), "store recipe", func(ctx context.Context, ownerID int32) error {
+		l.holdRowWrite(live.ObjectID(), "store recipe", func(ctx context.Context, ownerID int32) error {
 			return l.belongings.recipeBooks.Insert(ctx, ownerID, recipeID)
 		})
 	}
@@ -168,6 +169,16 @@ func (l *GameClientLink) queueRowWrite(ownerID int32, op string, write func(ctx 
 		if err := write(ctx, ownerID); err != nil {
 			l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op)
 		}
+	})
+}
+
+// holdRowWrite is queueRowWrite for a write that is held and run again until
+// it lands (persist.RetryWrite): nothing the character does later is sure to
+// store the row. write may run more than once, long after it was queued, so
+// running it again must leave the same rows.
+func (l *GameClientLink) holdRowWrite(ownerID int32, op string, write func(ctx context.Context, ownerID int32) error) {
+	persist.RetryWrite(l.persist, ownerID, l.log.With().Int32("object_id", ownerID).Logger(), op, func(ctx context.Context) error {
+		return write(ctx, ownerID)
 	})
 }
 

@@ -127,13 +127,13 @@ func (l *GameClientLink) activateDeposit(live *livePlayer, id int32) (*itemconta
 	return f, true
 }
 
-// itemHolder is what live is using its items for right now.
+// itemHolder reads what live is using its items for right now. A request
+// reads it once, outside any inventory lock, and every check of what live may
+// offer or part with asks it.
 func (l *GameClientLink) itemHolder(live *livePlayer) invops.Holder {
-	mount := live.MountObjectID()
+	mount, pet := live.ControlItemsInUse()
 	h := invops.Holder{
-		PetCollar: func(objectID int32) bool {
-			return objectID != mount && live.ControlItemInUse(objectID)
-		},
+		PetCollar:     pet,
 		MountCollar:   mount,
 		EnchantScroll: l.enchanting.scrolls.Active(live.ObjectID()),
 		Casting:       live.Character.CastingNow(),

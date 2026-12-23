@@ -112,7 +112,10 @@ func tradeSnapshot(v [10]int32, kind int, count int32) TradeItemSnapshot {
 func addTradeCases(m map[string]func() wire.Frame, v [10]int32, n string) {
 	table := oracleItemTable(v)
 	m["TradeStart"+n] = func() wire.Frame {
-		return mustFrame(FrameTradeStart(rowField(v, 3), oracleItems(v), table))
+		inv := itemcontainer.NewPlayerInventory(1, table)
+		inv.Restore(oracleItems(v))
+		items := inventory.NewService(nil).SendableItems(inv, inventory.Holder{})
+		return mustFrame(FrameTradeStart(rowField(v, 3), items, table))
 	}
 	addTradeStartHeldCases(m, v, n, table)
 	qty := int(rowField(v, 3))
@@ -344,7 +347,7 @@ func addTradeStartHeldCases(m map[string]func() wire.Frame, v [10]int32, n strin
 			inv.Restore([]*item.Instance{weapon, armor, jewel, adena})
 			var held inventory.Holder
 			if c.collar {
-				held.PetCollar = func(id int32) bool { return id == armor.ObjectID }
+				held.PetCollar = armor.ObjectID
 			}
 			if c.scroll {
 				held.EnchantScroll = jewel.ObjectID

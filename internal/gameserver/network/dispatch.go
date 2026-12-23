@@ -1019,6 +1019,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, link.nextObjectID, link.clans)
 	if link.roster != nil {
 		clans, couples, schemes := link.clans, link.wedding, link.schemeBuffer
+		link.roster.SetSettlePurge(link.settlePurge)
 		// A purged character's marriage and schemes leave memory with its
 		// rows, or the shutdown saves would store them again (#4676). No
 		// packet goes to the surviving spouse: nothing it asked for ended.

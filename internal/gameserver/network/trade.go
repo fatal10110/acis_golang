@@ -25,14 +25,13 @@ const tradeOlympiadRefusal = "You cannot trade during Olympiad."
 const tradeChaoticRefusal = "You cannot trade in a chaotic state."
 
 // boundItems reports which of live's items may not leave its inventory by
-// drop, trade or hand-over to its pet: the collar of its pet that is out or
-// of its mount, the enchant scroll it has selected, and any cursed weapon.
-// Each call reads them as they stand then, resolving items through items:
-// live's inventory, or the held view of it while an exchange locks it.
+// drop or trade: what its holder is using (Holder.Bound) and any cursed
+// weapon. The holder is read now; a cursed weapon is resolved per call through
+// items: live's inventory, or the held view of it while an exchange locks it.
 func (l *GameClientLink) boundItems(live *livePlayer, items itemLookup) request.BoundItems {
+	held := l.itemHolder(live)
 	return func(objectID int32) bool {
-		return live.ControlItemInUse(objectID) || objectID == l.enchanting.scrolls.Active(live.ObjectID()) ||
-			l.cursedItem(items, objectID)
+		return held.Bound(objectID) || l.cursedItem(items, objectID)
 	}
 }
 

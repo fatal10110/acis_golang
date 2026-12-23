@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -107,6 +108,9 @@ type Roster struct {
 	now         func() time.Time
 	// purged learns of every character deleted for good; nil for none.
 	purged func(objectID int32)
+	// settlePurge makes sure nothing is left to write a purged character's
+	// rows back; nil for nothing to wait for.
+	settlePurge func(ctx context.Context, objectID int32) error
 	// saved learns of every landed save of a live state; nil for none.
 	saved func(objectID int32)
 	// accessLevels resolves the level a new character is granted; nil
@@ -127,6 +131,18 @@ func (r *Roster) SetAccessLevels(levels *admin.Data, log zerolog.Logger) {
 // SetPurged has fn learn of every character deleted for good, after its
 // rows are gone. It is set once at boot, before any client connects.
 func (r *Roster) SetPurged(fn func(objectID int32)) { r.purged = fn }
+
+// ErrPurgePostponed reports a character kept because writes of its rows, still
+// queued or held, have not landed yet: they would put rows back after the purge.
+var ErrPurgePostponed = errors.New("manager: writes of the character's rows have not landed")
+
+// SetSettlePurge has fn settle the writes still owed to a character's rows
+// before they are deleted. An error from it keeps the character; one wrapping
+// ErrPurgePostponed only until a later purge. It is set once at boot, before
+// any client connects.
+func (r *Roster) SetSettlePurge(fn func(ctx context.Context, objectID int32) error) {
+	r.settlePurge = fn
+}
 
 // SetSaved has fn learn of every save of a character's live state that
 // landed, on the goroutine that wrote it. It is set once at boot, before any
@@ -288,7 +304,8 @@ func hairStyleLimit(sex player.Sex) byte {
 func (r *Roster) SetSubclasses(s subclassStore) { r.subclasses = s }
 
 // List returns the characters on accountName, purging (and excluding) any
-// whose scheduled deletion deadline has already passed. A character playing
+// whose scheduled deletion deadline has already passed. One whose purge has to
+// wait (ErrPurgePostponed) is excluded too, and purged by a later List. A character playing
 // a subclass is listed with that subclass's level, experience and SP.
 func (r *Roster) List(ctx context.Context, accountName string) ([]*player.Character, error) {
 	chars, err := r.characters.ListByAccount(ctx, accountName)
@@ -300,7 +317,7 @@ func (r *Roster) List(ctx context.Context, accountName string) ([]*player.Charac
 	live := chars[:0]
 	for _, c := range chars {
 		if c.DeleteAt > 0 && now > c.DeleteAt {
-			if err := r.purge(ctx, c.ID); err != nil {
+			if err := r.purge(ctx, c.ID); err != nil && !errors.Is(err, ErrPurgePostponed) {
 				return nil, err
 			}
 			continue
@@ -340,6 +357,11 @@ func (r *Roster) Load(ctx context.Context, objectID int32) (*player.Character, e
 // removes all of them as one atomic unit, so an error here never leaves
 // items or shortcuts orphaned behind a deleted character.
 func (r *Roster) purge(ctx context.Context, objectID int32) error {
+	if r.settlePurge != nil {
+		if err := r.settlePurge(ctx, objectID); err != nil {
+			return err
+		}
+	}
 	if _, err := r.characters.Purge(ctx, objectID); err != nil {
 		return err
 	}
@@ -357,7 +379,8 @@ func (r *Roster) PurgesOnDelete() bool { return r.deleteAfter <= 0 }
 // MarkForDeletion schedules objectID for deletion after the Roster's grace
 // period, or purges it immediately when PurgesOnDelete. The caller refuses a
 // clan member's deletion first, and before an immediate purge waits for the
-// saves already queued, so none of them writes a row back after it.
+// saves already queued, so none of them writes a row back after it. While one
+// that failed is still held, the purge is refused with ErrPurgePostponed.
 func (r *Roster) MarkForDeletion(ctx context.Context, objectID int32) error {
 	if r.deleteAfter <= 0 {
 		return r.purge(ctx, objectID)

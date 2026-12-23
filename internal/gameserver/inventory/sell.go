@@ -23,8 +23,8 @@ type SaleResult struct {
 
 // SellableItems lists the items of inv a merchant's sell window offers, in
 // inventory order: every sellable item not worn, except the control item of
-// the pet summonedControl names.
-func (s *Service) SellableItems(inv *itemcontainer.Inventory, summonedControl func(objectID int32) bool) []*item.Instance {
+// the pet h has out. A ridden mount's collar is listed, its sale refused.
+func (s *Service) SellableItems(inv *itemcontainer.Inventory, h Holder) []*item.Instance {
 	if inv == nil {
 		return nil
 	}
@@ -34,7 +34,7 @@ func (s *Service) SellableItems(inv *itemcontainer.Inventory, summonedControl fu
 		if !ok || inst.Equipped() || !inst.Sellable(tmpl) {
 			continue
 		}
-		if summonedControl != nil && summonedControl(inst.ObjectID) {
+		if h.summonedCollar(inst.ObjectID) {
 			continue
 		}
 		out = append(out, inst)
@@ -46,9 +46,9 @@ func (s *Service) SellableItems(inv *itemcontainer.Inventory, summonedControl fu
 // reference price per unit in adena. Rows are taken in order, each against
 // what the rows before it left. A row is skipped when inv does not hold its
 // item, its count is below 1, above the held count or above 1 for an item
-// that does not stack, when bound reports the item tied where it is (a pet
-// out, the selected enchant scroll), or when the item is not sellable. A
-// worn item a row takes whole comes off first.
+// that does not stack, when the item is bound in h (a pet out, the selected
+// enchant scroll), or when the item is not sellable. A worn item a row takes
+// whole comes off first.
 //
 // When a row's payment, or the running total, would exceed the largest
 // int32, the whole sale is refused: it reports false and nothing changes,
@@ -58,7 +58,7 @@ func (s *Service) SellableItems(inv *itemcontainer.Inventory, summonedControl fu
 // at the largest int32.
 // An error once rows were taken, when no object id could be had for new
 // adena, comes back with what the sale took.
-func (s *Service) Sell(inv *itemcontainer.Inventory, rows []SaleRow, bound func(objectID int32) bool) (SaleResult, bool, error) {
+func (s *Service) Sell(inv *itemcontainer.Inventory, rows []SaleRow, h Holder) (SaleResult, bool, error) {
 	if inv == nil {
 		return SaleResult{}, false, nil
 	}
@@ -86,7 +86,7 @@ func (s *Service) Sell(inv *itemcontainer.Inventory, rows []SaleRow, bound func(
 		if !ok || held < 1 || row.Count < 1 || row.Count > held || (row.Count > 1 && !tmpl.Stackable) {
 			continue
 		}
-		if bound != nil && bound(row.ObjectID) {
+		if h.Bound(row.ObjectID) {
 			continue
 		}
 		if !inst.Sellable(tmpl) {
