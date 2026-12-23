@@ -1,14 +1,14 @@
 package network
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 )
 
-// LootChannel implements manager.LootChannels: the command channel the
+// LootChannel implements killreward.LootChannels: the command channel the
 // player's party is in, held by identity.
-func (l *GameClientLink) LootChannel(playerID int32) (manager.LootChannel, bool) {
+func (l *GameClientLink) LootChannel(playerID int32) (killreward.LootChannel, bool) {
 	if l == nil || l.parties == nil {
 		return nil, false
 	}

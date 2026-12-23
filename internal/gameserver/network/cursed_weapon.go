@@ -58,7 +58,7 @@ func (l *GameClientLink) announceCursedRegion(id int, x, y, z int, itemID int32)
 	})
 }
 
-// DropCursedWeapon implements manager.CursedWeaponDrops: killer's kill of
+// DropCursedWeapon implements killreward.CursedWeaponDrops: killer's kill of
 // the monster dropperID at (x, y, z) may drop a cursed weapon not yet out.
 // One that drops lands near the monster, kept from the ground cleanup; every
 // sky turns red, the ground around it shakes, and every player hears in

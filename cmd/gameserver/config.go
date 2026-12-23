@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -914,64 +915,64 @@ func provideGroundItemOptions(props *config.Properties) (task.GroundItemOptions,
 // provideKillRewardConfig returns the kill reward config: the settings read
 // from the server and players properties, in a book //reload config sets
 // whole, and the exp table.
-func provideKillRewardConfig(paths app.Paths, serverProps *config.Properties, data *app.Data, log zerolog.Logger) (manager.KillRewardConfig, error) {
+func provideKillRewardConfig(paths app.Paths, serverProps *config.Properties, data *app.Data, log zerolog.Logger) (killreward.Config, error) {
 	settings, err := loadKillRewardSettings(paths, serverProps, log)
 	if err != nil {
-		return manager.KillRewardConfig{}, err
+		return killreward.Config{}, err
 	}
-	return manager.KillRewardConfig{Settings: manager.NewKillRewardBook(settings), PlayerLevels: data.Levels}, nil
+	return killreward.Config{Settings: killreward.NewBook(settings), PlayerLevels: data.Levels}, nil
 }
 
 // loadKillRewardSettings reads the kill reward settings from the server
 // properties and the players properties file.
-func loadKillRewardSettings(paths app.Paths, serverProps *config.Properties, log zerolog.Logger) (manager.KillRewardSettings, error) {
+func loadKillRewardSettings(paths app.Paths, serverProps *config.Properties, log zerolog.Logger) (killreward.Settings, error) {
 	playersProps, err := config.LoadFile(paths.PlayersConfigPath, log)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 
 	currency, err := serverProps.Float64("RateDropCurrency", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	spoil, err := serverProps.Float64("RateDropSpoil", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	items, err := serverProps.Float64("RateDropItems", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	raidItems, err := serverProps.Float64("RateRaidDropItems", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	herbs, err := serverProps.Float64("RateDropHerbs", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	partyRange, err := playersProps.Int("PartyRange", 1500)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	rateXP, err := serverProps.Float64("RateXp", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	rateSP, err := serverProps.Float64("RateSp", 1)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	falloff, err := killLevelFalloff(serverProps)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 	partyXP, err := partyXPRules(playersProps, serverProps)
 	if err != nil {
-		return manager.KillRewardSettings{}, err
+		return killreward.Settings{}, err
 	}
 
-	return manager.KillRewardSettings{
+	return killreward.Settings{
 		Rates: item.Rates{
 			Spoil:    spoil,
 			Currency: currency,

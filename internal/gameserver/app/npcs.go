@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
@@ -104,7 +105,7 @@ type NpcHost struct {
 	Decay        *task.Decay
 	// Rewards are the kill rewards, reaching parties, raid points, command
 	// channels and cursed weapons through the link.
-	Rewards manager.KillRewardConfig
+	Rewards killreward.Config
 	// Start brings the population up once it is wired: it spawns every "on
 	// start" spawn entry, each NPC's created script hooks running as it
 	// spawns.
@@ -115,7 +116,7 @@ type NpcHost struct {
 // kill rewards reaching parties, raid points, command channels and cursed
 // weapons through link, and every "on start" spawn entry spawned once the
 // population is wired.
-func NewNpcHost(link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards manager.KillRewardConfig) NpcHost {
+func NewNpcHost(link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards killreward.Config) NpcHost {
 	rewards.Parties = link
 	rewards.RaidKills = link
 	rewards.Channels = link

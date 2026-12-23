@@ -1,4 +1,4 @@
-package manager
+package killreward
 
 import (
 	"strings"

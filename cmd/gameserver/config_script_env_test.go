@@ -7,7 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
@@ -39,7 +39,7 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 		if err != nil {
 			t.Fatalf("provideQuestRates(%q) error = %v", tc.body, err)
 		}
-		env := app.NewScriptEnv(manager.KillRewardConfig{Settings: manager.NewKillRewardBook(manager.KillRewardSettings{PartyRange: 1500, MultipleItemDrop: true})}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{}, nil, nil, nil, nil, nil, nil, app.NewRateBook(rates))
+		env := app.NewScriptEnv(killreward.Config{Settings: killreward.NewBook(killreward.Settings{PartyRange: 1500, MultipleItemDrop: true})}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{}, nil, nil, nil, nil, nil, nil, app.NewRateBook(rates))
 		if env.Rates.Rates() != tc.want || env.Drops.PartyRange() != 1500 || !env.Drops.MultipleItemDrop() {
 			t.Fatalf("app.NewScriptEnv(%q) = %+v, want rates %+v", tc.body, env, tc.want)
 		}

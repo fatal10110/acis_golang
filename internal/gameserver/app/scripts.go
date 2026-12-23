@@ -13,6 +13,7 @@ import (
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
@@ -97,7 +98,7 @@ func NewScriptSpawner(log zerolog.Logger) *script.Spawner {
 // script reads, the Seven Signs state, the grand boss wait times, the doors
 // scripts open and close, the castles NPCs belong to with their sieges, and
 // the clan halls with the siegable halls' sieges, and the clans.
-func NewScriptEnv(rewards manager.KillRewardConfig, journals *script.Quests, ids ObjectIDs, spawner *script.Spawner, state *world.State, data *Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay GameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
+func NewScriptEnv(rewards killreward.Config, journals *script.Quests, ids ObjectIDs, spawner *script.Spawner, state *world.State, data *Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay GameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
 	return &script.Env{
 		Quests:       journals,
 		Rates:        rates,

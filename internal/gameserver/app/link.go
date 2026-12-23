@@ -20,6 +20,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
@@ -105,7 +106,7 @@ type LinkDeps struct {
 	Effects          *network.TaskEffects
 	EffectEnv        effect.Env
 	Gameplay         GameplayConfig
-	Rewards          manager.KillRewardConfig
+	Rewards          killreward.Config
 	Events           *script.EventBook
 	QuestRates       *script.RateBook
 	PetCfg           pet.Config

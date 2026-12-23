@@ -3,7 +3,7 @@ package admin
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -27,7 +27,7 @@ func TestScriptInPartyRangeFollowsConfig(t *testing.T) {
 			script.Catalog{"script.feature." + partyRangeProbe: func() script.Script { return script.Script{QuestID: -1} }}),
 		gameservertest.WithDataReloads(fixedConfig(network.PlayerConfig{
 			RespawnRestoreHP: 0.7, MaxBuffsAmount: 20, WeightLimitMultiplier: 1,
-			KillRewards: &manager.KillRewardSettings{PartyRange: 1500, MultipleItemDrop: true},
+			KillRewards: &killreward.Settings{PartyRange: 1500, MultipleItemDrop: true},
 		})))
 	gm := srv.Client
 	enterWorld(t, gm)

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -122,7 +122,7 @@ func TestShareAdenaSkipsMembersAtTheCap(t *testing.T) {
 	a := newEquipTestLivePlayer(t, 2, first, templates, nil)
 	b := newEquipTestLivePlayer(t, 3, second, templates, nil)
 	l := newBareGameClientLink(t, GameClientLinkConfig{Log: zerolog.Nop(), IDs: &sequentialIDs{next: 9000}})
-	l.killRewards = manager.NewKillRewardBook(manager.KillRewardSettings{PartyRange: 1500})
+	l.killRewards = killreward.NewBook(killreward.Settings{PartyRange: 1500})
 	members := []*livePlayer{rich, a, b}
 
 	l.shareAdena(members, 1, rich)
