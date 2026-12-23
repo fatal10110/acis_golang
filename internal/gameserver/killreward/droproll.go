@@ -103,7 +103,7 @@ type dropRoll struct {
 // errUnknownDropItem is a rolled item id the item table does not hold.
 var errUnknownDropItem = errors.New("unknown item id")
 
-// newDropRoll returns a Rewarder that rolls categories against pool and
+// newDropRoll returns a dropRoll that rolls categories against pool and
 // rates, then places the results on the ground at (x, y, z, heading).
 // levelMultiplier is the caller-resolved drop-rate penalty for the
 // killer/monster level gap (see item.LevelPenaltyMultiplier); pool may be

@@ -31,11 +31,9 @@ func (r *recordingGround) Drop(ground *grounditem.Item, opts task.DropOptions) {
 	r.dropped = append(r.dropped, opts)
 }
 
-// fakeGeo is a move.Geo test double whose ValidLocation is the only method
-// KillReward's scatter path relies on.
-type fakeGeo struct {
-	validAt func(ox, oy, oz, tx, ty, tz int) location.Location
-}
+// fakeGeo is open, flat ground for the NPCs these tests spawn: every move is
+// allowed and ends where it was asked to.
+type fakeGeo struct{}
 
 func (f fakeGeo) CanMove(ox, oy, oz, tx, ty, tz int) bool { return true }
 func (f fakeGeo) Height(x, y, z int) int16                { return int16(z) }
@@ -44,9 +42,6 @@ func (f fakeGeo) FindPath(origin, target location.Location) ([]location.Location
 }
 
 func (f fakeGeo) ValidLocation(ox, oy, oz, tx, ty, tz int) location.Location {
-	if f.validAt != nil {
-		return f.validAt(ox, oy, oz, tx, ty, tz)
-	}
 	return location.Location{X: tx, Y: ty, Z: tz}
 }
 func (f fakeGeo) Walkable(x, y, z int) bool { return true }
