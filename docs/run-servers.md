@@ -122,7 +122,7 @@ curl -s http://127.0.0.1:6060/debug/vars
 curl -s 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=1'
 ```
 
-`/debug/vars` publishes `connections` (live accepted connections, both processes), `players-online` (the gameserver's live player count; the loginserver publishes the key but always reports 0), and `tickers`, a map of `{"last":ns,"max":ns}` per scheduler ticker name.
+`/debug/vars` publishes `connections` (live accepted connections, both processes), `players-online` (the gameserver's live player count; the loginserver publishes the key but always reports 0), and `tickers`, a map of `{"last":ns,"max":ns}` per scheduler ticker name. The gameserver adds `persist`, `{"queued":n,"held":n,"oldestWait":ns}` for its database write queues (see [Metrics Endpoint](observability.md#metrics-endpoint)).
 
 **Bind this to loopback only.** The handlers are registered on `http.DefaultServeMux` with no authentication, and `net/http/pprof` exposes heap dumps, goroutine stacks, and `/debug/pprof/cmdline`. Never bind `-debug-addr` to `0.0.0.0` or a public interface. Both servers refuse to start on an address that is not loopback only, unless `-debug-allow-non-loopback` is also given ([Debug Listener Address](ops/debug-listener.md)). Omit `-debug-addr` entirely to leave the listener off.
 

@@ -43,8 +43,7 @@ func (s castleEvents) Emit(ev event.Event) {
 		// Dissolved since: no member is left to tell.
 		return
 	}
-	s.l.broadcastToClanQueued(cl, s.actor,
-		func() wire.Frame { return framePledgeShowInfoUpdate(cl) },
+	s.l.broadcastClanHeaderQueued(cl, s.actor,
 		func() wire.Frame {
 			return serverpackets.FramePlaySoundAt(serverpackets.Sound{Type: wireconst.PlaySoundTypeMusic, File: siegeVictoryMusic})
 		})
