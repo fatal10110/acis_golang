@@ -72,8 +72,8 @@ func TestRequiredSchemaMatchesDatapack(t *testing.T) {
 
 	var required []string
 	for _, tbl := range requiredSchema {
-		for _, column := range strings.Fields(tbl.columns) {
-			required = append(required, tbl.table+"."+column)
+		for _, column := range strings.Fields(tbl.Columns) {
+			required = append(required, tbl.Name+"."+column)
 		}
 	}
 
