@@ -16,6 +16,13 @@ import (
 // and 502, its siege started.
 func twoArtifactWorld(t *testing.T) *world {
 	t.Helper()
+	return twoArtifactWorldStoring(t, nil)
+}
+
+// twoArtifactWorldStoring is twoArtifactWorld writing the castles to store,
+// nil for none.
+func twoArtifactWorldStoring(t *testing.T, store castle.Store) *world {
+	t.Helper()
 	var artifacts []castledata.Artifact
 	for _, pos := range []string{"10;0;0;0", "-10;0;0;32768"} {
 		a, err := castledata.NewArtifact(35322, pos)
@@ -33,7 +40,7 @@ func twoArtifactWorld(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	w := &world{t: t, clans: testClans(), store: &recordingStore{}, notes: &recordingNotifier{}}
-	w.castles = castle.NewManager(data, w.clans, nil, nil, zerolog.Nop())
+	w.castles = castle.NewManager(data, w.clans, store, nil, zerolog.Nop())
 	w.castles.Restore([]castle.Row{{ID: 1, SiegeDate: saturday.UnixMilli()}}, []castle.Owner{{ClanID: lords, CastleID: 1}})
 	next := int32(500)
 	if placed := w.castles.SpawnArtifacts(func(castledata.Artifact) (int32, bool) { next++; return next, true }); placed != 2 {
@@ -60,51 +67,88 @@ func twoArtifactWorld(t *testing.T) *world {
 	return w
 }
 
-// keepOwner is an engraving's seize that leaves the castle's owner as it
-// is and tells nothing.
-func keepOwner() (func(), bool) { return nil, true }
-
-// refuseSeize is an engraving's seize that fails the test: no castle may
-// change hands.
-func refuseSeize(t *testing.T) func() (func(), bool) {
-	return func() (func(), bool) {
-		t.Error("an engraving seized the castle")
-		return nil, false
-	}
-}
-
 // TestEngrave pins Castle.engrave: each engraving tells the attackers, then
-// the owner and the defenders, that the clan engraved the ruler; the
-// castle is the clan's to take only once every artifact carries its ruler,
-// and that wipes them all. An object that is not one of the castle's
-// artifacts records and tells nothing.
+// the owner and the defenders, that the clan engraved the ruler; the clan
+// takes the castle only once every artifact carries its ruler, which wipes
+// them all. The castle changing hands is told behind the engraving and
+// ahead of what the siege's turn to its new owner tells (Castle.setOwner).
+// An object that is not one of the castle's artifacts records and tells
+// nothing.
 func TestEngrave(t *testing.T) {
 	w := twoArtifactWorld(t)
 	gludio := w.siege(1)
+	const (
+		before = "tell [Rivals,Others] 285 "
+		owner  = "tell [Lords] 285 "
+	)
 	steps := []struct {
 		clan     int32
 		artifact int32
-		taken    bool
-		told     bool
+		owner    int32
+		want     []string
 	}{
-		{rivals, 999, false, false},
-		{rivals, 501, false, true},
-		{others, 502, false, true},
-		{rivals, 502, true, true},
+		{rivals, 999, lords, nil},
+		{rivals, 501, lords, []string{before + "Rivals", owner + "Rivals"}},
+		{others, 502, lords, []string{before + "Others", owner + "Others"}},
+		{rivals, 502, rivals, []string{
+			before + "Rivals", owner + "Rivals",
+			"seized by 0x10000002 from leader 77",
+			"tell [Rivals,Others] 1190",
+			"state [Lords,Others]=1",
+			"state [Rivals]=2",
+		}},
 		// Taking the castle wiped 501 too.
-		{rivals, 502, false, true},
+		{others, 502, rivals, []string{"tell [Lords,Others] 285 Others", "tell [Rivals] 285 Others"}},
 	}
 	for i, s := range steps {
-		if got := gludio.Engrave(w.clan(s.clan), s.artifact, keepOwner); got != s.taken {
-			t.Fatalf("step %d: Engrave(%#x, %d) = %v, want %v", i, s.clan, s.artifact, got, s.taken)
+		gludio.Engrave(w.clan(s.clan), s.artifact)
+		if got := gludio.Castle().OwnerID(); got != s.owner {
+			t.Fatalf("step %d: Gludio owner = %#x, want %#x", i, got, s.owner)
 		}
-		var want []string
-		if s.told {
-			name := w.clan(s.clan).Name()
-			want = []string{"tell [Rivals,Others] 285 " + name, "tell [Lords] 285 " + name}
-		}
-		expectLines(t, "engrave", w.notes.take(), want)
+		expectLines(t, "engrave", w.notes.take(), s.want)
 	}
+}
+
+// TestEngraveByCastleOwner pins an engraving winning the castle for a clan
+// that owns another by then: the rulers are wiped, but the castle stays its
+// owner's and nothing more is told.
+func TestEngraveByCastleOwner(t *testing.T) {
+	w := twoArtifactWorld(t)
+	gludio := w.siege(1)
+	gludio.Engrave(w.clan(rivals), 501)
+	w.clan(rivals).SetCastleID(2)
+	w.notes.take()
+	gludio.Engrave(w.clan(rivals), 502)
+	expectLines(t, "engrave", w.notes.take(), []string{"tell [Rivals,Others] 285 Rivals", "tell [Lords] 285 Rivals"})
+	if got := gludio.Castle().OwnerID(); got != lords {
+		t.Fatalf("Gludio owner = %#x, want lords", got)
+	}
+	if gludio.Side(lords) != SideOwner || gludio.Side(rivals) != SideAttacker {
+		t.Fatalf("sides: lords %s, rivals %s; want OWNER, ATTACKER", gludio.Side(lords), gludio.Side(rivals))
+	}
+}
+
+// TestGiveCastle pins a castle given away by hand during its siege: the
+// given witness, not the notifier, is told of it before the siege turns to
+// its new owner, and a clan owning a castle is given none.
+func TestGiveCastle(t *testing.T) {
+	w := twoArtifactWorld(t)
+	gludio := w.siege(1)
+	witness := &recordingNotifier{}
+	if gludio.GiveCastle(w.clan(lords), witness) {
+		t.Fatal("a clan owning a castle was given one")
+	}
+	expectLines(t, "refused witness", witness.take(), nil)
+	expectLines(t, "refused", w.notes.take(), nil)
+	if !gludio.GiveCastle(w.clan(rivals), witness) {
+		t.Fatal("Rivals were not given Gludio")
+	}
+	expectLines(t, "witness", witness.take(), []string{"seized by 0x10000002 from leader 77"})
+	expectLines(t, "siege", w.notes.take(), []string{
+		"tell [Rivals,Others] 1190",
+		"state [Lords,Others]=1",
+		"state [Rivals]=2",
+	})
 }
 
 // TestSiegeEndWipesEngravings pins the end of Siege.endSiege: the rulers
@@ -113,8 +157,9 @@ func TestEngrave(t *testing.T) {
 func TestSiegeEndWipesEngravings(t *testing.T) {
 	w := twoArtifactWorld(t)
 	gludio := w.siege(1)
-	if gludio.Engrave(w.clan(rivals), 501, refuseSeize(t)) {
-		t.Fatal("one artifact took the castle")
+	gludio.Engrave(w.clan(rivals), 501)
+	if got := gludio.Castle().OwnerID(); got != lords {
+		t.Fatalf("one artifact gave Gludio to %#x", got)
 	}
 	gludio.End()
 	w.e.mu.Lock()
@@ -134,8 +179,9 @@ func TestEngraveAfterEnd(t *testing.T) {
 	gludio.End()
 	w.notes.take()
 	for _, id := range []int32{501, 502} {
-		if gludio.Engrave(w.clan(rivals), id, refuseSeize(t)) {
-			t.Fatalf("engraving %d after the end took the castle", id)
+		gludio.Engrave(w.clan(rivals), id)
+		if got := gludio.Castle().OwnerID(); got != lords {
+			t.Fatalf("engraving %d after the end gave Gludio to %#x", id, got)
 		}
 	}
 	expectLines(t, "engrave after end", w.notes.take(), nil)
@@ -172,41 +218,51 @@ func TestArtifactResidence(t *testing.T) {
 	}
 }
 
+// ownerStore is a castle store running taken as a castle's new owner is
+// stored; the other writes a taken castle and its siege's end make do
+// nothing.
+type ownerStore struct {
+	castle.Store
+	taken func()
+}
+
+func (s *ownerStore) UpdateOwner(context.Context, int32, int32) error {
+	s.taken()
+	return nil
+}
+
+func (*ownerStore) UpdateSiegeInfo(context.Context, int32, int64, bool) error { return nil }
+func (*ownerStore) DeleteDoorUpgrades(context.Context, int32) error           { return nil }
+func (*ownerStore) DeleteTrapUpgrades(context.Context, int32) error           { return nil }
+
 // TestEngraveSeizesBeforeEnd pins #5142: the castle changes hands under the
 // engine's lock, in the step that saw the siege under way, so an end asked
 // for meanwhile decides after it, with the new owner: the clan that took
 // the castle stays registered as its owner and the former owner leaves the
-// siege. What seize returns runs once, after the engraving was told.
+// siege. The seizure is told once, right behind the engraving.
 func TestEngraveSeizesBeforeEnd(t *testing.T) {
-	w := twoArtifactWorld(t)
+	store := &ownerStore{}
+	w := twoArtifactWorldStoring(t, store)
 	gludio := w.siege(1)
-	if gludio.Engrave(w.clan(rivals), 501, refuseSeize(t)) {
-		t.Fatal("one artifact took the castle")
-	}
+	gludio.Engrave(w.clan(rivals), 501)
 	w.notes.take()
 	ended := make(chan struct{})
-	told := 0
-	taken := gludio.Engrave(w.clan(rivals), 502, func() (func(), bool) {
+	store.taken = func() {
 		if w.e.mu.TryLock() {
 			w.e.mu.Unlock()
-			t.Error("seize ran without the engine's lock")
+			t.Error("the castle changed hands without the engine's lock")
 		}
 		go func() {
 			defer close(ended)
 			gludio.End()
 		}()
-		if _, ok := w.castles.SetOwner(gludio.Castle(), w.clan(rivals)); !ok {
-			return nil, false
-		}
-		return func() { told++ }, true
-	})
+	}
+	gludio.Engrave(w.clan(rivals), 502)
 	<-ended
-	if !taken {
-		t.Fatal("the last artifact did not take the castle")
-	}
-	if told != 1 {
-		t.Fatalf("the seizure was told %d times, want 1", told)
-	}
+	expectLines(t, "engrave", w.notes.take()[:3], []string{
+		"tell [Rivals,Others] 285 Rivals", "tell [Lords] 285 Rivals",
+		"seized by 0x10000002 from leader 77",
+	})
 	if gludio.InProgress() {
 		t.Fatal("the siege did not end")
 	}

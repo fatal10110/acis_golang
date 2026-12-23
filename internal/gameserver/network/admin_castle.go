@@ -82,7 +82,13 @@ func (l *GameClientLink) adminCastleSet(gm *livePlayer, c *castle.Castle) {
 		gm.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetIncorrect))
 		return
 	}
-	if !l.setCastleOwner(gm, c, cl) {
+	s, ok := l.castleSiege(int32(c.ID))
+	if !ok {
+		// Every loaded castle has a siege; a link built without them
+		// gives none away.
+		return
+	}
+	if !s.GiveCastle(cl, castleEvents{l: l, actor: gm}) {
 		sendText(gm, target.CharacterName()+"'s clan already owns a castle.")
 	}
 }

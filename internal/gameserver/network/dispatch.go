@@ -1032,13 +1032,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 			schemes.Forget(objectID)
 		})
 	}
-	link.combat.skillHandlers.Register(handlerskill.NewTakeCastle(handlerskill.TakeCastleDeps{
-		Check: link.takeCastleLanding,
-		// nil: the engraver hears the engraving notice already on its
-		// queue before the clan header and the music.
-		Seize: func(c *castle.Castle, cl *clan.Clan) (func(), bool) { return link.seizeCastle(nil, c, cl) },
-		Won:   link.castleMidVictory,
-	}))
+	link.combat.skillHandlers.Register(handlerskill.NewTakeCastle(link.takeCastleLanding))
 	link.combat.skillHandlers.Register(handlerskill.NewSiegeFlag(handlerskill.SiegeFlagDeps{
 		Clan:    link.siegeFlagClan,
 		Place:   link.placeSiegeFlag,
