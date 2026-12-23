@@ -217,7 +217,7 @@ func (m *Manager) stepIf(live func() bool, fn func() func(World)) {
 	}
 	after := fn()
 	world := m.world
-	if world == nil || after == nil {
+	if after == nil {
 		m.mu.Unlock()
 		return
 	}
@@ -400,9 +400,6 @@ type relocation struct {
 // each goes back where it came from, or to the nearest town when that is
 // not known.
 func (m *Manager) relocate(world World, moves []relocation) {
-	if world == nil {
-		return
-	}
 	for _, mv := range moves {
 		if _, online := world.Locate(mv.objectID); !online {
 			continue
@@ -442,9 +439,7 @@ func (m *Manager) IncreaseChallenge(cabal sevensigns.Cabal, id int) (increased, 
 	a.challenged = true
 	world := m.world
 	m.mu.Unlock()
-	if world != nil {
-		m.spawnMonsters(world, a, primarySpawns[side(cabal)][id], challengeBonus, true)
-	}
+	m.spawnMonsters(world, a, primarySpawns[side(cabal)][id], challengeBonus, true)
 	return true, true
 }
 

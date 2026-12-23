@@ -6,11 +6,3 @@ package sevensigns
 type Spawns interface {
 	SevenSignsChanged()
 }
-
-// SetSpawns hands the period changes' effect on the Seven Signs NPC groups
-// to spawns.
-func (s *State) SetSpawns(spawns Spawns) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.spawns = spawns
-}
