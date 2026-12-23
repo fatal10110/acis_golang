@@ -14,62 +14,6 @@ type Store interface {
 	Transfer(objectID int32, count int, target itemcontainer.Receiver, nextID func() (int32, error)) (result *item.Instance, freedObjectID int32, freed bool, err error)
 }
 
-// Holder is what the player holding an inventory is using its items for
-// right now, which ties those items where they are.
-type Holder struct {
-	// PetCollar reports whether objectID is the control item of the
-	// holder's pet in the world, alive or dead.
-	PetCollar func(objectID int32) bool
-	// MountCollar is the control item of the mount the holder rides, or 0.
-	MountCollar int32
-	// EnchantScroll is the enchant scroll the holder has selected, or 0.
-	EnchantScroll int32
-	// Casting reports a cast in flight. CastConsumeID is the item id the
-	// most recently started cast consumes, in flight or ended, or 0.
-	Casting       bool
-	CastConsumeID int32
-}
-
-func (h Holder) petCollar(objectID int32) bool {
-	return h.PetCollar != nil && h.PetCollar(objectID)
-}
-
-// manipulable reports whether count units of inst may leave the holder's
-// inventory: a positive count, at most one of an item that does not stack
-// and at most the held count, and not an item the holder has in use. An
-// augmented item stays put while a cast is in flight.
-func (h Holder) manipulable(inst *item.Instance, tmpl *item.Template, count int) bool {
-	if count < 1 || (count > 1 && !tmpl.Stackable) || count > inst.CountValue() {
-		return false
-	}
-	if h.petCollar(inst.ObjectID) || (h.MountCollar != 0 && inst.ObjectID == h.MountCollar) {
-		return false
-	}
-	if h.EnchantScroll != 0 && inst.ObjectID == h.EnchantScroll {
-		return false
-	}
-	return !inst.Augmented() || !h.Casting
-}
-
-// available reports whether inst is free to be offered: not worn, not a
-// quest item, not the pet's collar, the selected enchant scroll or what the
-// last cast consumes, and tradable unless allowNonTradable.
-func (h Holder) available(inst *item.Instance, tmpl *item.Template, allowNonTradable bool) bool {
-	if inst.Equipped() || inst.QuestItem(tmpl) || h.Hidden(inst.ObjectID, inst.TemplateID) {
-		return false
-	}
-	return allowNonTradable || inst.Tradable(tmpl)
-}
-
-// Hidden reports whether the item objectID of item id templateID is one the
-// holder's lists leave out: the pet's collar, the selected enchant scroll or
-// what the last cast consumes.
-func (h Holder) Hidden(objectID, templateID int32) bool {
-	return h.petCollar(objectID) ||
-		(h.EnchantScroll != 0 && objectID == h.EnchantScroll) ||
-		(h.CastConsumeID != 0 && templateID == h.CastConsumeID)
-}
-
 // DepositableItems lists the items of inv a warehouse deposit window offers,
 // in inventory order: every available item, non-tradable ones only for a
 // private warehouse, that the warehouse accepts.
@@ -165,7 +109,7 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 		if inst == nil {
 			return Result{}, StoreDropped, nil
 		}
-		slots += storeSlots(store, inst, tmpl, row.Count)
+		slots += itemcontainer.SlotsTaken(store, inst.TemplateID, tmpl.Stackable, row.Count)
 		if inst.TemplateID == item.AdenaID {
 			adena -= int32(row.Count)
 		}
@@ -238,7 +182,7 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 		if inst.TemplateID == item.AdenaID {
 			adena -= int32(row.Count)
 		}
-		slots += storeSlots(store, inst, tmpl, row.Count)
+		slots += itemcontainer.SlotsTaken(store, inst.TemplateID, tmpl.Stackable, row.Count)
 		if tmpl.Stackable {
 			arriving.Add(inst.TemplateID, row.Count)
 		}
@@ -310,12 +254,7 @@ func (s *Service) Withdraw(store Store, inv *itemcontainer.Inventory, rows []Mov
 			return Result{}, StoreDropped, nil
 		}
 		weight += int32(row.Count) * tmpl.Weight
-		switch {
-		case !tmpl.Stackable:
-			slots += row.Count
-		case inv.ItemByTemplateID(inst.TemplateID) == nil:
-			slots++
-		}
+		slots += itemcontainer.SlotsTaken(inv, inst.TemplateID, tmpl.Stackable, row.Count)
 		if tmpl.Stackable && row.Count > 0 {
 			arriving.Add(inst.TemplateID, row.Count)
 		}
@@ -361,24 +300,10 @@ func (s *Service) heldItem(inv *itemcontainer.Inventory, row Move, h Holder) (*i
 		return nil, nil
 	}
 	tmpl, ok := inv.Templates().Get(inst.TemplateID)
-	if !ok || !h.manipulable(inst, tmpl, row.Count) {
+	if !ok || !h.Releases(inst.Snapshot(), tmpl.Stackable, row.Count) {
 		return nil, nil
 	}
 	return inst, tmpl
-}
-
-// storeSlots is how many slots count units of inst take in store: one per
-// unit of an item that does not stack, one for a stack store does not hold
-// yet, none for a stack it does.
-func storeSlots(store Store, inst *item.Instance, tmpl *item.Template, count int) int {
-	switch {
-	case !tmpl.Stackable:
-		return count
-	case store.ItemByTemplateID(inst.TemplateID) == nil:
-		return 1
-	default:
-		return 0
-	}
 }
 
 // storeMove moves count units of inst from inv into store.

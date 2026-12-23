@@ -146,7 +146,7 @@ and `getCollisionHeight` (the mount's template while mounted, else the base clas
 `Player.getEnchantEffect` (the variant sets it to 0 without a weapon), `ItemInstance.isAvailable` behind
 `PcInventory.getAvailableItems` (equipped, quest, shield-armor money, the summoned pet's collar, the enchant scroll in
 use, adena, the current cast's consumed item, tradable; its result in the container's order, highest object id first), and the
-summon title (the owner's name, set when the summon is created: `ProbeCharacters.summonBase`). The `TradeStart/*`
+summon title (the owner's name, set when the summon is created: `ProbeCharacters.summonBase`). The `TradeStart`
 cases run Go's `inventory.Service.SendableItems` over an inventory, the selection the trade handler makes before the frame.
 
 Still flat (plain fields; the Go packet encoders take these values through snapshots the domain fills, so the golden
