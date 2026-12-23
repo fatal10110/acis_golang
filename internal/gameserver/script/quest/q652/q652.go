@@ -27,6 +27,9 @@ const (
 	adena         = 57
 )
 
+// Name of the timer the script both starts and handles.
+const moveTimer = "65201"
+
 // spawns are the places Tantan moves to.
 func spawns() []script.Loc {
 	return []script.Loc{
@@ -76,7 +79,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 			s.PlaySound(p, script.SoundAccept)
 			s.TakeItems(p, soulshotC, 100)
 
-			s.StartTimer("65201", e.NPC, nil, 3000*time.Millisecond)
+			s.StartTimer(moveTimer, e.NPC, nil, 3000*time.Millisecond)
 		} else {
 			htmltext = "32012-02a.htm"
 			st.Exit(true)
@@ -87,7 +90,7 @@ func onAdvEvent(s *script.Script, e script.Event) string {
 
 // onTimer moves Tantan to a place other than the one he stands at.
 func (q quest) onTimer(s *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "65201") {
+	if strings.EqualFold(e.Name, moveTimer) {
 		places := spawns()
 		chance := s.Rnd(5)
 

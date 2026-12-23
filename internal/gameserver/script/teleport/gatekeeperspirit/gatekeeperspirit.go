@@ -25,6 +25,12 @@ const (
 	anakim = 25286
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	lilithExitTimer = "lilith_exit"
+	anakimExitTimer = "anakim_exit"
+)
+
 // New returns the teleporter.
 func New() script.Script {
 	return script.Script{
@@ -60,9 +66,9 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 // onTimer spawns the exit spirit of the raid boss the timer names, never
 // respawning and gone after fifteen minutes.
 func onTimer(s *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "lilith_exit") {
+	if strings.EqualFold(e.Name, lilithExitTimer) {
 		s.Spawner().AddSpawn(exitGK, script.Loc{X: 184446, Y: -10112, Z: -5488, Heading: 0}, false, 900000*time.Millisecond)
-	} else if strings.EqualFold(e.Name, "anakim_exit") {
+	} else if strings.EqualFold(e.Name, anakimExitTimer) {
 		s.Spawner().AddSpawn(exitGK, script.Loc{X: 184466, Y: -13106, Z: -5488, Heading: 0}, false, 900000*time.Millisecond)
 	}
 
@@ -74,9 +80,9 @@ func onTimer(s *script.Script, e script.Timer) string {
 func onMyDying(s *script.Script, e script.MyDying) {
 	switch e.NPC.NpcID() {
 	case lilith:
-		s.StartTimer("lilith_exit", nil, nil, 10000*time.Millisecond)
+		s.StartTimer(lilithExitTimer, nil, nil, 10000*time.Millisecond)
 
 	case anakim:
-		s.StartTimer("anakim_exit", nil, nil, 10000*time.Millisecond)
+		s.StartTimer(anakimExitTimer, nil, nil, 10000*time.Millisecond)
 	}
 }

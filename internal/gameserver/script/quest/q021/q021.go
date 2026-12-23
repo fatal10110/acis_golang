@@ -47,6 +47,12 @@ const (
 	sayPageArrives = 2152
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	pageGuidesTimer  = "2102" // the page offers to guide the player
+	pageArrivesTimer = "2103" // the page reaches the bookcase
+)
+
 // dukeSpawn is where the tombstone wakes the duke's ghost.
 func dukeSpawn() script.Loc { return script.Loc{X: 51432, Y: -54570, Z: -3136, Heading: 0} }
 
@@ -139,10 +145,10 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 // bookcase.
 func onTimer(s *script.Script, e script.Timer) string {
 	switch {
-	case strings.EqualFold(e.Name, "2102"):
+	case strings.EqualFold(e.Name, pageGuidesTimer):
 		e.NPC.Say(script.NpcString(sayPageGuides, e.Player.Name()))
-		s.StartTimer("2103", e.NPC, e.Player, 9000*time.Millisecond)
-	case strings.EqualFold(e.Name, "2103"):
+		s.StartTimer(pageArrivesTimer, e.NPC, e.Player, 9000*time.Millisecond)
+	case strings.EqualFold(e.Name, pageArrivesTimer):
 		e.NPC.Say(script.NpcString(sayPageArrives, e.Player.Name()))
 		if st := s.QuestState(e.Player, questName); st != nil {
 			st.Set("end_walk", strconv.Itoa(1))
@@ -287,6 +293,6 @@ func (q quest) spawnThePage(s *script.Script, p *script.Player) bool {
 	}
 	page := s.Spawner().AddSpawn(vonHellmanPage, pageSpawn(), false, 90000*time.Millisecond)
 	q.page.Set(page)
-	s.StartTimer("2102", page, p, 500*time.Millisecond)
+	s.StartTimer(pageGuidesTimer, page, p, 500*time.Millisecond)
 	return true
 }

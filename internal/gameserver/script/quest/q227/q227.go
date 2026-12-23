@@ -82,6 +82,9 @@ const (
 	attackWeight = 2000
 )
 
+// Name of the timer the script both starts and handles.
+const werewolfDespawnTimer = "werewolf_despawn"
+
 // allowedSkill reports whether the skill can hit the Crimson werewolf without
 // making it leave.
 func allowedSkill(id skill.ID) bool {
@@ -212,7 +215,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 // onTimer makes the Crimson werewolf leave, once a hit that is not one of the
 // allowed skills has told it to.
 func (q quest) onTimer(_ *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "werewolf_despawn") {
+	if strings.EqualFold(e.Name, werewolfDespawnTimer) {
 		if w := q.werewolf.Get(); w != nil && script.Same(e.NPC, w) {
 			e.NPC.Say(script.NpcString(sayWerewolf))
 			e.NPC.StopAttack()
@@ -403,7 +406,7 @@ func onAttacked(s *script.Script, e script.Attacked) {
 	case crimsonWerewolf:
 		// Claimed atomically so two simultaneous attackers' hooks start one despawn.
 		if cond == 12 && e.NPC.IsScriptValue(0) && !allowedSkill(e.Skill.ID) && e.NPC.CompareAndSwapScriptValue(0, 1) {
-			s.StartTimer("werewolf_despawn", e.NPC, nil, 1000*time.Millisecond)
+			s.StartTimer(werewolfDespawnTimer, e.NPC, nil, 1000*time.Millisecond)
 		}
 	}
 }
