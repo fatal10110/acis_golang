@@ -120,7 +120,7 @@ func TestRecommendationStoreRefreshDaily(t *testing.T) {
 
 	// Counts not stored yet: a higher one stands in, a lower one does not.
 	rows[2].wantHave = 3 // 5 held before the refresh
-	if err := store.RefreshDaily(ctx, map[int32]int{0x10000013: 5, 0x10000014: 254}); err != nil {
+	if err := store.RefreshDaily(ctx, 1, map[int32]int{0x10000013: 5, 0x10000014: 254}); err != nil {
 		t.Fatalf("RefreshDaily: %v", err)
 	}
 	if ids, err := store.ListRecommended(ctx, 0x10000011); err != nil || len(ids) != 0 {
@@ -133,6 +133,32 @@ func TestRecommendationStoreRefreshDaily(t *testing.T) {
 		}
 		if c.RecommendationsHave() != r.wantHave || c.RecommendationsLeft() != r.wantLeft {
 			t.Errorf("level %d: have %d left %d, want %d and %d", r.level, c.RecommendationsHave(), c.RecommendationsLeft(), r.wantHave, r.wantLeft)
+		}
+	}
+}
+
+// TestRecommendationStoreRefreshDailyOnce pins that a day's refresh is stored
+// once however often it runs, as after a commit that landed unreported, that
+// Counts names the day the counters include, and that a later day's refresh,
+// or another run's of the same day, is stored.
+func TestRecommendationStoreRefreshDailyOnce(t *testing.T) {
+	ctx := context.Background()
+	db := sqltest.SharedDB(t)
+	const id = 0x10000041
+	seedRecommendationRow(t, NewCharacterStore(db), id, "Once", 40, 20, 0)
+	store, restarted := NewRecommendationStore(db), NewRecommendationStore(db)
+	for i, step := range []struct {
+		store               *RecommendationStore
+		day, have, included int
+	}{{store, 0, 20, 0}, {store, 1, 17, 1}, {store, 1, 17, 1}, {store, 2, 14, 2}, {restarted, 1, 11, 1}} {
+		if step.day > 0 {
+			if err := step.store.RefreshDaily(ctx, step.day, nil); err != nil {
+				t.Fatalf("step %d: RefreshDaily: %v", i, err)
+			}
+		}
+		have, _, included, err := step.store.Counts(ctx, id)
+		if err != nil || have != step.have || included != step.included {
+			t.Fatalf("step %d: Counts = %d, day %d, %v; want %d, day %d", i, have, included, err, step.have, step.included)
 		}
 	}
 }

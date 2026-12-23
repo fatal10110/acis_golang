@@ -31,7 +31,7 @@ func TestRecommendationStoreRefreshDailyWaitsForCharacterWrites(t *testing.T) {
 		t.Fatalf("write the entering character: %v", err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- store.RefreshDaily(ctx, nil) }()
+	go func() { done <- store.RefreshDaily(ctx, 1, nil) }()
 	// The refresh is at the row the open transaction holds, whether it
 	// waits there to read it or to update it.
 	waitForStatement(ctx, t, tx, done, "SELECT obj_Id", "UPDATE characters SET rec_left")

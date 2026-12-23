@@ -2,6 +2,7 @@ package gameservertest
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 )
@@ -37,6 +38,19 @@ func (s *Server) StartDailyRecommendationRefresh(tb testing.TB) (wait func()) {
 			tb.Fatalf("refresh daily recommendations: %v", err)
 		}
 		s.Settle(tb)
+	}
+}
+
+// TimeOutDailyRecommendationRefresh runs the daily recommendation refresh
+// with its time already up, for a suite that holds a persistence lane: the
+// stored half gives up on pausing the lanes and is held, to run on its own
+// lane with the others free. It returns once that is queued.
+func (s *Server) TimeOutDailyRecommendationRefresh(tb testing.TB) {
+	tb.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := s.refreshRecommendations(ctx); !errors.Is(err, context.Canceled) {
+		tb.Fatalf("timed out daily refresh returned %v, want %v", err, context.Canceled)
 	}
 }
 

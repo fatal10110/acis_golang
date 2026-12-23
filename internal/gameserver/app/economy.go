@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
@@ -91,10 +92,11 @@ type LotteryOptions []lottery.Option
 func NewLotteryOptions() LotteryOptions { return nil }
 
 // NewLottery returns the Lucky Lottery, persisting through the gameserver
-// database on worker's lanes, announcing to every player in state and
-// running its calendar on a queue of queues.
-func NewLottery(cfg SocialConfig, db *sql.DB, queues Executor, worker *persist.Worker, state *world.State, opts LotteryOptions, log zerolog.Logger) *lottery.Lottery {
-	return lottery.New(cfg.Lottery, gamesql.NewLotteryStore(db), worker, network.NewLotteryAnnouncer(state), queues.NewQueue("lottery"), log, opts...)
+// database on worker's lanes, announcing to every player in state, running
+// its calendar on a queue of queues and counting the tickets items has yet to
+// save.
+func NewLottery(cfg SocialConfig, db *sql.DB, queues Executor, worker *persist.Worker, state *world.State, items *task.ItemInstances, opts LotteryOptions, log zerolog.Logger) *lottery.Lottery {
+	return lottery.New(cfg.Lottery, gamesql.NewLotteryStore(db), worker, network.NewLotteryAnnouncer(state), queues.NewQueue("lottery"), log, append([]lottery.Option{lottery.WithUnsavedItems(items)}, opts...)...)
 }
 
 // FishingChampionshipOptions adjust the fishing championship; the test

@@ -15,6 +15,8 @@ package lottery
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -22,6 +24,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
+	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/rs/zerolog"
 )
 
@@ -101,8 +104,21 @@ type Store interface {
 	// FinishRound marks round id drawn with its jackpot, what passes to the
 	// next round and its drawing.
 	FinishRound(ctx context.Context, id, prize, newPrize int32, draw Draw) error
-	// Tickets returns the numbers of every stored ticket of round id.
-	Tickets(ctx context.Context, id int32) ([]Numbers, error)
+	// Tickets returns every stored ticket of round id.
+	Tickets(ctx context.Context, id int32) ([]StoredTicket, error)
+}
+
+// StoredTicket is a ticket's row of the items table.
+type StoredTicket struct {
+	ObjectID int32
+	Numbers  Numbers
+}
+
+// UnsavedItems is the item persistence: the items whose row is behind them.
+type UnsavedItems interface {
+	// Unsaved returns the state of every item of template templateID whose
+	// last change has not reached its row.
+	Unsaved(templateID int32) []item.InstanceState
 }
 
 // Writer runs a database job later, on ownerID's persistence lane, so the
@@ -143,6 +159,12 @@ func WithRoll(roll func(n int) int) Option {
 	return func(l *Lottery) { l.roll = roll }
 }
 
+// WithUnsavedItems counts the tickets items has yet to save in a drawing. The
+// default counts the stored ones alone.
+func WithUnsavedItems(items UnsavedItems) Option {
+	return func(l *Lottery) { l.unsaved = items }
+}
+
 // Lottery is the running round and the drawings of past ones. Its calendar
 // steps run on its queue and hand their database work to its writer; the
 // reads are safe from any goroutine.
@@ -155,6 +177,8 @@ type Lottery struct {
 	queue  *sim.Queue
 	roll   func(n int) int
 	loc    *time.Location
+	// unsaved is nil when only stored tickets count.
+	unsaved UnsavedItems
 
 	// run serializes the calendar steps with Stop. It guards the fields
 	// below it.
@@ -395,21 +419,18 @@ func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 	if l.writes == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
 		defer cancel()
-		tickets, err := l.store.Tickets(ctx, round)
+		tickets, err := l.readTickets(ctx, round)
 		l.settleRead(round, drawn, attempt, tickets, err)
 		return
 	}
 	// The tickets are read on the lottery's persistence lane; the drawing
 	// then goes on on the queue. The read needs none of the round's own
-	// writes, so one still held does not keep it waiting: it reads the
-	// ticket items alone, saved by the item persistence, at most one tick
-	// behind their sale, and sales close ten minutes before the drawing. The
-	// drawing it settles is stored behind the held writes.
-	store := l.store
+	// writes, so one still held does not keep it waiting. The drawing it
+	// settles is stored behind the held writes.
 	job := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
 		defer cancel()
-		tickets, err := store.Tickets(ctx, round)
+		tickets, err := l.readTickets(ctx, round)
 		l.queue.Post(func() {
 			l.run.Lock()
 			defer l.run.Unlock()
@@ -422,6 +443,35 @@ func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 		l.log.Error().Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets: job dropped, drawing postponed")
 		l.redraw(round, drawn, attempt)
 	}
+}
+
+// readTickets returns the numbers of every ticket of round: those stored,
+// and those the item persistence holds and has yet to store, however long
+// the database has refused them. It takes no lock of l's.
+func (l *Lottery) readTickets(ctx context.Context, round int32) ([]Numbers, error) {
+	// Read before the rows: a ticket saved in between is then seen twice
+	// rather than not at all, and counted once by its id.
+	var unsaved []item.InstanceState
+	if l.unsaved != nil {
+		unsaved = l.unsaved.Unsaved(TicketID)
+	}
+	stored, err := l.store.Tickets(ctx, round)
+	if err != nil {
+		return nil, err
+	}
+	tickets := make(map[int32]Numbers, len(stored)+len(unsaved))
+	for _, t := range stored {
+		tickets[t.ObjectID] = t.Numbers
+	}
+	for _, st := range unsaved {
+		// A ticket that is gone, its row still to be deleted, counts no more.
+		if st.Count <= 0 || st.Location == item.LocationVoid {
+			delete(tickets, st.ObjectID)
+		} else if int32(st.CustomType1) == round {
+			tickets[st.ObjectID] = Numbers{Low: int32(st.EnchantLevel), High: int32(st.CustomType2)}
+		}
+	}
+	return slices.Collect(maps.Values(tickets)), nil
 }
 
 // settleRead settles round with the tickets a read returned, or, when the

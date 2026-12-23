@@ -63,7 +63,8 @@ func (l *GameClientLink) RefreshClanLadder() {
 // RefreshRecommendations runs the daily recommendation refresh
 // (RefreshDailyRecommendations), logging a failure. Its stored half holds
 // every persistence lane while it runs, so it gets scheduledSaveTimeout: a
-// hung database cannot stall every save past that.
+// hung database cannot stall every save past that. A stored half that fails
+// is held and run again.
 func (l *GameClientLink) RefreshRecommendations(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, scheduledSaveTimeout)
 	defer cancel()
