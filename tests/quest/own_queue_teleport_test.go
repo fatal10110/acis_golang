@@ -177,9 +177,11 @@ func TestOwnTimerTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
 	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " own"))
-	w.srv.ReadQueued(t, w.srv.Client)
+	// On the wall clock the timer may fire before this read is done, so its
+	// frames count too.
+	frames := w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the player's timer fires", func() bool { return w.fired.Load() > 0 })
-	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
+	got := teleportFrames(append(frames, w.srv.ReadQueued(t, w.srv.Client)...))
 	want := append(slices.Clone(abortAndTeleport), "NpcHtmlMessage", "ActionFailed")
 	if !slices.Equal(got, want) {
 		t.Fatalf("timer teleport frames:\n got %q\nwant %q", got, want)
@@ -196,9 +198,11 @@ func TestAfterTeleportLandsBeforeThePage(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
 	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " after"))
-	w.srv.ReadQueued(t, w.srv.Client)
+	// On the wall clock the timer may fire before this read is done, so its
+	// frames count too.
+	frames := w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the After closure runs", func() bool { return w.fired.Load() > 0 })
-	got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client))
+	got := teleportFrames(append(frames, w.srv.ReadQueued(t, w.srv.Client)...))
 	want := append(slices.Clone(abortAndTeleport), "NpcHtmlMessage", "ActionFailed")
 	if !slices.Equal(got, want) {
 		t.Fatalf("After teleport frames:\n got %q\nwant %q", got, want)
