@@ -8,9 +8,10 @@ import (
 )
 
 // The cursed weapons and the attack stance tracker are on in every Boot, as
-// on a server with the shipped settings; the options below turn one off for a
-// suite that needs it off. Both wait to be driven (Server.TickCursedWeapons,
-// Server.AttackStance.Tick), so neither follows the wall clock.
+// on a server with the shipped settings; WithoutCursedWeapons turns the
+// weapons off for a suite that needs it. Both wait to be driven
+// (Server.TickCursedWeapons, Server.AttackStance.Tick) unless a suite boots
+// WithProductionTickers, so neither follows the wall clock unasked.
 //
 // The other shipped features stay opt-in. The lottery and the fishing
 // championship (WithLottery, WithFishingChampionship) run on the actor
@@ -45,12 +46,4 @@ func shippedCursedWeaponFixture(t *testing.T) *entity.CursedWeaponTable {
 // AllowCursedWeapons off does.
 func WithoutCursedWeapons() Option {
 	return func(o *options) { o.cursedWeapons = nil }
-}
-
-// WithoutAttackStance leaves the link with no combat-stance tracker, so no
-// stance is tracked or consulted: a character that just fought can restart or
-// log out at once. Without Server.AttackStance ticking, a tracked stance
-// never ends.
-func WithoutAttackStance() Option {
-	return func(o *options) { o.noAttackStance = true }
 }

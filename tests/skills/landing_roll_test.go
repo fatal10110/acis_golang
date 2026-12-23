@@ -81,6 +81,11 @@ func TestPlayerDebuffLandsAtItsPower(t *testing.T) {
 			assertSystemMessageSkillFrame(t, c.Read(), serverpackets.SystemMessageUseS1, skillID, 1)
 			assertFrameOpcode(t, c.Read(), serverpackets.OpcodeMagicSkillLaunched, "MagicSkillLaunched")
 			if !tc.lands {
+				// The cast puts the target in combat stance before the
+				// skill takes effect.
+				if frame := c.Read(); !objectFrame(serverpackets.OpcodeAutoAttackStart, hostile.ObjectID())(frame) {
+					t.Fatalf("frame after MagicSkillLaunched = %#x, want the monster's AutoAttackStart", frame[0])
+				}
 				assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageAttackFailed)
 				drainUntilQuiet(t, c)
 				if got := len(hostile.EffectList().All()); got != 0 {

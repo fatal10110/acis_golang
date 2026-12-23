@@ -25,8 +25,7 @@
 //     releases to order two goroutines;
 //   - optional services: the sieges, manor, lottery, fishing championship
 //     and derby the graph builds only when an option asks for them, and the
-//     cursed weapons and attack stance tracker, on unless an option turns
-//     them off;
+//     cursed weapons, on unless an option turns them off;
 //   - the network edge: the login server Boot dials, the login link, the idle
 //     read timeout and the stand-ins for the services a link needs.
 //
@@ -230,7 +229,6 @@ type options struct {
 	npcSpawnSkills         actorcast.Definitions
 	attackStanceTracker    network.AttackStanceTracker
 	attackStanceNow        func() time.Time
-	noAttackStance         bool
 	spawnProtection        time.Duration
 	allowDelevel           bool
 	autoLearnSkills        bool
@@ -1313,8 +1311,8 @@ type Server struct {
 	cancel       context.CancelFunc
 	waitHandlers func()
 
-	// CursedWeapons is the cursed weapons' lifecycle WithCursedWeapons
-	// runs; nil without it.
+	// CursedWeapons is the cursed weapons' lifecycle, over the default table
+	// or WithCursedWeapons'; nil with WithoutCursedWeapons.
 	CursedWeapons *cursedweapon.Manager
 	// cursedLink drops a monster kill's cursed weapon and runs the cursed
 	// weapons' timers.
@@ -2427,12 +2425,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		}
 	}
 	if o.productionTickers {
-		if attackStance != nil {
-			cleanup(t, attackStance.Start(o.log).StopAndWait)
-		}
 		for _, start := range []func(zerolog.Logger) *scheduler.Ticker{
 			positions.Start,
 			taskEffects.Start,
+			attackStance.Start,
 			inventoryUpdates.Start,
 			itemInstances.Start,
 			ai.Start,
