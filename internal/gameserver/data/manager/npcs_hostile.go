@@ -386,7 +386,7 @@ type hostileRoute struct {
 // it nowhere.
 func (r *hostileRoute) Walk(name string) {
 	if err := r.walker.Walk(r.ref, name, r.ref.Instance.Template.Alias); err != nil {
-		r.log.Debug().Err(err).Str("route", name).Msg("npc: route walk")
+		move.TraceError(r.log, r.ref.ObjectID(), "route walk", err)
 	}
 }
 

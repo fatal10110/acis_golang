@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -374,7 +375,7 @@ func (f *Folk) thinkMoveRoute(name string) {
 	}
 	f.cast.onRoute = true
 	if err := f.motion.cfg.Route.Walk(f.motion.walker, name, f.Instance.Template.Alias); err != nil {
-		f.motion.cfg.logger().Debug().Err(err).Str("route", name).Msg("npc: folk route walk")
+		move.TraceError(f.motion.cfg.logger(), f.ObjectID(), "route walk", err)
 	}
 }
 
