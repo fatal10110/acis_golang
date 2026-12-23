@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -200,7 +201,7 @@ func TestAnnounceManagesLoginAnnouncements(t *testing.T) {
 
 	// A message missing outright opens the panel; an empty one is refused.
 	assertPage(t, exchange(t, gm, encodeBuildCmd("announce add true")), "Announcements Menu")
-	frames := exchange(t, gm, encodeBypass("admin_announce add false "))
+	frames := exchange(t, gm, clientwire.Bypass("admin_announce add false "))
 	if len(frames) != 2 {
 		t.Fatalf("empty add frames = %x, want refusal then list", testsupport.FrameOpcodes(frames))
 	}

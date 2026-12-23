@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // petitionRow is the list row AdminPetition.showPendingPetitions writes for
@@ -210,7 +211,7 @@ func TestPetitionTextCannotCarryLinks(t *testing.T) {
 	}
 	// Sending the planted command anyway runs nothing: the page does not
 	// offer it as a link (owner-approved, #4654).
-	if frames := exchange(t, r.gm, encodeBypass("admin_set access 8")); len(frames) != 0 {
+	if frames := exchange(t, r.gm, clientwire.Bypass("admin_set access 8")); len(frames) != 0 {
 		t.Fatalf("planted admin command answered %d frames, want none", len(frames))
 	}
 

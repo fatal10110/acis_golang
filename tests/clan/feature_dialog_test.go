@@ -13,6 +13,7 @@ import (
 	featureclan "github.com/fatal10110/acis_golang/internal/gameserver/script/feature/clan"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -70,7 +71,7 @@ func (w *clanWorld) talk(t *testing.T, c *testsupport.ScriptedClient) {
 // send has c send command and returns the answer.
 func (w *clanWorld) send(t *testing.T, c *testsupport.ScriptedClient, command string) [][]byte {
 	t.Helper()
-	c.Send(encodeBypass(command))
+	c.Send(clientwire.Bypass(command))
 	return w.srv.ReadQueued(t, c)
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -46,7 +47,7 @@ func TestJailEndsObservation(t *testing.T) {
 	srv.ShowDialogPage(t, userID, `<html><body><edit var="c"><a action="bypass -h npc_$c">Go</a></body></html>`)
 	settle(t, user)
 
-	teleportOf(t, exchange(t, user, encodeBypass("npc_"+strconv.Itoa(int(tower.ObjectID()))+"_observe 634")), userID)
+	teleportOf(t, exchange(t, user, clientwire.Bypass("npc_"+strconv.Itoa(int(tower.ObjectID()))+"_observe 634")), userID)
 	appear(t, user)
 	c := onlineCharacter(t, srv, userID)
 	if !c.ObserverMode() || !c.Invisible() || !c.Paralyzed() {

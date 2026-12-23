@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -108,7 +109,7 @@ func TestManorMenuOnOtherTargets(t *testing.T) {
 		w.at.X, w.at.Y, w.at.Z = x, y, z
 		f := w.spawnFolk(t, folkTemplate("WarehouseKeeper", 30005), 50)
 		w.selectFolk(t, f)
-		w.c.Send(encodeUseItem(scroll))
+		w.c.Send(clientwire.UseItem(scroll, false))
 		drainUntilQuiet(t, w.c)
 		frames := w.bypass(t, manorMenuCommand)
 		assertAnswer(t, frames, []byte{serverpackets.OpcodeEnchantResult, serverpackets.OpcodeSystemMessage}, f, "")

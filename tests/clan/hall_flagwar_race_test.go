@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 const (
@@ -76,7 +77,7 @@ func TestBanditStrongholdLastSlotRace(t *testing.T) {
 		wantPage(t, l.name+" asks to register", on.bypass(t, "register"), "agit_oel_mahum_messeger_1.htm", messenger.ObjectID())
 	}
 	for _, l := range leaders {
-		l.c.Send(encodeBypass("Quest " + banditScriptName + " register_clan"))
+		l.c.Send(clientwire.Bypass("Quest " + banditScriptName + " register_clan"))
 	}
 	w.srv.Settle(t)
 

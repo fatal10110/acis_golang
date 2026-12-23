@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -27,7 +28,7 @@ func TestOlympiadNoblessePassClaimHoldsNoQueue(t *testing.T) {
 	w.managerPage(t, manager, "OlympiadNoble 6")
 
 	release := w.srv.LockTable(t, "olympiad_nobles")
-	w.c.Send(encodeBypass(npcCommand(manager, "OlympiadNoble 10")))
+	w.c.Send(clientwire.Bypass(npcCommand(manager, "OlympiadNoble 10")))
 	w.srv.AwaitLockWait(t, "INSERT INTO olympiad_nobles")
 	w.srv.AwaitQueueRuns(t, w.player)
 	release()
@@ -53,7 +54,7 @@ func TestFishingChampionshipClaimHoldsNoQueue(t *testing.T) {
 	w.dialogFrames(t, npcCommand(f, "FishingChampionship"))
 
 	release := w.srv.LockTable(t, "fishing_championship")
-	w.c.Send(encodeBypass(npcCommand(f, "FishingReward")))
+	w.c.Send(clientwire.Bypass(npcCommand(f, "FishingReward")))
 	w.srv.AwaitLockWait(t, "DELETE FROM fishing_championship")
 	w.srv.AwaitQueueRuns(t, w.player)
 	release()
@@ -85,7 +86,7 @@ func TestDerbyBetSaveHoldsNoQueue(t *testing.T) {
 	}
 
 	release := w.srv.LockTable(t, "mdt_bets")
-	w.c.Send(encodeBypass(npcCommand(w.manager, "BuyTicket 21")))
+	w.c.Send(clientwire.Bypass(npcCommand(w.manager, "BuyTicket 21")))
 	w.srv.AwaitLockWait(t, "REPLACE INTO mdt_bets")
 	w.srv.AwaitQueueRuns(t, w.player)
 	release()
@@ -123,7 +124,7 @@ func TestSignsPriestSignUpAnswersWhileInsertWaits(t *testing.T) {
 	w.openAnyNpcPage(t)
 
 	release := w.srv.LockTable(t, "seven_signs")
-	w.c.Send(encodeBypass(npcCommand(dawn, "SevenSigns 4 1 3")))
+	w.c.Send(clientwire.Bypass(npcCommand(dawn, "SevenSigns 4 1 3")))
 	w.srv.AwaitLockWait(t, "INSERT INTO seven_signs")
 	w.srv.AwaitQueueRuns(t, w.player)
 	release()

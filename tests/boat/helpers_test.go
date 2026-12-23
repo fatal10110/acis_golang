@@ -145,13 +145,7 @@ func encodeRequestManorList() []byte {
 }
 
 func encodeAction(objectID int32, shift bool) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteUint8(wire.BoolByte(shift))
-	return w.Bytes()
+	return clientwire.Action(objectID, 0, 0, 0, shift)
 }
 
 func encodeAttackRequest(objectID int32) []byte {

@@ -26,6 +26,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -347,7 +348,7 @@ func (w *rainbowWorld) talk(t *testing.T, c *testsupport.ScriptedClient, n *npc.
 // back.
 func (w *rainbowWorld) link(t *testing.T, c *testsupport.ScriptedClient, event string) [][]byte {
 	t.Helper()
-	c.Send(encodeBypass("Quest RainbowSpringsChateau " + event))
+	c.Send(clientwire.Bypass("Quest RainbowSpringsChateau " + event))
 	w.srv.Settle(t)
 	return drainFrames(t, c)
 }
@@ -428,10 +429,7 @@ func (w *rainbowWorld) member(t *testing.T, m rainbowMember) *testsupport.Script
 // c, its client, accepts.
 func (w *rainbowWorld) invite(t *testing.T, c *testsupport.ScriptedClient, name string) {
 	t.Helper()
-	req := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	req.WriteString(name)
-	req.WriteInt32(0)
-	w.c.Send(req.Bytes())
+	w.c.Send(clientwire.JoinParty(name, 0))
 	w.srv.Settle(t)
 	answer := wire.NewPacketWriter(clientpackets.OpcodeRequestAnswerJoinParty)
 	answer.WriteInt32(1)

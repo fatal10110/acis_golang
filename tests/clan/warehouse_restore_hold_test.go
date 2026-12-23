@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -30,7 +31,7 @@ func TestClanWarehouseFirstOpenHoldsNoQueue(t *testing.T) {
 
 	unlock := lockItems(t, w.srv.DB)
 	defer unlock()
-	w.leader.Send(encodeBypass("npc_" + itoa(keeper.ObjectID()) + "_WithdrawC"))
+	w.leader.Send(clientwire.Bypass("npc_" + itoa(keeper.ObjectID()) + "_WithdrawC"))
 	awaitItemReadOnLock(t, w.srv.DB)
 	ran := make(chan struct{})
 	if !w.srv.PlayerQueue(t, w.leaderID).Post(func() { close(ran) }) {

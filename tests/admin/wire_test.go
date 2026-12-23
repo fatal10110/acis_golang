@@ -12,7 +12,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -138,36 +140,17 @@ func encodeBuildCmd(command string) []byte {
 	return w.Bytes()
 }
 
-func encodeBypass(command string) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestBypassToServer)
-	w.WriteString(command)
-	return w.Bytes()
-}
-
 func encodeGmList() []byte {
 	return wire.NewPacketWriter(clientpackets.OpcodeRequestGmList).Bytes()
 }
 
 func encodeAction(objectID int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeAction)
-	w.WriteInt32(objectID)
-	w.WriteInt32(spawnX)
-	w.WriteInt32(spawnY)
-	w.WriteInt32(spawnZ)
-	w.WriteUint8(0)
-	return w.Bytes()
+	return clientwire.Action(objectID, spawnX, spawnY, spawnZ, false)
 }
 
 func encodeMove(x, y, z int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	w.WriteInt32(x)
-	w.WriteInt32(y)
-	w.WriteInt32(z)
-	w.WriteInt32(spawnX)
-	w.WriteInt32(spawnY)
-	w.WriteInt32(spawnZ)
-	w.WriteInt32(1)
-	return w.Bytes()
+	target := location.Location{X: int(x), Y: int(y), Z: int(z)}
+	return clientwire.MoveBackwardToLocation(target, location.Location{X: spawnX, Y: spawnY, Z: spawnZ}, 1)
 }
 
 func encodeManorBarrier() []byte {

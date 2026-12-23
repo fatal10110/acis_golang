@@ -7,9 +7,8 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // The shared catalog's wyvern collar and the wyvern (npc 12621) it calls.
@@ -43,10 +42,7 @@ func TestClanLeaderTransferDismountsFlyingFormerLeader(t *testing.T) {
 	// A rider cannot talk to the village master, so the founder nominates
 	// the recruit first, then mounts.
 	nominateRecruit(t, w)
-	useItem := wire.NewPacketWriter(clientpackets.OpcodeUseItem)
-	useItem.WriteInt32(collar)
-	useItem.WriteInt32(0)
-	w.leader.Send(useItem.Bytes())
+	w.leader.Send(clientwire.UseItem(collar, false))
 	if _, ok := firstOpcode(drainFrames(t, w.leader), serverpackets.OpcodeRide); !ok {
 		t.Fatal("founder got no Ride using the wyvern collar")
 	}

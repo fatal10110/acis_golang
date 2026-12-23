@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/feature/blackjudge"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/teleport/noblesseteleporter"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -208,7 +209,7 @@ func TestBlackJudgeLiftsDeathPenaltyForItsFee(t *testing.T) {
 	})
 	w.srv.ReadQueued(t, w.c)
 	w.openJudge(t, judge)
-	w.c.Send(encodeBypass(remove))
+	w.c.Send(clientwire.Bypass(remove))
 	paid := dialogFrames(w.srv.ReadQueued(t, w.c))
 	wantPaid := func(t *testing.T, frames [][]byte, left int32) {
 		t.Helper()
@@ -237,7 +238,7 @@ func TestBlackJudgeLiftsDeathPenaltyForItsFee(t *testing.T) {
 	}
 
 	w.openJudge(t, judge)
-	w.c.Send(encodeBypass(remove))
+	w.c.Send(clientwire.Bypass(remove))
 	wantPaid(t, dialogFrames(w.srv.ReadQueued(t, w.c)), 0)
 	if level, adena := w.penaltyAndAdena(t); level != 0 || adena != 0 {
 		t.Fatalf("after two payments: penalty %d adena %d, want none", level, adena)
@@ -259,7 +260,7 @@ func TestBlackJudgeRefusesFeesItDoesNotOffer(t *testing.T) {
 	w.openJudge(t, judge)
 	w.openAnyNpcPage(t)
 	for _, event := range []string{"remove_dp 0", "remove_dp 3", "remove_dp 5", "remove_dp 6", "remove_dp 99999999999", "remove_dp", "remove_dp x", "remove_dp -1", "remove_dp  4"} {
-		w.c.Send(encodeBypass("Quest BlackJudge " + event))
+		w.c.Send(clientwire.Bypass("Quest BlackJudge " + event))
 		if got := dialogFrames(w.srv.ReadQueued(t, w.c)); len(got) != 0 {
 			t.Fatalf("%q answered %x, want nothing", event, opcodes(got))
 		}
@@ -318,7 +319,7 @@ func TestNoblesseTeleporterOpensHuntingGroundWindows(t *testing.T) {
 	open(t)
 	w.openAnyNpcPage(t)
 	wantPage(t, w.bypass(t, "Quest NoblesseTeleporter noble_hunting_zone_pass"), gk, passWindow, 0)
-	w.c.Send(encodeBypass("Quest NoblesseTeleporter UNKNOWN_TYPE"))
+	w.c.Send(clientwire.Bypass("Quest NoblesseTeleporter UNKNOWN_TYPE"))
 	if got := dialogFrames(w.srv.ReadQueued(t, w.c)); len(got) != 0 {
 		t.Fatalf("an event naming no type answered %x, want nothing", opcodes(got))
 	}

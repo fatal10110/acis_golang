@@ -9,8 +9,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -118,13 +118,6 @@ func onlyUserInfoFrame(t *testing.T, frames [][]byte) []byte {
 	return found
 }
 
-func encodeJoinParty(name string, loot int32) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestJoinParty)
-	w.WriteString(name)
-	w.WriteInt32(loot)
-	return w.Bytes()
-}
-
 // TestAdminHide pins //hide (AdminEffects.java admin_hide) and what an
 // invisible player is (Appearance.isVisible):
 //
@@ -188,7 +181,7 @@ func TestAdminHide(t *testing.T) {
 		t.Fatalf("trade request to an invisible GM: frames %x, want TARGET_IS_INCORRECT", testsupport.FrameOpcodes(frames))
 	}
 	assertStatic(t, frames[0], serverpackets.SystemMessageTargetIncorrect)
-	frames = exchange(t, watcher, encodeJoinParty("Admin", 0))
+	frames = exchange(t, watcher, clientwire.JoinParty("Admin", 0))
 	if len(frames) != 1 {
 		t.Fatalf("party invitation to an invisible GM: frames %x, want YOU_HAVE_INVITED_THE_WRONG_TARGET", testsupport.FrameOpcodes(frames))
 	}

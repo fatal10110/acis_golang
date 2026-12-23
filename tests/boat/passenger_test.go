@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -141,7 +142,7 @@ func TestPassengerSteppingOffKeepsFareForOthers(t *testing.T) {
 	// A ground click near the deck's middle of a boat under way is walked by
 	// the client alone and ends the boarding walk, which lets it step off
 	// over the side.
-	c.Send(encodeMoveBackward(runeShore, runeDock))
+	c.Send(clientwire.MoveBackwardToLocation(runeShore, runeDock, 1))
 	x, y, z := srv.Boats.Boats()[0].Position()
 	c.Send(encodeGetOffVehicle(b, location.Location{X: x, Y: y - 300, Z: z}))
 	if log := passengerLog(t, srv, c); !slices.Contains(log, getOff(me, b, location.Location{X: x, Y: y - 300, Z: z})) {
@@ -182,7 +183,7 @@ func TestPassengerStepsOff(t *testing.T) {
 	// off is refused; a ground click on the deck ends it.
 	c.Send(encodeGetOffVehicle(b, runeShore))
 	assertLog(t, "stepping off at once", passengerLog(t, srv, c), af)
-	c.Send(encodeMoveBackward(runeShore, runeDock))
+	c.Send(clientwire.MoveBackwardToLocation(runeShore, runeDock, 1))
 	passengerLog(t, srv, c)
 
 	c.Send(encodeGetOffVehicle(b, runeShore))
@@ -233,10 +234,10 @@ func TestPassengerClicksOnDeck(t *testing.T) {
 	srv, c, me, b := bootPassenger(t, runeBoarding, 0)
 	board(t, srv, c, b)
 
-	c.Send(encodeMoveBackward(runeShore, runeDock))
+	c.Send(clientwire.MoveBackwardToLocation(runeShore, runeDock, 1))
 	assertLog(t, "toward the entrance", passengerLog(t, srv, c), deckWalk(me, b, deckEntrance, deckSpot), af)
 
-	c.Send(encodeMoveBackward(offset(runeDock, 0, 100), runeDock))
+	c.Send(clientwire.MoveBackwardToLocation(offset(runeDock, 0, 100), runeDock, 1))
 	assertLog(t, "toward no line", passengerLog(t, srv, c), af)
 }
 
@@ -251,7 +252,7 @@ func TestBoardingNeedsLeave(t *testing.T) {
 	assertLog(t, "no leave", passengerLog(t, srv, c), af)
 
 	// A ground click across the entrance walks there instead.
-	c.Send(encodeMoveBackward(runeDock, runeShore))
+	c.Send(clientwire.MoveBackwardToLocation(runeDock, runeShore, 1))
 	log := passengerLog(t, srv, c)
 	if len(log) != 1 || log[0] != move(me, runeEntrance, runeShore) {
 		t.Fatalf("click across the entrance: %q, want the walk to %v", log, runeEntrance)

@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -101,7 +102,7 @@ func TestAdminRecallGroup(t *testing.T) {
 	// Lead invites Mate and Third into its party.
 	lead := clients[0]
 	for i, name := range []string{"Mate", "Third"} {
-		lead.Send(encodeJoinParty(name, 0))
+		lead.Send(clientwire.JoinParty(name, 0))
 		drain(t, clients[i+1])
 		clients[i+1].Send(encodeAnswerJoinParty(1))
 		drainAll()

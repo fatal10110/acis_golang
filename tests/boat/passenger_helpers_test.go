@@ -208,15 +208,6 @@ func encodeCannotMoveInVehicle(boatID int32, at location.Location, heading int32
 	return w.Bytes()
 }
 
-func encodeMoveBackward(target, origin location.Location) []byte {
-	w := wire.NewPacketWriter(clientpackets.OpcodeMoveBackwardToLocation)
-	for _, v := range []int{target.X, target.Y, target.Z, origin.X, origin.Y, origin.Z} {
-		w.WriteInt32(int32(v))
-	}
-	w.WriteInt32(1) // mouse click
-	return w.Bytes()
-}
-
 func encodeValidatePosition(at location.Location, heading, boatID int32) []byte {
 	w := wire.NewPacketWriter(clientpackets.OpcodeValidatePosition)
 	w.WriteInt32(int32(at.X))

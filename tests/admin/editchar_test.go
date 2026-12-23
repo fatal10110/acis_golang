@@ -15,6 +15,7 @@ import (
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -361,7 +362,7 @@ func TestAdminCharacterPages(t *testing.T) {
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("party_info Player")), "Player isn't in a party.")
 
 	// Player invites the GM: the party page lists both, Player highlighted.
-	user.Send(encodeJoinParty("Admin", 0))
+	user.Send(clientwire.JoinParty("Admin", 0))
 	drain(t, gm)
 	gm.Send(encodeAnswerJoinParty(1))
 	drain(t, gm)

@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -113,11 +114,11 @@ func TestAdminItemCreatesForTheGM(t *testing.T) {
 	if !strings.Contains(main, `action="bypass -h admin_item"`) {
 		t.Fatalf("main panel has no Item button: %q", main)
 	}
-	assertPage(t, exchange(t, c, encodeBypass("admin_item")), "Item Creation Menu")
+	assertPage(t, exchange(t, c, clientwire.Bypass("admin_item")), "Item Creation Menu")
 
-	assertPickedUp(t, exchange(t, c, encodeBypass("admin_item 57 100 0")), item.AdenaID, 100)
-	assertPickedUp(t, exchange(t, c, encodeBypass("admin_item 57")), item.AdenaID, 1)
-	assertPickedUp(t, exchange(t, c, encodeBypass("admin_item coin Ancient 5 ")), ancientAdenaID, 5)
+	assertPickedUp(t, exchange(t, c, clientwire.Bypass("admin_item 57 100 0")), item.AdenaID, 100)
+	assertPickedUp(t, exchange(t, c, clientwire.Bypass("admin_item 57")), item.AdenaID, 1)
+	assertPickedUp(t, exchange(t, c, clientwire.Bypass("admin_item coin Ancient 5 ")), ancientAdenaID, 5)
 	assertPickedUp(t, exchange(t, c, encodeBuildCmd("item coin adena")), item.AdenaID, 1)
 	if got := srv.PlayerItemCount(t, gmID, item.AdenaID); got != 102 {
 		t.Fatalf("adena = %d, want 102", got)
@@ -126,21 +127,21 @@ func TestAdminItemCreatesForTheGM(t *testing.T) {
 		t.Fatalf("ancient adena = %d, want 5", got)
 	}
 
-	frames := exchange(t, c, encodeBypass("admin_item 999999"))
+	frames := exchange(t, c, clientwire.Bypass("admin_item 999999"))
 	assertTexts(t, frames[:1], "This item doesn't exist.")
 	assertPage(t, frames[1:], "Item Creation Menu")
 
 	const coinUsage = "Usage: //item coin name [amount] [radius]"
-	assertTexts(t, exchange(t, c, encodeBypass("admin_item coin gold 5")), coinUsage)
+	assertTexts(t, exchange(t, c, clientwire.Bypass("admin_item coin gold 5")), coinUsage)
 	for _, cmd := range []string{"admin_item coin", "admin_item coin adena x", "admin_item coin adena 1 99999999999"} {
-		frames := exchange(t, c, encodeBypass(cmd))
+		frames := exchange(t, c, clientwire.Bypass(cmd))
 		assertTexts(t, frames[:1], coinUsage)
 		assertPage(t, frames[1:], "Item Creation Menu")
 	}
 
 	// A bad count or radius, or an id past the int range, answers nothing.
 	for _, cmd := range []string{"admin_item 57 x", "admin_item 57 1 x", "admin_item 99999999999", "admin_item other"} {
-		if frames := exchange(t, c, encodeBypass(cmd)); len(frames) != 0 {
+		if frames := exchange(t, c, clientwire.Bypass(cmd)); len(frames) != 0 {
 			t.Fatalf("%s frames = %x, want none", cmd, testsupport.FrameOpcodes(frames))
 		}
 	}
@@ -192,9 +193,9 @@ func TestAdminItemSetListsAndGives(t *testing.T) {
 			t.Fatalf("set list = %q\nwant %q", got, wantList)
 		}
 	}
-	assertList(exchange(t, c, encodeBypass("admin_item set")))
+	assertList(exchange(t, c, clientwire.Bypass("admin_item set")))
 
-	assertList(exchange(t, c, encodeBypass("admin_item set 58")))
+	assertList(exchange(t, c, clientwire.Bypass("admin_item set 58")))
 	for _, id := range []int32{58, 59, 47, mithrilShieldID} {
 		if got := srv.PlayerItemCount(t, gmID, id); got != 1 {
 			t.Fatalf("Mithril Heavy Set piece %d = %d, want 1", id, got)

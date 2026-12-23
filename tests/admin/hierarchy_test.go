@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
 // eventLevel is a lower game master tier: the shipped level 5, which the
@@ -110,7 +111,7 @@ func TestAdminHierarchySetAccessOwnWord(t *testing.T) {
 	// The character page's admin_set link, set to access, is refused with
 	// a clicked link's own answer.
 	exchange(t, gm, encodeBuildCmd("debug Lower"))
-	assertTexts(t, messages(exchange(t, gm, encodeBypass("admin_set access 1"))), "You don't have the access rights to use this command.")
+	assertTexts(t, messages(exchange(t, gm, clientwire.Bypass("admin_set access 1"))), "You don't have the access rights to use this command.")
 	storedAccessLevel(t, srv, gmID, eventLevel)
 
 	assertTexts(t, messages(exchange(t, head, encodeBuildCmd("set access Lower 1"))), "Lower's access level is now set to 1.")
