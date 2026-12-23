@@ -233,7 +233,7 @@ type folkControl struct {
 func (c *folkControl) Emit(ev event.Event) {
 	switch ev.(type) {
 	case event.Arrived:
-		if err := c.walker.Arrived(c.ref); err != nil {
+		if err := c.walker.Arrived(c.ref); err != nil && !task.TraceRefusedWalk(c.log, c.ref.ObjectID(), "route arrived", err) {
 			c.log.Warn().Err(err).Msg("task: walker arrived")
 		}
 	case event.Died:

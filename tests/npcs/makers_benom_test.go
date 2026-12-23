@@ -115,9 +115,9 @@ func (w *folkWorld) benomCount(step string, t *testing.T, gatekeepers, benoms in
 }
 
 // At start, with the siege taking registrations, only the gatekeeper
-// spawns. The registrations closing bring Benom in. The siege's start runs
-// the first tower check before it makes the castle's control towers work:
-// with both life control towers placed it finds none standing, so Benom
+// spawns. The registrations closing bring Benom in, behind their notice.
+// The siege's start runs the first tower check before it makes the
+// castle's control towers work: with both life control towers placed it finds none standing, so Benom
 // hears 10100 and the gatekeeper 10101, each with 1, and the check stops;
 // a tower falling later sends nothing. The siege's end opens the
 // registrations, which deletes Benom; the gatekeeper stays. An NPC leaving
@@ -133,8 +133,13 @@ func TestBenomMakerFollowsTheSiege(t *testing.T) {
 
 	w.srv.Advance(t, time.Second)
 	w.benomCount("registrations closed", t, 1, 1)
-	if got := shown(drainFrames(t, w.c)); !slices.Equal(got, []int{benomID}) {
+	closed := drainFrames(t, w.c)
+	if got := shown(closed); !slices.Equal(got, []int{benomID}) {
 		t.Fatalf("registrations closed: NPCs shown = %v, want [%d]", got, benomID)
+	}
+	// Siege.siegeStart sends the notice before changeStatus wakes the maker.
+	if got := messages(closed[:1]); !slices.Equal(got, []int32{siege.MsgRegistrationTermEnded}) {
+		t.Fatalf("registrations closed: opcodes % x, want REGISTRATION_TERM_FOR_S1_ENDED ahead of Benom", opcodes(closed))
 	}
 
 	gludio.Start()

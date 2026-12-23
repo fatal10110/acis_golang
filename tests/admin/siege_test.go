@@ -31,14 +31,14 @@ type siegeAdmin struct {
 	raiderID int32
 }
 
-func bootSiegeAdmin(t *testing.T) *siegeAdmin {
+func bootSiegeAdmin(t *testing.T, extra ...gameservertest.Option) *siegeAdmin {
 	t.Helper()
 	datapack.Require(t)
 	castles, err := gamexml.LoadCastles(datapack.Path(t, "data", "xml", "castles.xml"))
 	if err != nil {
 		t.Fatalf("load castles: %v", err)
 	}
-	srv := gameservertest.Boot(t,
+	srv := gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Raider", 40, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithAdmin(shippedAdminData(t)),
@@ -56,7 +56,7 @@ func bootSiegeAdmin(t *testing.T) *siegeAdmin {
 				}
 			}
 		}),
-	)
+	}, extra...)...)
 	w := &siegeAdmin{srv: srv, raider: srv.Client, raiderID: srv.SoleObjectID(t)}
 	enterWorld(t, w.raider)
 	w.gm, w.gmID = addPlayer(t, srv, "gm", "Admin", adminLevel)

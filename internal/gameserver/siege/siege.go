@@ -195,6 +195,10 @@ type Notifier interface {
 	// DespawnGuards deletes c's mercenaries, then the NPCs of its
 	// pc_siege_warfare_start and siege_warfare_start makers.
 	DespawnGuards(c *castle.Castle)
+	// WhenHeard calls then, once, when every player in the world has taken
+	// what the calls before it posted to it. It never waits itself: then
+	// runs before it returns or later, on any goroutine.
+	WhenHeard(then func())
 }
 
 // registration is one clan registered on a siege.
@@ -234,9 +238,14 @@ type Siege struct {
 
 	// pending are the life-cycle steps' world effects decided and not yet
 	// run, in the order they were decided; draining is set while a
-	// goroutine runs them (see runLifecycle).
+	// goroutine runs them (see runLifecycle). waiting is set while the next
+	// ones wait for the players to hear the notices before them
+	// (heardLocked), and parked once the goroutine running them left them
+	// for heard to go on with, draining staying set.
 	pending  sim.Effects
 	draining bool
+	waiting  bool
+	parked   bool
 
 	// watchers are called with each status the siege changes to, in the
 	// order they were added (see OnStatusChange).
@@ -747,7 +756,8 @@ func (s *Siege) write(what string, fn func(context.Context, Store) error) {
 // under the engine's lock, then runs the world effects it queued in the
 // order the steps were decided: a step decided while another step's
 // effects still run has its effects run after them, by the goroutine
-// already running them, so its own call may return before they ran. A
+// already running them, so its own call may return before they ran. So may
+// the call of a step whose effects wait for its notices (heardLocked). A
 // step's effects never run while the engine's lock is held.
 func (s *Siege) runLifecycle(decide func(fx *sim.Effects)) {
 	var fx sim.Effects
@@ -763,9 +773,10 @@ func (s *Siege) runLifecycle(decide func(fx *sim.Effects)) {
 	s.drain()
 }
 
-// drain runs the pending life-cycle effects until none is left. A
-// panicking effect drops the rest of its batch but still frees the queue,
-// so the steps decided later run on the next step's call.
+// drain runs the pending life-cycle effects until none is left, or until
+// the next ones wait for the players to hear a notice: heard goes on with
+// them. A panicking effect frees the queue; the effects behind it run on
+// the next step's call.
 func (s *Siege) drain() {
 	done := false
 	defer func() {
@@ -777,15 +788,55 @@ func (s *Siege) drain() {
 	}()
 	for {
 		s.e.mu.Lock()
-		batch := s.pending
-		s.pending = nil
-		if len(batch) == 0 {
-			s.draining = false
+		if s.waiting || len(s.pending) == 0 {
+			s.parked = s.waiting
+			s.draining = s.waiting
 			done = true
 			s.e.mu.Unlock()
 			return
 		}
+		fn := s.pending[0]
+		s.pending[0] = nil
+		s.pending = s.pending[1:]
 		s.e.mu.Unlock()
-		batch.Run()
+		fn()
 	}
+}
+
+// heardLocked has the effects queued after it wait until every player has
+// taken the notices posted by those before it. A step queues it ahead of
+// what the players near the castle are shown directly (guards, gates,
+// towers, headquarters), which would otherwise overtake the notices still
+// waiting on their queues.
+func (s *Siege) heardLocked(fx *sim.Effects) {
+	n := s.e.notify
+	if n == nil {
+		return
+	}
+	fx.Add(func() {
+		s.e.mu.Lock()
+		s.waiting = true
+		s.e.mu.Unlock()
+		n.WhenHeard(s.heard)
+	})
+}
+
+// heard ends the wait heardLocked started. Effects left parked meanwhile
+// go on, on the sieges' queue, or here when it takes no more tasks.
+func (s *Siege) heard() {
+	s.e.mu.Lock()
+	parked := s.parked
+	s.waiting, s.parked = false, false
+	q := s.e.queue
+	s.e.mu.Unlock()
+	if parked && (q == nil || !q.Post(s.drain)) {
+		s.drain()
+	}
+}
+
+// AfterEffects runs fn once the world effects of every step decided so far
+// have run: at once when none is left, or later on the goroutine running
+// them.
+func (s *Siege) AfterEffects(fn func()) {
+	s.runLifecycle(func(fx *sim.Effects) { fx.Add(fn) })
 }

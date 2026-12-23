@@ -24,8 +24,8 @@ import (
 // answered with the usage first. Without exactly one or two arguments, or
 // with an alias no castle has, the castle list opens instead.
 //
-// The page follows what the siege told the players: the siege posts its
-// notices to each player's queue, so the page is posted there too.
+// The page follows what the siege told and showed the players
+// (showAdminCastleAfterSiege).
 func (l *GameClientLink) adminSiege(gm *livePlayer, line string) {
 	param, c := l.adminCastleArgs(line)
 	var s *siege.Siege
@@ -67,7 +67,7 @@ func (l *GameClientLink) adminSiege(gm *livePlayer, line string) {
 	default:
 		sendText(gm, "Usage: //siege [attack|clear|defend|end|list|start castleName].")
 	}
-	postLive(gm, func() { l.showAdminCastle(gm, c) })
+	l.showAdminCastleAfterSiege(gm, c)
 }
 
 // showAdminCastles opens the castle list for gm: each castle in turn, rows
