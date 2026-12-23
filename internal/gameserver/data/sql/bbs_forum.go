@@ -13,11 +13,16 @@ import (
 // community board's forums.
 type ForumStore struct {
 	db *sql.DB
+	// insertTurn holds one token while an InsertTopic runs, so only one
+	// does at a time. The not-stored-yet check of its inserts share-locks
+	// every row of the keyless table and its end gap, which each then needs
+	// to insert into: two at once deadlock, whatever forums they write.
+	insertTurn chan struct{}
 }
 
 // NewForumStore returns a ForumStore backed by db.
 func NewForumStore(db *sql.DB) *ForumStore {
-	return &ForumStore{db: db}
+	return &ForumStore{db: db, insertTurn: make(chan struct{}, 1)}
 }
 
 // Load reads every stored forum, every topic in descending id order and
@@ -80,14 +85,15 @@ func (s *ForumStore) InsertForum(ctx context.Context, f bbs.Forum) error {
 // InsertTopic stores a new topic, then its first post; a topic that
 // cannot be stored stores no post. bbs_topic and bbs_post have no key, so
 // each row is inserted only when it is not stored yet: running the insert
-// again stores nothing twice. That check locks the keyless table's rows and
-// its end gap, so two inserts at once can deadlock; the loser is run again.
+// again stores nothing twice. Waiting for another insert to finish ends
+// with ctx.
 func (s *ForumStore) InsertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
-	return retryLockConflict(ctx, func() error { return s.insertTopic(ctx, t, first) })
-}
-
-// insertTopic is one run of InsertTopic.
-func (s *ForumStore) insertTopic(ctx context.Context, t bbs.Topic, first bbs.Post) error {
+	select {
+	case s.insertTurn <- struct{}{}:
+		defer func() { <-s.insertTurn }()
+	case <-ctx.Done():
+		return fmt.Errorf("insert topic %d of forum %d: wait for turn: %w", t.ID, t.ForumID, ctx.Err())
+	}
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO bbs_topic (id,forum_id,name,date,owner_name,owner_id)
 		SELECT ?,?,?,?,?,? FROM DUAL WHERE NOT EXISTS
 		(SELECT 1 FROM bbs_topic WHERE id=? AND forum_id=? AND date=? AND owner_id=?)`,
