@@ -133,12 +133,16 @@ func (l *GameClientLink) recommend(live, target *livePlayer) (left, msg int, ref
 func (l *GameClientLink) holdRecommendationWrite(ownerID int32, op string, day int, write func(ctx context.Context, ownerID int32) error) {
 	days := &l.recommendDays
 	l.holdRowWrite(ownerID, op, func(ctx context.Context, ownerID int32) error {
-		if days.awaitsRefresh(day) {
+		days.landing.RLock()
+		// Asked again under every new hold: another refresh may have been
+		// tried while landing was free.
+		for days.awaitsRefresh(day) {
+			days.landing.RUnlock()
 			if err := l.storeRecommendationRefreshes(ctx); err != nil {
 				return err
 			}
+			days.landing.RLock()
 		}
-		days.landing.RLock()
 		defer days.landing.RUnlock()
 		if days.refreshedSince(day) {
 			return nil

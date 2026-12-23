@@ -11,10 +11,10 @@ import (
 // that begins a later day settles it once stored. Refreshes are stored in
 // order, each once.
 type recommendLedger struct {
-	// landing keeps a refresh from being stored between a write's look at the
-	// day stored and its statement: a refresh is stored under its write side,
-	// a recommendation under its read side. Only database work with a
-	// deadline runs under it.
+	// landing keeps a refresh from being tried or stored between a write's
+	// look at the days and its statement: a refresh is stored under its write
+	// side, a recommendation looks and is stored under its read side. Only
+	// database work with a deadline runs under it.
 	landing sync.RWMutex
 
 	// mu guards the fields below it; a recommendation may be entered while a
@@ -67,7 +67,8 @@ func (r *recommendLedger) refreshedSince(day int) bool {
 // awaitsRefresh reports whether a write of day must not run before the
 // refreshes still owed: one that began day or an earlier one would subtract
 // from what the write stores, and one that may have landed unreported would
-// have the write put back what it took.
+// have the write put back what it took. The answer holds while the caller
+// holds landing.
 func (r *recommendLedger) awaitsRefresh(day int) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
