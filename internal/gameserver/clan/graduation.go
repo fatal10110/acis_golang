@@ -3,6 +3,7 @@ package clan
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -20,10 +21,6 @@ type Graduation struct {
 	Member Member
 	// Points is the reputation the clan earned.
 	Points int
-	// Reputation is the clan's new score; ReputationMoved is false when it
-	// did not move, a clan below level 5 earning none.
-	Reputation      ReputationChanged
-	ReputationMoved bool
 }
 
 // graduationPoints is the reputation a member that joined the academy at
@@ -44,6 +41,7 @@ func graduationPoints(joined int) int {
 // clan when classID is a second occupation and c joined the clan's
 // academy: the clan earns the graduation's reputation and c leaves the
 // roster, as one step, so no other change to the roster runs between them.
+// The reputation change, when there is one, is reported before it returns.
 // It reports false, having done nothing, for another occupation tier, or a
 // character outside any clan or that never joined an academy. The caller
 // clears c's clan state with ApplyGraduated, then hands the graduate its
@@ -56,6 +54,14 @@ func (s *Service) Graduate(c *player.Character, classID int, now time.Time) (Gra
 	if !ok {
 		return Graduation{}, false
 	}
+	// Declared before the lock, so it reports once that is released.
+	var earned event.ClanReputationChanged
+	var moved bool
+	defer func() {
+		if moved {
+			s.report(earned)
+		}
+	}()
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
 	m, ok := cl.members[c.ID]
@@ -63,7 +69,8 @@ func (s *Service) Graduate(c *player.Character, classID int, now time.Time) (Gra
 		return Graduation{}, false
 	}
 	g := Graduation{Clan: cl, Points: graduationPoints(m.LvlJoinedAcademy)}
-	g.Reputation, g.ReputationMoved = s.addReputationLocked(cl, g.Points)
+	earned, moved = s.addReputationLocked(cl, g.Points)
+	earned.ActorID, earned.ActorLeft = c.ID, true
 	g.Member, _ = s.removeLocked(cl, c.ID, 0, c, now)
 	return g, true
 }

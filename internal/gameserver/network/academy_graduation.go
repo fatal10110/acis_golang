@@ -22,16 +22,6 @@ func (l *GameClientLink) graduateFromAcademy(live *livePlayer, classID int) {
 		return
 	}
 	cl, name, points := g.Clan, live.CharacterName(), g.Points
-	if g.ReputationMoved {
-		// live was still a member as the score moved: it sees the change
-		// too, though it is off the roster by now.
-		if g.Reputation.Crossed != 0 {
-			l.showReputationCrossing(live, cl, g.Reputation.Crossed)
-		} else {
-			live.SendFrame(framePledgeShowInfoUpdate(cl))
-		}
-		l.sendReputationChange(cl, g.Reputation, live)
-	}
 	broadcastFrame(func() wire.Frame {
 		return serverpackets.FrameSystemMessageStringNumber(serverpackets.SystemMessageClanMemberGraduatedFromAcademy, name, int32(points))
 	}, func(send func(frameReceiver)) {

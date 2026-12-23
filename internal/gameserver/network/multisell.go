@@ -75,7 +75,7 @@ func (l *GameClientLink) requestMultiSellChoose(live *livePlayer, req clientpack
 		case multisell.ClanReputationTooLow:
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanReputationScoreTooLow))
 		case multisell.ClanReputationChanged:
-			l.sendReputationChange(n.Clan, n.Change, live)
+			l.showReputationChange(n.Change)
 		case multisell.ReputationDeducted:
 			live.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageS1DeductedFromClanRep, int32(n.Points)))
 		case multisell.NotEnoughItems:

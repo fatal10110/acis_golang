@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
@@ -28,11 +29,12 @@ const (
 )
 
 // Clans is the clan side of an exchange priced in, or paying out, clan
-// reputation.
+// reputation. Its changes are deferred: each is a notice of the exchange,
+// shown in its place among the others.
 type Clans interface {
 	ClanOf(c *player.Character) (*clan.Clan, bool)
-	TakeReputation(cl *clan.Clan, points int) (clan.ReputationChanged, bool)
-	AddReputation(cl *clan.Clan, points int) (clan.ReputationChanged, bool)
+	TakeReputationDeferred(cl *clan.Clan, points int, actorID int32) (event.ClanReputationChanged, bool)
+	AddReputationDeferred(cl *clan.Clan, points int, actorID int32) (event.ClanReputationChanged, bool)
 }
 
 // Service applies the multisell rules against the loaded lists.
@@ -152,11 +154,11 @@ type (
 	// ClanReputationTooLow refuses a clan reputation price the clan cannot
 	// pay.
 	ClanReputationTooLow struct{}
-	// ClanReputationChanged reports Clan's new reputation score after the
-	// exchange took or paid reputation.
+	// ClanReputationChanged reports a clan's new reputation score after the
+	// exchange took or paid reputation; the clan service has not reported
+	// it.
 	ClanReputationChanged struct {
-		Clan   *clan.Clan
-		Change clan.ReputationChanged
+		Change event.ClanReputationChanged
 	}
 	// ReputationDeducted names the clan reputation the exchange took.
 	ReputationDeducted struct{ Points int }
@@ -296,7 +298,7 @@ func (s *Service) Choose(c *player.Character, list *modelmultisell.List, npcID i
 		return Outcome{Err: err}
 	}
 	var out Outcome
-	augmentations, ok := s.takeIngredients(inv, list, entry, amount, payer, keep, &out)
+	augmentations, ok := s.takeIngredients(inv, list, entry, amount, payer, c.ID, keep, &out)
 	if !ok {
 		out.Forget = true
 		return out
@@ -378,16 +380,17 @@ func mergeIngredients(ingredients []modelmultisell.Ingredient) ([]modelmultisell
 // exactly the ingredient's enchant level on a list maintaining enchantment
 // (keeping their augmentations, in order, for the products), else each time
 // the lowest-enchanted unworn one. Clan reputation is taken from payer,
-// the clan the ingredient check found able to pay it. It reports false when
+// the clan the ingredient check found able to pay it, actorID being the
+// member paying. It reports false when
 // an ingredient could not be found or taken; what was taken before stays
 // taken.
-func (s *Service) takeIngredients(inv *itemcontainer.Inventory, list *modelmultisell.List, entry modelmultisell.Entry, amount int, payer *clan.Clan, keep bool, out *Outcome) ([]item.Augmentation, bool) {
+func (s *Service) takeIngredients(inv *itemcontainer.Inventory, list *modelmultisell.List, entry modelmultisell.Entry, amount int, payer *clan.Clan, actorID int32, keep bool, out *Outcome) ([]item.Augmentation, bool) {
 	var augmentations []item.Augmentation
 	for _, e := range entry.Ingredients {
 		if e.ItemID == clanReputationID {
 			points := e.Count * amount
-			if change, changed := s.clans.TakeReputation(payer, points); changed {
-				out.Notices = append(out.Notices, ClanReputationChanged{Clan: payer, Change: change})
+			if change, changed := s.clans.TakeReputationDeferred(payer, points, actorID); changed {
+				out.Notices = append(out.Notices, ClanReputationChanged{Change: change})
 			}
 			out.Notices = append(out.Notices, ReputationDeducted{Points: points})
 			continue
@@ -534,7 +537,7 @@ func (s *Service) payReputation(c *player.Character, points int, out *Outcome) {
 	if !ok {
 		return
 	}
-	if change, changed := s.clans.AddReputation(cl, points); changed {
-		out.Notices = append(out.Notices, ClanReputationChanged{Clan: cl, Change: change})
+	if change, changed := s.clans.AddReputationDeferred(cl, points, c.ID); changed {
+		out.Notices = append(out.Notices, ClanReputationChanged{Change: change})
 	}
 }

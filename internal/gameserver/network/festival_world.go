@@ -24,9 +24,7 @@ func (l *GameClientLink) RewardClanOf(name string, points int, then func()) {
 		then()
 		return
 	}
-	if change, changed := l.clanService().AddReputation(cl, points); changed {
-		l.sendReputationChange(cl, change, nil)
-	}
+	l.clanService().AddReputation(cl, points, 0)
 	l.broadcastToClanQueued(cl, nil, func() wire.Frame {
 		return serverpackets.FrameSystemMessageStringNumber(serverpackets.SystemMessageFestivalHighestRankedParty, name, int32(points))
 	})

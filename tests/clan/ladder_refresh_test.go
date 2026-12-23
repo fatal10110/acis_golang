@@ -77,10 +77,10 @@ func TestClanLadderRefreshRunsDaily(t *testing.T) {
 	table := srv.Clans.Table()
 	knights, _ := table.Get(titleClanID)
 	rivals, _ := table.Get(ladderRivalsID)
-	if _, ok := srv.Clans.AddReputation(knights, 400); !ok {
+	if !srv.Clans.AddReputation(knights, 400, 0) {
 		t.Fatal("Knights gained no reputation")
 	}
-	if _, ok := srv.Clans.TakeReputation(rivals, 300); !ok {
+	if !srv.Clans.TakeReputation(rivals, 300, 0) {
 		t.Fatal("Rivals lost no reputation")
 	}
 

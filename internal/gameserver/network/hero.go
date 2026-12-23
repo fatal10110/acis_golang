@@ -159,9 +159,7 @@ func (l *GameClientLink) claimHero(live *livePlayer) {
 	if !ok || cl.Level() < heroClaimClanLevel {
 		return
 	}
-	if change, changed := l.clanService().AddReputation(cl, heroClaimReputation); changed {
-		l.sendReputationChange(cl, change, live)
-	}
+	l.clanService().AddReputation(cl, heroClaimReputation, live.ObjectID())
 	name := h.Name
 	l.broadcastToClanQueued(cl, live,
 		func() wire.Frame { return framePledgeShowInfoUpdate(cl) },

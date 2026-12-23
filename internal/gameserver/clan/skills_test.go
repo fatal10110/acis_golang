@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -71,14 +72,20 @@ func TestLearnSkillTakesReputationOnceItemPaid(t *testing.T) {
 		return true
 	}
 
+	rec := &event.Recorder{}
+	s.SetEvents(rec)
+
 	got := s.LearnSkill(leader, vitalityTree(), 370, 1, pay)
 	want := []any{
-		ReputationChanged{Score: -400, Crossed: -1},
 		ReputationDeducted{Points: 500},
 		SkillLearned{Skill: Skill{ID: 370, Level: 1}, Refresh: true},
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("notices = %#v, want %#v", got, want)
+	}
+	wantReported := []event.ClanReputationChanged{{ClanID: orderClanID, Score: -400, Crossed: -1, ActorID: orderLeaderID}}
+	if got := event.Of[event.ClanReputationChanged](rec); !slices.Equal(got, wantReported) {
+		t.Fatalf("reported = %#v, want %#v", got, wantReported)
 	}
 	if skills := cl.Skills(); !slices.Equal(skills, []Skill{{ID: 370, Level: 1}}) || cl.Reputation() != -400 {
 		t.Fatalf("clan = skills %v reputation %d, want Clan Vitality 1 and -400", skills, cl.Reputation())
@@ -109,14 +116,20 @@ func TestLearnSkillTakesReputationToZero(t *testing.T) {
 	s, cl, store, writes := orderedClan(t, 500, 1)
 	leader := inClan(orderLeaderID, "Leader", orderClanID)
 
+	rec := &event.Recorder{}
+	s.SetEvents(rec)
+
 	got := s.LearnSkill(leader, vitalityTree(), 370, 1, func(int32) bool { return true })
 	want := []any{
-		ReputationChanged{Score: 0, Crossed: -1},
 		ReputationDeducted{Points: 500},
 		SkillLearned{Skill: Skill{ID: 370, Level: 1}, Refresh: true},
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("notices = %#v, want %#v", got, want)
+	}
+	wantReported := []event.ClanReputationChanged{{ClanID: orderClanID, Score: 0, Crossed: -1, ActorID: orderLeaderID}}
+	if got := event.Of[event.ClanReputationChanged](rec); !slices.Equal(got, wantReported) {
+		t.Fatalf("reported = %#v, want %#v", got, wantReported)
 	}
 	writes.drain()
 	if skills := cl.Skills(); !slices.Equal(skills, []Skill{{ID: 370, Level: 1}}) || store.clans[orderClanID].reputation != 0 {

@@ -137,8 +137,6 @@ func (l *GameClientLink) raiseClanLevel(live *livePlayer) {
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCannotRiseLevelWhileDissolving))
 		case clan.LevelFailed:
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageFailedToIncreaseClanLevel))
-		case clan.ReputationChanged:
-			l.sendReputationChange(cl, n, live)
 		case clan.ReputationDeducted:
 			live.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageS1DeductedFromClanRep, int32(n.Points)))
 		case clan.LevelRaised:
