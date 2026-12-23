@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -11,50 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
-
-// grantEntry is one InventoryUpdate entry about a race ticket: what it says
-// of the item's change and of the attributes that make it a ticket.
-type grantEntry struct {
-	state, customType1, enchant, customType2 uint16
-}
-
-// ticketEntries are the InventoryUpdate entries for race tickets among
-// frames, in the order sent.
-func ticketEntries(t *testing.T, frames [][]byte) []grantEntry {
-	t.Helper()
-	var out []grantEntry
-	for _, f := range frames {
-		if f[0] != serverpackets.OpcodeInventoryUpdate {
-			continue
-		}
-		r := wire.NewReader(f[1:])
-		for range r.ReadUint16() {
-			var e grantEntry
-			e.state = r.ReadUint16()
-			r.ReadUint16() // item category
-			r.ReadInt32()  // object id
-			itemID := r.ReadInt32()
-			r.ReadInt32()  // count
-			r.ReadUint16() // sub-category
-			e.customType1 = r.ReadUint16()
-			r.ReadUint16() // equipped
-			r.ReadInt32()  // paperdoll slot
-			e.enchant = r.ReadUint16()
-			e.customType2 = r.ReadUint16()
-			r.ReadInt32() // augmentation
-			r.ReadInt32() // mana left
-			if itemID == derby.TicketItemID {
-				out = append(out, e)
-			}
-		}
-		if err := r.Err(); err != nil {
-			t.Fatalf("read InventoryUpdate: %v", err)
-		}
-	}
-	return out
-}
 
 // TestDerbyTicketGrantInventoryUpdate pins what the client is told of a
 // bought ticket: it is added with no attributes, then modified to carry the
@@ -71,9 +29,13 @@ func TestDerbyTicketGrantInventoryUpdate(t *testing.T) {
 	w.srv.InventoryUpdates.Tick()
 	frames = append(frames, drainFrames(t, w.c)...)
 
-	got := ticketEntries(t, frames)
-	want := []grantEntry{{state: 1}, {state: 2, enchant: 1}}
-	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+	got := gameservertest.InventoryEntries(t, frames, derby.TicketItemID)
+	if len(got) != 2 {
+		t.Fatalf("ticket InventoryUpdate entries = %+v, want added then modified", got)
+	}
+	id := got[0].ObjectID
+	want := []gameservertest.InventoryEntry{{State: 1, ObjectID: id}, {State: 2, ObjectID: id, Enchant: 1}}
+	if !slices.Equal(got, want) {
 		t.Fatalf("ticket InventoryUpdate entries = %+v, want %+v", got, want)
 	}
 

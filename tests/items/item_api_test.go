@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/itemapi"
@@ -397,7 +398,8 @@ func TestItemAPIOnlineEditsReachTheClient(t *testing.T) {
 	if len(added) != 2 {
 		t.Fatalf("add created %v, want 2 swords", added)
 	}
-	// Each new sword is announced as added, then at its enchant.
+	// Each new sword is announced as added bare, then modified to its
+	// enchant.
 	srv.InventoryUpdates.Tick()
 	var entries []inventoryEntry
 	for _, f := range collectUntilQuiet(t, c) {
@@ -406,15 +408,14 @@ func TestItemAPIOnlineEditsReachTheClient(t *testing.T) {
 		}
 	}
 	for _, id := range added {
-		var states []uint16
-		var last inventoryEntry
+		var states, levels []uint16
 		for _, e := range entries {
 			if e.objID == id {
-				states, last = append(states, e.state), e
+				states, levels = append(states, e.state), append(levels, e.enchant)
 			}
 		}
-		if len(states) == 0 || states[0] != 1 || last.enchant != 1 {
-			t.Fatalf("InventoryUpdate for added sword %d: states %v, last %+v, want added first and +1 last", id, states, last)
+		if !slices.Equal(states, []uint16{1, 2}) || !slices.Equal(levels, []uint16{0, 1}) {
+			t.Fatalf("InventoryUpdate for added sword %d: states %v at levels %v, want added +0 then modified +1", id, states, levels)
 		}
 		if r := row(id); r.EnchantLevel != 1 || r.Location != item.LocationInventory {
 			t.Fatalf("added sword row = %+v, want +1 in the inventory", r)

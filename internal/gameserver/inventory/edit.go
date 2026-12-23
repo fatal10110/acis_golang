@@ -169,15 +169,20 @@ func AddItems(inv *itemcontainer.Inventory, tmpl *item.Template, count, enchant 
 	// a count CheckAdd did not pass.
 	var added []*item.Instance
 	for range instances {
-		inst, err := inv.AddCreated(tmpl.ID, count, nextID)
+		var inst *item.Instance
+		var err error
+		// An enchanted instance, which never stacks, goes in already at its
+		// level.
+		if enchant > 0 {
+			inst, err = inv.AddMarked(tmpl.ID, itemcontainer.Marks{Enchant: enchant}, nextID)
+		} else {
+			inst, err = inv.AddCreated(tmpl.ID, count, nextID)
+		}
 		if err != nil {
 			return added, err
 		}
 		if inst == nil {
 			return added, fmt.Errorf("add item %d: not created", tmpl.ID)
-		}
-		if enchant > 0 {
-			inv.SetEnchantLevel(inst, enchant)
 		}
 		added = append(added, inst)
 	}
