@@ -220,13 +220,10 @@ func (inv *Inventory) ValidateCapacity(slotCount int) bool {
 // template, which takes one slot per unit.
 func (inv *Inventory) SlotsNeededForItemID(templateID int32, count int) int {
 	tmpl, ok := inv.Templates().Get(templateID)
-	if !ok || !tmpl.Stackable {
+	if !ok {
 		return count
 	}
-	if inv.ItemByTemplateID(templateID) != nil {
-		return 0
-	}
-	return 1
+	return SlotsTaken(inv, templateID, tmpl.Stackable, count)
 }
 
 // ValidateCapacityByItemID reports whether count new units of templateID
@@ -1147,13 +1144,10 @@ func (inv *Inventory) ValidateWeight(weight int) bool {
 // herb (herbs are used instantly and never actually occupy a slot), 1
 // otherwise.
 func (inv *Inventory) SlotsNeededFor(inst *item.Instance, tmpl *item.Template) int {
-	if tmpl.Stackable && inv.ItemByTemplateID(inst.TemplateID) != nil {
-		return 0
-	}
 	if tmpl.EtcItem != nil && tmpl.EtcItem.Type == item.EtcItemHerb {
 		return 0
 	}
-	return 1
+	return SlotsTaken(inv, inst.TemplateID, tmpl.Stackable, 1)
 }
 
 func arrowIDForCrystal(crystal item.CrystalType) (int32, bool) {

@@ -16,11 +16,7 @@ const merchantListOffset = 1000000
 // the merchant has one.
 func (l *GameClientLink) sendSellList(live *livePlayer, f *npc.Folk, emptyPage string) {
 	inv := live.Inventory()
-	items := l.inventory.SellableItems(inv, func(objectID int32) bool {
-		// The window leaves out a summoned pet's collar only; a ridden
-		// mount's collar is listed and its sale refused.
-		return objectID != live.MountObjectID() && live.ControlItemInUse(objectID)
-	})
+	items := l.inventory.SellableItems(inv, l.itemHolder(live))
 	if len(items) == 0 && emptyPage != "" {
 		sendFilledHTML(live, f.ObjectID(), emptyPage, 0)
 		return
@@ -63,10 +59,7 @@ func (l *GameClientLink) requestSellItem(live *livePlayer, req clientpackets.Req
 		rows[i] = invops.SaleRow{ObjectID: row.ObjectID, Count: int(row.Count)}
 	}
 	inv := live.Inventory()
-	enchantScroll := l.enchanting.scrolls.Active(live.ObjectID())
-	res, sold, err := l.inventory.Sell(inv, rows, func(objectID int32) bool {
-		return objectID == enchantScroll || live.ControlItemInUse(objectID)
-	})
+	res, sold, err := l.inventory.Sell(inv, rows, l.itemHolder(live))
 	if err != nil {
 		l.log.Error().Err(err).Msg("sell items")
 		live.SendFrame(serverpackets.FrameActionFailed())

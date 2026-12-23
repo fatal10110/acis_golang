@@ -183,10 +183,14 @@ func upsertHeroes(ctx context.Context, tx *sql.Tx, heroes map[int32]hero.Hero) e
 	return nil
 }
 
-// AddDiaryEntry stores one diary entry made at at, in Unix milliseconds.
+// AddDiaryEntry stores one diary entry made at at, in Unix milliseconds. An
+// entry stored already is not stored again: the table has no key, so the
+// statement itself looks for the same row.
 func (s *HeroStore) AddDiaryEntry(ctx context.Context, objectID int32, at int64, action, param int) error {
 	if _, err := s.db.ExecContext(ctx,
-		"INSERT INTO heroes_diary (char_id, time, action, param) values(?,?,?,?)", objectID, at, action, param,
+		`INSERT INTO heroes_diary (char_id, time, action, param) SELECT ?,?,?,? FROM DUAL
+		WHERE NOT EXISTS (SELECT 1 FROM heroes_diary WHERE char_id = ? AND time = ? AND action = ? AND param = ?)`,
+		objectID, at, action, param, objectID, at, action, param,
 	); err != nil {
 		return fmt.Errorf("add hero %d diary entry: %w", objectID, err)
 	}

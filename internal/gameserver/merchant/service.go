@@ -241,16 +241,14 @@ func (s *Service) Buy(inv *itemcontainer.Inventory, list buylist.List, rows []Bu
 		} else if !weightOverflow {
 			weight += rowWeight
 		}
+		taken := itemcontainer.SlotsTaken(inv, row.ItemID, tmpl.Stackable, int(row.Count))
+		slots += int64(taken)
 		switch {
 		case !tmpl.Stackable:
-			slots += int64(row.Count)
 			newIDs++
-		case inv.ItemByTemplateID(row.ItemID) == nil:
-			slots++
-			if !newStacks[row.ItemID] {
-				newStacks[row.ItemID] = true
-				newIDs++
-			}
+		case taken > 0 && !newStacks[row.ItemID]:
+			newStacks[row.ItemID] = true
+			newIDs++
 		}
 	}
 	if weightOverflow {

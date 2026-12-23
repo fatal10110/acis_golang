@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -154,15 +155,15 @@ func parseInstant(t *testing.T, s string) time.Time {
 	return at
 }
 
-// ticketObjectID numbers the seeded and sold tickets' item rows.
-var ticketObjectID int32 = 300000
+// seededTickets counts the tickets seeded so far, by tests that may run in
+// parallel; seedTicket numbers their item rows from it.
+var seededTickets atomic.Int32
 
 // seedTicket stores a ticket of round with the given numbers.
 func seedTicket(t *testing.T, db *sql.DB, round, low, high int32) {
 	t.Helper()
-	ticketObjectID++
 	if _, err := db.Exec("INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, custom_type1, custom_type2, mana_left, time) VALUES (?, ?, ?, 1, ?, 'INVENTORY', 0, ?, ?, -1, 0)",
-		100, ticketObjectID, lottery.TicketID, low, round, high); err != nil {
+		100, 300000+seededTickets.Add(1), lottery.TicketID, low, round, high); err != nil {
 		t.Fatalf("seed ticket: %v", err)
 	}
 }

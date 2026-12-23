@@ -13,14 +13,9 @@ import (
 // Trader is one side of a store deal.
 type Trader struct {
 	Inv *itemcontainer.Inventory
-	// Bound reports an item tied where it is that may not change hands
-	// whatever its own state: a summoned or ridden pet's collar, the
-	// selected enchant scroll. A nil Bound binds nothing. The deal calls it
-	// holding both inventories' locks, so it reads data only, read before
-	// the deal.
-	Bound func(objectID int32) bool
-	// Casting keeps the trader's augmented items where they are.
-	Casting bool
+	// Holder is what the trader is using its items for, read before the
+	// deal: the deal asks it holding both inventories' locks.
+	Holder invops.Holder
 }
 
 // PurchaseRow is one row a buyer asks a sell store for.
@@ -146,11 +141,9 @@ func (s *Store) Buy(svc *invops.Service, owner, buyer Trader, rows []PurchaseRow
 			return Deal{}, nil
 		}
 		weight += int64(row.Count) * int64(tmpl.Weight)
-		if tmpl.Stackable {
-			slots++
-		} else {
-			slots += row.Count
-		}
+		// Counted against no holdings: a stackable row takes a slot whether
+		// or not the buyer holds that stack.
+		slots += itemcontainer.SlotsTaken(nil, listed.TemplateID, tmpl.Stackable, row.Count)
 		moves = append(moves, invops.Move{ObjectID: row.ObjectID, Count: row.Count})
 		moved = append(moved, Moved{ItemID: listed.TemplateID, Count: row.Count, Enchant: listed.Enchant, Stackable: tmpl.Stackable})
 	}
@@ -301,9 +294,7 @@ func (s *Store) Sell(svc *invops.Service, owner, seller Trader, rows []SaleRow, 
 		}
 		need := slots
 		for itemID := range stacks {
-			if paying.ItemByTemplateID(itemID) == nil {
-				need++
-			}
+			need += itemcontainer.SlotsTaken(paying, itemID, true, 1)
 		}
 		if !paying.ValidateCapacity(need) {
 			deal.Status = DealSlotsFull
@@ -419,9 +410,8 @@ func adenaHeld(held itemcontainer.Held, adenaID int32) int64 {
 }
 
 // manipulable reports whether count units of inst may leave trader's held
-// inventory: inst is still held, not worn, not bound and not augmented while
-// trader casts, the count is within what it holds and at most one for an
-// item that does not stack, and the item is tradable.
+// inventory: inst is still held, not worn, one trader's holder releases at
+// that count, and tradable.
 func manipulable(held itemcontainer.Held, trader Trader, inst *item.Instance, count int) bool {
 	if inst == nil {
 		return false
@@ -431,14 +421,5 @@ func manipulable(held itemcontainer.Held, trader Trader, inst *item.Instance, co
 	if !ok || st.Equipped() {
 		return false
 	}
-	if count < 1 || count > st.Count || (count > 1 && !tmpl.Stackable) {
-		return false
-	}
-	if trader.Bound != nil && trader.Bound(st.ObjectID) {
-		return false
-	}
-	if trader.Casting && st.Augmentation != nil {
-		return false
-	}
-	return inst.Tradable(tmpl)
+	return trader.Holder.Releases(st, tmpl.Stackable, count) && inst.Tradable(tmpl)
 }

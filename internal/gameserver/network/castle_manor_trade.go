@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -161,12 +162,7 @@ func (l *GameClientLink) requestBuySeed(live *livePlayer, req clientpackets.Requ
 			return
 		}
 		weight += int64(o.Count) * int64(tmpl.Weight)
-		switch {
-		case !tmpl.Stackable:
-			slots += int64(o.Count)
-		case inv.ItemByTemplateID(o.SeedID) == nil:
-			slots++
-		}
+		slots += int64(itemcontainer.SlotsTaken(inv, o.SeedID, tmpl.Stackable, int(o.Count)))
 		rows = append(rows, seedPurchase{order: o, sp: sp})
 	}
 	// A weight or slot count past the int range reads as over the limit.
@@ -275,12 +271,7 @@ func (l *GameClientLink) requestProcureCropList(live *livePlayer, req clientpack
 			return
 		}
 		weight += int64(row.Count) * int64(reward.Weight)
-		switch {
-		case !reward.Stackable:
-			slots += int64(row.Count)
-		case inv.ItemByTemplateID(rewardID) == nil:
-			slots++
-		}
+		slots += int64(itemcontainer.SlotsTaken(inv, rewardID, reward.Stackable, int(row.Count)))
 		sales = append(sales, cropSale{row: row, cp: cp, reward: reward})
 	}
 	// A weight or slot count past the int range reads as over the limit.
