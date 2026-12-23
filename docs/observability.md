@@ -85,16 +85,29 @@ the paperdoll at login. Stackable items are never recorded.
 `-debug-addr host:port` serves `expvar` at `/debug/vars` and `net/http/pprof` under
 `/debug/pprof/`. The variables and the loopback-only rule are listed under
 [Debug Endpoints](run-servers.md#debug-endpoints); the same listener serves the
-[IP Ban API](run-servers.md#ip-ban-api). Besides `connections`, `players-online` and
-`tickers`, Go's `expvar` always publishes `cmdline` and `memstats` (`runtime.MemStats`).
+[IP Ban API](run-servers.md#ip-ban-api). Besides `connections`, `players-online`,
+`tickers` and, on the gameserver, `persist`, Go's `expvar` always publishes `cmdline` and
+`memstats` (`runtime.MemStats`).
 
 ```bash
-curl -s http://127.0.0.1:6060/debug/vars | jq '{connections, "players-online", tickers}'
+curl -s http://127.0.0.1:6060/debug/vars | jq '{connections, "players-online", tickers, persist}'
 curl -s http://127.0.0.1:6060/debug/vars | jq '.memstats | {HeapAlloc, NumGC, PauseTotalNs}'
 ```
 
 Give each process its own port: for example, `6061` for the loginserver and `6060` for the
 gameserver.
+
+`persist` reports the database write queues (lanes), which have no size limit and so grow
+while the database is slow or down:
+
+| Field | Meaning |
+| --- | --- |
+| `queued` | jobs accepted and not finished, the running ones included |
+| `held` | writes off the queue and not landed: waiting for the minute retry, or being written now |
+| `oldestWait` | nanoseconds since the oldest unfinished job or unlanded write was accepted; `0` when there is none |
+
+A healthy server reads near zero. Alert on an `oldestWait` that keeps climbing, or a `held`
+that stays above zero; the failed writes themselves are in the log.
 
 ## Failure Modes
 

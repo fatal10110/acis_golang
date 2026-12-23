@@ -5,9 +5,11 @@
 package persist
 
 import (
+	"container/list"
 	"context"
 	"math"
 	"sync"
+	"time"
 
 	"github.com/rs/zerolog"
 )
@@ -45,7 +47,10 @@ type lane struct {
 	mu      sync.Mutex
 	cond    sync.Cond
 	settled sync.Cond
-	jobs    []func()
+	jobs    []queuedJob
+	// running is what is left of the jobs the lane goroutine has taken off
+	// jobs, the one it is running first. Only that goroutine changes it.
+	running []queuedJob
 	closed  bool
 	// owed is the work accepted on this lane that outlives the job that
 	// started it, keyed by the order it was accepted in. A job that hands
@@ -58,14 +63,24 @@ type lane struct {
 	// they were made (see QueueWrite). An owner with none has no entry.
 	// Only the lane goroutine changes it.
 	held map[int32][]*heldWrite
+	// heldCount is how many writes held has in all, kept so that reading it
+	// does not walk the owners.
+	heldCount int
 	// unwritten is every accepted write that has not landed, held or still
-	// queued, for the shutdown to name.
-	unwritten map[*heldWrite]struct{}
+	// queued, oldest first, for the shutdown to name. Its values are
+	// *heldWrite.
+	unwritten list.List
 	nextWrite uint64
 	// retrying is set while a RetryHeld round is under way.
 	retrying bool
 	// exited is set once the lane goroutine is done and takes no more writes.
 	exited bool
+}
+
+// queuedJob is a job waiting on a lane, and when the lane accepted it.
+type queuedJob struct {
+	run func()
+	at  time.Time
 }
 
 // New starts a worker's lane goroutines. Close stops them.
@@ -242,7 +257,7 @@ func (l *lane) push(job func()) bool {
 		l.mu.Unlock()
 		return false
 	}
-	l.jobs = append(l.jobs, job)
+	l.jobs = append(l.jobs, queuedJob{run: job, at: time.Now()})
 	l.mu.Unlock()
 	l.cond.Signal()
 	return true
@@ -257,6 +272,7 @@ func (w *Worker) run(l *lane) {
 		}
 		jobs := l.jobs
 		l.jobs = nil
+		l.running = jobs
 		if len(jobs) == 0 && len(l.held) == 0 {
 			l.exited = true
 			l.mu.Unlock()
@@ -270,7 +286,10 @@ func (w *Worker) run(l *lane) {
 			continue
 		}
 		for _, job := range jobs {
-			w.runJob(job)
+			w.runJob(job.run)
+			l.mu.Lock()
+			l.running = l.running[1:]
+			l.mu.Unlock()
 		}
 	}
 }
