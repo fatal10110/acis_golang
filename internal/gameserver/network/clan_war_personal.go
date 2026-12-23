@@ -35,21 +35,7 @@ func (l *GameClientLink) requestSurrenderPersonally(live *livePlayer, req client
 }
 
 // creditClanKill moves the reputation of live's death to a clan member at
-// war with its clan, and shows each clan whose score moved its new score.
-// The killer's clan is told on its members' queues. live, dying, gets its
-// own clan's header in place, behind its death's packets, unless the score
-// crossed 0: the clan skills that then change go through each member's
-// queue, live's included, since the death runs on the killer's queue.
+// war with its clan; the clan service reports each score that moved.
 func (l *GameClientLink) creditClanKill(live *livePlayer, e event.ClanKill) {
-	kill := l.clanService().CreditWarKill(live.ObjectID(), live.Character.ClanID(), e.KillerID, e.KillerClanID)
-	if kill.Gained {
-		l.sendReputationChange(kill.Killer, kill.Gain, nil)
-	}
-	if kill.Lost {
-		actor := live
-		if kill.Loss.Crossed != 0 {
-			actor = nil
-		}
-		l.sendReputationChange(kill.Victim, kill.Loss, actor)
-	}
+	l.clanService().CreditWarKill(live.ObjectID(), live.Character.ClanID(), e.KillerID, e.KillerClanID)
 }

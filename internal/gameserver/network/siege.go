@@ -387,15 +387,10 @@ func (n siegeNotices) SetSiegeState(clans []*clan.Clan, s siege.State) {
 // Reputation moves cl's reputation by points, showing its members the new
 // score, then tells them m.
 func (n siegeNotices) Reputation(cl *clan.Clan, points int, m siege.Message) {
-	var change clan.ReputationChanged
-	var changed bool
 	if points < 0 {
-		change, changed = n.l.clanService().TakeReputation(cl, -points)
+		n.l.clanService().TakeReputation(cl, -points, 0)
 	} else {
-		change, changed = n.l.clanService().AddReputation(cl, points)
-	}
-	if changed {
-		n.l.sendReputationChange(cl, change, nil)
+		n.l.clanService().AddReputation(cl, points, 0)
 	}
 	n.l.broadcastToClanQueued(cl, nil, func() wire.Frame { return frameSiegeMessage(m) })
 }

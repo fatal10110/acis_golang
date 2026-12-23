@@ -97,9 +97,7 @@ func (l *GameClientLink) AddClanReputation(clanID int32, points int) {
 	if !ok {
 		return
 	}
-	if change, changed := l.clanService().AddReputation(cl, points); changed {
-		l.sendReputationChange(cl, change, nil)
-	}
+	l.clanService().AddReputation(cl, points, 0)
 }
 
 // CleanUpRaidPoints forgets and clears every player's raid points
