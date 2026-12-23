@@ -387,6 +387,10 @@ func (s *Service) updateSubunitLocked(cl *Clan, sp SubPledge) {
 	s.write(cl.id, "update sub-unit", func(ctx context.Context, st Store) error { return st.UpdateSubunit(ctx, row) })
 }
 
+// PledgeClassOf is the clan rank c's membership gives it now, without
+// recording it: for a character in no clan, its noble or hero rank.
+func (s *Service) PledgeClassOf(c *player.Character) int { return s.pledgeClass(c) }
+
 // RefreshPledgeClass recomputes c's clan rank from its clan membership.
 func (s *Service) RefreshPledgeClass(c *player.Character) {
 	c.SetPledgeClass(s.pledgeClass(c))

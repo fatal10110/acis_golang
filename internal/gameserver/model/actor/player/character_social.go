@@ -60,6 +60,7 @@ type olympiadMember interface {
 type socialPeer interface {
 	ObjectID() int32
 	ClanID() int32
+	AllyID() int32
 	Level() int
 	Karma() int
 	PvPFlagState() task.PvPFlagState
@@ -122,10 +123,13 @@ func (c *Character) IsInSameClan(other target.Actor) bool {
 	return ok && c.ClanID() > 0 && c.ClanID() == p.ClanID()
 }
 
-// AllyID is the alliance of c's clan, 0 when it is in none.
-func (c *Character) AllyID() int32 { return c.allyOf(c.ClanID()) }
-
-func (c *Character) allyOf(clanID int32) int32 {
+// AllyID is the alliance of c's clan, 0 when it is in none. While c is on its
+// way out of a clan it is that clan's (SetLeavingAlly).
+func (c *Character) AllyID() int32 {
+	if ally := c.clan.leavingAlly.Load(); ally != 0 {
+		return ally
+	}
+	clanID := c.ClanID()
 	if clanID == 0 || c.social == nil {
 		return 0
 	}
@@ -140,7 +144,7 @@ func (c *Character) IsInSameAlly(other target.Actor) bool {
 		return false
 	}
 	ally := c.AllyID()
-	return ally > 0 && ally == c.allyOf(p.ClanID())
+	return ally > 0 && ally == p.AllyID()
 }
 
 // IsClanLeader reports whether c leads its clan.

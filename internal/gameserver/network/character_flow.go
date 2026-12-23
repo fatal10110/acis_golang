@@ -662,13 +662,18 @@ func (l *GameClientLink) refreshLiveLevelSkills(live *livePlayer) {
 // userInfoSnapshot builds the UserInfo snapshot for live, deriving the
 // spawn-protection team byte the client sees while protection holds.
 func (l *GameClientLink) userInfoSnapshot(live *livePlayer) serverpackets.UserInfoSnapshot {
+	u := live.Character.UserInfo()
+	fields, out := l.clanFields(live, &u.Body)
+	if out {
+		u.SiegeAttacker, u.SiegeDefender = false, false
+	}
 	return serverpackets.UserInfoSnapshot{
 		Items:              live.inventoryItems(),
 		IsGM:               live.accessLevel().IsGM,
 		SpawnProtectedTeam: l.spawnProtectedTeam(live),
-		Clan:               l.clanFields(live),
+		Clan:               fields,
 		HeroAura:           l.heroAura(live),
-		Player:             live.Character.UserInfo(),
+		Player:             u,
 	}
 }
 
