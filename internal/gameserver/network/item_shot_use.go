@@ -154,6 +154,11 @@ func (l *GameClientLink) rechargeShots(live *livePlayer, inv *itemcontainer.Inve
 // against a caster that can no longer charge.
 func (l *GameClientLink) disableAutoShot(live *livePlayer, itemID int32) {
 	live.SetAutoSoulShot(itemID, false)
+	sendAutoShotOff(live, itemID)
+}
+
+// sendAutoShotOff tells live that itemID no longer fires by itself.
+func sendAutoShotOff(live *livePlayer, itemID int32) {
 	live.SendFrame(serverpackets.FrameExAutoSoulShot(itemID, false))
 	live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageAutoUseOfItemCancelled, itemID))
 }

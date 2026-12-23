@@ -1329,3 +1329,21 @@ func (inv *Inventory) fireDelivery() {
 		rd.InventoryItemsRemoved(inv, removed)
 	}
 }
+
+// SharedReuseGroup returns the shared reuse group of the item inv holds under
+// objectID: its etc item's group, or -1 for any other item. held is false when
+// inv, which may be nil, holds no such item.
+func (inv *Inventory) SharedReuseGroup(objectID int32) (group int32, held bool) {
+	if inv == nil {
+		return 0, false
+	}
+	inst := inv.ItemByObjectID(objectID)
+	if inst == nil {
+		return 0, false
+	}
+	tmpl, ok := inv.Templates().Get(inst.TemplateID)
+	if !ok || tmpl.EtcItem == nil {
+		return -1, true
+	}
+	return tmpl.EtcItem.SharedReuseGroup, true
+}

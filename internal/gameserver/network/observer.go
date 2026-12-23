@@ -162,7 +162,9 @@ func (l *GameClientLink) dropAllSummons(live *livePlayer) {
 	if s := l.liveSummon(live); s != nil {
 		s.Unsummon()
 	}
-	l.stopAllCubics(live)
+	if live.RemoveCubics() {
+		l.broadcastCharacterInfo(live)
+	}
 }
 
 // refuseObserverAction answers an Action request of an observer: observers

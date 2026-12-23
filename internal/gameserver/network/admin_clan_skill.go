@@ -179,7 +179,7 @@ func (l *GameClientLink) sendClanSkillsRaised(cl *clan.Clan, actor *livePlayer) 
 			if !cl.IsMember(member.ObjectID()) {
 				return
 			}
-			if skills, ok := cl.SkillsFor(member.PledgeClass(), member.OlympiadMode(), l.clanSkillMinClass); ok {
+			if skills, ok := cl.SkillsFor(member.PledgeClass(), member.OlympiadMode(), l.skills.ClanSkillMinClass); ok {
 				l.grantClanSkills(member, skills)
 				member.SendFrame(serverpackets.FrameSkillList(skillListEntries(member.Character, l.skills)))
 			}

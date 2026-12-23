@@ -619,15 +619,10 @@ func sendKarmaChangeFrames(live *livePlayer, karma int) {
 	}))
 }
 
-// giveOrRewardSkills re-derives c's level-unlocked skills, calling
-// RewardSkills instead of GiveSkills whenever the server grants every
-// available skill automatically.
+// giveOrRewardSkills re-derives c's level-unlocked skills under the auto-learn
+// setting in force.
 func (l *GameClientLink) giveOrRewardSkills(c *player.Character, tmpl *player.Template) error {
-	refresh := l.skills.GiveSkills
-	if l.playerConfig().AutoLearnSkills {
-		refresh = l.skills.RewardSkills
-	}
-	return refresh(c, tmpl)
+	return l.skills.RefreshLevelSkills(c, tmpl, l.playerConfig().AutoLearnSkills)
 }
 
 // refreshLiveLevelSkills re-derives the skills live's new level entitles it
@@ -796,7 +791,7 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	// above: a stale ITEM shortcut (its item consumed/traded/destroyed since last
 	// logout) is dropped, and every surviving one gets SharedReuseGroup from
 	// its item's etc-item data.
-	shortcuts = l.restoreItemShortcuts(c, shortcuts)
+	shortcuts = shortcut.RestoreItemShortcuts(shortcuts, inv.SharedReuseGroup)
 	rt := player.Runtime{
 		World:  l.world,
 		Social: socialGraph{parties: l.parties, clans: l.clans},
@@ -941,14 +936,6 @@ func (l *GameClientLink) trackShadowItems(live *livePlayer) {
 			l.shadowItems.Track(live, inst, tmpl)
 		}
 	}
-}
-
-// restoreItemShortcuts keeps the ITEM shortcuts of shortcuts whose item c
-// still holds, each with its item's shared reuse group.
-func (l *GameClientLink) restoreItemShortcuts(c *player.Character, shortcuts []shortcut.Shortcut) []shortcut.Shortcut {
-	return shortcut.RestoreItemShortcuts(shortcuts, func(objectID int32) (int32, bool) {
-		return l.itemSharedReuseGroup(c.Inventory(), objectID)
-	})
 }
 
 func slotCharacter(chars []*player.Character, slot int32) (*player.Character, bool) {

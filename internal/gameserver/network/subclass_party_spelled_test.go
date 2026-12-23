@@ -36,6 +36,7 @@ func TestClassSwitchRefreshesPartyIcons(t *testing.T) {
 			switcher := newTestLivePlayer(t, 1, switcherOut)
 			other := newTestLivePlayer(t, 2, otherOut)
 			switcher.shortcuts = shortcut.NewList(nil)
+			switcher.link = link
 			if !switcher.AddSubclass(player.SubClass{ClassID: switcher.BaseClassID(), Index: 1, Level: 40}) {
 				t.Fatal("add subclass refused")
 			}

@@ -73,18 +73,9 @@ func (l *GameClientLink) unwearHeroItems(ownerID int32, items []*item.Instance) 
 // skills come with the status only on the base class and go otherwise,
 // then live gets its skill list.
 func (l *GameClientLink) setHero(live *livePlayer, isHero bool) {
-	if l.skills != nil {
-		if isHero && !live.SubclassActive() {
-			if err := l.skills.GrantTransientSkills(live.Character, modelskill.HeroSkills()); err != nil {
-				l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("give hero skills")
-			}
-		} else {
-			for _, ref := range modelskill.HeroSkills() {
-				l.removeLiveSkill(live, int(ref.ID), false)
-			}
-		}
+	if err := l.skills.SetHero(live.Character, isHero); err != nil {
+		l.log.Error().Err(err).Int32("object_id", live.ObjectID()).Msg("give hero skills")
 	}
-	live.SetHero(isHero)
 	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 }
 

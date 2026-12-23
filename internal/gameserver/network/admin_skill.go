@@ -202,16 +202,7 @@ func (l *GameClientLink) removeLiveSkill(live *livePlayer, skillID int, store bo
 		return
 	}
 	def, known := l.skills.Definition(modelskill.Ref{ID: modelskill.ID(skillID), Level: level})
-	l.skills.ForgetSkill(live.Character, skillID, store)
-	if known && def.Extra().TriggeredID > 1 {
-		l.removeLiveSkill(live, def.Extra().TriggeredID, false)
-	}
-	if live.cast != nil {
-		if cur, ok := live.cast.CurrentSkill(); ok && int(cur.ID) == skillID {
-			live.stopCastInFlight()
-		}
-	}
-	live.StopSkillEffectsByID(modelskill.ID(skillID))
+	l.skills.DropSkill(live.Character, skillID, store)
 	if store && (!known || def.Activation != modelskill.ActivationPassive) {
 		l.deleteTargetShortcuts(live, shortcut.Skill, int32(skillID))
 	}

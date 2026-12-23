@@ -20,6 +20,7 @@ func TestClassSwitchRecalculatesPartyLevel(t *testing.T) {
 	switcher := newTestLivePlayer(t, 1, &testsupport.FrameCapture{})
 	other := newTestLivePlayer(t, 2, &testsupport.FrameCapture{})
 	switcher.shortcuts = shortcut.NewList(nil)
+	switcher.link = link
 	switcher.CharLevel, other.CharLevel = 75, 52
 	if !switcher.AddSubclass(player.SubClass{ClassID: switcher.BaseClassID(), Index: 1, Level: 40}) {
 		t.Fatal("add subclass refused")
