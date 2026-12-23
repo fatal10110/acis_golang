@@ -1,6 +1,9 @@
 package ai
 
-import "github.com/fatal10110/acis_golang/shared/model/location"
+import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
+	"github.com/fatal10110/acis_golang/shared/model/location"
+)
 
 // SummonPickUp is the ground-item side of a pet's pick-up intention. Its
 // refusals reach the pet's owner.
@@ -45,7 +48,7 @@ func (s *Summon) TryToPickUp(itemObjectID int32) bool {
 	}
 	s.setCurrentLocked(in)
 	if err := s.thinkPickUpLocked(); err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
+		move.TraceError(&s.log, s.actor.ObjectID(), "pick up", err)
 	}
 	return true
 }

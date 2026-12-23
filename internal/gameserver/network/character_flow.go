@@ -882,6 +882,7 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	if err != nil {
 		return nil, fmt.Errorf("attach live player: %w", err)
 	}
+	moveCtl.SetLogger(&l.log)
 	attackCtl := attack.NewPlayer(live, live, creatureLive.Queue())
 	combat := ai.NewPlayerAttack(live, moveCtl, attackCtl)
 	combat.SetLogger(l.log)

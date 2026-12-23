@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -115,8 +116,8 @@ func NewSummon(actor SummonActor, move SummonMoveController, attack AttackContro
 	}
 }
 
-// SetLogger records where a broadcast error surfaced from Think (with no
-// caller left to return it to) is logged. The zero value discards it.
+// SetLogger sets the logger that traces a movement error surfaced from Think
+// (with no caller left to return it to). The zero value discards it.
 func (s *Summon) SetLogger(log zerolog.Logger) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -171,9 +172,7 @@ func (s *Summon) TryToAttack(target attackable.Combatant, shift bool) bool {
 	}
 	s.setCurrentLocked(intention{kind: IntentionAttack, target: target, shift: shift})
 	accepted, err := s.thinkAttackLocked()
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "attack", err)
 	return accepted
 }
 
@@ -192,9 +191,7 @@ func (s *Summon) TryToFollow(target attackable.Combatant, shift bool) bool {
 	}
 	s.setCurrentLocked(intention{kind: IntentionFollow, target: target, shift: shift})
 	accepted, err := s.thinkFollowLocked()
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "follow", err)
 	return accepted
 }
 
@@ -225,9 +222,7 @@ func (s *Summon) TryToCast(target attackable.Combatant, ref skill.Ref, ctrl, shi
 	}
 	s.setCurrentLocked(intention{kind: IntentionCast, target: target, skill: ref, ctrl: ctrl, shift: shift})
 	accepted, err := s.thinkCastLocked()
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "cast", err)
 	return accepted
 }
 
@@ -268,9 +263,8 @@ func (s *Summon) FollowInstead(target attackable.Combatant) {
 
 func (s *Summon) followInsteadLocked(target attackable.Combatant) {
 	s.setCurrentLocked(intention{kind: IntentionFollow, target: target})
-	if _, err := s.thinkFollowLocked(); err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	_, err := s.thinkFollowLocked()
+	move.TraceError(&s.log, s.actor.ObjectID(), "follow", err)
 }
 
 // TryToMoveTo makes walking to dest the current intention, dropping any
@@ -282,9 +276,7 @@ func (s *Summon) TryToMoveTo(dest location.Location) bool {
 	defer s.mu.Unlock()
 	s.setCurrentLocked(intention{kind: IntentionMoveTo, loc: dest})
 	accepted, err := s.move.MoveToLocation(dest)
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "move to", err)
 	return accepted
 }
 
@@ -304,9 +296,7 @@ func (s *Summon) StepAside(dest location.Location) bool {
 	}
 	s.setCurrentLocked(intention{kind: IntentionMoveTo, loc: dest})
 	accepted, err := s.move.MoveToLocation(dest)
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "step aside", err)
 	return accepted
 }
 
@@ -417,13 +407,12 @@ func (s *Summon) recheckOffensiveFollow() {
 		return
 	}
 
-	if _, err := s.move.RecheckOffensiveFollow(target, attackRange); err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	_, err := s.move.RecheckOffensiveFollow(target, attackRange)
+	move.TraceError(&s.log, s.actor.ObjectID(), "follow recheck", err)
 }
 
-// Think advances the current summon intention once. Any broadcast error is
-// logged through SetLogger — Think's own callers (the periodic AI task) have
+// Think advances the current summon intention once. Any movement error is
+// traced through SetLogger — Think's own callers (the periodic AI task) have
 // no per-actor error path of their own.
 func (s *Summon) Think() {
 	s.mu.Lock()
@@ -579,9 +568,7 @@ func (s *Summon) thinkLocked() {
 	case IntentionInteract:
 		s.thinkInteractLocked()
 	}
-	if err != nil {
-		s.log.Warn().Err(err).Msg("ai: summon broadcast")
-	}
+	move.TraceError(&s.log, s.actor.ObjectID(), "think", err)
 }
 
 func (s *Summon) thinkAttackLocked() (bool, error) {

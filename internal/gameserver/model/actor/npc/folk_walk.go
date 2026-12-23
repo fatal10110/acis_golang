@@ -106,6 +106,7 @@ func (f *Folk) EnableMovement(m FolkMovement) (*FolkWalker, error) {
 	if err != nil {
 		return nil, err
 	}
+	ctl.SetLogger(m.Log)
 	motion.ctl = ctl
 	motion.walker = &FolkWalker{folkMotion: motion}
 	f.motion = motion

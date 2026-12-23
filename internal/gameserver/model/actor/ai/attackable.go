@@ -5,12 +5,14 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/rs/zerolog"
 )
 
 const (
@@ -288,7 +290,7 @@ type Attackable struct {
 	// route is the walker route route desires walk, nil for none; set once
 	// before the actor is published.
 	route Route
-	// log records the movement errors the think loop has no caller to
+	// log traces the movement errors the think loop has no caller to
 	// return to; set once before the actor is published. Nil discards
 	// them.
 	log *zerolog.Logger
@@ -416,14 +418,6 @@ func newAttackable(actor AttackableActor, move AttackableMoveController) *Attack
 // it once, before the actor is published.
 func (a *Attackable) SetLogger(log *zerolog.Logger) {
 	a.log = log
-}
-
-// logMoveError records a movement the think loop asked for and the
-// controller refused (a zero speed, an overlong duration).
-func (a *Attackable) logMoveError(err error) {
-	if a.log != nil {
-		a.log.Warn().Err(err).Int32("npc", a.actor.ObjectID()).Msg("ai: attackable move")
-	}
 }
 
 // attackController returns the attack controller, building it first when
@@ -716,7 +710,7 @@ func (a *Attackable) thinkIfNoMostHated(hadMostHated bool) {
 	if hadMostHated {
 		return
 	}
-	_ = a.RunAI()
+	move.TraceError(a.log, a.actor.ObjectID(), "first attack desire", a.RunAI())
 }
 
 // RandomizeHate is the AI side of attack randomization, driving the
@@ -1537,7 +1531,7 @@ func (a *Attackable) pruneDesires(outOfControl bool) {
 // targetLost) ends the step with nothing changed: the intention, hate and
 // desires stay as they are, and the next desire selection decides. A dead
 // target the actor still knows is not lost: the follow and attack gates
-// refuse it. The return is any broadcast error from a synchronous call this
+// refuse it. The return is any movement error from a synchronous call this
 // step made.
 func (a *Attackable) thinkAttack() error {
 	if a.actor.DenyAIAction() {
@@ -1553,6 +1547,7 @@ func (a *Attackable) thinkAttack() error {
 	if following {
 		return err
 	}
+	move.TraceError(a.log, a.actor.ObjectID(), "attack chase", err)
 
 	attack := a.attackController()
 	if attack == nil {
@@ -1602,6 +1597,7 @@ func (a *Attackable) thinkCast() error {
 		a.actor.ForceRunStance()
 		return err
 	}
+	move.TraceError(a.log, a.actor.ObjectID(), "cast chase", err)
 
 	if cast.StopsMovement(ref) {
 		a.move.Stop()
@@ -1640,9 +1636,8 @@ func (a *Attackable) thinkMoveTo() {
 	if a.actor.MovementDisabled() {
 		return
 	}
-	if _, err := a.move.MoveToLocation(a.current.loc); err != nil {
-		a.logMoveError(err)
-	}
+	_, err := a.move.MoveToLocation(a.current.loc)
+	move.TraceError(a.log, a.actor.ObjectID(), "move to", err)
 }
 
 // standsOn reports whether the actor stands on loc facing heading.
@@ -1718,9 +1713,8 @@ func (a *Attackable) thinkFlee() {
 	}
 	a.actor.ForceRunStance()
 	tx, ty, _ := target.Position()
-	if _, err := a.move.MoveToLocation(from.FleeFrom(tx, ty, int(distance))); err != nil {
-		a.logMoveError(err)
-	}
+	_, err := a.move.MoveToLocation(from.FleeFrom(tx, ty, int(distance)))
+	move.TraceError(a.log, a.actor.ObjectID(), "flee", err)
 }
 
 // thinkSocial is the social step: the desire leaves the queue, and an actor
