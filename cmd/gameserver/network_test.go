@@ -41,8 +41,11 @@ func TestOnlineAccountsEmptyWorldSendsNothing(t *testing.T) {
 
 func TestPlayerAuthResponseHandlerToleratesMissingLinkAndRejections(t *testing.T) {
 	validator := network.NewSessionValidator()
-	handler := network.PlayerAuthAnswers(validator, app.NewLoginLinks().Get, zerolog.Nop())
+	handler := network.PlayerAuthAnswers(validator, app.NewLoginLinks().ForClients, zerolog.Nop())
 
+	if l := app.NewLoginLinks().ForClients(); l != nil {
+		t.Fatalf("ForClients with no link up = %#v, want a nil interface", l)
+	}
 	handler("acc1", true)  // no login link up yet: must not panic
 	handler("acc2", false) // rejection: nothing to report
 }

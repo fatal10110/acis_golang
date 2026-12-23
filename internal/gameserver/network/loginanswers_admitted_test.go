@@ -7,7 +7,9 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/link"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 )
 
 // An account counts as admitted on the link only when the login server's
@@ -15,23 +17,23 @@ import (
 // takes, so recording it would outlive the login server's own admission.
 func TestOnlyApprovalTakenByAClientAdmitsTheAccount(t *testing.T) {
 	t.Parallel()
-	addr, servers, sessions := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	addr, servers, sessions := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
 	v := newSessionValidator(0)
-	var l *LoginLink
+	var l *loginlink.Link
 	ready := make(chan struct{})
-	answer := PlayerAuthAnswers(v, func() *LoginLink { <-ready; return l }, zerolog.Nop())
+	answer := PlayerAuthAnswers(v, func() LoginLink { <-ready; return l }, zerolog.Nop())
 	handled := make(chan bool, 1)
-	handlers := LoginLinkHandlers{PlayerAuthResponse: func(account string, ok bool) {
+	handlers := loginlink.Handlers{PlayerAuthResponse: func(account string, ok bool) {
 		answer(account, ok)
 		handled <- ok
 	}}
 
-	l, err := DialLoginLink(context.Background(), addr,
-		LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}, handlers, zerolog.Nop())
+	l, err := loginlink.Dial(context.Background(), addr,
+		loginlink.Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}, handlers, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	defer l.Close()
 	close(ready)

@@ -1,4 +1,7 @@
-package network
+// Package loginlink is the game server's side of its link to the login
+// server: the handshake and registration, the reconnect loop, the messages
+// sent and received over it, and the status the server is listed under.
+package loginlink
 
 import (
 	"context"
@@ -34,6 +37,10 @@ const linkPublicExponent = 65537
 // to Maintain between failed or ended link attempts.
 const DefaultReconnectDelay = 10 * time.Second
 
+// handshakeReadTimeout bounds each read of the handshake; an established
+// link waits for the login server's next message without limit.
+const handshakeReadTimeout = time.Minute
+
 // linkWriteTimeout bounds one write to the login server: a peer that stops
 // reading fails the write instead of blocking the sender forever.
 const linkWriteTimeout = time.Minute
@@ -56,11 +63,11 @@ func generateDynamicKey(src io.Reader) ([]byte, error) {
 	}
 }
 
-// LoginServerAuth is the identity a game server presents when registering
+// Auth is the identity a game server presents when registering
 // on the login server's GS-LS link: the server id it wants, its hex auth
 // key, and the address/capacity it advertises to clients through the login
 // server's server list.
-type LoginServerAuth struct {
+type Auth struct {
 	ServerID          int
 	AcceptAlternateID bool
 	HexID             []byte
@@ -71,9 +78,9 @@ type LoginServerAuth struct {
 	InitialStatus     link.ServerStatus
 }
 
-// LoginLinkHandlers are a game server's callbacks for messages the login
-// server sends after a LoginLink is established. A nil field is ignored.
-type LoginLinkHandlers struct {
+// Handlers are a game server's callbacks for messages the login
+// server sends after a Link is established. A nil field is ignored.
+type Handlers struct {
 	// PlayerAuthResponse reports whether account's session keys, presented
 	// in a prior SendPlayerAuthRequest, were valid.
 	PlayerAuthResponse func(account string, ok bool)
@@ -82,17 +89,17 @@ type LoginLinkHandlers struct {
 	KickPlayer func(account string)
 }
 
-// LoginLink is this game server's established connection to the login
+// Link is this game server's established connection to the login
 // server over the GS-LS link protocol. Past the handshake performed by
-// DialLoginLink, it carries the confirmed registration identity and lets
+// Dial, it carries the confirmed registration identity and lets
 // callers send further protocol messages; a background goroutine dispatches
-// inbound ones to LoginLinkHandlers until the connection closes.
+// inbound ones to Handlers until the connection closes.
 //
 // send is the only thing allowed to write conn or advance crypt on the
 // encrypt side, so concurrent callers of the Send* methods never interleave
-// partial frames; the background goroutine started by DialLoginLink is the
+// partial frames; the background goroutine started by Dial is the
 // only reader.
-type LoginLink struct {
+type Link struct {
 	conn  net.Conn
 	crypt *crypt.LinkCrypt
 	log   zerolog.Logger
@@ -117,7 +124,7 @@ type LoginLink struct {
 	ServerName string
 }
 
-// DialLoginLink connects to the login server at address and performs the
+// Dial connects to the login server at address and performs the
 // full GS-LS link handshake: it reads InitLS, rejects a protocol revision
 // mismatch, generates a fresh dynamic Blowfish key and sends it RSA-
 // encrypted with the login server's public key, switches the link to that
@@ -125,7 +132,7 @@ type LoginLink struct {
 // accepted or refused the registration; on acceptance, a background
 // goroutine starts dispatching further inbound messages to handlers until
 // the connection closes.
-func DialLoginLink(ctx context.Context, address string, auth LoginServerAuth, handlers LoginLinkHandlers, log zerolog.Logger) (*LoginLink, error) {
+func Dial(ctx context.Context, address string, auth Auth, handlers Handlers, log zerolog.Logger) (*Link, error) {
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "tcp", address)
 	if err != nil {
@@ -135,7 +142,7 @@ func DialLoginLink(ctx context.Context, address string, auth LoginServerAuth, ha
 	// Canceling ctx closes the connection for as long as the handshake
 	// runs, so a stop never waits out a login server that stalls mid-way.
 	stopWatch := context.AfterFunc(ctx, func() { _ = conn.Close() })
-	l := &LoginLink{conn: conn, crypt: crypt.NewLinkCrypt(), log: log, done: make(chan struct{}), frames: wire.NewFrameReader(conn), handshaking: true}
+	l := &Link{conn: conn, crypt: crypt.NewLinkCrypt(), log: log, done: make(chan struct{}), frames: wire.NewFrameReader(conn), handshaking: true}
 	if err := l.handshake(auth); err != nil {
 		stopWatch()
 		conn.Close()
@@ -164,7 +171,7 @@ func DialLoginLink(ctx context.Context, address string, auth LoginServerAuth, ha
 // handshake drives the bootstrap-key InitLS/BlowFishKey exchange and the
 // subsequent GameServerAuth registration, leaving the link on its dynamic
 // key and ServerID/ServerName populated on success.
-func (l *LoginLink) handshake(auth LoginServerAuth) error {
+func (l *Link) handshake(auth Auth) error {
 	payload, err := l.readFrame()
 	if err != nil {
 		return fmt.Errorf("read InitLS: %w", err)
@@ -249,7 +256,7 @@ func initialServerStatus(status link.ServerStatus) link.ServerStatus {
 // readLoop dispatches inbound messages to handlers until the connection
 // closes or a fatal protocol error occurs, then closes the connection and
 // signals Done.
-func (l *LoginLink) readLoop(handlers LoginLinkHandlers) {
+func (l *Link) readLoop(handlers Handlers) {
 	defer close(l.done)
 	defer l.conn.Close()
 
@@ -289,10 +296,10 @@ func (l *LoginLink) readLoop(handlers LoginLinkHandlers) {
 // readFrame returns the next decrypted inbound payload. It reuses a
 // per-link buffer, so the payload is only valid until the next readFrame
 // call; only the single reader goroutine may call it.
-func (l *LoginLink) readFrame() ([]byte, error) {
+func (l *Link) readFrame() ([]byte, error) {
 	deadline := time.Time{}
 	if l.handshaking {
-		deadline = time.Now().Add(clientReadHandshakeTimeout)
+		deadline = time.Now().Add(handshakeReadTimeout)
 	}
 	if err := l.conn.SetReadDeadline(deadline); err != nil {
 		return nil, err
@@ -311,7 +318,7 @@ func (l *LoginLink) readFrame() ([]byte, error) {
 // before anything is written, so only that message fails and the link
 // stays up; a failed write may have left a partial frame, so it closes the
 // link.
-func (l *LoginLink) send(payload []byte) error {
+func (l *Link) send(payload []byte) error {
 	l.sendMu.Lock()
 	defer l.sendMu.Unlock()
 	frame, err := wire.FrameBytes(l.crypt.Encrypt(payload))
@@ -337,13 +344,13 @@ func firstByte(payload []byte) byte {
 
 // SendPlayerAuthRequest asks the login server to validate req's session
 // keys for a client entering this game server.
-func (l *LoginLink) SendPlayerAuthRequest(req link.PlayerAuthRequest) error {
+func (l *Link) SendPlayerAuthRequest(req link.PlayerAuthRequest) error {
 	return l.send(link.EncodePlayerAuthRequest(req))
 }
 
 // SendPlayerLogout reports that account just logged out of this game
 // server.
-func (l *LoginLink) SendPlayerLogout(account string) error {
+func (l *Link) SendPlayerLogout(account string) error {
 	l.setAdmitted(account, false)
 	return l.send(link.EncodePlayerLogout(account))
 }
@@ -358,7 +365,7 @@ const linkChecksumSize = 4
 // SendPlayerInGame reports accounts that just entered the game on this
 // server, in order, over as many messages as one frame each needs: a
 // roster too large for one frame goes whole as several.
-func (l *LoginLink) SendPlayerInGame(accounts []string) error {
+func (l *Link) SendPlayerInGame(accounts []string) error {
 	batches, err := link.EncodePlayerInGameBatches(accounts, maxLinkPayload)
 	if err != nil {
 		return err
@@ -373,7 +380,7 @@ func (l *LoginLink) SendPlayerInGame(accounts []string) error {
 
 // SendAccessLevelChange asks the login server to change account's access
 // level.
-func (l *LoginLink) SendAccessLevelChange(account string, level int32) error {
+func (l *Link) SendAccessLevelChange(account string, level int32) error {
 	return l.send(link.EncodeChangeAccessLevel(link.ChangeAccessLevel{Level: level, Account: account}))
 }
 
@@ -381,7 +388,7 @@ func (l *LoginLink) SendAccessLevelChange(account string, level int32) error {
 // on this link reached the client that asked for it. An approval no client
 // takes is not recorded: nothing reports such an account logged out, and the
 // login server may since have admitted it elsewhere.
-func (l *LoginLink) Admit(account string) {
+func (l *Link) Admit(account string) {
 	l.setAdmitted(account, true)
 }
 
@@ -389,14 +396,14 @@ func (l *LoginLink) Admit(account string) {
 // server has not been told it logged out since. The login server lets this
 // server change the access level of such an account; for any other it does
 // so only if it trusts this server. A new link admits no one.
-func (l *LoginLink) Admitted(account string) bool {
+func (l *Link) Admitted(account string) bool {
 	l.admittedMu.Lock()
 	defer l.admittedMu.Unlock()
 	_, ok := l.admitted[strings.ToLower(account)]
 	return ok
 }
 
-func (l *LoginLink) setAdmitted(account string, admitted bool) {
+func (l *Link) setAdmitted(account string, admitted bool) {
 	account = strings.ToLower(account)
 	l.admittedMu.Lock()
 	defer l.admittedMu.Unlock()
@@ -412,35 +419,35 @@ func (l *LoginLink) setAdmitted(account string, admitted bool) {
 
 // SendServerStatus pushes updated status attributes about this game
 // server; status's nil fields leave that attribute unchanged.
-func (l *LoginLink) SendServerStatus(status link.ServerStatus) error {
+func (l *Link) SendServerStatus(status link.ServerStatus) error {
 	return l.send(link.EncodeServerStatus(status))
 }
 
 // Done returns a channel that is closed once the link's read loop has
 // ended, whether from the connection closing or a fatal protocol error.
-func (l *LoginLink) Done() <-chan struct{} {
+func (l *Link) Done() <-chan struct{} {
 	return l.done
 }
 
 // Close closes the underlying connection, ending the link's read loop.
-func (l *LoginLink) Close() error {
+func (l *Link) Close() error {
 	return l.conn.Close()
 }
 
 // Maintain keeps this game server linked to the login server at address for
 // as long as ctx is not canceled: it dials and performs the handshake with
 // the registration auth returns at that moment, passes the established
-// LoginLink to onLink, then blocks until the link ends and dials again
+// Link to onLink, then blocks until the link ends and dials again
 // after retryDelay. A failed dial or handshake is
 // logged and retried the same way. onLink may be nil.
-func Maintain(ctx context.Context, address string, auth func() LoginServerAuth, handlers LoginLinkHandlers, retryDelay time.Duration, onLink func(*LoginLink), log zerolog.Logger) {
+func Maintain(ctx context.Context, address string, auth func() Auth, handlers Handlers, retryDelay time.Duration, onLink func(*Link), log zerolog.Logger) {
 	maintain(ctx, address, auth, handlers, retryDelay, time.After, onLink, log)
 }
 
 // maintain is Maintain waiting out retryDelay on the channel after returns.
-func maintain(ctx context.Context, address string, auth func() LoginServerAuth, handlers LoginLinkHandlers, retryDelay time.Duration, after func(time.Duration) <-chan time.Time, onLink func(*LoginLink), log zerolog.Logger) {
+func maintain(ctx context.Context, address string, auth func() Auth, handlers Handlers, retryDelay time.Duration, after func(time.Duration) <-chan time.Time, onLink func(*Link), log zerolog.Logger) {
 	for ctx.Err() == nil {
-		l, err := DialLoginLink(ctx, address, auth(), handlers, log)
+		l, err := Dial(ctx, address, auth(), handlers, log)
 		if err != nil {
 			log.Error().Err(err).Msg("login link")
 		} else {

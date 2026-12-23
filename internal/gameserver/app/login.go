@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/shutdown"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -43,7 +44,7 @@ var login = fx.Provide(
 
 // LoginLinks holds the link to the login server, once it is up.
 type LoginLinks struct {
-	link atomic.Pointer[network.LoginLink]
+	link atomic.Pointer[loginlink.Link]
 }
 
 // NewLoginLinks returns a holder with no link.
@@ -52,27 +53,36 @@ func NewLoginLinks() *LoginLinks {
 }
 
 // Set publishes link as the current login link.
-func (s *LoginLinks) Set(link *network.LoginLink) {
+func (s *LoginLinks) Set(link *loginlink.Link) {
 	s.link.Store(link)
 }
 
 // Clear drops link when it is still the current one.
-func (s *LoginLinks) Clear(link *network.LoginLink) {
+func (s *LoginLinks) Clear(link *loginlink.Link) {
 	s.link.CompareAndSwap(link, nil)
 }
 
 // Get returns the current login link, or nil while there is none.
-func (s *LoginLinks) Get() *network.LoginLink {
+func (s *LoginLinks) Get() *loginlink.Link {
 	return s.link.Load()
+}
+
+// ForClients is Get as client connections use the link: a nil interface
+// while there is none.
+func (s *LoginLinks) ForClients() network.LoginLink {
+	if l := s.Get(); l != nil {
+		return l
+	}
+	return nil
 }
 
 // NewLoginStatus returns the status the login server lists the server
 // under, starting from server.properties' ServerGMOnly and
 // MaximumOnlineUsers and pushed over the current login link.
-func NewLoginStatus(cfg ServerConfig, links *LoginLinks, log zerolog.Logger) *network.LoginStatus {
+func NewLoginStatus(cfg ServerConfig, links *LoginLinks, log zerolog.Logger) *loginlink.Status {
 	initial := cfg.Auth.InitialStatus.Status
 	gmOnly := initial != nil && *initial == link.ServerTypeGMOnly
-	return network.NewLoginStatus(gmOnly, cfg.Auth.MaxPlayers, func(status link.ServerStatus) {
+	return loginlink.NewStatus(gmOnly, cfg.Auth.MaxPlayers, func(status link.ServerStatus) {
 		l := links.Get()
 		if l == nil {
 			return
@@ -85,7 +95,7 @@ func NewLoginStatus(cfg ServerConfig, links *LoginLinks, log zerolog.Logger) *ne
 
 // NewShutdown returns the timed shutdown //server runs, warning every
 // player in state and ending the process through StopProcess.
-func NewShutdown(pool *sim.Pool, state *world.State, status *network.LoginStatus, shutdowner fx.Shutdowner, log zerolog.Logger) *shutdown.Countdown {
+func NewShutdown(pool *sim.Pool, state *world.State, status *loginlink.Status, shutdowner fx.Shutdowner, log zerolog.Logger) *shutdown.Countdown {
 	return shutdown.New(pool.NewQueue("shutdown"), network.NewShutdownNotices(state), status, StopProcess(shutdowner, log), log)
 }
 

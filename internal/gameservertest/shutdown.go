@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/shutdown"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
@@ -25,7 +25,7 @@ const loginLinkSyncWait = 10 * time.Second
 // the stops the countdown asked for are recorded instead of ending the
 // process.
 type shutdownHarness struct {
-	loginLink *network.LoginLink
+	loginLink *loginlink.Link
 	servers   *manager.ServerRegistry
 	synced    chan struct{}
 	syncMu    sync.Mutex
@@ -61,7 +61,7 @@ func (h *shutdownHarness) authResponse(resolve func(string, bool)) func(string, 
 
 // relink makes LoginEntry sync over loginLink, the link that replaced the
 // one wire was given.
-func (h *shutdownHarness) relink(loginLink *network.LoginLink) {
+func (h *shutdownHarness) relink(loginLink *loginlink.Link) {
 	h.syncMu.Lock()
 	defer h.syncMu.Unlock()
 	h.loginLink = loginLink
@@ -69,9 +69,9 @@ func (h *shutdownHarness) relink(loginLink *network.LoginLink) {
 
 // wire builds the listing pushed over loginLink, registered under its
 // name, and the countdown ticking on q.
-func (h *shutdownHarness) wire(loginLink *network.LoginLink, maxPlayers int32, q *queues, notices shutdown.Notifier, log zerolog.Logger) (*network.LoginStatus, *shutdown.Countdown) {
+func (h *shutdownHarness) wire(loginLink *loginlink.Link, maxPlayers int32, q *queues, notices shutdown.Notifier, log zerolog.Logger) (*loginlink.Status, *shutdown.Countdown) {
 	h.loginLink = loginLink
-	status := network.NewLoginStatus(false, maxPlayers, func(st link.ServerStatus) {
+	status := loginlink.NewStatus(false, maxPlayers, func(st link.ServerStatus) {
 		if st.Status != nil {
 			h.mu.Lock()
 			h.listed = append(h.listed, *st.Status)
