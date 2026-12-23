@@ -5,12 +5,14 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+
+	commonsdb "github.com/fatal10110/acis_golang/internal/commons/db"
 )
 
 // requiredSchema is every table of the shipped schema the server reads and
 // writes, with its columns. The login server's own tables are not part of it,
 // nor are the tables the server creates itself at boot.
-var requiredSchema = []struct{ table, columns string }{
+var requiredSchema = []commonsdb.Table{
 	{"auctions", "clanhall_id bidder_name clan_oid clan_name max_bid time_bid"},
 	{"augmentations", "item_oid attributes skill_id skill_level"},
 	{"bbs_favorite", "id player_id title bypass date"},
@@ -99,51 +101,7 @@ var requiredSchema = []struct{ table, columns string }{
 // requiredSchema, naming all of them in one error. It ignores any other table
 // or column, and changes nothing.
 func CheckSchema(ctx context.Context, db *sql.DB) error {
-	present, err := columnsByTable(ctx, db)
-	if err != nil {
-		return fmt.Errorf("read database schema: %w", err)
-	}
-	var missing []string
-	for _, t := range requiredSchema {
-		columns, ok := present[t.table]
-		if !ok {
-			missing = append(missing, "table "+t.table)
-			continue
-		}
-		for _, column := range strings.Fields(t.columns) {
-			// Column names are matched without letter case, as MariaDB does.
-			if !columns[strings.ToLower(column)] {
-				missing = append(missing, "column "+t.table+"."+column)
-			}
-		}
-	}
-	if len(missing) > 0 {
-		return fmt.Errorf("database schema lacks %s; add them as the datapack's sql/<table>.sql files define them",
-			strings.Join(missing, ", "))
-	}
-	return nil
-}
-
-// columnsByTable returns the columns of each table of db, lower-cased.
-func columnsByTable(ctx context.Context, db *sql.DB) (map[string]map[string]bool, error) {
-	rows, err := db.QueryContext(ctx,
-		`SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = DATABASE()`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	tables := map[string]map[string]bool{}
-	for rows.Next() {
-		var table, column string
-		if err := rows.Scan(&table, &column); err != nil {
-			return nil, err
-		}
-		if tables[table] == nil {
-			tables[table] = map[string]bool{}
-		}
-		tables[table][strings.ToLower(column)] = true
-	}
-	return tables, rows.Err()
+	return commonsdb.CheckSchema(ctx, db, requiredSchema)
 }
 
 // secondaryIndexes are the indexes the server's reads and writes need
