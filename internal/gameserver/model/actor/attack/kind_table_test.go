@@ -69,7 +69,6 @@ func (*tablePlayer) Kind() actor.Kind             { return actor.KindPlayer }
 func (a *tablePlayer) CheckAndEquipArrows() bool  { return !a.noArrows }
 func (a *tablePlayer) WeaponMPConsume() int       { return a.mpCost }
 func (a *tablePlayer) MP() int                    { return 1 }
-func (a *tablePlayer) ClientActionFailed()        {}
 func (a *tablePlayer) ConsumeBowShot()            { a.events = append(a.events, "consume") }
 func (a *tablePlayer) NotifyBowDraw(int)          { a.events = append(a.events, "draw") }
 func (a *tablePlayer) ClearRecentFakeDeath()      { a.events = append(a.events, "clearFake") }
@@ -497,15 +496,5 @@ func (tc tableCase) controller(kind string, clock *timingClock) (*Controller, *t
 	if tc.drains {
 		npc.stats = map[stat.Stat]float64{stat.AbsorbDamagePercent: 100}
 	}
-	sink := tableSink{&npc.events}
-	switch a := attacker.(type) {
-	case *tablePlayer:
-		return NewPlayer(a, sink, clock.q), &npc.timingActor
-	case *tableSummon:
-		return NewPlayable(a, sink, clock.q), &npc.timingActor
-	}
-	if npc.folk {
-		return NewNPC(npc, sink, clock.q), &npc.timingActor
-	}
-	return NewAttackable(npc, sink, clock.q), &npc.timingActor
+	return New(attacker, tableSink{&npc.events}, clock.q), &npc.timingActor
 }

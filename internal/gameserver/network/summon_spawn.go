@@ -462,7 +462,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 			rt.Move = controller
 		}
 	}
-	attackController := attack.NewPlayable(actor, sink, queue)
+	attackController := attack.New(actor, sink, queue)
 	brain := ai.NewSummon(actor, moveController, attackController)
 	brain.SetBoatEntrance(summonBoatEntrance{link: l, actor: actor})
 	if actor.IsPet() {

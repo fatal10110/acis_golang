@@ -179,7 +179,7 @@ type hostileWiring struct {
 
 // NewAttack builds the NPC's attack controller on its own queue.
 func (w *hostileWiring) NewAttack() ai.AttackController {
-	return attack.NewAttackable(&w.actor, &w.control, w.control.hostile.Queue())
+	return attack.New(&w.actor, &w.control, w.control.hostile.Queue())
 }
 
 // NewCast builds the NPC's AI cast controller on its own queue, nil when

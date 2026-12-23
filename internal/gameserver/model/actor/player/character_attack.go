@@ -649,10 +649,6 @@ func (c *Character) ClearRecentFakeDeath() {
 	c.recentFakeDeathUntil = time.Time{}
 }
 
-// ClientActionFailed sends the client-action-failed notification. The packet
-// is not modeled yet, so this is a no-op.
-func (c *Character) ClientActionFailed() {}
-
 // PAtk returns the physical attack value, truncated to a whole number
 // before any formula reads it. A rider attacks from its mount's P.Atk.
 // instead of its class and weapon.
@@ -822,6 +818,7 @@ func (c *Character) RandomDamageSpread() int {
 }
 
 var (
-	_ attack.PlayerActor = (*Character)(nil)
-	_ move.Actor         = (*Character)(nil)
+	_ attack.CreatureActor = (*Character)(nil)
+	_ attack.PlayerActor   = (*Character)(nil)
+	_ move.Actor           = (*Character)(nil)
 )
