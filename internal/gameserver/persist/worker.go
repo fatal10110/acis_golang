@@ -21,7 +21,7 @@ const Lanes = ownerLanes + 1
 const ownerLanes = 4
 
 // ServiceOwner is the owner id of the game-wide services' writes that have no
-// id of their own (Olympiad, heroes, lottery, castle manor). Only the
+// id of their own (castle manor). Only the
 // services' ids are on its lane, so a slow service write never holds a
 // player's saves, and every write queued under it lands in the order it was
 // queued, one after another. No character, item, clan or list has this id.

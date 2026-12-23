@@ -90,24 +90,66 @@ func (r *records) reset() {
 }
 
 // loadRecords appends objectID's fights, then its diary, to the shared
-// lists, and gives it both pages.
-func (m *Manager) loadRecords(ctx context.Context, objectID int32) {
-	m.loadFights(ctx, objectID)
-	m.loadDiary(ctx, objectID)
+// lists, and gives it both pages. A failed read changes neither, so it can
+// be run again.
+func (m *Manager) loadRecords(ctx context.Context, objectID int32) error {
+	fights, counts, err := m.readFights(ctx, objectID)
+	if err != nil {
+		return err
+	}
+	diary, err := m.readDiary(ctx, objectID)
+	if err != nil {
+		return err
+	}
+	m.addFights(objectID, fights, counts)
+	m.addDiary(objectID, diary)
+	return nil
 }
 
-// loadFights appends objectID's fights started before this month's first
-// day to the shared list and counts its results. The month starts at
-// midnight, but at the current second.
-func (m *Manager) loadFights(ctx context.Context, objectID int32) {
+// restoreRecords is loadRecords at boot, where nothing runs it again: a
+// read that fails is logged and leaves objectID without that page alone.
+func (m *Manager) restoreRecords(ctx context.Context, objectID int32) {
+	if fights, counts, err := m.readFights(ctx, objectID); err != nil {
+		m.log.Error().Err(err).Int32("object_id", objectID).Msg("hero: load fights")
+	} else {
+		m.addFights(objectID, fights, counts)
+	}
+	if diary, err := m.readDiary(ctx, objectID); err != nil {
+		m.log.Error().Err(err).Int32("object_id", objectID).Msg("hero: load diary")
+	} else {
+		m.addDiary(objectID, diary)
+	}
+}
+
+// addFights appends objectID's fights to the shared list and gives it a
+// fight page.
+func (m *Manager) addFights(objectID int32, fights []fightEntry, counts fightCounts) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.records.fights = append(m.records.fights, fights...)
+	m.records.fightCounts[objectID] = counts
+}
+
+// addDiary appends objectID's diary entries to the shared list and gives it
+// a diary page.
+func (m *Manager) addDiary(objectID int32, entries []diaryEntry) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.records.diary = append(m.records.diary, entries...)
+	m.records.diaryHeroes[objectID] = struct{}{}
+}
+
+// readFights reads objectID's fights started before this month's first day
+// and counts its results. The month starts at midnight, but at the current
+// second.
+func (m *Manager) readFights(ctx context.Context, objectID int32) ([]fightEntry, fightCounts, error) {
 	now := m.now()
 	before := time.Date(now.Year(), now.Month(), 1, 0, 0, now.Second(), 0, now.Location()).UnixMilli()
 	rows, err := m.store.LoadFights(ctx, objectID, before)
-	if err != nil {
-		m.log.Error().Err(err).Int32("object_id", objectID).Msg("hero: load fights")
-		return
-	}
 	var counts fightCounts
+	if err != nil {
+		return nil, counts, err
+	}
 	fights := make([]fightEntry, 0, len(rows))
 	for _, r := range rows {
 		var (
@@ -146,10 +188,7 @@ func (m *Manager) loadFights(ctx context.Context, objectID int32) {
 		}
 		fights = append(fights, f)
 	}
-	m.mu.Lock()
-	m.records.fights = append(m.records.fights, fights...)
-	m.records.fightCounts[objectID] = counts
-	m.mu.Unlock()
+	return fights, counts, nil
 }
 
 // fightTime is a match's length, in milliseconds, as mm:ss of its hour.
@@ -158,22 +197,17 @@ func fightTime(ms int64) string {
 	return fmt.Sprintf("%02d:%02d", (s%3600)/60, s%60)
 }
 
-// loadDiary appends objectID's diary entries, oldest first, to the shared
-// list.
-func (m *Manager) loadDiary(ctx context.Context, objectID int32) {
+// readDiary reads objectID's diary entries, oldest first.
+func (m *Manager) readDiary(ctx context.Context, objectID int32) ([]diaryEntry, error) {
 	rows, err := m.store.LoadDiary(ctx, objectID)
 	if err != nil {
-		m.log.Error().Err(err).Int32("object_id", objectID).Msg("hero: load diary")
-		return
+		return nil, err
 	}
 	entries := make([]diaryEntry, len(rows))
 	for i, r := range rows {
 		entries[i] = m.diaryEntry(r.At, r.Action, r.Param)
 	}
-	m.mu.Lock()
-	m.records.diary = append(m.records.diary, entries...)
-	m.records.diaryHeroes[objectID] = struct{}{}
-	m.mu.Unlock()
+	return entries, nil
 }
 
 // loadMessage reads objectID's message.

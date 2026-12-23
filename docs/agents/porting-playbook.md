@@ -377,7 +377,7 @@ writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAnd
 
 **Parity exception: a failed clan, castle, siege, clan hall, manor, couple, community board,
 relation, petition, scheme, pet, raid point, cursed weapon, festival, fishing championship, Seven
-Signs, spawn row or merchant stock write is held and retried** (#5734). The reference runs these
+Signs, spawn row, merchant stock, lottery, hero or Olympiad write is held and retried** (#5734). The reference runs these
 statements as the change is made, logs a failure and drops it, so memory keeps a change the next
 restart loses. Go queues them on the persistence lanes; one that fails its three attempts is held by
 the worker (`persist.QueueWrite`, `persist.RetryWrite`) and run again on a one-minute tick, when its
@@ -399,7 +399,15 @@ The game-wide services share one lane but hold their writes apart, each under it
 (`persist.RaidPointsOwner` and the ids after it). Their saves of whole state (festival, fishing, Seven
 Signs, spawn rows) store it as it stands when they run; a Seven Signs period change goes on after its
 save's first attempt, once; and `//reload buylist` is refused while a stock row is held, since the
-rows it reads would lack it. Pinned by
+rows it reads would lack it. The Olympiad and the heroes share one owner id (`persist.OlympiadOwner`),
+so an election waits for the nobles' records saved before it. An election that fails is held too: the
+era keeps its heroes, none of them claiming its status once the election was tried, until it lands,
+and one lost at shutdown is run by the next boot (`olympiad_electing` stays set). A noblesse pass
+claim is the one write not held, since a failed one pays nothing and stays open; it waits behind the
+held ones while its caller does. `heroes_diary` and `olympiad_fights` have no key, so their inserts
+skip a row stored already: two diary entries alike in hero, millisecond, action and parameter are
+stored as one. A lottery drawing reads its tickets without waiting for the round's held writes.
+Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),
@@ -410,8 +418,10 @@ rows it reads would lack it. Pinned by
 (`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`),
 `TestHeldWritesLandAtShutdown` (`tests/lifecycle`), and for the services
 `tests/lifecycle/held_service_writes_test.go`, `tests/npcs/held_spawn_stock_test.go`,
-`tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go` and
-`TestHeldServiceWritesRunAgain` (`data/sql`).
+`tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go`,
+`tests/olympiad/held_writes_test.go`, `TestHeroElectionReadFailure` (`tests/olympiad`),
+`tests/lottery/held_writes_test.go`, `TestHeldServiceWritesRunAgain` and
+`TestHeldRecordWritesRunAgain` (`data/sql`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
 character's saved effects and reuse timers fails at selection or at a class change, the reference logs

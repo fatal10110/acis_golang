@@ -25,7 +25,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// TaskTimeout bounds one database read or write.
+// TaskTimeout bounds one read of a round's tickets.
 const TaskTimeout = persist.ServiceTaskTimeout
 
 const (
@@ -94,6 +94,7 @@ type StoredRound struct {
 type Store interface {
 	// LoadRounds returns every stored round.
 	LoadRounds(ctx context.Context) ([]StoredRound, error)
+	// InsertRound stores a new round; one stored already is left as it is.
 	InsertRound(ctx context.Context, id int32, endDate int64, prize int32) error
 	// SavePrize sets round id's jackpot, and what passes to the next round.
 	SavePrize(ctx context.Context, id, prize int32) error
@@ -231,9 +232,9 @@ func (l *Lottery) Start() {
 }
 
 // Stop cancels the pending calendar steps and waits for a running one. The
-// writes already queued land when the writer drains; a drawing whose
-// tickets are still being read, or waits to read them again, is dropped,
-// and is drawn again at the next boot.
+// writes already queued land, and the held ones are run once more, when the
+// writer drains; a drawing whose tickets are still being read, or waits to
+// read them again, is dropped, and is drawn again at the next boot.
 func (l *Lottery) Stop() {
 	l.queue.Close()
 	l.run.Lock()
@@ -398,10 +399,12 @@ func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 		l.settleRead(round, drawn, attempt, tickets, err)
 		return
 	}
-	// The tickets are read on the lottery's persistence lane, behind the
-	// round's queued writes; the drawing then goes on on the queue. A
-	// ticket's own row is at most one item-persistence tick behind its
-	// sale, and sales close ten minutes before the drawing.
+	// The tickets are read on the lottery's persistence lane; the drawing
+	// then goes on on the queue. The read needs none of the round's own
+	// writes, so one still held does not keep it waiting: it reads the
+	// ticket items alone, saved by the item persistence, at most one tick
+	// behind their sale, and sales close ten minutes before the drawing. The
+	// drawing it settles is stored behind the held writes.
 	store := l.store
 	job := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), TaskTimeout)
@@ -415,9 +418,7 @@ func (l *Lottery) draw(round int32, drawn Numbers, attempt int) {
 			}
 		})
 	}
-	// The read shares persist.ServiceWrite's lane, persist.ServiceOwner, so
-	// it runs behind every ticket write already queued.
-	if !l.writes.Enqueue(persist.ServiceOwner, job) {
+	if !l.writes.Enqueue(persist.LotteryOwner, job) {
 		l.log.Error().Int32("round", round).Int("attempt", attempt).Msg("lottery: read tickets: job dropped, drawing postponed")
 		l.redraw(round, drawn, attempt)
 	}
@@ -509,8 +510,10 @@ func (l *Lottery) after(delayMillis int64, step func()) {
 }
 
 // write queues fn on the lottery's persistence lane, or runs it at once
-// without a writer. Each write gets TaskTimeout.
+// without a writer. One that keeps failing is held and run again until it
+// lands, the later ones behind it (persist.RetryWrite), so fn must leave the
+// same rows when run twice.
 func (l *Lottery) write(what string, fn func(context.Context, Store) error) {
 	store := l.store
-	persist.ServiceWrite(l.writes, l.log, "lottery: "+what, func(ctx context.Context) error { return fn(ctx, store) })
+	persist.RetryWrite(l.writes, persist.LotteryOwner, l.log, "lottery: "+what, func(ctx context.Context) error { return fn(ctx, store) })
 }

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"maps"
+	"math"
 	"sync"
 	"testing"
 
@@ -12,8 +13,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
-// electionAttempts is how many attempts an election makes before the
-// running era keeps its heroes.
+// electionAttempts is how many attempts an election makes before it is held
+// for the next retry.
 const electionAttempts = 3
 
 var errInjectedRead = errors.New("injected hero read fault")
@@ -90,10 +91,11 @@ func electedState(login int32) electionState {
 	}
 }
 
-// bootElection boots electionSeed's ending era, its heroes kept in store.
-func bootElection(t *testing.T, store *faultyHeroStore) (*gameservertest.Server, int32) {
+// bootElection boots electionSeed's ending era, its heroes kept in store
+// unless opts say otherwise.
+func bootElection(t *testing.T, store *faultyHeroStore, opts ...gameservertest.Option) (*gameservertest.Server, int32) {
 	t.Helper()
-	srv := gameservertest.Boot(t,
+	srv := gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Login", 40, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithHeroStore(func(st hero.Store) hero.Store {
@@ -106,7 +108,8 @@ func bootElection(t *testing.T, store *faultyHeroStore) (*gameservertest.Server,
 					t.Fatalf("seed %q: %v", stmt, err)
 				}
 			}
-		}))
+		}),
+	}, opts...)...)
 	return srv, srv.SoleObjectID(t)
 }
 
@@ -156,8 +159,8 @@ func wantKept(t *testing.T, srv *gameservertest.Server, login int32, before elec
 // TestHeroElectionReadFailure pins an election whose read of a class's
 // hero to be fails (#4697): a read failing on every attempt leaves the
 // ending era's heroes, stored and in memory, and every hero item as they
-// were, and a later election completes; a read failing once is read again
-// and the election completes.
+// were, and the held election completes on its retry (#5734); a read failing
+// once is read again and the election completes.
 func TestHeroElectionReadFailure(t *testing.T) {
 	t.Parallel()
 	t.Run("every attempt fails", func(t *testing.T) {
@@ -165,15 +168,19 @@ func TestHeroElectionReadFailure(t *testing.T) {
 		store := &faultyHeroStore{failClass: 90}
 		srv, login := bootElection(t, store)
 		before := readElectionState(t, srv)
-		store.set(electionAttempts)
+		store.set(math.MaxInt)
 		runElection(t, srv)
-		if got := store.readCount(); got != electionAttempts {
-			t.Fatalf("class 90 reads = %d, want %d attempts", got, electionAttempts)
+		// Each write queued behind the held election runs it once more.
+		if got := store.readCount(); got < electionAttempts {
+			t.Fatalf("class 90 reads = %d, want at least %d attempts", got, electionAttempts)
 		}
 		wantKept(t, srv, login, before)
+		if _, ok := srv.Heroes.Activate(foxtrot); ok {
+			t.Fatal("an outgoing hero claimed its status while its era's election waits to be run again")
+		}
 
 		store.set(0)
-		runElection(t, srv)
+		srv.RetryHeldWrites(t)
 		wantElected(t, srv, login)
 	})
 	t.Run("one attempt fails", func(t *testing.T) {
@@ -193,7 +200,7 @@ func TestHeroElectionReadFailure(t *testing.T) {
 // refuses to store (#4697): the end of the era and the hero item deletes
 // roll back with it, so the stored heroes, their played flags, the hero
 // items and the heroes in memory are as they were; once the database
-// takes the heroes again, a later election completes.
+// takes the heroes again, the held election completes (#5734).
 func TestHeroElectionWriteFailure(t *testing.T) {
 	t.Parallel()
 	store := &faultyHeroStore{failClass: -1}
@@ -214,6 +221,6 @@ func TestHeroElectionWriteFailure(t *testing.T) {
 	wantKept(t, srv, login, before)
 
 	drop()
-	runElection(t, srv)
+	srv.RetryHeldWrites(t)
 	wantElected(t, srv, login)
 }

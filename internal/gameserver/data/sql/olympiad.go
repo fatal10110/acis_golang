@@ -210,11 +210,16 @@ func (s *OlympiadStore) ClassLeaders(ctx context.Context, classID, minMatches in
 	return names, nil
 }
 
-// SaveFight stores the result of one Olympiad match.
+// SaveFight stores the result of one Olympiad match. A match stored already
+// is not stored again: the table has no key, so the statement itself looks
+// for a match of the same two characters started at the same millisecond.
 func (s *OlympiadStore) SaveFight(ctx context.Context, f olympiad.Fight) error {
 	if _, err := s.db.ExecContext(ctx,
-		"INSERT INTO olympiad_fights (charOneId, charTwoId, charOneClass, charTwoClass, winner, start, time, classed) VALUES (?,?,?,?,?,?,?,?)",
+		`INSERT INTO olympiad_fights (charOneId, charTwoId, charOneClass, charTwoClass, winner, start, time, classed)
+		SELECT ?,?,?,?,?,?,?,? FROM DUAL
+		WHERE NOT EXISTS (SELECT 1 FROM olympiad_fights WHERE charOneId = ? AND charTwoId = ? AND start = ?)`,
 		f.CharOneID, f.CharTwoID, f.CharOneClass, f.CharTwoClass, f.Winner, f.Start, f.Time, f.Classed,
+		f.CharOneID, f.CharTwoID, f.Start,
 	); err != nil {
 		return fmt.Errorf("save olympiad fight %d-%d: %w", f.CharOneID, f.CharTwoID, err)
 	}

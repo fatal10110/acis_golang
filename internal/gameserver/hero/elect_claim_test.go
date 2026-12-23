@@ -28,9 +28,9 @@ func (s *claimStore) BestNoble(context.Context, int, int) (int32, string, bool, 
 }
 
 // TestElectionHoldsClaims pins the claims around an election (#4697): an
-// outgoing hero cannot claim its status while the election runs; when
-// every attempt fails, the era keeps its heroes and the claim succeeds
-// afterwards.
+// outgoing hero cannot claim its status while the election runs, nor after a
+// failed attempt, which keeps the era's heroes until the election is run
+// again and lands (#5734).
 func TestElectionHoldsClaims(t *testing.T) {
 	t.Parallel()
 	for _, fail := range []bool{false, true} {
@@ -42,7 +42,9 @@ func TestElectionHoldsClaims(t *testing.T) {
 		if err := store.m.Restore(context.Background()); err != nil {
 			t.Fatal(err)
 		}
-		store.m.Elect(1)
+		if err := store.m.Elect(1); (err != nil) != fail {
+			t.Fatalf("fail=%v: Elect = %v", fail, err)
+		}
 		for _, ok := range store.claimed {
 			if ok {
 				t.Fatalf("fail=%v: a claim succeeded while the election ran", fail)
@@ -51,8 +53,15 @@ func TestElectionHoldsClaims(t *testing.T) {
 		if got := store.m.IsInactive(1); got != fail {
 			t.Fatalf("fail=%v: IsInactive(1) after the election = %v, want %v", fail, got, fail)
 		}
-		if _, ok := store.m.Activate(1); ok != fail {
-			t.Fatalf("fail=%v: claim after the election = %v, want %v", fail, ok, fail)
+		if _, ok := store.m.Activate(1); ok {
+			t.Fatalf("fail=%v: the outgoing hero claimed its status after the election", fail)
+		}
+		if !fail {
+			continue
+		}
+		store.fail = false
+		if err := store.m.Elect(1); err != nil || store.m.IsInactive(1) {
+			t.Fatalf("the election run again = %v, hero 1 still in the era: %v", err, store.m.IsInactive(1))
 		}
 	}
 }

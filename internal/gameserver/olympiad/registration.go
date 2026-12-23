@@ -282,7 +282,10 @@ const (
 // reach the database ahead of it (#3454): a crash in between loses the
 // passes, never leaves them claimable again. A claim whose row did not
 // land by the end of ctx pays nothing and is put back unclaimed, with the
-// error; should the row land after all, the noble's next claim pays it.
+// error, and is not tried again: a claim held like the other writes would
+// store the record as rewarded with nothing paid. Should the row land after
+// all, the noble's next claim pays it. While an older write is held the claim
+// waits behind it, so the older record never lands over a paid claim.
 func (o *Olympiad) Passes(ctx context.Context, objectID int32, hero bool) (int, error) {
 	o.order.Lock()
 	o.mu.Lock()
@@ -304,7 +307,7 @@ func (o *Olympiad) Passes(ctx context.Context, objectID int32, hero bool) (int, 
 	o.nobles[objectID] = claimed
 	o.mu.Unlock()
 	saved := map[int32]Noble{objectID: claimed}
-	landed := o.writeLanded("save noblesse pass claim", func(ctx context.Context, st Store) error { return st.SaveNobles(ctx, saved) })
+	landed := o.writeLanded(ctx, "save noblesse pass claim", func(ctx context.Context, st Store) error { return st.SaveNobles(ctx, saved) })
 	o.order.Unlock()
 
 	if err := awaitLanded(ctx, landed); err != nil {
