@@ -17,7 +17,11 @@ func TestQ229MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q229", []string{"quest.Q229_TestOfWitchcraft"},
 		"number 22933", "number 22934", "number 22935", "number 22936", "number 11", "number 32",
 		`string "1"`, `string "2"`, `string "3"`, `string "4"`, `string "5"`, `string "6"`,
-		"call Npc.setScriptValue")
+		"call Npc.setScriptValue",
+		// 13395 is no NPC here but the X of Evert's spawn spot, which the reference writes at both
+		// spawns and Go once.
+		"count 13395 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

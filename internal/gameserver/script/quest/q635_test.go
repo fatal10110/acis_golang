@@ -15,7 +15,11 @@ import (
 func TestQ635MatchesReferenceFingerprints(t *testing.T) {
 	problems, err := scriptfp.Check("q635", []string{"quest.Q635_InTheDimensionalRift"},
 		"number 31508", "number 31919", `string "PosX8"`, `string "PosY8"`, `string "null"`,
-		"hook onCreated direct same", "hook onCreated none", "hook onTimer direct same,same", "hook onTimer none", "call Quest.getPartyMembers")
+		"hook onCreated direct same", "hook onCreated none", "hook onTimer direct same,same", "hook onTimer none", "call Quest.getPartyMembers",
+		// The reference writes the ends of its post range in its loop and range checks; Go names
+		// each once.
+		"count 31488 3:1", "count 31493 3:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

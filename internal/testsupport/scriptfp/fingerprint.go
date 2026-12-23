@@ -39,6 +39,9 @@ type Fingerprint struct {
 	Numbers []string
 	Strings []string
 	Chars   []string
+	// IDs counts, per NPC id, the number literals outside the class's event
+	// registrations (see isNPCID).
+	IDs map[string]int
 	// Calls counts the call sites of each engine call, keyed by its
 	// census row ("Owner.method", "Owner.new" for a constructor,
 	// "?.method" for a call whose target was not found).
@@ -97,6 +100,7 @@ func (tr *tree) fingerprint(f *javaFile) (Fingerprint, error) {
 
 	numbers, strs, chars := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	p := &javaParser{f: f}
+	registers := registrationTokens(f)
 	for i := 0; i < len(f.toks); i++ {
 		t := f.toks[i]
 		switch {
@@ -105,6 +109,12 @@ func (tr *tree) fingerprint(f *javaFile) (Fingerprint, error) {
 		case t.kind == tokInt || t.kind == tokFloat:
 			if t.text != "0" && t.text != "1" {
 				numbers[t.text] = true
+			}
+			if !registers[i] && isNPCID(t.text) {
+				if fp.IDs == nil {
+					fp.IDs = map[string]int{}
+				}
+				fp.IDs[t.text]++
 			}
 		case t.kind == tokString && t.text != "":
 			strs[t.text] = true
@@ -216,6 +226,13 @@ func Render(fps []Fingerprint) []byte {
 		if len(fp.Numbers) > 0 {
 			b.WriteString("  numbers " + strings.Join(fp.Numbers, " ") + "\n")
 		}
+		if len(fp.IDs) > 0 {
+			b.WriteString("  ids")
+			for _, id := range sortNumbers(slices.Collect(maps.Keys(fp.IDs))) {
+				fmt.Fprintf(&b, " %s:%d", id, fp.IDs[id])
+			}
+			b.WriteByte('\n')
+		}
 		for _, s := range fp.Strings {
 			b.WriteString("  string " + strconv.Quote(s) + "\n")
 		}
@@ -256,6 +273,16 @@ func Parse(data []byte) ([]Fingerprint, error) {
 		switch field {
 		case "numbers":
 			fp.Numbers = strings.Fields(value)
+		case "ids":
+			fp.IDs = map[string]int{}
+			for _, pair := range strings.Fields(value) {
+				id, count, _ := strings.Cut(pair, ":")
+				written, err := strconv.Atoi(count)
+				if err != nil {
+					return nil, fmt.Errorf("scriptfp: line %d: %w", n, err)
+				}
+				fp.IDs[id] = written
+			}
 		case "string", "char":
 			s, err := strconv.Unquote(value)
 			if err != nil {

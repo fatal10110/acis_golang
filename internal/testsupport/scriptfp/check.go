@@ -19,6 +19,9 @@ const helperOwner = "Quest"
 // difference, sorted:
 //
 //   - a distinctive literal (number, string, char) on one side only;
+//   - an NPC id the reference writes outside event registrations and the
+//     package holds, which the package writes outside them a different number
+//     of times;
 //   - an engine call of the classes with no Go name in apimap.txt, exempt
 //     from the API freeze, or whose Go name (any of them, for a row with
 //     several) the package never calls; a Go call mapped from a Quest helper
@@ -29,7 +32,9 @@ const helperOwner = "Quest"
 //
 // exempt lists problem keys to accept, written as the problem starts:
 // `number 906`, `string "x"`, `char "x"`, `call Quest.giveItems`,
-// `hook onTalk none`. An exemption that matches nothing is reported.
+// `hook onTalk none`, and `count 30048 2:1` for an id the reference writes
+// twice and the package once, which holds for those counts only. An exemption
+// that matches nothing is reported.
 //
 // Test files of the package are not read.
 func Check(dir string, classes []string, exempt ...string) ([]string, error) {
@@ -55,6 +60,7 @@ func check(ref map[string]Fingerprint, amap map[string]string, dir string, class
 
 	numbers, strs, chars := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	calls := map[string]bool{}
+	ids := map[string]int{}
 	var hooks []string
 	for _, class := range classes {
 		fp, ok := ref[class]
@@ -69,6 +75,9 @@ func check(ref map[string]Fingerprint, amap map[string]string, dir string, class
 		}
 		for _, c := range fp.Chars {
 			chars[c] = true
+		}
+		for id, n := range fp.IDs {
+			ids[id] += n
 		}
 		for row := range fp.Calls {
 			calls[row] = true
@@ -103,6 +112,13 @@ func check(ref map[string]Fingerprint, amap map[string]string, dir string, class
 	diffSets("number", numbers, pkg.numbers, false)
 	diffSets("string", strs, pkg.strs, true)
 	diffSets("char", chars, pkg.chars, true)
+	for _, id := range sortNumbers(slices.Collect(maps.Keys(ids))) {
+		// An id the package holds nowhere is the difference reported above.
+		if want, got := ids[id], pkg.ids[id]; pkg.numbers[id] && got != want {
+			add(fmt.Sprintf("count %s %d:%d", id, want, got),
+				"is the number of times the reference and the Go package write the id outside event registrations")
+		}
+	}
 
 	for _, row := range sortedKeys(calls) {
 		goName, ok := amap[row]

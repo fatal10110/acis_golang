@@ -10,7 +10,11 @@ import (
 // TestQ023MatchesReferenceFingerprints compares the package with the reference
 // class: literals, engine calls and hook shapes.
 func TestQ023MatchesReferenceFingerprints(t *testing.T) {
-	problems, err := scriptfp.Check("q023", []string{"quest.Q023_LidiasHeart"})
+	problems, err := scriptfp.Check("q023", []string{"quest.Q023_LidiasHeart"},
+		// The reference writes the ghost's id as a constant and again as a number where it spawns
+		// it; Go names it once.
+		"count 31524 2:1",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

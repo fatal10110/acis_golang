@@ -11,7 +11,11 @@ import (
 // class: literals, engine calls and hook shapes.
 func TestQ371MatchesReferenceFingerprints(t *testing.T) {
 	// The 3 read is the capacity hint of the reference's chance table.
-	problems, err := scriptfp.Check("q371", []string{"quest.Q371_ShriekOfGhosts"}, "number 3")
+	problems, err := scriptfp.Check("q371", []string{"quest.Q371_ShriekOfGhosts"}, "number 3",
+		// The last row of the reference's drop table is the default case of the Go chance switch,
+		// so its id is not written there.
+		"count 20824 1:0",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
