@@ -376,7 +376,8 @@ retry cannot undo the edit; the writers outside that path are #5619. Pinned by `
 `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
 **Parity exception: a failed clan, castle, siege, clan hall, manor, couple, community board,
-relation, petition, scheme, pet, shortcut, recipe, tutorial memo, learned skill, skill state or admin
+relation, petition, scheme, pet, raid point, cursed weapon, festival, fishing championship, Seven
+Signs, spawn row, merchant stock, shortcut, recipe, tutorial memo, learned skill, skill state or admin
 character edit write is held and retried** (#5734). The reference runs these
 statements as the change is made, logs a failure and drops it, so memory keeps a change the next
 restart loses. Go queues them on the persistence lanes; one that fails its three attempts is held by
@@ -391,18 +392,24 @@ negative slot or action id, which stays on the bar for the session. A couple's i
 once its row's delete has landed, and the adena a clan hall refunds is paid once the row it settles
 is written, however late. The close is bounded: a write that fails its last attempt, or that the
 budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a newer
-save of the character stores the level alone, since that save carries the SP. Every write of a pets
-row, its autosave included, is queued this way on the control item's lane, so none lands ahead of an
-older held one; until they land, a summon restores the pet as they leave its row, and a new pet name
-stays taken. A destroyed collar's pets row is deleted once more behind them. A paid skill held over
-a newer save of the character stores the skill alone, as the paid clan level-up does. An autosave and
-an admin full save run the character's held writes first and leave the skill state out while one still
-fails, since an older copy of it may be among them. Rows are not read or deleted past a held write:
-while one of the character still fails, a selection answers with the character list, a class change
-ends with its closing `ActionFailed` and no class changed, an immediate deletion fails with
-deletion-failed, and a deletion that falls due leaves the character out of the list and purges it with a
-later one. An offline `//set access` level that has to be held, refused itself or behind an older
-save or write of the character, is answered then and still lands later. Pinned by
+save of the character stores the level alone, since that save carries the SP; a cursed weapon's
+release held over a newer save of the whole row takes the weapon and leaves the karma and PK kills.
+Every write of a pets row, its autosave included, is queued this way on the control item's lane, so
+none lands ahead of an older held one; until they land, a summon restores the pet as they leave its
+row, and a new pet name stays taken. A destroyed collar's pets row is deleted once more behind them.
+The game-wide services share one lane but hold their writes apart, each under its own owner id
+(`persist.RaidPointsOwner` and the ids after it). Their saves of whole state (festival, fishing, Seven
+Signs, spawn rows) store it as it stands when they run; a Seven Signs period change goes on after its
+save's first attempt, once; and `//reload buylist` is refused while a stock row is held, since the
+rows it reads would lack it. A paid skill held over a newer save of the character stores the skill
+alone, as the paid clan level-up does. An autosave and an admin full save run the character's held
+writes first and leave the skill state out while one still fails, since an older copy of it may be
+among them. Rows are not read or deleted past a held write: while one of the character still fails, a
+selection answers with the character list, a class change ends with its closing `ActionFailed` and no
+class changed, an immediate deletion fails with deletion-failed, and a deletion that falls due leaves
+the character out of the list and purges it with a later one. An offline `//set access` level that has
+to be held, refused itself or behind an older save or write of the character, is answered then and
+still lands later. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),
@@ -414,8 +421,11 @@ save or write of the character, is answered then and still lands later. Pinned b
 `tests/character/held_writes_test.go`, `tests/duel/held_state_test.go`,
 `tests/skills/held_paid_skill_test.go`, `tests/items/held_recipe_writes_test.go`,
 `tests/npcs/held_class_change_test.go`, `tests/admin/held_edits_test.go`,
-`TestHeldPlayerWritesRunAgain` (`data/sql`) and
-`TestHeldWritesLandAtShutdown` (`tests/lifecycle`).
+`TestHeldPlayerWritesRunAgain` (`data/sql`),
+`TestHeldWritesLandAtShutdown` (`tests/lifecycle`), and for the services
+`tests/lifecycle/held_service_writes_test.go`, `tests/npcs/held_spawn_stock_test.go`,
+`tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go` and
+`TestHeldServiceWritesRunAgain` (`data/sql`).
 
 **Parity exception: an unread skill state is never overwritten** (#5075). When the read of a
 character's saved effects and reuse timers fails at selection or at a class change, the reference logs

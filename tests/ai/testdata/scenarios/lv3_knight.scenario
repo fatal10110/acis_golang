@@ -5,6 +5,8 @@
 # The defence mode here is the slow self cast 4687 rather than the shipped 4517: that one lands the moment
 # it starts, so a loaded wall clock finishes it, and drops its desire, before the hit's own packets and desires
 # are read. The cast ends 4 s after the hit, 1 s before the timer, and the 5 s read follows the timer.
+# The 5 s steps rely on the slow cast ending about a second before the timer, which only the driven clock holds to.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc

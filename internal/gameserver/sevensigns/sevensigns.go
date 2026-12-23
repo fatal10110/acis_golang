@@ -188,9 +188,6 @@ const (
 	soundDusk    = "SSQ_Dusk_01"
 )
 
-// saveTimeout bounds the save that follows each period change.
-const saveTimeout = 10 * time.Second
-
 // Festival is the Festival of Darkness as the period changes drive it.
 // Its methods are called without the state's lock held. A method taking
 // then calls it once, from any goroutine, when what it started is done.
@@ -333,7 +330,9 @@ func (s *State) Start() {
 // period, but neither expels, shows the sky, swaps the NPC groups nor
 // re-arms. Once Stop returns before ctx ends, the period changes neither
 // post to a queue nor write; past it, the change under way may still save.
-// It must not run on the state's queue.
+// A period change's save the database refused is not waited for: the writer
+// keeps it and runs it again, storing the state as it stands then. Stop must
+// not run on the state's queue.
 func (s *State) Stop(ctx context.Context) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -469,21 +468,28 @@ func (s *State) advance() {
 }
 
 // save settles the castles and saves the period change on the writer;
-// once written, the change continues on the queue. The save runs even
-// when Stop arrived meanwhile, so the stored period matches the one in
-// memory.
+// after the save's first attempt, landed or not, the change continues on the
+// queue, once. A save that fails is held and run again until it lands
+// (persist.QueueWrite), each time with the state as it stands then, so a late
+// one puts nothing older back. The save runs even when Stop arrived meanwhile,
+// so the stored period matches the one in memory.
 func (s *State) save(t *transition) {
 	s.settleCastles(t.ended, t.castles, t.strifeOwner)
-	job := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
-		defer cancel()
-		if err := s.Save(ctx); err != nil {
-			s.log.Error().Err(err).Int("cycle", t.cycle).Str("period", t.period.String()).Msg("save seven signs")
-		}
-		s.post(func() { s.expel(t) })
+	proceed := sync.OnceFunc(s.onQueue(func() { s.expel(t) }))
+	save := func(ctx context.Context) error {
+		defer proceed()
+		return s.Save(ctx)
 	}
-	if s.writes == nil || !s.writes.Enqueue(persist.ServiceOwner, job) {
-		job()
+	const what = "save seven signs"
+	log := s.log.With().Int("cycle", t.cycle).Str("period", t.period.String()).Logger()
+	if !persist.QueueWrite(s.writes, persist.SevenSignsOwner, log, what, save) {
+		persist.QueueWrite(nil, persist.SevenSignsOwner, log, what, save)
+		return
+	}
+	// Behind a held save this one waits without running, for as long as the
+	// database refuses the older one: the change does not wait with it.
+	if s.writes != nil && !s.writes.Enqueue(persist.SevenSignsOwner, proceed) {
+		proceed()
 	}
 }
 

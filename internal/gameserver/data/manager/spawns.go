@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
@@ -30,21 +31,25 @@ type spawnRowQueue interface {
 	Flush(ctx context.Context, ownerIDs ...int32) error
 }
 
-// spawnWriteLane is the persistence owner every row write is queued under,
-// so the writes of one row land in the order they were made, and no
-// player's saves wait behind them.
-const spawnWriteLane = persist.ServiceOwner
-
-// SpawnRowWriteTimeout bounds one row write.
-const SpawnRowWriteTimeout = 10 * time.Second
-
 // rowWrites writes a row on the persistence queue as soon as its death,
 // respawn deadline or db value changes, so a stop without the shutdown save
-// keeps it.
+// keeps it. A spawn list that replaces another takes its rowWrites over.
 type rowWrites struct {
 	store spawnRowStore
 	queue spawnRowQueue
 	log   zerolog.Logger
+	// list is the spawn list in use, whose rows every write stores.
+	list atomic.Pointer[Spawns]
+}
+
+// queueWrite queues save on the spawn rows' lane. A save that keeps failing is
+// held and run again until it lands (persist.QueueWrite). It is given the
+// spawn list in use as it runs, so a late one, even one a replaced list
+// queued, stores nothing older than the rows already there.
+func (w *rowWrites) queueWrite(log zerolog.Logger, what string, save func(context.Context, *Spawns) error) {
+	persist.RetryWrite(w.queue, persist.SpawnRowsOwner, log, what, func(ctx context.Context) error {
+		return save(ctx, w.list.Load())
+	})
 }
 
 // Spawns combines the static spawnlist table with dynamic DB-backed state.
@@ -259,9 +264,12 @@ func (s *Spawns) WriteRows(store spawnRowStore, queue spawnRowQueue, log zerolog
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.writes = &rowWrites{store: store, queue: queue, log: log}
+	s.writes.list.Store(s)
 }
 
-// writeRowsLike makes s write its rows the way from does.
+// writeRowsLike makes s write its rows the way from does, in place of from:
+// the row writes from queued that have yet to land store s's rows. Call it as
+// s replaces from.
 func (s *Spawns) writeRowsLike(from *Spawns) {
 	if from == nil || from == s {
 		return
@@ -272,6 +280,9 @@ func (s *Spawns) writeRowsLike(from *Spawns) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.writes = writes
+	if writes != nil {
+		writes.list.Store(s)
+	}
 }
 
 // write queues a write of the row name. The job reads the row when it runs,
@@ -284,16 +295,13 @@ func (s *Spawns) write(name string) {
 	if w == nil {
 		return
 	}
-	w.queue.Enqueue(spawnWriteLane, func() {
-		row, ok := s.State(name)
+	log := w.log.With().Str("spawn", name).Logger()
+	w.queueWrite(log, "save spawn data row", func(ctx context.Context, list *Spawns) error {
+		row, ok := list.State(name)
 		if !ok {
-			return
+			return nil
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), SpawnRowWriteTimeout)
-		defer cancel()
-		if err := w.store.SaveState(ctx, row); err != nil {
-			w.log.Error().Err(err).Str("spawn", name).Msg("save spawn data row")
-		}
+		return w.store.SaveState(ctx, row)
 	})
 }
 
@@ -307,17 +315,14 @@ func (s *Spawns) writeAll() {
 	if w == nil {
 		return
 	}
-	w.queue.Enqueue(spawnWriteLane, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), SpawnRowWriteTimeout)
-		defer cancel()
-		if err := s.Save(ctx, w.store); err != nil {
-			w.log.Error().Err(err).Msg("save spawn data")
-		}
+	w.queueWrite(w.log, "save spawn data", func(ctx context.Context, list *Spawns) error {
+		return list.Save(ctx, w.store)
 	})
 }
 
-// FlushRowWrites waits until every row write queued so far has landed, or
-// ctx ends.
+// FlushRowWrites waits until every row write queued so far has run, or ctx
+// ends. One the database keeps refusing stays held after one more attempt and
+// is no error: a Save of the whole list then stores what it would have.
 func (s *Spawns) FlushRowWrites(ctx context.Context) error {
 	s.mu.Lock()
 	w := s.writes
@@ -325,7 +330,7 @@ func (s *Spawns) FlushRowWrites(ctx context.Context) error {
 	if w == nil {
 		return nil
 	}
-	return w.queue.Flush(ctx, spawnWriteLane)
+	return w.queue.Flush(ctx, persist.SpawnRowsOwner)
 }
 
 // Save persists initialized dynamic state rows through store. The rows are

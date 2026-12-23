@@ -14,15 +14,20 @@ import (
 // laneOwners is one owner id per lane, the service lane's last.
 var laneOwners = []int32{0, 1, 2, 3, ServiceOwner}
 
-// Only ServiceOwner reaches the service lane; every other id keeps the lane
-// its value modulo the owner lanes gives it, so the ids 0 mod 4 stay on
+// Only the services' ids reach the service lane; every other id keeps the
+// lane its value modulo the owner lanes gives it, so the ids 0 mod 4 stay on
 // lane 0 and share nothing with the game-wide services.
 func TestServiceOwnerHasALaneOfItsOwn(t *testing.T) {
 	service := LaneIndex(ServiceOwner)
 	if service != Lanes-1 {
 		t.Fatalf("LaneIndex(ServiceOwner) = %d, want the last lane %d", service, Lanes-1)
 	}
-	ids := []int32{0, 1, 2, 3, 4, 100, 0x10000000, 0x10000004, math.MaxInt32, -1, -4, math.MinInt32 + 1, math.MinInt32 + 4}
+	for _, id := range []int32{RaidPointsOwner, CursedWeaponsOwner, FestivalOwner, FishingOwner, SevenSignsOwner, SpawnRowsOwner, BuyListStockOwner} {
+		if got := LaneIndex(id); id == ServiceOwner || got != service {
+			t.Fatalf("LaneIndex(%d) = %d, want an id of its own on the service lane %d", id, got, service)
+		}
+	}
+	ids := []int32{0, 1, 2, 3, 4, 100, 0x10000000, 0x10000004, math.MaxInt32, -1, -4, serviceOwnersEnd, serviceOwnersEnd + 3}
 	for i := range int32(1024) {
 		ids = append(ids, i, 0x10000000+i)
 	}
@@ -88,5 +93,31 @@ func TestServiceLaneHoldsNoOwner(t *testing.T) {
 	defer mu.Unlock()
 	if want := []string{"nobles", "election", "status"}; !slices.Equal(order, want) {
 		t.Fatalf("service jobs ran %q, want %q", order, want)
+	}
+}
+
+// A service's held write keeps its own later writes waiting, and neither
+// another service's nor a plain job of the lane; Holds names the one owner.
+func TestServicesHoldTheirWritesApart(t *testing.T) {
+	w := New(zerolog.Nop())
+	defer w.Close(context.Background())
+	store := &flakyStore{refused: "points 1"}
+
+	RetryWrite(w, RaidPointsOwner, zerolog.Nop(), "points", store.write("points 1"))
+	RetryWrite(w, RaidPointsOwner, zerolog.Nop(), "points", store.write("points 2"))
+	RetryWrite(w, BuyListStockOwner, zerolog.Nop(), "stock", store.write("stock"))
+	ServiceWrite(w, zerolog.Nop(), "nobles", store.write("nobles"))
+	drainLanes(t, w)
+	store.assertLanded(t, "stock", "nobles")
+	if !w.Holds(RaidPointsOwner) || w.Holds(BuyListStockOwner) || w.Holds(ServiceOwner) {
+		t.Fatalf("held: points %v stock %v service %v, want the points alone", w.Holds(RaidPointsOwner), w.Holds(BuyListStockOwner), w.Holds(ServiceOwner))
+	}
+
+	store.set(0, "")
+	w.RetryHeld()
+	drainLanes(t, w)
+	store.assertLanded(t, "stock", "nobles", "points 1", "points 2")
+	if w.Holds(RaidPointsOwner) {
+		t.Fatal("the points are still held after they landed")
 	}
 }

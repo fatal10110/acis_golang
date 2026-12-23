@@ -289,10 +289,11 @@ func (l *GameClientLink) holdCharacterWrite(objectID int32, what string, write f
 // it was held. That save carries the newer value of every column it stores.
 func (l *GameClientLink) savedSince(objectID int32) func() bool {
 	held := l.charSaves
-	// Only objectID's lane touches it, once this job is queued.
-	var saves uint64
-	if !l.persist.Enqueue(objectID, func() { saves = held.Landed(objectID) }) {
-		saves = held.Landed(objectID)
+	// made is the newest save older than the write; only objectID's lane
+	// touches it, once this job is queued.
+	var made uint64
+	if !l.persist.Enqueue(objectID, func() { made = held.Made(objectID) }) {
+		made = held.Made(objectID)
 	}
-	return func() bool { return held.Landed(objectID) != saves }
+	return func() bool { return held.Saved(objectID) > made }
 }

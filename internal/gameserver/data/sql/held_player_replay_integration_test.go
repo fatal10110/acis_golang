@@ -16,8 +16,8 @@ import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// tableRows reads every row query selects, as text.
-func tableRows(t *testing.T, db *sql.DB, query string) [][]string {
+// heldRowsText reads every row query selects, as text.
+func heldRowsText(t *testing.T, db *sql.DB, query string) [][]string {
 	t.Helper()
 	rows, err := db.QueryContext(context.Background(), query)
 	if err != nil {
@@ -115,18 +115,18 @@ func TestHeldPlayerWritesRunAgain(t *testing.T) {
 		{"sex", row, func() error { return chars.SetSex(ctx, id, 1) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			before := tableRows(t, db, tc.rows)
+			before := heldRowsText(t, db, tc.rows)
 			if err := tc.run(); err != nil {
 				t.Fatalf("first run: %v", err)
 			}
-			first := tableRows(t, db, tc.rows)
+			first := heldRowsText(t, db, tc.rows)
 			if reflect.DeepEqual(first, before) {
 				t.Fatalf("the first run changed nothing: %v", first)
 			}
 			if err := tc.run(); err != nil {
 				t.Fatalf("second run: %v", err)
 			}
-			if second := tableRows(t, db, tc.rows); !reflect.DeepEqual(second, first) {
+			if second := heldRowsText(t, db, tc.rows); !reflect.DeepEqual(second, first) {
 				t.Fatalf("rows after the second run = %v, want %v", second, first)
 			}
 		})

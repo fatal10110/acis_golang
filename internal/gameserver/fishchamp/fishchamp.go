@@ -28,10 +28,6 @@ import (
 // TaskTimeout bounds one database read or write.
 const TaskTimeout = persist.ServiceTaskTimeout
 
-// writeLane is the persistence owner every championship save is queued
-// under, the game-wide services' own lane.
-const writeLane = persist.ServiceOwner
-
 const (
 	// Places is how many fishers stand in a ranking and win a prize.
 	Places = 5
@@ -404,7 +400,10 @@ func (c *Championship) Claim(ctx context.Context, name string) ([]int32, error) 
 		for _, e := range claimed {
 			e.Reward = RewardUnclaimed
 		}
-		c.mu.Unlock()
+		// A queued or held save may have stored the claim meanwhile, or the
+		// failed one landed unreported.
+		c.queueSave()
+		c.unlock()
 		return nil, err
 	}
 	return paid, nil
@@ -482,7 +481,10 @@ func (c *Championship) unlock() {
 }
 
 // enqueueSave queues a save of the championship unless one is queued that
-// has yet to take its state. Runs without mu.
+// has yet to take its state. A save that keeps failing is held and run again
+// until it lands, each time with the state as it stands then; it has taken a
+// state once it ran, so a change made while it is held queues another save
+// behind it, whose turn runs the held one at once. Runs without mu.
 func (c *Championship) enqueueSave() {
 	if c.writes == nil || c.store == nil {
 		return
@@ -494,7 +496,7 @@ func (c *Championship) enqueueSave() {
 	if pending {
 		return
 	}
-	if !c.writes.Enqueue(writeLane, persist.ServiceJob(c.log, "fishing championship: save", c.save)) {
+	if !persist.QueueWrite(c.writes, persist.FishingOwner, c.log, "fishing championship: save", c.save) {
 		c.mu.Lock()
 		c.savePending = false
 		c.mu.Unlock()
