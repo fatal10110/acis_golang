@@ -33,6 +33,7 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
@@ -282,7 +283,7 @@ type PlayerConfig struct {
 	// whole with the rest: the rates, the auto-loot, the party range party
 	// loot reads too, and the multiple item drop rule every item creation
 	// reads. Nil leaves the ones in force as they are.
-	KillRewards *manager.KillRewardSettings
+	KillRewards *killreward.Settings
 	// Events, when set, are the event settings the event quests read, put
 	// in force whole with the rest. Nil leaves the ones in force as they
 	// are.
@@ -385,7 +386,7 @@ type GameClientLink struct {
 	playerRules *player.RuleBook
 	// killRewards holds the kill reward settings in force, shared with the
 	// kill rewards and the scripts; //reload config sets them whole.
-	killRewards *manager.KillRewardBook
+	killRewards *killreward.Book
 	// events holds the event settings in force, shared with the scripts;
 	// //reload config sets them whole.
 	events *script.EventBook
@@ -821,7 +822,7 @@ type GameClientLinkConfig struct {
 	// KillRewards holds the kill reward settings in force, the same book
 	// the kill rewards and the scripts read; nil gives the link its own,
 	// holding PlayerConfig.KillRewards or else the zero settings.
-	KillRewards *manager.KillRewardBook
+	KillRewards *killreward.Book
 	// Events holds the event settings in force, the same book the scripts
 	// read; nil gives the link its own, holding PlayerConfig.Events or
 	// else the shipped settings.
@@ -962,7 +963,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.playerRules = player.NewRuleBook(link.characterRules(&playerConfig))
 	link.killRewards = cfg.KillRewards
 	if link.killRewards == nil {
-		link.killRewards = manager.NewKillRewardBook(manager.KillRewardSettings{})
+		link.killRewards = killreward.NewBook(killreward.Settings{})
 	}
 	if playerConfig.KillRewards != nil {
 		link.killRewards.Set(*playerConfig.KillRewards)

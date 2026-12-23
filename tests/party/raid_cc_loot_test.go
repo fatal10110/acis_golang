@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	playermodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -73,7 +73,7 @@ type fakeChannels struct {
 	byPlayer map[int32]*fakeChannel
 }
 
-func (f *fakeChannels) LootChannel(playerID int32) (gamemanager.LootChannel, bool) {
+func (f *fakeChannels) LootChannel(playerID int32) (killreward.LootChannel, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	c, ok := f.byPlayer[playerID]
@@ -101,7 +101,7 @@ func bootCCLoot(t *testing.T) (*group, *fakeChannels) {
 	t.Helper()
 	channels := &fakeChannels{byPlayer: map[int32]*fakeChannel{}}
 	g := bootGroup(t, []seat{{"Leader", 40}, {"Member", 40}, {"Rival", 40}, {"Other", 40}},
-		gameservertest.WithLootChannels(func(gamemanager.LootChannels) gamemanager.LootChannels { return channels }))
+		gameservertest.WithLootChannels(func(killreward.LootChannels) killreward.LootChannels { return channels }))
 	return g, channels
 }
 

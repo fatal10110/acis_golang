@@ -1,4 +1,4 @@
-package manager
+package killreward
 
 import (
 	"errors"
@@ -24,12 +24,6 @@ const (
 	regularLootProtection = 15 * time.Second
 	raidLootProtection    = 300 * time.Second
 )
-
-// groundPlacer drops a rolled item into the visible world. Satisfied by
-// *task.GroundItems.
-type groundPlacer interface {
-	Drop(ground *grounditem.Item, opts task.DropOptions)
-}
 
 // rewardItemReceiver takes auto-looted items straight into its inventory.
 // RewardItemFits is the slot check an auto-loot must pass first; an item
@@ -63,12 +57,12 @@ type raidDropAnnouncer interface {
 	AnnounceRaidDrop(itemID int32, count int)
 }
 
-// KillReward rolls and places the item, spoil, and manually-picked-up herb
+// dropRoll rolls and places the item, spoil, and manually-picked-up herb
 // rewards for one NPC template's death, at a fixed drop location.
 //
 // Experience and SP are granted by the higher-level death rewarder, which
 // owns damage attribution and victim level.
-type KillReward struct {
+type dropRoll struct {
 	categories      []item.DropCategory
 	pool            *item.SpoilPool
 	levelMultiplier float64
@@ -77,9 +71,9 @@ type KillReward struct {
 	autoLootItems   bool
 	autoLootHerbs   bool
 
-	ids    idAllocator
+	ids    IDAllocator
 	items  *item.Table
-	ground groundPlacer
+	ground GroundPlacer
 	geo    move.Geo
 
 	x, y, z, heading int
@@ -109,7 +103,7 @@ type KillReward struct {
 // errUnknownDropItem is a rolled item id the item table does not hold.
 var errUnknownDropItem = errors.New("unknown item id")
 
-// NewKillReward returns a Rewarder that rolls categories against pool and
+// newDropRoll returns a Rewarder that rolls categories against pool and
 // rates, then places the results on the ground at (x, y, z, heading).
 // levelMultiplier is the caller-resolved drop-rate penalty for the
 // killer/monster level gap (see item.LevelPenaltyMultiplier); pool may be
@@ -117,8 +111,8 @@ var errUnknownDropItem = errors.New("unknown item id")
 // nearby observers see the loot fall from its corpse. geo scatters each
 // stack around (x, y, z) and validates the result against geodata; a nil
 // geo drops every stack at the exact corpse position instead.
-func NewKillReward(categories []item.DropCategory, pool *item.SpoilPool, levelMultiplier float64, raid bool, rates item.Rates, autoLootItems, autoLootHerbs bool, ids idAllocator, items *item.Table, ground groundPlacer, geo move.Geo, x, y, z, heading int, dropperID int32) *KillReward {
-	return &KillReward{
+func newDropRoll(categories []item.DropCategory, pool *item.SpoilPool, levelMultiplier float64, raid bool, rates item.Rates, autoLootItems, autoLootHerbs bool, ids IDAllocator, items *item.Table, ground GroundPlacer, geo move.Geo, x, y, z, heading int, dropperID int32) *dropRoll {
+	return &dropRoll{
 		categories:      categories,
 		pool:            pool,
 		levelMultiplier: levelMultiplier,
@@ -141,7 +135,7 @@ func NewKillReward(categories []item.DropCategory, pool *item.SpoilPool, levelMu
 // From sets where the drop comes from, so a partied receiver's auto-looted
 // items follow its party's loot rule among the members in party range of
 // origin. It returns k.
-func (k *KillReward) From(origin party.LootOrigin) *KillReward {
+func (k *dropRoll) From(origin party.LootOrigin) *dropRoll {
 	k.origin = origin
 	return k
 }
@@ -150,21 +144,21 @@ func (k *KillReward) From(origin party.LootOrigin) *KillReward {
 // non-stackable item rolled with a count above one falls as that many
 // ground items, or is auto-looted as that many instances, or as a single
 // one either way. It returns k.
-func (k *KillReward) MultipleItemDrop(enabled bool) *KillReward {
+func (k *dropRoll) MultipleItemDrop(enabled bool) *dropRoll {
 	k.multipleItemDrop = enabled
 	return k
 }
 
 // LogTo sets the logger that takes a line for each rolled item this reward
 // cannot place, naming the dying NPC's template npcID. It returns k.
-func (k *KillReward) LogTo(log *zerolog.Logger, npcID int) *KillReward {
+func (k *dropRoll) LogTo(log *zerolog.Logger, npcID int) *dropRoll {
 	k.log, k.npcID = log, npcID
 	return k
 }
 
 // AnnounceTo sets who names each item a raid kill drops or auto-loots to
 // the boss's observers; it has no effect on a non-raid kill. It returns k.
-func (k *KillReward) AnnounceTo(announcer raidDropAnnouncer) *KillReward {
+func (k *dropRoll) AnnounceTo(announcer raidDropAnnouncer) *dropRoll {
 	k.announcer = announcer
 	return k
 }
@@ -174,7 +168,7 @@ func (k *KillReward) AnnounceTo(announcer raidDropAnnouncer) *KillReward {
 // directly to the killer's inventory, one category roll at a time in
 // category order. An auto-looted herb is consumed instantly instead:
 // herbs never occupy an inventory slot.
-func (k *KillReward) CalculateRewards(killer attackable.Combatant) {
+func (k *dropRoll) CalculateRewards(killer attackable.Combatant) {
 	receiver, isPlayer := killer.(rewardItemReceiver)
 	if isPlayer {
 		// Only a Playable kill gets its drop reserved: the killer must
@@ -197,7 +191,7 @@ func (k *KillReward) CalculateRewards(killer attackable.Combatant) {
 
 // herb hands a herb category's pickup to killer, or leaves it on the
 // ground.
-func (k *KillReward) herb(killer attackable.Combatant, receiver rewardItemReceiver, d item.KillDrop) {
+func (k *dropRoll) herb(killer attackable.Combatant, receiver rewardItemReceiver, d item.KillDrop) {
 	if d.AutoLoot {
 		// A herb is consumed or it is left on the ground for another
 		// attempt; it never occupies an inventory slot, since it carries
@@ -216,14 +210,14 @@ func (k *KillReward) herb(killer attackable.Combatant, receiver rewardItemReceiv
 
 // isHerb reports whether itemID's template is a herb. Herb handling follows
 // the template's etc type, not the drop category the item was rolled from.
-func (k *KillReward) isHerb(itemID int32) bool {
+func (k *dropRoll) isHerb(itemID int32) bool {
 	tmpl, ok := k.items.Get(itemID)
 	return ok && tmpl.EtcItem != nil && tmpl.EtcItem.Type == item.EtcItemHerb
 }
 
 // consumeHerb hands itemID to killer for instant consumption and reports
 // whether a consumer was there to take it.
-func (k *KillReward) consumeHerb(killer attackable.Combatant, itemID int32) bool {
+func (k *dropRoll) consumeHerb(killer attackable.Combatant, itemID int32) bool {
 	consumer, ok := killer.(herbReceiver)
 	if !ok {
 		return false
@@ -234,7 +228,7 @@ func (k *KillReward) consumeHerb(killer attackable.Combatant, itemID int32) bool
 // autoLoot takes an auto-looted item into the receiver's inventory, or
 // through its party's loot rule when it is in one. The receiver's own room
 // for it decides either way.
-func (k *KillReward) autoLoot(receiver rewardItemReceiver, itemID int32, count int) bool {
+func (k *dropRoll) autoLoot(receiver rewardItemReceiver, itemID int32, count int) bool {
 	if receiver == nil || count <= 0 || !receiver.RewardItemFits(itemID, count) {
 		return false
 	}
@@ -247,7 +241,7 @@ func (k *KillReward) autoLoot(receiver rewardItemReceiver, itemID int32, count i
 	return k.addToInventory(receiver, itemID, count)
 }
 
-func (k *KillReward) addToInventory(receiver rewardItemReceiver, itemID int32, count int) bool {
+func (k *dropRoll) addToInventory(receiver rewardItemReceiver, itemID int32, count int) bool {
 	if receiver == nil || count <= 0 {
 		return false
 	}
@@ -267,7 +261,7 @@ func (k *KillReward) addToInventory(receiver rewardItemReceiver, itemID int32, c
 // rest of that roll, logged once, rather than failing the whole reward,
 // since CalculateRewards has no error return to report a partial failure
 // through.
-func (k *KillReward) drop(itemID int32, count int) {
+func (k *dropRoll) drop(itemID int32, count int) {
 	if count <= 0 {
 		return
 	}
@@ -295,7 +289,7 @@ func (k *KillReward) drop(itemID int32, count int) {
 
 // logSkipped logs the count units of itemID a drop could not place, and
 // why.
-func (k *KillReward) logSkipped(err error, itemID int32, count int) {
+func (k *dropRoll) logSkipped(err error, itemID int32, count int) {
 	if k.log == nil {
 		return
 	}
@@ -305,7 +299,7 @@ func (k *KillReward) logSkipped(err error, itemID int32, count int) {
 
 // place drops one ground item of tmpl holding count units, scattered
 // around the corpse on its own, or reports why it could not.
-func (k *KillReward) place(tmpl *item.Template, count int) error {
+func (k *dropRoll) place(tmpl *item.Template, count int) error {
 	id, err := k.ids.NextID()
 	if err != nil {
 		return fmt.Errorf("allocate object id: %w", err)

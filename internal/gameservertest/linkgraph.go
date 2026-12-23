@@ -23,6 +23,7 @@ import (
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/augmentation"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -428,7 +429,7 @@ func (b *bootLink) journalSeam() fx.Option {
 // random source, item ids and zones the suites set, and the engine queue's
 // clock. The residences are bound once the link's configuration has them.
 func (b *bootLink) envSeam() fx.Option {
-	return fx.Decorate(func(journals *script.Quests, rewards gamemanager.KillRewardConfig, spawner *script.Spawner, state *world.State, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, events *script.EventBook, rates *script.RateBook, engine app.ScriptEngine) *script.Env {
+	return fx.Decorate(func(journals *script.Quests, rewards killreward.Config, spawner *script.Spawner, state *world.State, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, events *script.EventBook, rates *script.RateBook, engine app.ScriptEngine) *script.Env {
 		so := b.o.scriptHelpers()
 		env := &script.Env{
 			Quests:     journals,
@@ -472,7 +473,7 @@ func (b *bootLink) npcSeam() fx.Option {
 			ai = task.NewAI(state, log)
 		}
 		decay = cmp.Or(o.decay, decay)
-		rewards := gamemanager.KillRewardSettings{Rates: o.npcDropRates, PartyRange: cmp.Or(o.partyRange, fixturePartyRange), RateXP: 1, RateSP: 1}
+		rewards := killreward.Settings{Rates: o.npcDropRates, PartyRange: cmp.Or(o.partyRange, fixturePartyRange), RateXP: 1, RateSP: 1}
 		now := time.Now
 		if q := exec.(*queues); q.inline != nil {
 			now = q.inline.Now
@@ -494,7 +495,7 @@ func (b *bootLink) npcSeam() fx.Option {
 			Spawner:      spawner,
 			AI:           ai,
 			Decay:        decay,
-			Rewards:      gamemanager.KillRewardConfig{Settings: gamemanager.NewKillRewardBook(rewards), Channels: o.lootChannels(link)},
+			Rewards:      killreward.Config{Settings: killreward.NewBook(rewards), Channels: o.lootChannels(link)},
 			Start:        func(*gamemanager.Npcs) {},
 		}
 	})

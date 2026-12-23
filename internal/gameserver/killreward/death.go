@@ -1,4 +1,4 @@
-package manager
+package killreward
 
 import (
 	"math"
@@ -6,27 +6,23 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
+// deathRewards applies one victim's live death rewards at its position at
+// the moment of death, rather than a position fixed when it spawned:
+// hostile NPCs can move (offensive follow) between spawning and dying.
 type deathRewards struct {
-	hostile    *npc.Hostile
-	state      *world.State
-	tmpl       *npc.Template
-	categories []item.DropCategory
-	config     KillRewardConfig
-	raid       bool
-	ids        idAllocator
-	items      *item.Table
-	ground     groundPlacer
-	geo        move.Geo
+	config  Config
+	env     Env
+	hostile *npc.Hostile
+	tmpl    *npc.Template
+	raid    bool
 	// rights are a raid or grand boss's command channel loot rights; nil
 	// for any other NPC.
 	rights *ccLootRights
@@ -100,7 +96,7 @@ func (d *deathRewards) payOfferings(receiver attackable.Combatant) bool {
 		return false
 	}
 	if leader := pt.Leader(); leader != nil {
-		leader.AddRewardItem(bloodOfferingID, d.hostile.OfferingBonus(), false, d.ids.NextID)
+		leader.AddRewardItem(bloodOfferingID, d.hostile.OfferingBonus(), false, d.env.IDs.NextID)
 	}
 	return true
 }
@@ -146,7 +142,7 @@ func dropReceiver(killer attackable.Combatant, maxDealer *player.Character) atta
 // player; a summon's damage is also kept under the summon's id for its
 // owner's pet share. The top dealer is the first player whose combined
 // damage exceeds every earlier total.
-func (d *deathRewards) rewardEntries(s *KillRewardSettings, threats []attackable.Threat) ([]playerRewardEntry, map[int32]float64, float64, *player.Character) {
+func (d *deathRewards) rewardEntries(s *Settings, threats []attackable.Threat) ([]playerRewardEntry, map[int32]float64, float64, *player.Character) {
 	var entries []playerRewardEntry
 	summonDamage := map[int32]float64{}
 	var totalDamage, maxDamage float64
@@ -206,12 +202,12 @@ func actingCharacter(c attackable.Combatant) (*player.Character, bool) {
 
 // inPartyRange reports whether c is within the party range of the victim,
 // body to body in 3D, under s. A range of -1 is unlimited.
-func (d *deathRewards) inPartyRange(s *KillRewardSettings, c attackable.Combatant) bool {
+func (d *deathRewards) inPartyRange(s *Settings, c attackable.Combatant) bool {
 	return party.InRange(s.PartyRange, d.hostile, c)
 }
 
-func (d *deathRewards) rollDrops(s *KillRewardSettings, receiver attackable.Combatant, attackerLevel int) {
-	if len(d.categories) == 0 {
+func (d *deathRewards) rollDrops(s *Settings, receiver attackable.Combatant, attackerLevel int) {
+	if len(d.tmpl.Drops) == 0 {
 		return
 	}
 	x, y, z := d.hostile.Position()
@@ -223,7 +219,7 @@ func (d *deathRewards) rollDrops(s *KillRewardSettings, receiver attackable.Comb
 		autoLootItems = s.AutoLootRaid
 	}
 
-	NewKillReward(d.droppingCategories(), d.hostile.ExistingSpoilPool(), levelMultiplier, d.raid, s.Rates, autoLootItems, s.AutoLootHerbs, d.ids, d.items, d.ground, d.geo, x, y, z, heading, d.hostile.ObjectID()).
+	newDropRoll(d.droppingCategories(), d.hostile.ExistingSpoilPool(), levelMultiplier, d.raid, s.Rates, autoLootItems, s.AutoLootHerbs, d.env.IDs, d.env.Items, d.env.Ground, d.env.Geo, x, y, z, heading, d.hostile.ObjectID()).
 		LogTo(d.hostile.Logger(), d.tmpl.ID).
 		From(d.hostile).
 		MultipleItemDrop(s.MultipleItemDrop).
@@ -236,10 +232,10 @@ func (d *deathRewards) rollDrops(s *KillRewardSettings, receiver attackable.Comb
 // ordinary item drops (currency, spoil and herbs still roll).
 func (d *deathRewards) droppingCategories() []item.DropCategory {
 	if !d.hostile.SeedBlocksDrops() {
-		return d.categories
+		return d.tmpl.Drops
 	}
-	kept := make([]item.DropCategory, 0, len(d.categories))
-	for _, c := range d.categories {
+	kept := make([]item.DropCategory, 0, len(d.tmpl.Drops))
+	for _, c := range d.tmpl.Drops {
 		if c.Kind != item.DropNormal {
 			kept = append(kept, c)
 		}
@@ -247,7 +243,7 @@ func (d *deathRewards) droppingCategories() []item.DropCategory {
 	return kept
 }
 
-func (d *deathRewards) grantExpAndSp(s *KillRewardSettings, entries []playerRewardEntry, summonDamage map[int32]float64, totalDamage float64) {
+func (d *deathRewards) grantExpAndSp(s *Settings, entries []playerRewardEntry, summonDamage map[int32]float64, totalDamage float64) {
 	if d.config.PlayerLevels == nil || totalDamage <= 0 {
 		return
 	}
@@ -270,12 +266,12 @@ func (d *deathRewards) grantExpAndSp(s *KillRewardSettings, entries []playerRewa
 
 // ratedReward is the victim's full exp and sp reward at the server rates,
 // each narrowed to the 32-bit reward the kill is split from.
-func (d *deathRewards) ratedReward(s *KillRewardSettings) (exp, sp float64) {
+func (d *deathRewards) ratedReward(s *Settings) (exp, sp float64) {
 	return float64(commons.TruncInt32Sat(d.tmpl.RewardExp * s.RateXP)), float64(commons.TruncInt32Sat(d.tmpl.RewardSp * s.RateSP))
 }
 
 // grantSolo pays a partyless attacker its own damage share.
-func (d *deathRewards) grantSolo(s *KillRewardSettings, entry playerRewardEntry, summonDamage map[int32]float64, totalDamage float64) {
+func (d *deathRewards) grantSolo(s *Settings, entry playerRewardEntry, summonDamage map[int32]float64, totalDamage float64) {
 	// Only real death forfeits the exp; Fake Death keeps it.
 	if entry.actor.Dead() || !entry.actor.Knows(d.hostile) {
 		return
@@ -304,10 +300,10 @@ func (d *deathRewards) grantSolo(s *KillRewardSettings, entry playerRewardEntry,
 
 // summonOf returns p's live summon, or nil.
 func (d *deathRewards) summonOf(p *player.Character) *summon.Actor {
-	if d.state == nil {
+	if d.env.World == nil {
 		return nil
 	}
-	obj, ok := d.state.Summon(p.ObjectID())
+	obj, ok := d.env.World.Summon(p.ObjectID())
 	if !ok {
 		return nil
 	}
@@ -318,7 +314,7 @@ func (d *deathRewards) summonOf(p *player.Character) *summon.Actor {
 // pay gives p its exp and sp, less the part its pet takes when the pet may
 // share the kill: a fixed part by the pet's exp type, or the pet's damage
 // over ownerDamage, p's own combined damage.
-func (d *deathRewards) pay(s *KillRewardSettings, p *player.Character, own *summon.Actor, exp int64, sp int, ownerDamage float64, summonDamage map[int32]float64) {
+func (d *deathRewards) pay(s *Settings, p *player.Character, own *summon.Actor, exp int64, sp int, ownerDamage float64, summonDamage map[int32]float64) {
 	if own != nil && own.CanReceiveKillReward(s.PartyRange) {
 		petExp, petSp := petReward(own.ExpType(), summonDamage[own.ObjectID()], ownerDamage, exp, sp)
 		exp -= petExp
@@ -341,39 +337,4 @@ func petReward(expType int, petDamage, totalDamage float64, exp int64, sp int) (
 	}
 	share := 1 - float64(expType)/100
 	return int64(math.Round(float64(exp) * share)), int(math.Round(float64(sp) * share))
-}
-
-// groundDrops places the items a script drops around a live NPC, as its
-// death drops fall.
-type groundDrops struct {
-	config KillRewardConfig
-	ids    idAllocator
-	items  *item.Table
-	ground groundPlacer
-	geo    move.Geo
-}
-
-// NewGroundDrops returns the production script item drop for a hostile
-// spawned outside the spawn table, placing through ids and ground with no
-// geodata scatter check.
-func NewGroundDrops(config KillRewardConfig, items *item.Table, ids idAllocator, ground groundPlacer) npc.ItemDropper {
-	return groundDrops{config: config, ids: ids, items: items, ground: ground}
-}
-
-// DropItem drops count units of itemID around h, as its death drops fall:
-// a stackable as one stack, a non-stackable as count items under
-// MultipleItemDrop, else one. The drop is reserved for to when to acts for
-// a player, for as long as a drop of h's death is.
-func (g groundDrops) DropItem(h *npc.Hostile, to attackable.Combatant, itemID int32, count int) {
-	s := g.config.Settings.Settings()
-	x, y, z := h.Position()
-	k := NewKillReward(nil, nil, 1, h.RaidBoss(), s.Rates, false, false, g.ids, g.items, g.ground, g.geo, x, y, z, h.Heading(), h.ObjectID()).
-		LogTo(h.Logger(), h.Instance.Template.ID).
-		MultipleItemDrop(s.MultipleItemDrop)
-	if to != nil {
-		if _, acting := actingCharacter(to); acting {
-			k.protectOwnerID = to.ObjectID()
-		}
-	}
-	k.drop(itemID, count)
 }

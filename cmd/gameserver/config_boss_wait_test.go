@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/rs/zerolog"
@@ -65,7 +65,7 @@ func TestLoadBossWaitTimesUsesNpcsProperties(t *testing.T) {
 // times the gameplay config loaded.
 func TestScriptEnvCarriesBossWaitTimes(t *testing.T) {
 	waits := script.BossWaitTimes{Antharas: time.Minute, Valakas: 2 * time.Minute, Frintezza: 3 * time.Minute}
-	env := app.NewScriptEnv(manager.KillRewardConfig{}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{BossWaits: waits}, nil, nil, nil, nil, nil, nil, nil)
+	env := app.NewScriptEnv(killreward.Config{}, nil, nil, nil, nil, &app.Data{}, task.NewGameClock(nil), nil, nil, app.GameplayConfig{BossWaits: waits}, nil, nil, nil, nil, nil, nil, nil)
 	if env.BossWaits != waits {
 		t.Fatalf("env.BossWaits = %+v, want %+v", env.BossWaits, waits)
 	}
