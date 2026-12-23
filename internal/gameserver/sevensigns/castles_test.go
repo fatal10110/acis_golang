@@ -67,11 +67,10 @@ func TestPeriodChangesActOnCastles(t *testing.T) {
 			}
 			h.store.found = true
 			h.store.players = []PlayerRow{{ObjectID: 1, Cabal: Dawn}, {ObjectID: 2, Cabal: Dusk}}
+			wire(t, h.state, Collaborators{Festival: j, Castles: j})
 			if err := h.state.Restore(context.Background()); err != nil {
 				t.Fatal(err)
 			}
-			h.state.SetFestival(j)
-			h.state.SetCastles(j)
 			h.state.Start()
 
 			status := func(n int) string { return fmt.Sprintf("festival status after %d status saves", n) }

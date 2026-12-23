@@ -55,7 +55,15 @@ type scheduleHarness struct {
 	timer Timer
 }
 
+// newScheduleHarness returns a harness whose festival reaches a world with
+// nobody in it.
 func newScheduleHarness(t *testing.T) *scheduleHarness {
+	t.Helper()
+	return newWorldHarness(t, &fakeWorld{unspawns: map[NPC]int{}})
+}
+
+// newWorldHarness returns a harness whose festival reaches w.
+func newWorldHarness(t *testing.T, w World) *scheduleHarness {
 	t.Helper()
 	start := time.Date(2026, time.August, 26, 12, 0, 0, 0, time.UTC)
 	h := &scheduleHarness{
@@ -68,6 +76,9 @@ func newScheduleHarness(t *testing.T) *scheduleHarness {
 		h.pending = append(h.pending, fn)
 		return h.timer
 	})
+	if err := h.m.Wire(w); err != nil {
+		t.Fatal(err)
+	}
 	if err := h.m.Restore(context.Background(), 1); err != nil {
 		t.Fatal(err)
 	}

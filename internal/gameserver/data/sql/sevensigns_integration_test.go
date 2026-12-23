@@ -7,12 +7,16 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/rs/zerolog"
 )
 
 func restoredSevenSigns(t *testing.T, db *sql.DB) *sevensigns.State {
 	t.Helper()
 	state := sevensigns.NewState(NewSevenSignsStore(db), nil, zerolog.Nop(), nil, nil, nil, nil)
+	if err := state.Wire(signstest.Bystanders()); err != nil {
+		t.Fatalf("Wire: %v", err)
+	}
 	if err := state.Restore(context.Background()); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}

@@ -47,10 +47,9 @@ func (h *scheduleHarness) beginFestival(t *testing.T) int {
 // signup period down. The festival under way then ends, taking its party
 // back out, and leaves the replacing schedule alone.
 func TestReplacingSignupEndsEmptyWhileTheFestivalRuns(t *testing.T) {
-	h := newScheduleHarness(t)
-	h.m.cfg.Length, h.m.cfg.CycleLength = 25*time.Minute, 40*time.Minute // a 14-minute signup
 	w := newMovesWorld()
-	h.m.SetWorld(w)
+	h := newWorldHarness(t, w)
+	h.m.cfg.Length, h.m.cfg.CycleLength = 25*time.Minute, 40*time.Minute // a 14-minute signup
 	festStage := h.beginFestival(t)
 	if w.settles != 1 || len(w.admitted) != len(party) {
 		t.Fatalf("festival begun: %d settles, admitted %v", w.settles, w.admitted)
@@ -97,9 +96,8 @@ func TestReplacingSignupEndsEmptyWhileTheFestivalRuns(t *testing.T) {
 // Once the schedule stops, a festival stage timer still pending does
 // nothing: nothing spawns, nobody moves and no timer is armed.
 func TestStopCallsOffTheFestivalUnderWay(t *testing.T) {
-	h := newScheduleHarness(t)
 	w := newMovesWorld()
-	h.m.SetWorld(w)
+	h := newWorldHarness(t, w)
 	h.beginFestival(t)
 	h.m.Stop(context.Background())
 	armed, admitted := len(h.pending), len(w.admitted)
