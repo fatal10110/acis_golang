@@ -110,11 +110,6 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 	if o.handAI || o.productionTickers {
 		ai = v.AI
 	}
-	if o.productionTickers {
-		if o.attackStance == nil && o.attackStanceNow == nil {
-			o.attackStanceNow = time.Now
-		}
-	}
 	o.skills = v.Skills
 	gclConfig := network.GameClientLinkConfig{
 		ReadIdleTimeout: b.idle.timeout,
@@ -271,7 +266,7 @@ func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown 
 	// *task.AttackStance would otherwise become a non-nil interface and defeat
 	// the link's nil checks.
 	attackStance := o.attackStance
-	if attackStance == nil && o.attackStanceNow != nil {
+	if attackStance == nil && !o.noAttackStance {
 		attackStance = v.AttackStance
 	}
 	b.attackStance = attackStance

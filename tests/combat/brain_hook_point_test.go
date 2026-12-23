@@ -153,8 +153,8 @@ func assertMoveDestination(t *testing.T, frame []byte, want location.Location) {
 // TestBrainCyclesDuringAFight pins a monster's first reaction to a hit,
 // which runs desire selection on the attacker's queue, and the AI cycles
 // that run on the monster's own queue while the fight goes on. The
-// reaction swings back after the attacker's stance and before the
-// monster's HP update; cycles posted while hits land, each opening its
+// reaction swings back after both sides' stance and before the monster's HP
+// update; cycles posted while hits land, each opening its
 // see-creature point, never idle or walk the fighting monster.
 func TestBrainCyclesDuringAFight(t *testing.T) {
 	t.Parallel()
@@ -199,13 +199,14 @@ func TestBrainCyclesDuringAFight(t *testing.T) {
 	want := []monsterFrame{
 		{serverpackets.OpcodeAttack, objID},
 		{serverpackets.OpcodeAutoAttackStart, objID},
+		{serverpackets.OpcodeAutoAttackStart, id},
 		{serverpackets.OpcodeAttack, id},
 		{serverpackets.OpcodeStatusUpdate, id},
 	}
 	if got := leadOf(frames); !slices.Equal(got, want) {
 		t.Fatalf("first hit and reaction frames = %+v, want %+v", got, want)
 	}
-	if target := wireReader(frames[2][5:]).ReadInt32(); target != objID {
+	if target := wireReader(frames[3][5:]).ReadInt32(); target != objID {
 		t.Fatalf("monster Attack target = %d, want the player %d", target, objID)
 	}
 

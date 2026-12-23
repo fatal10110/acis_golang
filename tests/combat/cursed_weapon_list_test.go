@@ -32,7 +32,7 @@ func TestCursedWeaponListInHashTableOrder(t *testing.T) {
 			return cursedBoot(t, 10, gameservertest.WithCharacter("Newbie", 5, 0))
 		}, []int32{akamanahID, zaricheID}},
 		{"off", func(t *testing.T) *gameservertest.Server {
-			return gameservertest.Boot(t, gameservertest.WithWantChars(1), gameservertest.WithCharacter("Newbie", 5, 0))
+			return gameservertest.Boot(t, gameservertest.WithoutCursedWeapons(), gameservertest.WithWantChars(1), gameservertest.WithCharacter("Newbie", 5, 0))
 		}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
