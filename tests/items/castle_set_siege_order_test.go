@@ -16,9 +16,10 @@ import (
 
 // TestAdminCastleSetDuringSiegeOrder has a game master who leads a clan
 // attacking ownerless Gludio Castle give it to its own clan with //castle
-// set while the siege runs: the clan header, the victory music and the
-// castle page come first, then what the siege turning to its new owner
-// posts: the attackers' alliance ending and the new siege state.
+// set while the siege runs: the clan header and the victory music come
+// first, then the siege turning to its new owner, the attackers' alliance
+// ending and the new siege state, then the castle page: AdminSiege shows it
+// once Castle.setOwner, the mid-victory included, has returned.
 func TestAdminCastleSetDuringSiegeOrder(t *testing.T) {
 	t.Parallel()
 	w := bootCastleWorld(t, 0, func(db *sql.DB) {
@@ -50,8 +51,8 @@ func TestAdminCastleSetDuringSiegeOrder(t *testing.T) {
 	w.leader.Send(cmd.Bytes())
 	got := opcodesOf(collectFrames(w.leader))
 	want := []byte{
-		serverpackets.OpcodePledgeShowInfoUpdate, serverpackets.OpcodePlaySound, serverpackets.OpcodeNpcHtmlMessage,
-		serverpackets.OpcodeSystemMessage, serverpackets.OpcodeUserInfo,
+		serverpackets.OpcodePledgeShowInfoUpdate, serverpackets.OpcodePlaySound,
+		serverpackets.OpcodeSystemMessage, serverpackets.OpcodeUserInfo, serverpackets.OpcodeNpcHtmlMessage,
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("the game master got %x, want %x", got, want)

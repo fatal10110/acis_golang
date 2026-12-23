@@ -222,6 +222,10 @@ func (n *recordingNotifier) CastleTaken(c *castle.Castle, owner, former *clan.Cl
 	n.add("taken %d by %s from %s", c.ID, owner.Name(), former.Name())
 }
 
+// WhenHeard calls then at once: the recorded players hear everything as it
+// is posted.
+func (n *recordingNotifier) WhenHeard(then func()) { then() }
+
 // world is a siege engine over the test castles and clans.
 type world struct {
 	t       *testing.T

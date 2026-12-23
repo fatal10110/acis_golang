@@ -35,12 +35,15 @@ func (l *GameClientLink) adminCastle(gm *livePlayer, line string) {
 	case "":
 	case "set":
 		l.adminCastleSet(gm, c)
+		l.showAdminCastleAfterSiege(gm, c)
+		return
 	case "remove":
 		if c.OwnerID() > 0 {
 			l.removeCastleOwner(gm, c)
-		} else {
-			sendText(gm, "This castle does not have an owner.")
+			l.showAdminCastleAfterSiege(gm, c)
+			return
 		}
+		sendText(gm, "This castle does not have an owner.")
 	case "certificates":
 		c.SetLeftCertificates(castleCertificates, true)
 		sendText(gm, c.Name+"'s castle certificates are reset.")
@@ -91,6 +94,17 @@ func (l *GameClientLink) adminCastleSet(gm *livePlayer, c *castle.Castle) {
 	if !s.GiveCastle(cl, castleEvents{l: l, actor: gm}) {
 		sendText(gm, target.CharacterName()+"'s clan already owns a castle.")
 	}
+}
+
+// showAdminCastleAfterSiege opens c's page for gm on gm's queue, behind
+// what the steps c's siege took so far tell and show the players.
+func (l *GameClientLink) showAdminCastleAfterSiege(gm *livePlayer, c *castle.Castle) {
+	show := func() { postLive(gm, func() { l.showAdminCastle(gm, c) }) }
+	if s, ok := l.castleSiege(int32(c.ID)); ok {
+		s.AfterEffects(show)
+		return
+	}
+	show()
 }
 
 // showAdminCastle opens c's page for gm. The page counts the life control

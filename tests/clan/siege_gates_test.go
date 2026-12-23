@@ -324,6 +324,7 @@ func TestSiegeGatesAtMidVictory(t *testing.T) {
 	s := gludioSiegeOf(t, w)
 	gate, wall := gateObject(t, w, gludioGateID), gateObject(t, w, gludioWallID)
 	s.Start()
+	w.srv.Settle(t)
 	w.srv.HitDoor(t, gludioGateID, w.leaderID, 50)
 	w.srv.WorldObjects.SetDoorOpen(gludioGateID, true)
 	w.srv.HitDoor(t, gludioWallID, w.leaderID, gateDoorHP)

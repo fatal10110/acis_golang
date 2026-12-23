@@ -65,6 +65,9 @@ func (s *Siege) saveSiegeLocked(fx *sim.Effects, launch bool) {
 	s.castle.SetSiegeDate(next.UnixMilli())
 	s.announceLocked(fx, castleMsg(MsgAnnouncedSiegeTime, s.castle.ID))
 	if launch {
+		// The makers watching the status spawn, and the end's towers,
+		// guards and gates turn, behind the notices.
+		s.heardLocked(fx)
 		s.changeStatusLocked(fx, StatusRegistrationOpened)
 	} else {
 		// The boot's own date change: nothing watches the siege yet.
@@ -243,6 +246,7 @@ func (s *Siege) startLocked(fx *sim.Effects) {
 		})
 	})
 	s.siegeStatesLocked(fx, false)
+	s.heardLocked(fx)
 	s.towersLocked(fx, Tower.PolymorphTower)
 	s.closeGatesLocked(fx)
 	s.spawnGuardsLocked(fx)
@@ -360,6 +364,7 @@ func (s *Siege) endLocked(fx *sim.Effects) {
 		delete(e.counters, r.clanID)
 		registered = append(registered, r.clanID)
 	}
+	s.heardLocked(fx)
 	dropHeadquarters(fx, e.resolve(registered))
 	s.reputationLocked(fx, ownerID)
 	fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { f.BanishForeigners(ownerID) }) })
@@ -416,6 +421,9 @@ func (s *Siege) midVictoryLocked(fx *sim.Effects) {
 	if s.status != StatusInProgress {
 		return
 	}
+	// The engraving's notices, the clan header and the victory music come
+	// before the guards.
+	s.heardLocked(fx)
 	s.despawnGuardsLocked(fx)
 	s.spawnGuardsLocked(fx)
 	ownerID := s.castle.OwnerID()
@@ -443,6 +451,7 @@ func (s *Siege) midVictoryLocked(fx *sim.Effects) {
 		}
 	}
 	fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { f.BanishForeigners(ownerID) }) })
+	s.heardLocked(fx)
 	dropHeadquarters(fx, defenders)
 	c := s.castle
 	fx.Add(func() {
