@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -84,6 +85,9 @@ func (s oracleSevenSignsState) state() *sevensigns.State {
 	}
 	now := func() time.Time { return time.Date(2026, time.August, 26, 12, 0, 0, 0, time.UTC) }
 	st := sevensigns.NewState(store, nil, zerolog.Nop(), now, nil, nil, nil)
+	if err := st.Wire(signstest.Bystanders()); err != nil {
+		panic(err)
+	}
 	if err := st.Restore(context.Background()); err != nil {
 		panic(err)
 	}

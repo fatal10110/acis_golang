@@ -20,6 +20,7 @@ package festival
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -223,7 +224,8 @@ type Manager struct {
 	// mu guards the fields below. The calendar may be read while holding
 	// it; it is never held across a store call.
 	mu sync.Mutex
-	// world is what the period changes reach; nil until SetWorld.
+	// world is what the festival reaches: nil until Wire, never changed
+	// after it.
 	world      World
 	signsCycle int
 	status     Status
@@ -267,18 +269,37 @@ func (m *Manager) onQueue(fn func()) func() {
 	}
 }
 
-// SetWorld hands the festival the players and clans its period changes
-// reach; until then they reach no one.
-func (m *Manager) SetWorld(w World) {
+// Wire hands the festival the players, clans and arenas it reaches. It must
+// be called once, before Restore, which refuses a festival without them.
+// They come after construction because they are reached through the players'
+// link, which reads the festival.
+func (m *Manager) Wire(world World) error {
+	if world == nil {
+		return errors.New("festival: no world to wire")
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.world = w
+	if m.world != nil {
+		return errors.New("festival: already wired")
+	}
+	m.world = world
+	return nil
+}
+
+func (m *Manager) isWired() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.world != nil
 }
 
 // Restore loads the stored scores and status columns; signsCycle is the
 // current Seven Signs cycle, whose scores the festival reports. A missing
-// status row leaves the festival cycle and the bonuses at zero.
+// status row leaves the festival cycle and the bonuses at zero. Wire must
+// have been called first: nothing is loaded without it.
 func (m *Manager) Restore(ctx context.Context, signsCycle int) error {
+	if !m.isWired() {
+		return errors.New("festival: not wired")
+	}
 	rows, err := m.store.LoadScores(ctx)
 	if err != nil {
 		return fmt.Errorf("load festival scores: %w", err)
@@ -370,10 +391,6 @@ func (m *Manager) CycleBegun(cycle int, then func()) {
 		persist.QueueWrite(nil, persist.FestivalOwner, log, what, m.SaveScores)
 	}
 	m.log.Info().Int("cycle", cycle).Msg("festival: reinitialized for the next competition period")
-	if world == nil {
-		then()
-		return
-	}
 	world.RemoveBloodOfferings(then)
 }
 

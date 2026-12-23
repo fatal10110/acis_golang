@@ -141,10 +141,6 @@ func (m *Manager) CompetitionEnded(then func()) {
 	}
 	world := m.world
 	m.mu.Unlock()
-	if world == nil {
-		then()
-		return
-	}
 	m.rewardClans(world, names, then)
 }
 

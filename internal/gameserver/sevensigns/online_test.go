@@ -45,11 +45,10 @@ func TestPeriodChangesActOnPlayersOnline(t *testing.T) {
 	h.store.row = StatusRow{Cycle: 4, Period: Recruiting, LastSave: start, DawnStoneScore: 10, DawnSealVotes: [3]int{1, 0, 0}}
 	h.store.found = true
 	h.store.players = []PlayerRow{{ObjectID: 1, Cabal: Dawn, Seal: Avarice}}
+	wire(t, h.state, Collaborators{Festival: j, Online: j})
 	if err := h.state.Restore(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	h.state.SetFestival(j)
-	h.state.SetOnline(j)
 	h.state.Start()
 
 	notice := func(k NoticeKind) string { return fmt.Sprintf("notice %d", k) }

@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 	"github.com/rs/zerolog"
@@ -186,6 +187,9 @@ func TestPeriodChangeBroadcastsToPlayersOnline(t *testing.T) {
 	var fire func()
 	changer := sevensigns.NewState(gamesql.NewSevenSignsStore(srv.DB), network.NewSevenSignsBroadcaster(srv.State), zerolog.Nop(), time.Now, nil, nil,
 		func(_ time.Duration, fn func()) sevensigns.Timer { fire = fn; return nil })
+	if err := changer.Wire(signstest.Bystanders()); err != nil {
+		t.Fatalf("Wire: %v", err)
+	}
 	if err := changer.Restore(context.Background()); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}

@@ -36,9 +36,8 @@ func (w *heldSettleWorld) Shout(_, text string)          { w.shouts = append(w.s
 // queues waits for the step to end: the opening shout still goes out
 // before Stop returns, and nothing follows it.
 func TestStopJoinsTheStepUnderWay(t *testing.T) {
-	h := newScheduleHarness(t)
 	w := &heldSettleWorld{movesWorld: newMovesWorld()}
-	h.m.SetWorld(w)
+	h := newWorldHarness(t, w)
 	timer := &observedTimer{stopped: make(chan struct{})}
 	h.timer = timer
 	h.m.Start()
@@ -71,9 +70,8 @@ func TestStopJoinsTheStepUnderWay(t *testing.T) {
 // A Stop whose context ends while a festival's opening still waits on its
 // parties' queues returns without the step.
 func TestStopGivesUpOnTheStepWhenItsContextEnds(t *testing.T) {
-	h := newScheduleHarness(t)
 	w := &heldSettleWorld{movesWorld: newMovesWorld()}
-	h.m.SetWorld(w)
+	h := newWorldHarness(t, w)
 	timer := &observedTimer{stopped: make(chan struct{})}
 	h.timer = timer
 	h.m.Start()

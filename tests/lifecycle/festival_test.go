@@ -6,11 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/rs/zerolog"
 )
 
@@ -62,24 +64,36 @@ func TestRecordFestivalPageListsTheCycleBestScores(t *testing.T) {
 	assertQuietClient(t, c, "festival page")
 }
 
+// emptyWorld is a festival's world with nobody in it, answering what the
+// period changes ask of it; no festival runs in it.
+type emptyWorld struct{ festival.World }
+
+func (emptyWorld) RewardClanOf(_ string, _ int, then func()) { then() }
+func (emptyWorld) RemoveBloodOfferings(then func())          { then() }
+
 // changerOver returns a Seven Signs state and festival over srv's database,
-// wired as the production boot wires them, whose period change fires on
-// demand; the festival's own timers never fire.
+// wired as the production boot wires them but reaching nobody, whose period
+// change fires on demand; the festival's own timers never fire.
 func changerOver(t *testing.T, srv *gameservertest.Server) (state *sevensigns.State, fest *festival.Manager, fire func()) {
 	t.Helper()
 	ctx := context.Background()
 	var change func()
 	state = sevensigns.NewState(gamesql.NewSevenSignsStore(srv.DB), network.NewSevenSignsBroadcaster(srv.State), zerolog.Nop(), time.Now, nil, nil,
 		func(_ time.Duration, fn func()) sevensigns.Timer { change = fn; return nil })
+	fest = festival.New(festival.DefaultConfig(), gamesql.NewFestivalStore(srv.DB), state, zerolog.Nop(), time.Now, nil, nil,
+		func(time.Duration, func()) festival.Timer { return nil })
+	nobody := signstest.Bystanders()
+	if err := app.WireSevenSigns(state, fest, app.SevenSignsCollaborators{
+		World: emptyWorld{}, Online: nobody.Online, Castles: nobody.Castles, Spawns: nobody.Spawns,
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if err := state.Restore(ctx); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
-	fest = festival.New(festival.DefaultConfig(), gamesql.NewFestivalStore(srv.DB), state, zerolog.Nop(), time.Now, nil, nil,
-		func(time.Duration, func()) festival.Timer { return nil })
 	if err := fest.Restore(ctx, state.CurrentCycle()); err != nil {
 		t.Fatalf("festival Restore: %v", err)
 	}
-	state.SetFestival(fest)
 	fest.Start()
 	state.Start()
 	return state, fest, func() {

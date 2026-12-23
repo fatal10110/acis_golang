@@ -147,9 +147,8 @@ func (w *fakeWorld) SpawnMonster(int, int, int, int, int) (NPC, bool) {
 // leaves none of it behind: each monster placed after the end is deleted
 // as soon as it is placed.
 func TestChallengeWaveAfterTheEndIsDeleted(t *testing.T) {
-	h := newScheduleHarness(t)
 	w := &fakeWorld{unspawns: map[NPC]int{}}
-	h.m.SetWorld(w)
+	h := newWorldHarness(t, w)
 	h.m.Start()
 	h.signUp(sevensigns.Dawn, 0, party)
 	for range 7 { // the cycle, the signup, the waves and the chests
