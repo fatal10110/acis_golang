@@ -19,14 +19,6 @@ type Online interface {
 	ExpelFromDungeons(then func())
 }
 
-// SetOnline hands the period changes' effects on the players online to
-// online.
-func (s *State) SetOnline(online Online) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.online = online
-}
-
 // StrifeSkill is the Seal of Strife skill a player holds during seal
 // validation.
 type StrifeSkill int

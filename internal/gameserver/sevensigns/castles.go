@@ -11,13 +11,6 @@ type Castles interface {
 	ValidateTaxes(maxPercent int)
 }
 
-// SetCastles hands the period changes' effects on the castles to castles.
-func (s *State) SetCastles(castles Castles) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.castles = castles
-}
-
 // CastleTaxCap is the highest castle tax rate, in percent, the Seal of
 // Strife's owner allows: 25 under the dawn, 5 under the dusk, 15 when no
 // cabal owns it.

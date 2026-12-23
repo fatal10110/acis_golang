@@ -179,6 +179,7 @@ func newStateHarness(t *testing.T, start time.Time) *stateHarness {
 		h.fired = append(h.fired, fn)
 		return nil
 	})
+	wire(t, h.state, Collaborators{})
 	return h
 }
 

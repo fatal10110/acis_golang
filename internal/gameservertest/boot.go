@@ -52,6 +52,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
 	"github.com/fatal10110/acis_golang/internal/dbtest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
@@ -116,6 +117,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 	loginsql "github.com/fatal10110/acis_golang/internal/loginserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -2337,11 +2339,19 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	itemInstances := graph.ItemInstances
 	petStore := graph.Pets
 
-	// Mirror the production boot for the Seven Signs calendar: optional
-	// test seed first, then restore the persisted status and arm the
-	// transition timer.
+	// Mirror the production boot for the Seven Signs calendar: wire it,
+	// then, after the optional test seed, restore the persisted status and
+	// arm the transition timer.
 	sevenSigns, fest := graph.SevenSigns, graph.Festival
 	calendar.sevenSigns, calendar.festival = sevenSigns, fest
+	gcl := graph.link
+	signs := app.SevenSignsCollaborators{World: gcl.FestivalWorld(), Online: gcl, Castles: graph.Castles, Spawns: signstest.Bystanders().Spawns}
+	if o.npcSpawns != nil {
+		signs.Spawns = optional.npcs
+	}
+	if err := app.WireSevenSigns(sevenSigns, fest, signs); err != nil {
+		t.Fatal(err)
+	}
 	if o.seedSevenSigns != nil {
 		o.seedSevenSigns(gamesql.NewSevenSignsStore(db))
 	}
@@ -2354,7 +2364,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if err := fest.Restore(context.Background(), sevenSigns.CurrentCycle()); err != nil {
 		t.Fatalf("restore festival: %v", err)
 	}
-	sevenSigns.SetFestival(fest)
 	fest.Start()
 	cleanup(t, func() { fest.Stop(context.Background()) })
 	sevenSigns.Start()
@@ -2394,14 +2403,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	hallFunctions := graph.HallFunctions
 	halls := graph.Halls
 	fishChampState := graph.FishChamp
-	gcl := graph.link
 	bl.kicks.Store(gcl)
-	// Production hands the link over before the period-change timer is
-	// armed; here the link exists only now, so a change firing earlier
-	// reaches no player, as none is online yet.
-	sevenSigns.SetOnline(gcl)
-	fest.SetWorld(gcl.FestivalWorld())
-	sevenSigns.SetCastles(gclConfig.Castles)
 	var npcSpawns *gamemanager.Npcs
 	var npcRespawns *task.Respawn
 	var spawnStore *gamesql.SpawnStore
@@ -2412,7 +2414,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		npcRespawns = graph.Respawn
 		npcSpawns = optional.npcs
 		npcSpawns.SpawnOnStart()
-		sevenSigns.SetSpawns(npcSpawns)
 		npcSpawns.StartSevenSigns(sevenSigns)
 		// As the game server does once the spawns are up, every castle's
 		// control towers, then its holy artifacts, are placed, the

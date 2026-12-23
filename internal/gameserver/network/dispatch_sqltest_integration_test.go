@@ -24,6 +24,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -73,6 +74,9 @@ func newLinkedSQLGameClientFull(t *testing.T, skills *skillstate.Persistence, sh
 	inventoryUpdates := task.NewInventoryUpdates()
 	sevenSignsStore := gamesql.NewSevenSignsStore(db)
 	sevenSigns := sevensigns.NewState(sevenSignsStore, nil, zerolog.Nop(), time.Now, sim.NewInline(time.Now()).NewQueue("sevensigns"), nil, nil)
+	if err := sevenSigns.Wire(signstest.Bystanders()); err != nil {
+		t.Fatalf("wire seven signs: %v", err)
+	}
 	if err := sevenSigns.Restore(context.Background()); err != nil {
 		t.Fatalf("restore seven signs status: %v", err)
 	}

@@ -57,10 +57,10 @@ func TestPeriodChangesDriveTheFestival(t *testing.T) {
 	h.store.row = StatusRow{Cycle: 4, Period: Recruiting, LastSave: start, DawnStoneScore: 10, DawnSealVotes: [3]int{1, 0, 0}}
 	h.store.found = true
 	h.store.players = []PlayerRow{{ObjectID: 1, Cabal: Dawn, Seal: Avarice}}
+	wire(t, h.state, Collaborators{Festival: j})
 	if err := h.state.Restore(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	h.state.SetFestival(j)
 	h.state.Start()
 
 	sky := fmt.Sprintf("notice %d", NoticeSky)

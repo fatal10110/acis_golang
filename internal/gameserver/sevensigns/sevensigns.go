@@ -225,10 +225,6 @@ type Writer interface {
 type State struct {
 	store     Store
 	out       Broadcaster
-	festival  Festival
-	online    Online
-	castles   Castles
-	spawns    Spawns
 	now       func() time.Time
 	queue     *sim.Queue
 	writes    Writer
@@ -240,7 +236,10 @@ type State struct {
 	// holding it.
 	saveMu sync.Mutex
 
-	mu         sync.Mutex
+	mu sync.Mutex
+	// wired is what the period changes act on: nil until Wire, never
+	// changed after it.
+	wired      *Collaborators
 	row        StatusRow
 	players    map[int32]*PlayerRow
 	nextChange time.Time
@@ -273,18 +272,16 @@ func NewState(store Store, out Broadcaster, log zerolog.Logger, now func() time.
 	return s
 }
 
-// SetFestival hands the period changes and status saves to festival. It
-// must be called before Start.
-func (s *State) SetFestival(festival Festival) {
-	s.festival = festival
-}
-
 // Restore loads the persisted status and sign-ups and computes when the
 // active period ends. When the persisted save predates the moment the
 // current period should have ended, the transition is marked due
 // immediately: Start fires it without waiting. The database default row
 // (cycle 1, competition, never saved) is assumed when none was written yet.
+// Wire must have been called first: nothing is loaded without it.
 func (s *State) Restore(ctx context.Context) error {
+	if _, err := s.collaborators(); err != nil {
+		return err
+	}
 	players, err := s.store.LoadPlayers(ctx)
 	if err != nil {
 		return fmt.Errorf("load seven signs players: %w", err)
@@ -372,6 +369,10 @@ func (s *State) waitIdleLocked(ctx context.Context) {
 // Save writes every sign-up and then the status row, stamping the status
 // with the time of the write, then the festival's status columns.
 func (s *State) Save(ctx context.Context) error {
+	wired, err := s.collaborators()
+	if err != nil {
+		return err
+	}
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
 
@@ -385,16 +386,16 @@ func (s *State) Save(ctx context.Context) error {
 	s.mu.Unlock()
 	slices.SortFunc(players, func(a, b PlayerRow) int { return cmp.Compare(a.ObjectID, b.ObjectID) })
 
-	err := errors.Join(s.store.SavePlayers(ctx, players), s.store.SaveStatus(ctx, row))
-	if s.festival != nil {
-		err = errors.Join(err, s.festival.SaveStatus(ctx))
-	}
-	return err
+	return errors.Join(s.store.SavePlayers(ctx, players), s.store.SaveStatus(ctx, row), wired.Festival.SaveStatus(ctx))
 }
 
 // SaveStatus writes the status row alone, stamping it with the time of the
 // write, then the festival's status columns.
 func (s *State) SaveStatus(ctx context.Context) error {
+	wired, err := s.collaborators()
+	if err != nil {
+		return err
+	}
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
 
@@ -403,11 +404,7 @@ func (s *State) SaveStatus(ctx context.Context) error {
 	row := s.row
 	s.mu.Unlock()
 
-	err := s.store.SaveStatus(ctx, row)
-	if s.festival != nil {
-		err = errors.Join(err, s.festival.SaveStatus(ctx))
-	}
-	return err
+	return errors.Join(s.store.SaveStatus(ctx, row), wired.Festival.SaveStatus(ctx))
 }
 
 // CurrentPeriod returns the active period.
@@ -436,9 +433,7 @@ type transition struct {
 	ended, period Period
 	cycle         int
 	notices       []Notice
-	online        Online
-	castles       Castles
-	spawns        Spawns
+	wired         *Collaborators
 	strifeOwner   Cabal
 }
 
@@ -460,7 +455,7 @@ func (s *State) advance() {
 	t.notices = s.changePeriodLocked()
 	s.nextChange = nextPeriodChange(s.row.Period, s.now())
 	t.cycle, t.period = s.row.Cycle, s.row.Period
-	t.online, t.castles, t.spawns = s.online, s.castles, s.spawns
+	t.wired = s.wired
 	t.strifeOwner = s.strifeOwnerLocked()
 	s.mu.Unlock()
 
@@ -474,7 +469,7 @@ func (s *State) advance() {
 // one puts nothing older back. The save runs even when Stop arrived meanwhile,
 // so the stored period matches the one in memory.
 func (s *State) save(t *transition) {
-	s.settleCastles(t.ended, t.castles, t.strifeOwner)
+	settleCastles(t.ended, t.wired.Castles, t.strifeOwner)
 	proceed := sync.OnceFunc(s.onQueue(func() { s.expel(t) }))
 	save := func(ctx context.Context) error {
 		defer proceed()
@@ -498,11 +493,7 @@ func (s *State) expel(t *transition) {
 	if s.endIfStopped() {
 		return
 	}
-	if t.online == nil {
-		s.reveal(t)
-		return
-	}
-	t.online.ExpelFromDungeons(s.onQueue(func() { s.reveal(t) }))
+	t.wired.Online.ExpelFromDungeons(s.onQueue(func() { s.reveal(t) }))
 }
 
 // reveal shows the new sky, swaps the Seven Signs NPC groups and re-arms
@@ -512,9 +503,7 @@ func (s *State) reveal(t *transition) {
 		return
 	}
 	s.broadcast([]Notice{{Kind: NoticeSky, Cabal: s.Sky()}})
-	if t.spawns != nil {
-		t.spawns.SevenSignsChanged()
-	}
+	t.wired.Spawns.SevenSignsChanged()
 	s.log.Info().Int("cycle", t.cycle).Str("period", t.period.String()).Msg("seven signs period begun")
 
 	s.mu.Lock()
@@ -563,47 +552,26 @@ func (s *State) announce(t *transition, then func()) {
 	notices := t.notices
 	switch t.ended {
 	case Recruiting:
-		if s.festival != nil {
-			s.festival.CompetitionBegun()
-		}
+		t.wired.Festival.CompetitionBegun()
 		s.broadcast(notices)
 		then()
 	case Competition:
 		split := min(2, len(notices))
 		s.broadcast(notices[:split])
-		rest := func() {
+		t.wired.Festival.CompetitionEnded(s.onQueue(func() {
 			s.broadcast(notices[split:])
 			then()
-		}
-		if s.festival == nil {
-			rest()
-			return
-		}
-		s.festival.CompetitionEnded(s.onQueue(rest))
+		}))
 	case Results:
-		announce := func() {
+		t.wired.Online.GiveStrifeSkills(s.onQueue(func() {
 			s.broadcast(notices)
 			then()
-		}
-		if t.online == nil {
-			announce()
-			return
-		}
-		t.online.GiveStrifeSkills(s.onQueue(announce))
+		}))
 	case SealValidation:
 		s.broadcast(notices)
-		reset := func() {
-			if s.festival == nil {
-				then()
-				return
-			}
-			s.festival.CycleBegun(t.cycle, s.onQueue(then))
-		}
-		if t.online == nil {
-			reset()
-			return
-		}
-		t.online.RemoveStrifeSkills(s.onQueue(reset))
+		t.wired.Online.RemoveStrifeSkills(s.onQueue(func() {
+			t.wired.Festival.CycleBegun(t.cycle, s.onQueue(then))
+		}))
 	}
 }
 
@@ -611,10 +579,7 @@ func (s *State) announce(t *transition, then func()) {
 // end of recruiting gives every castle its certificates back, and the end
 // of the competition caps their tax rates by the Seal of Strife's new
 // owner. Neither sends anything, so it follows the announcements.
-func (s *State) settleCastles(ended Period, castles Castles, strifeOwner Cabal) {
-	if castles == nil {
-		return
-	}
+func settleCastles(ended Period, castles Castles, strifeOwner Cabal) {
 	switch ended {
 	case Recruiting:
 		castles.ResetCertificates()

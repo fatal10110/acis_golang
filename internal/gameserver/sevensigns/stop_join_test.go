@@ -76,10 +76,10 @@ func newStopHarness(t *testing.T) *stopHarness {
 			h.fire = fn
 			return h.timer
 		})
+	wire(t, h.state, Collaborators{Online: h.online})
 	if err := h.state.Restore(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	h.state.SetOnline(h.online)
 	h.state.Start()
 	return h
 }
