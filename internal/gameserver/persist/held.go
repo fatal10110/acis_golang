@@ -132,6 +132,25 @@ func (w *Worker) RetryHeld() {
 	}
 }
 
+// Retrying reports whether a RetryHeld round is still under way on any lane.
+// A Flush does not wait for the round to end: it queues its next job behind
+// the Flush.
+func (w *Worker) Retrying() bool {
+	if w == nil {
+		return false
+	}
+	for i := range w.lanes {
+		l := &w.lanes[i]
+		l.mu.Lock()
+		retrying := l.retrying
+		l.mu.Unlock()
+		if retrying {
+			return true
+		}
+	}
+	return false
+}
+
 // StartHeldRetry retries the held writes every HeldRetryTick.
 func (w *Worker) StartHeldRetry(log zerolog.Logger) *scheduler.Ticker {
 	return scheduler.StartContext(HeldRetryTick, func(context.Context) { w.RetryHeld() }, log)

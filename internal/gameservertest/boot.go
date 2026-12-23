@@ -1960,15 +1960,18 @@ func (s *Server) FlushPersistence(tb testing.TB) {
 }
 
 // RetryHeldWrites runs the production retry tick of the writes the database
-// refused (persist.Worker.RetryHeld) and waits until the round is over: every
-// held write landed, or one more retry landed none. Boot does not start the
-// ticker.
+// refused (persist.Worker.RetryHeld) until every held write landed or a whole
+// round landed none. Boot does not start the ticker.
 func (s *Server) RetryHeldWrites(tb testing.TB) {
 	tb.Helper()
 	for {
 		before := s.persist.Held()
 		s.persist.RetryHeld()
+		// One Flush covers one step of the round, which may land nothing.
 		s.FlushPersistence(tb)
+		for s.persist.Retrying() {
+			s.FlushPersistence(tb)
+		}
 		if after := s.persist.Held(); after == 0 || after >= before {
 			// What a landed write queued on another lane.
 			s.FlushPersistence(tb)
