@@ -90,10 +90,11 @@ func MayReachFreight(rights admin.AccessLevel, atKeeper bool) bool {
 // Deposit moves rows from inv into store for fee adena: a private
 // warehouse when private, otherwise a public one (freight). Every row must
 // name an item the holder may let go of, or nothing happens. The fee is taken
-// once the slots the rows need fit in store, and only then are the items moved: a row the warehouse does not
-// accept is skipped, its fee kept, and a row no longer held as checked
-// stops the moves there. Rows that would push a stack of store past the
-// largest int32 drop the whole request, nothing moved or paid.
+// once the slots the rows need fit in store, and only then are the items
+// moved: a row the warehouse does not accept is skipped, its fee kept, and a
+// row no longer held as checked stops the moves there. Rows that would push a
+// stack of store past the largest int32 drop the whole request, nothing moved
+// or paid.
 //
 // The adena left after the rows is counted in 32 bits and wraps on
 // overflow. rights is the holder's access level, checked first.

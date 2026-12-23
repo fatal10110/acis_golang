@@ -552,8 +552,9 @@ func (c *Container) DestroyAllItems() {
 
 // Receiver is a container a transfer moves items into: a whole instance
 // arrives through Add, split-off units through AddCreated, and a stackable
-// item merges into the stack ItemByTemplateID names. A freight container
-// answers all three by its active town.
+// item merges into the stack ItemByTemplateID names. A freight is a
+// Receiver only as used from a town (Freight.At), which answers all three by
+// that town.
 type Receiver interface {
 	Add(inst *item.Instance) (result *item.Instance, absorbed bool)
 	AddCreated(templateID int32, count int, nextID func() (int32, error)) (*item.Instance, error)

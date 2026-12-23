@@ -201,7 +201,8 @@ func (f *Freight) enterLocked(town int, inst *item.Instance) {
 }
 
 // AddCreated creates count units of templateID per Container.AddCreated,
-// joining a stack visible at town or else starting one tagged with it. nextID is asked for an id only for a new instance.
+// joining a stack visible at town or else starting one tagged with it. nextID
+// is asked for an id only for a new instance.
 func (f *Freight) AddCreated(town int, templateID int32, count int, nextID func() (int32, error)) (*item.Instance, error) {
 	tmpl, ok := f.templates.Get(templateID)
 	if !ok || nextID == nil {
