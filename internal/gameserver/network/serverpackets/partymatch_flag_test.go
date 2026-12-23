@@ -3,6 +3,7 @@ package serverpackets
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
 
@@ -24,7 +25,7 @@ func TestPartyRoomFlag(t *testing.T) {
 		// first differs from one with none.
 		withCubic := &player.Character{}
 		withCubic.SetName("C")
-		withCubic.AddOrRefreshCubic(1, false)
+		withCubic.AddOrRefreshCubic(cubic.Grant{ID: 1}, false)
 		plain := &player.Character{}
 		plain.SetName("C")
 		base := encode(plain)

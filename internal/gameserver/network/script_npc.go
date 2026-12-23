@@ -103,7 +103,7 @@ func (l *GameClientLink) callSkill(live *livePlayer, e event.SkillCalled) {
 	handlers := l.castEffects()
 	handlers.Sink = l.playerMessageSink(live, nil)
 	result := actorcast.CallSkill(handlers, live, target, *def)
-	l.syncCubicTargets(live, result, def)
+	l.showAddedCubics(live, result)
 }
 
 // showScriptMultisell shows live the multisell list name as the civilian

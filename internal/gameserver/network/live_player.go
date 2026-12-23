@@ -12,7 +12,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -267,12 +266,6 @@ type livePlayer struct {
 	// as pickupMu.
 	interactMu sync.Mutex
 	interact   interactTarget
-
-	// cubicsMu is taken from another actor's queue: another player's cubic
-	// skill grants p a cubic, or evicts one, from the caster's queue
-	// (syncCubicTargets).
-	cubicsMu sync.Mutex
-	cubics   map[cubic.ID]*cubic.Runtime
 
 	// stanceMu serializes p's attack-stance transitions, each with the
 	// frames it sends: entering or refreshing the stance (tracker entry,
@@ -549,7 +542,7 @@ func (p *livePlayer) abortAll(teleport bool) {
 	// receive the stand-then-delete animation when this player despawns.
 	p.freeChair()
 	// Cubics are left alone: across a teleport they keep acting and ageing.
-	// Detach stops them (stopCubics); death removes them (removeAllCubics).
+	// Detach stops them (HaltCubics); death removes them (RemoveCubics).
 }
 
 // resetTarget clears p's selection as any deselection is answered, with no
@@ -643,20 +636,6 @@ func (p *livePlayer) markDetaching() {
 	p.deliveryStopped.Store(true)
 	if p.Character != nil {
 		p.Character.MarkDetaching()
-	}
-}
-
-// stopCubics cancels every live cubic runtime's timers on detach, so a
-// recurring action tick never fires against a session that has already
-// logged out. Stopping immediately here is equivalent to the action tick's
-// own dead/online self-check on its next scheduled run, and avoids a stale
-// timer outliving the session. Only detach calls it: a teleport keeps every
-// cubic running.
-func (p *livePlayer) stopCubics() {
-	p.cubicsMu.Lock()
-	defer p.cubicsMu.Unlock()
-	for _, r := range p.cubics {
-		r.Stop()
 	}
 }
 

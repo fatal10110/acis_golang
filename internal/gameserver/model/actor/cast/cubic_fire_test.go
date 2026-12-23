@@ -21,27 +21,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
-// ---- from cubic_fire_test.go ----
-func TestCubicGrantedLevel(t *testing.T) {
-	tests := []struct {
-		name string
-		def  modelskill.Definition
-		want int
-	}{
-		{"regular skill passes level through", modelskill.Definition{ID: 10, Level: 5}, 5},
-		{"Life Cubic for Beginners forces level 8", modelskill.Definition{ID: 4338, Level: 1}, 8},
-		{"enchanted level above 100 collapses via the reference formula", modelskill.Definition{ID: 10, Level: 121}, 11},
-		{"non-exact-multiple truncates toward zero like Java int division", modelskill.Definition{ID: 10, Level: 125}, 11},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := CubicGrantedLevel(tt.def); got != tt.want {
-				t.Fatalf("CubicGrantedLevel(%+v) = %d, want %d", tt.def, got, tt.want)
-			}
-		})
-	}
-}
-
 // TestApplyCubicHeal_PlayerStatusOnlyWhenHPApplied pins Cubic.useHealSkill's
 // addHp (Cubic.java:364-373, CreatureStatus.java:169-187): a player whose HP
 // rose is sent its own status through setHp, whoever the healed player is;

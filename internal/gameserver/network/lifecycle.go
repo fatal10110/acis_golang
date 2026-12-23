@@ -60,7 +60,7 @@ func (l *GameClientLink) stopLiveActivity(live *livePlayer) {
 	// Stop any in-flight attack/movement timers before the session detaches
 	// below — otherwise a timer goroutine can still fire after detach.
 	live.Stop()
-	live.stopCubics()
+	live.HaltCubics()
 	// The selection is dropped while live is still placed, so its
 	// neighborhood gets TargetUnselected before live's DeleteObject.
 	live.forgetTarget(live.Target())

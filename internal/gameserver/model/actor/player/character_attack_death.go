@@ -213,6 +213,9 @@ func (c *Character) Die(killer attackable.Combatant) bool {
 		c.emit(event.EffectsStripped{})
 	}
 	c.BroadcastStatus()
+	// Every cubic ends with its owner's life, with no character-info update
+	// of its own.
+	c.RemoveCubics()
 	c.BroadcastDie()
 	c.notifyDeath(c.combatant(), killer)
 	c.stopMountFeed()

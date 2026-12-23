@@ -272,7 +272,7 @@ func (l *GameClientLink) startSignetCast(live *livePlayer, controller *actorcast
 		handlers.Sink = l.playerMessageSink(live, nil)
 		result := actorcast.ApplyResolvedEffectsResult(handlers, live, []skilltarget.Actor{resolved}, *def)
 		l.settlePvPChanges(live)
-		l.syncCubicTargets(live, result, def)
+		l.showAddedCubics(live, result)
 	}
 
 	l.broadcastCastStart(live, target, def, plan)
@@ -344,7 +344,7 @@ func (l *GameClientLink) applyItemCastHit(live *livePlayer, handlers actorcast.E
 	handlers.Sink = l.playerMessageSink(live, nil)
 	result := actorcast.ApplyResolvedItemEffectsResult(handlers, live, affected, *def, item)
 	l.settlePvPChanges(live)
-	l.syncCubicTargets(live, result, def)
+	l.showAddedCubics(live, result)
 }
 
 // attemptMagicSkill runs a player's skill request through the pre-attempt
@@ -756,7 +756,7 @@ func (l *GameClientLink) handleToggleSkillUse(live *livePlayer, req clientpacket
 		// Each cost CastToggle paid already sent its own status.
 		handlers.Sink = l.playerMessageSink(live, nil)
 		result := actorcast.ApplyEffectsResult(handlers, live, target, *def)
-		l.syncCubicTargets(live, result, def)
+		l.showAddedCubics(live, result)
 	} else {
 		skillhandler.StopEffect(live.Character, def.ID)
 	}

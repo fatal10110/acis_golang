@@ -6,7 +6,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -459,18 +458,12 @@ type Result struct {
 	// OpponentMPReduced reports, per successful MANADAM drain, the MP amount
 	// to report to the caster.
 	OpponentMPReduced []int32
-	CubicAdded        bool
-	// CubicTargets are non-caster targets whose cubic runtime was touched.
-	CubicTargets []Actor
-	// CubicAddedTargets are the non-caster targets whose visible cubic list changed.
+	// CubicAdded reports that the caster gained a cubic it did not have, so
+	// its visible cubics changed. A refreshed cubic does not set it.
+	CubicAdded bool
+	// CubicAddedTargets are the non-caster targets whose visible cubics
+	// changed.
 	CubicAddedTargets []Actor
-	// CubicTouched and CubicID report that a SUMMON cubic cast reached the
-	// caster's own cubic list, whether newly admitted or refreshed, so a
-	// caller can (re)sync the cubic's live action/disappear runtime either
-	// way — unlike CubicAdded, which only fires on a fresh admit and drives
-	// the character-info broadcast.
-	CubicTouched bool
-	CubicID      cubic.ID
 }
 
 func (r *Result) record(message any) {

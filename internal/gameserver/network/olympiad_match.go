@@ -439,16 +439,7 @@ func (l *GameClientLink) stripCompetitor(live *livePlayer) {
 // stopCubicsGivenByOthers ends the cubics other players gave live, telling
 // its observers once when any ended.
 func (l *GameClientLink) stopCubicsGivenByOthers(live *livePlayer) {
-	live.cubicsMu.Lock()
-	stopped := live.Character.StopCubicsGivenByOthers()
-	for _, id := range stopped {
-		if runtime := live.cubics[id]; runtime != nil {
-			runtime.Stop()
-			delete(live.cubics, id)
-		}
-	}
-	live.cubicsMu.Unlock()
-	if len(stopped) > 0 {
+	if live.RemoveCubicsGivenByOthers() {
 		l.broadcastCharacterInfo(live)
 	}
 }
