@@ -5,6 +5,9 @@
 # steps set the monster's and the character's hit points; the die step kills the character,
 # killed by the monster (its death cuts the character's action short). The land steps put a
 # root on the character from the monster, and a stun and a mute on the monster itself.
+# The swing step reads the NPC while its swing is in flight, about a second before the hit lands: only the driven
+# clock holds the read ahead of it.
+driven
 character Hunter 20
 script script.ai.individual.DefaultNpc
 script script.ai.individual.Monster.MonsterAI
