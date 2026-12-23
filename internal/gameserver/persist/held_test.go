@@ -138,6 +138,35 @@ func TestRetryHeldPassesOverARefusedOwner(t *testing.T) {
 	store.assertLanded(t, "mate", "refused")
 }
 
+// TestRetryingUntilTheRoundEnds holds writes of two owners of one lane: the
+// round counts as under way until it reached both.
+func TestRetryingUntilTheRoundEnds(t *testing.T) {
+	w := New(zerolog.Nop())
+	defer w.Close(context.Background())
+	store := &flakyStore{fails: 2 * writeAttempts}
+	RetryWrite(w, heldOwner, zerolog.Nop(), "write", store.write("one"))
+	RetryWrite(w, laneMate, zerolog.Nop(), "write", store.write("two"))
+	drainLanes(t, w)
+	assertHeld(t, w, 2)
+	if w.Retrying() {
+		t.Fatal("a round is under way before RetryHeld")
+	}
+
+	release := make(chan struct{})
+	w.Enqueue(heldOwner, func() { <-release })
+	w.RetryHeld()
+	if !w.Retrying() {
+		t.Fatal("no round is under way after RetryHeld")
+	}
+	close(release)
+	for w.Retrying() {
+		if err := w.Flush(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertHeld(t, w, 0)
+}
+
 // TestNewerWriteRetriesTheHeldOne queues a newer write once the store is
 // back: both land without waiting for the tick.
 func TestNewerWriteRetriesTheHeldOne(t *testing.T) {

@@ -101,6 +101,11 @@ func (w *Worker) Held() int {
 	return n
 }
 
+// Holds reports whether ownerID has a write waiting for its next retry.
+func (w *Worker) Holds(ownerID int32) bool {
+	return w != nil && w.lane(ownerID).oldestHeld(ownerID) != nil
+}
+
 // RetryHeld has every lane run its held writes again, without waiting for
 // them. A lane runs one write per job and queues the next job behind
 // whatever else waits by then, so no other owner waits for more than one
@@ -125,6 +130,25 @@ func (w *Worker) RetryHeld() {
 			l.retryNext(owners)
 		}
 	}
+}
+
+// Retrying reports whether a RetryHeld round is still under way on any lane.
+// A Flush does not wait for the round to end: it queues its next job behind
+// the Flush.
+func (w *Worker) Retrying() bool {
+	if w == nil {
+		return false
+	}
+	for i := range w.lanes {
+		l := &w.lanes[i]
+		l.mu.Lock()
+		retrying := l.retrying
+		l.mu.Unlock()
+		if retrying {
+			return true
+		}
+	}
+	return false
 }
 
 // StartHeldRetry retries the held writes every HeldRetryTick.

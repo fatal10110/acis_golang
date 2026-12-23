@@ -5,6 +5,7 @@ package merchant
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -16,6 +17,10 @@ import (
 
 // RestockTick is how often the stock checks for products due a restock.
 const RestockTick = time.Second
+
+// errStockHeld refuses a Reload while the database refuses a stock row
+// write: the rows it would read are older than the stock.
+var errStockHeld = errors.New("merchant: buylist stock rows are not written yet")
 
 // StockRow is one buylists row: a limited product's saved count and the
 // time it restocks.
@@ -65,9 +70,9 @@ type Stock struct {
 }
 
 // NewStock starts every limited product of lists at its full count. Row
-// writes run on worker, one lane per buylist; a nil worker writes inline
-// while holding the stock's lock, which only a test without a database
-// should rely on.
+// writes run on worker, one after another; a nil worker writes inline while
+// holding the stock's lock, which only a test without a database should rely
+// on.
 func NewStock(lists *buylist.Table, store StockStore, worker *persist.Worker, now func() time.Time, log zerolog.Logger) *Stock {
 	s := &Stock{
 		store:   store,
@@ -260,21 +265,22 @@ func (s *Stock) deleteRow(key stockKey) {
 // full count, then applies the saved rows as Restore does: a row whose
 // restock is still ahead sets its product's count and restock time, any
 // other row naming a limited product is deleted, and a row naming none is
-// left as it is. The rows are read after every write queued for a product
-// waiting for its restock has reached them, so the rows hold each such
-// product's restock and the count its first sale left. A product the new
-// lists no longer limit keeps only its restock time, when its row is
-// deleted.
+// left as it is. The rows are read after every queued write has reached
+// them, so the rows hold the restock of each product waiting for one and the
+// count its first sale left. A product the new lists no longer limit keeps
+// only its restock time, when its row is deleted.
 //
 // The stock is locked from the first read to the swap: a sale or restock
 // sees the old products or the new ones, never both. When the rows cannot
-// be read, the stock is left as it was.
+// be read, or a write of one is held because the database refuses it, the
+// stock is left as it was: read without that write, the rows would give a
+// sold-out product its full count back.
 func (s *Stock) Reload(ctx context.Context, lists *buylist.Table) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var rows []StockRow
 	if s.store != nil {
-		if err := s.flushPending(ctx); err != nil {
+		if err := s.flushWrites(ctx); err != nil {
 			return err
 		}
 		var err error
@@ -308,18 +314,17 @@ func (s *Stock) Reload(ctx context.Context, lists *buylist.Table) error {
 	return nil
 }
 
-// flushPending waits until every row write queued for a product waiting
-// for its restock has run. The caller holds s.mu; the writes never take
-// it.
-func (s *Stock) flushPending(ctx context.Context) error {
-	if s.worker == nil || len(s.restock) == 0 {
-		return nil
+// flushWrites waits until every queued row write has landed; errStockHeld
+// reports one the database still refuses. The caller holds s.mu, so no other
+// write joins them meanwhile; the writes never take it.
+func (s *Stock) flushWrites(ctx context.Context) error {
+	if err := s.worker.Flush(ctx, persist.BuyListStockOwner); err != nil {
+		return err
 	}
-	lanes := make([]int32, 0, len(s.restock))
-	for key := range s.restock {
-		lanes = append(lanes, int32(key.list))
+	if s.worker.Holds(persist.BuyListStockOwner) {
+		return errStockHeld
 	}
-	return s.worker.Flush(ctx, lanes...)
+	return nil
 }
 
 // Start runs Restock every RestockTick until the returned ticker stops.
@@ -327,18 +332,18 @@ func (s *Stock) Start(log zerolog.Logger) *scheduler.Ticker {
 	return scheduler.Start(RestockTick, s.Restock, log)
 }
 
-// write queues one row write on listID's lane. The caller holds s.mu, so
-// the writes of one product reach the lane in the order its count and
-// restock timer changed: a restock's delete and the next sale's save can
-// not swap. Enqueue only appends to the lane; a nil worker runs the write
-// inline, still under s.mu.
+// write queues one row write of listID on the stock's lane. The caller
+// holds s.mu, so the writes of one product reach the lane in the order its
+// count and restock timer changed: a restock's delete and the next sale's
+// save can not swap. A write that keeps failing is held and run again until
+// it lands, the later ones waiting behind it (persist.QueueWrite); op may
+// therefore run more than once, and stores the row it was given or deletes
+// it. Queueing only appends to the lane; a nil worker runs the write inline,
+// still under s.mu.
 func (s *Stock) write(listID int, op func(context.Context) error) {
 	if s.store == nil {
 		return
 	}
-	s.worker.Enqueue(int32(listID), func() {
-		if err := op(context.Background()); err != nil {
-			s.log.Error().Err(err).Int("buylist", listID).Msg("merchant: write buylist stock row")
-		}
-	})
+	log := s.log.With().Int("buylist", listID).Logger()
+	persist.RetryWrite(s.worker, persist.BuyListStockOwner, log, "merchant: write buylist stock row", op)
 }

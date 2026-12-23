@@ -311,7 +311,7 @@ func (l *GameClientLink) writeClassChange(charID int32, ch *classChange, tmpl *p
 	}
 	if ch.kind == classChangeReplace && rows.written {
 		// The slot's SP is the new subclass's from here on.
-		l.charSaves.Written(charID)
+		l.charSaves.PaidWritten(charID)
 	}
 	if !rows.written {
 		if ch.kind == classChangeAdd {
