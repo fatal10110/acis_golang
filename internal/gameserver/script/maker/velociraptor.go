@@ -8,6 +8,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Names of the timers the maker both starts and handles.
+const (
+	lairNoticeTimer = "1001"  // sends every spawn's NPCs 11049
+	lairResetTimer  = "78001" // resets the lair's dinosaur makers
+)
+
 // Velociraptor is the maker of the velociraptors of Sailren's lair, the
 // first of the lair's three dinosaur makers, keeping a flag (memo i_ai0)
 // that start sets to 0 and spawns nothing.
@@ -49,7 +55,7 @@ func velociraptorHooks(flag *intMemo) script.MakerHooks {
 					toSpawn := min(totalUnspawned, ms.Total()-ms.Spawned())
 					for range max(toSpawn, 0) {
 						g.After(delay, func() { respawnOrSpawn(ms) })
-						g.After(5000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "1001"}) })
+						g.After(5000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: lairNoticeTimer}) })
 						totalUnspawned--
 					}
 				}
@@ -64,12 +70,12 @@ func velociraptorHooks(flag *intMemo) script.MakerHooks {
 		OnTimer: func(m *script.Maker, e script.MakerTimer) {
 			g := e.Group
 			switch {
-			case strings.EqualFold(e.Name, "1001"):
+			case strings.EqualFold(e.Name, lairNoticeTimer):
 				for _, ms := range g.Spawns() {
 					ms.SendScriptEvent(11049, 0, 0)
 				}
-				g.After(18000*time.Second, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "78001"}) })
-			case strings.EqualFold(e.Name, "78001"):
+				g.After(18000*time.Second, func() { m.Timer(m, script.MakerTimer{Group: g, Name: lairResetTimer}) })
+			case strings.EqualFold(e.Name, lairResetTimer):
 				if flag.get() != 0 {
 					return
 				}

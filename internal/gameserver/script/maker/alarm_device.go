@@ -8,6 +8,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 )
 
+// Name of the timer the maker both starts and handles.
+const alarmStartTimer = "2000"
+
 // The four alarm device makers of the Imperial Tomb are one device each.
 // They spawn nothing at start. A device's NPCs hear script event 10025
 // carrying the device's count, which starts at 1 and grows by one with
@@ -98,12 +101,12 @@ func AlarmDevice4() script.Maker {
 
 // armAlarmTimer runs the maker's timer 2000 for g three seconds from now.
 func armAlarmTimer(m *script.Maker, g spawn.Group) {
-	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: "2000"}) })
+	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: alarmStartTimer}) })
 }
 
 // alarmTimer answers timer 2000: the first spawn's NPCs hear 10025 with 1.
 func alarmTimer(e script.MakerTimer) {
-	if !strings.EqualFold(e.Name, "2000") {
+	if !strings.EqualFold(e.Name, alarmStartTimer) {
 		return
 	}
 	if def0 := firstSpawn(e.Group); def0 != nil {
