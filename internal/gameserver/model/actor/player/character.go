@@ -239,6 +239,7 @@ type Character struct {
 	partyLoot          PartyLoot
 	tutorial           TutorialEvents
 	deaths             DeathEvents
+	scriptRules        ScriptRules
 	mounts             MountBodies
 	mountData          MountDataSource
 	mountFeed          mountFeedState

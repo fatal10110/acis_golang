@@ -1147,7 +1147,6 @@ func TestLivePlayerSessionOnlyEventSet(t *testing.T) {
 		event.CastStopAck{},
 		event.CastFinished{},
 		event.FusionCastersStopRequested{},
-		event.UnequipRequested{},
 	}
 	for _, ev := range sessionOnlyEvents {
 		if !sessionOnly(ev) {

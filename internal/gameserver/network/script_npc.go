@@ -6,9 +6,9 @@ import (
 
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -71,21 +71,21 @@ func (l *GameClientLink) sendNPCPage(live *livePlayer, objectID int32, file stri
 	l.sendFilePage(live, objectID, file, page, 0)
 }
 
-// callSkill makes live use the skill of e on its target, on live's queue, as a
+// callSkill makes live use ref on the creature targetID, on live's queue, as a
 // script asked: the cast animation for everyone watching live, then the
 // skill's effects through its handler. A skill with no definition, or a
 // target no longer in the world, does nothing.
-func (l *GameClientLink) callSkill(live *livePlayer, e event.SkillCalled) {
-	def, ok := l.skills.Definition(e.Skill)
+func (l *GameClientLink) callSkill(live *livePlayer, targetID int32, ref modelskill.Ref) {
+	def, ok := l.skills.Definition(ref)
 	if !ok {
 		return
 	}
 	var target skillhandler.Actor = live
-	if e.TargetID != live.ObjectID() {
+	if targetID != live.ObjectID() {
 		if l.world == nil {
 			return
 		}
-		obj, found := l.world.Object(e.TargetID)
+		obj, found := l.world.Object(targetID)
 		actor, isActor := obj.(skillhandler.Actor)
 		if !found || !isActor {
 			return
