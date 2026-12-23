@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -45,18 +46,20 @@ type offlinePetWorld struct {
 	wolf     *summon.Actor
 	decay    *corpseDecay
 	observer *testsupport.ScriptedClient
+	// left is the queue of the session that left the wolf behind.
+	left *sim.Queue
 }
 
 // leaveWolfDead boots the owner with a level-10 wolf at 510 exp and 40
 // adena on it, kills the wolf (which drops it to level 9 at 481 exp) and
-// logs the owner out to character select.
-func leaveWolfDead(t *testing.T) *offlinePetWorld {
+// logs the owner out to character select. extra adds boot options.
+func leaveWolfDead(t *testing.T, extra ...gameservertest.Option) *offlinePetWorld {
 	t.Helper()
 	decay := newCorpseDecay(t)
-	srv := bootPets(t,
+	srv := bootPets(t, append([]gameservertest.Option{
 		gameservertest.WithNPCs(npc.NewTable([]*npc.Template{penaltyWolfTemplate(), treeTemplate()})),
 		gameservertest.WithDecay(decay.task), gameservertest.WithReuseDelays(0, 0),
-	)
+	}, extra...)...)
 	decay.attach(srv.State)
 	ownerID := srv.SoleObjectID(t)
 	collarID := srv.GiveItem(t, ownerID, wolfCollarID, 1)
@@ -79,13 +82,14 @@ func leaveWolfDead(t *testing.T) *offlinePetWorld {
 		t.Fatalf("dead wolf exp %d level %d, want %d at level %d", wolf.Exp(), wolf.Level(), died.After, died.Level)
 	}
 
+	left := wolf.Queue()
 	h.client.Send(clientwire.SingleOpcode(clientpackets.OpcodeRequestRestart))
 	readUntilOpcode(t, h.client, serverpackets.OpcodeCharSelectInfo, "CharSelectInfo")
 	if !wolf.OwnerLeft() {
 		t.Fatal("dead wolf does not answer to the session that left it")
 	}
 	drainUntilQuiet(t, observer)
-	return &offlinePetWorld{petWorld: h, wolf: wolf, decay: decay, observer: observer}
+	return &offlinePetWorld{petWorld: h, wolf: wolf, decay: decay, observer: observer, left: left}
 }
 
 // npcResurrects has a monster beside the wolf cast its resurrection on the

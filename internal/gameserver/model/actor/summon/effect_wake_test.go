@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -34,6 +35,10 @@ func (*thinkCountingAI) StepAside(location.Location) bool       { return false }
 func (*thinkCountingAI) StopMove()                              {}
 func (*thinkCountingAI) StopAttack()                            {}
 func (*thinkCountingAI) AttackingNow() bool                     { return false }
+func (*thinkCountingAI) Arrived() bool                          { return false }
+func (*thinkCountingAI) StartOffensiveFollowTicker(*sim.Queue) func() {
+	return func() {}
+}
 
 // TestSummonCrowdControlExitWakesAI drives Root, Sleep and Paralyze through
 // the summon's real effect list: EffectRoot/EffectSleep/EffectParalyze.onExit
