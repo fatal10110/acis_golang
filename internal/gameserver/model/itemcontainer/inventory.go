@@ -103,15 +103,11 @@ func NewUpdate(st item.InstanceState, state UpdateState) Update {
 // carried items, with PaperdollSlots equip-array positions layered on top
 // of the plain Container behavior.
 //
-// WeightLimit caps the inventory's total carried weight; 0 means
-// unlimited, sourced the same way Container.SlotLimit is: this package
-// doesn't load config or read owner stats itself.
-//
-// An inventory whose owner computes its limits live (a player's, whose slot
-// limit follows config and the inventoryLimit stat and whose weight limit
-// follows CON, config and the weightLimit stat, or a pet's, whose weight
-// limit does the same) takes that owner as its Limiter instead of the fixed
-// SlotLimit and WeightLimit.
+// An inventory takes the owner that computes its limits live as its Limiter
+// (a player's, whose slot limit follows config and the inventoryLimit stat
+// and whose weight limit follows CON, config and the weightLimit stat, or a
+// pet's, whose weight limit does the same). One without a Limiter has
+// neither limit.
 //
 // A player's inventory also ties its left hand to the right: a bow or
 // fishing rod leaving the right hand takes the arrows or lure out of the
@@ -129,8 +125,6 @@ type Inventory struct {
 	// pairsHands turns the bow/rod left-hand rule on. It is set once at
 	// construction and never written again.
 	pairsHands bool
-
-	WeightLimit int
 
 	mu        sync.Mutex
 	paperdoll [item.PaperdollSlots]*item.Instance
@@ -172,16 +166,15 @@ type Limiter interface {
 	WeightLimit() int
 }
 
-// SetLimiter makes limiter the source of inv's slot and weight limits,
-// replacing SlotLimit and WeightLimit. A nil limiter restores them.
+// SetLimiter makes limiter the source of inv's slot and weight limits. A nil
+// limiter removes both.
 func (inv *Inventory) SetLimiter(limiter Limiter) {
 	inv.mu.Lock()
 	inv.limiter = limiter
 	inv.mu.Unlock()
 }
 
-// currentLimiter returns inv's limiter, or nil when it uses its fixed
-// limits.
+// currentLimiter returns inv's limiter, or nil when it has none.
 func (inv *Inventory) currentLimiter() Limiter {
 	inv.mu.Lock()
 	defer inv.mu.Unlock()
@@ -195,7 +188,7 @@ func (inv *Inventory) slotLimit() (limit int, bounded bool) {
 	if limiter := inv.currentLimiter(); limiter != nil {
 		return limiter.InventoryLimit(), true
 	}
-	return inv.SlotLimit, inv.SlotLimit > 0
+	return 0, false
 }
 
 // weightLimit returns inv's current weight limit and whether it has one,
@@ -204,7 +197,7 @@ func (inv *Inventory) weightLimit() (limit int, bounded bool) {
 	if limiter := inv.currentLimiter(); limiter != nil {
 		return limiter.WeightLimit(), true
 	}
-	return inv.WeightLimit, inv.WeightLimit > 0
+	return 0, false
 }
 
 // ValidateCapacity reports whether adding slotCount more stacks/instances

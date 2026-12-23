@@ -8,10 +8,9 @@ import (
 
 // ---- from container_bench_test.go ----
 func newFullFreight(size int) *Freight {
-	f := newFreight(0x10000001, testTemplates())
-	f.ActiveLocation = 1
+	f := NewFreightWithPersister(0x10000001, testTemplates(), nil, func() int { return 256 })
 	for i := 0; i < size; i++ {
-		inst := f.AddNew(daggerTemplateID, 1, int32(0x20000000+i))
+		inst := f.AddNew(1, daggerTemplateID, 1, int32(0x20000000+i))
 		if i%2 == 0 {
 			inst.LocationData = 2
 		}
@@ -41,7 +40,7 @@ func TestFreight_VisibleItemsAllocationsDoNotScaleWithSize(t *testing.T) {
 	measure := func(size int) float64 {
 		f := newFullFreight(size)
 		return testing.AllocsPerRun(100, func() {
-			_ = f.VisibleItems()
+			_ = f.VisibleItems(1)
 		})
 	}
 
@@ -67,11 +66,10 @@ func TestInventory_UpdateWeightDoesNotAllocateForIteration(t *testing.T) {
 
 func BenchmarkFreightValidateCapacity(b *testing.B) {
 	f := newFullFreight(128)
-	f.SlotLimit = 256
 
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		_ = f.ValidateCapacity(1)
+		_ = f.ValidateCapacity(1, 1)
 	}
 }
 

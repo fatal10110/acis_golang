@@ -2,6 +2,7 @@ package itemcontainer
 
 import (
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -25,7 +26,7 @@ func TestInventory_UpdateWeightAndValidateWeight(t *testing.T) {
 		t.Errorf("UpdateWeight() should report no change when weight is unchanged")
 	}
 
-	inv.WeightLimit = 100
+	inv.SetLimiter(weightLimitOf(100))
 	if !inv.ValidateWeight(40) {
 		t.Errorf("ValidateWeight(40) should fit under limit 100 with 50 already carried")
 	}
@@ -195,8 +196,8 @@ func TestInventory_SlotsNeededForItemIDAtSlotLimit(t *testing.T) {
 		templateID int32
 		count      int
 		wantSlots  int
-		fitsFull   bool // SlotLimit == Size()
-		fitsOneGap bool // SlotLimit == Size()+1
+		fitsFull   bool // limit == Size()
+		fitsOneGap bool // limit == Size()+1
 	}{
 		{"held stackable merges", heldStackID, 5, 0, true, true},
 		{"new stackable opens a stack", newStackID, 5, 1, false, true},
@@ -214,12 +215,12 @@ func TestInventory_SlotsNeededForItemIDAtSlotLimit(t *testing.T) {
 				t.Fatalf("SlotsNeededForItemID(%d, %d) = %d, want %d", tt.templateID, tt.count, got, tt.wantSlots)
 			}
 
-			inv.SlotLimit = inv.Size()
+			inv.SetLimiter(slotLimitOf(inv.Size()))
 			if got := inv.ValidateCapacityByItemID(tt.templateID, tt.count); got != tt.fitsFull {
-				t.Errorf("ValidateCapacityByItemID(%d, %d) at SlotLimit == Size() = %v, want %v", tt.templateID, tt.count, got, tt.fitsFull)
+				t.Errorf("ValidateCapacityByItemID(%d, %d) at limit == Size() = %v, want %v", tt.templateID, tt.count, got, tt.fitsFull)
 			}
 
-			inv.SlotLimit = inv.Size() + 1
+			inv.SetLimiter(slotLimitOf(inv.Size() + 1))
 			if got := inv.ValidateCapacityByItemID(tt.templateID, tt.count); got != tt.fitsOneGap {
 				t.Errorf("ValidateCapacityByItemID(%d, %d) with one free slot = %v, want %v", tt.templateID, tt.count, got, tt.fitsOneGap)
 			}
@@ -302,25 +303,23 @@ func (l paperdollReadingLimiter) WeightLimit() int {
 	return l.weight + len(l.inv.PaperdollItems())
 }
 
-// TestInventoryLimiterReplacesSlotLimit pins the owner-driven limits: a
-// limiter overrides SlotLimit and WeightLimit, is asked on every check, and
+// TestInventoryLimiterSetsLimits pins the owner-driven limits: a limiter
+// sets the slot and weight limits, is asked on every check, and
 // is read before Exchange locks the inventories, so a limit that reads the
 // paperdoll cannot deadlock the settle check.
-func TestInventoryLimiterReplacesSlotLimit(t *testing.T) {
+func TestInventoryLimiterSetsLimits(t *testing.T) {
 	templates := equipTestTemplates()
 	a := NewPlayerInventory(0x10000001, templates)
 	b := NewPlayerInventory(0x10000002, templates)
-	a.SlotLimit = 100
-	a.WeightLimit = 1000
 	limiter := &paperdollReadingLimiter{inv: a, limit: 1, weight: 5}
 	a.SetLimiter(limiter)
 	a.AddNew(swordID, 1, 0x20000001)
 	if !a.ValidateWeight(5) || a.ValidateWeight(6) {
-		t.Fatal("ValidateWeight(5), (6) under the limiter's weight 5 = want [true false] (WeightLimit must not apply)")
+		t.Fatal("ValidateWeight(5), (6) under the limiter's weight 5 = want [true false]")
 	}
 
 	if a.ValidateCapacity(1) {
-		t.Fatal("ValidateCapacity(1) at the limiter's limit = true, want false (SlotLimit must not apply)")
+		t.Fatal("ValidateCapacity(1) at the limiter's limit = true, want false")
 	}
 	limiter.limit = 2
 	if !a.ValidateCapacity(1) {
@@ -341,10 +340,7 @@ func TestInventoryLimiterReplacesSlotLimit(t *testing.T) {
 	}
 
 	a.SetLimiter(nil)
-	if !a.ValidateCapacity(99) || a.ValidateCapacity(100) {
-		t.Fatal("clearing the limiter did not restore SlotLimit")
-	}
-	if !a.ValidateWeight(1000) || a.ValidateWeight(1001) {
-		t.Fatal("clearing the limiter did not restore WeightLimit")
+	if !a.ValidateCapacity(math.MaxInt32) || !a.ValidateWeight(math.MaxInt32) {
+		t.Fatal("clearing the limiter did not remove the limits")
 	}
 }

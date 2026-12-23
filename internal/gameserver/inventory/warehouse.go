@@ -6,10 +6,14 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
-// Store is a warehouse or freight container items move into and out of.
+// Store is a warehouse, or a freight used from one town, that items move into
+// and out of.
 type Store interface {
 	itemcontainer.Receiver
 	OwnerID() int32
+	// ValidateCapacity reports whether slotCount more stacks fit under the
+	// store's limit as it is now.
+	ValidateCapacity(slotCount int) bool
 	ItemByObjectID(objectID int32) *item.Instance
 	Transfer(objectID int32, count int, target itemcontainer.Receiver, nextID func() (int32, error)) (result *item.Instance, freedObjectID int32, freed bool, err error)
 }
@@ -85,16 +89,15 @@ func MayReachFreight(rights admin.AccessLevel, atKeeper bool) bool {
 
 // Deposit moves rows from inv into store for fee adena: a private
 // warehouse when private, otherwise a public one (freight). Every row must
-// name an item the holder may let go of, or nothing happens. fits reports
-// whether the slots the rows need fit in store. The fee is taken once the
-// rows fit, and only then are the items moved: a row the warehouse does not
+// name an item the holder may let go of, or nothing happens. The fee is taken
+// once the slots the rows need fit in store, and only then are the items moved: a row the warehouse does not
 // accept is skipped, its fee kept, and a row no longer held as checked
 // stops the moves there. Rows that would push a stack of store past the
 // largest int32 drop the whole request, nothing moved or paid.
 //
 // The adena left after the rows is counted in 32 bits and wraps on
 // overflow. rights is the holder's access level, checked first.
-func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, private bool, fee int, fits func(slots int) bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, private bool, fee int, rights admin.AccessLevel) (Result, StoreOutcome, error) {
 	if !MayUseStore(rights, private) {
 		return Result{}, StoreNotAuthorized, nil
 	}
@@ -117,7 +120,7 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 			arriving.Add(inst.TemplateID, row.Count)
 		}
 	}
-	if !fits(slots) {
+	if !store.ValidateCapacity(slots) {
 		return Result{}, StoreOverCapacity, nil
 	}
 	if int64(adena) < int64(fee) {
@@ -148,15 +151,15 @@ func (s *Service) Deposit(inv *itemcontainer.Inventory, store Store, rows []Move
 // SendPackage sends rows from inv to the freight store of another of the
 // holder's characters for fee adena. A row naming an item the holder may
 // not let go of is left out, its fee still charged; a row naming a
-// non-tradable or quest item refuses the whole package. fits reports
-// whether the slots the rows need fit in store. A hero item is never sent,
+// non-tradable or quest item refuses the whole package, as does one needing
+// more slots than store has left. A hero item is never sent,
 // its fee kept, and a worn item is taken off first. atKeeper reports that
 // the holder stands at a warehouse keeper and rights is its access level,
 // checked first: a holder out of a keeper's reach is dropped (see
 // MayReachFreight), then one without the transaction right is refused, a
 // freight being a shared store. Rows that would push a stack of store past
 // the largest int32 drop the whole package, nothing moved or paid.
-func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, fits func(slots int) bool, atKeeper bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
+func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []Move, h Holder, fee int, atKeeper bool, rights admin.AccessLevel) (Result, StoreOutcome, error) {
 	if !MayReachFreight(rights, atKeeper) {
 		return Result{}, StoreDropped, nil
 	}
@@ -187,7 +190,7 @@ func (s *Service) SendPackage(inv *itemcontainer.Inventory, store Store, rows []
 			arriving.Add(inst.TemplateID, row.Count)
 		}
 	}
-	if !fits(slots) {
+	if !store.ValidateCapacity(slots) {
 		return Result{}, StoreOverCapacity, nil
 	}
 	if int64(adena) < int64(fee) {

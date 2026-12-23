@@ -59,7 +59,7 @@ func TestBookRejectsAddAfterSelfConfirm(t *testing.T) {
 func TestBookReceiverChecksCapacityAndWeight(t *testing.T) {
 	templates := tradeTemplates()
 	receiver := itemcontainer.NewPlayerInventory(2, templates)
-	receiver.SlotLimit = 1
+	receiver.SetLimiter(slotLimitOf(1))
 	receiver.AddNew(20, 1, 700)
 	weaponOffer := Offer{OwnerID: 1, Items: []Item{{Snapshot: ItemSnapshot{ObjectID: 500, TemplateID: 20, Count: 1}, Count: 1}}}
 
@@ -67,8 +67,7 @@ func TestBookReceiverChecksCapacityAndWeight(t *testing.T) {
 		t.Fatal("ReceiverFits returned true with no free slots")
 	}
 
-	receiver.SlotLimit = 10
-	receiver.WeightLimit = 10
+	receiver.SetLimiter(fixedLimits{slots: 10, weight: 10})
 	heavyOffer := Offer{OwnerID: 1, Items: []Item{{Snapshot: ItemSnapshot{ObjectID: 501, TemplateID: 30, Count: 2}, Count: 2}}}
 	if ReceiverWeightFits(receiver, heavyOffer) {
 		t.Fatal("ReceiverWeightFits returned true when added weight exceeds limit")
