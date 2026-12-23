@@ -90,11 +90,11 @@ func TestCubicMassCastClassifiesRecipientsByObjectID(t *testing.T) {
 	if !other.givenByOther[cubic.Storm] {
 		t.Fatal("other object reported givenByOther=false, want true")
 	}
-	if !result.CubicTouched || !result.CubicAdded {
-		t.Fatalf("CubicTouched/CubicAdded = %v/%v, want true/true", result.CubicTouched, result.CubicAdded)
+	if !result.CubicAdded {
+		t.Fatal("CubicAdded = false, want true")
 	}
-	if got := result.CubicTargets; len(got) != 1 || got[0] != other {
-		t.Fatalf("CubicTargets = %v, want other only", got)
+	if got := result.CubicAddedTargets; len(got) != 1 || got[0] != other {
+		t.Fatalf("CubicAddedTargets = %v, want other only", got)
 	}
 }
 

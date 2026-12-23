@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/duel"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npcinfo"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
@@ -322,8 +323,8 @@ func oracleVariants() map[string]func(o *oraclePlayer) {
 		"team-red":        func(o *oraclePlayer) { o.c.SetDuelTeam(duel.Team(2)) },
 		"cubics": func(o *oraclePlayer) {
 			o.c.SetSkillLevel(143, 5) // Cubic Mastery: room for more than one cubic
-			o.c.AddOrRefreshCubic(1, false)
-			o.c.AddOrRefreshCubic(3, false)
+			o.c.AddOrRefreshCubic(cubic.Grant{ID: 1}, false)
+			o.c.AddOrRefreshCubic(cubic.Grant{ID: 3}, false)
 		},
 		"party-room":     func(o *oraclePlayer) { o.c.SetPartyRoom(5) },
 		"abnormal":       func(o *oraclePlayer) { o.c.StartAbnormalEffect(0x2040) },

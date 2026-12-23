@@ -463,9 +463,6 @@ func handlerEffectResult(result handlerskill.Result) EffectResult {
 		ManaDrains:        result.ManaDrains,
 		OpponentMPReduced: result.OpponentMPReduced,
 		CubicAdded:        result.CubicAdded,
-		CubicTargets:      result.CubicTargets,
 		CubicAddedTargets: result.CubicAddedTargets,
-		CubicTouched:      result.CubicTouched,
-		CubicID:           result.CubicID,
 	}
 }

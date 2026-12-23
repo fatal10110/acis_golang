@@ -214,10 +214,10 @@ func newFakeCubicSummoner(nextAdded bool) *fakeCubicSummoner {
 	}
 }
 
-func (f *fakeCubicSummoner) AddOrRefreshCubic(id cubic.ID, givenByOther bool) (touched, added bool) {
-	f.added[id] = true
-	f.givenByOther[id] = givenByOther
-	return true, f.nextAdded
+func (f *fakeCubicSummoner) AddOrRefreshCubic(g cubic.Grant, givenByOther bool) (added bool) {
+	f.added[g.ID] = true
+	f.givenByOther[g.ID] = givenByOther
+	return f.nextAdded
 }
 
 func (*fakeCubicSummoner) SummonServitor(modelskill.Definition) {}
