@@ -3,6 +3,7 @@ package olympiad
 import (
 	"context"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +23,18 @@ func (h electRecorder) Elect(election int64) error {
 	return nil
 }
 
+// flushReleaser is a worker whose lane is held until the first Flush, which a
+// stop asks for once it has queued its own save.
+type flushReleaser struct {
+	*persist.Worker
+	release func()
+}
+
+func (w flushReleaser) Flush(ctx context.Context, ownerIDs ...int32) error {
+	w.release()
+	return w.Worker.Flush(ctx, ownerIDs...)
+}
+
 // TestOlympiadStopRunsQueuedWritesAndDropsUnstartedSteps pins what a stop
 // does with work under way: the writes of an Olympiad's end that already ran,
 // the election included, all land before Stop returns, its own save behind
@@ -33,12 +46,14 @@ func TestOlympiadStopRunsQueuedWritesAndDropsUnstartedSteps(t *testing.T) {
 	seedNobles(t, db, 2, map[int32]int{1001: 5})
 	worker := persist.New(zerolog.Nop())
 	t.Cleanup(func() { _ = worker.Close(context.Background()) })
+	held := make(chan struct{})
+	writes := flushReleaser{worker, sync.OnceFunc(func() { close(held) })}
+	t.Cleanup(writes.release)
 	// The announcements are made on the loop, the writes on the worker.
 	announced, written := &trace{}, &trace{}
 	loop := sim.NewInline(time.Date(2026, 10, 7, 20, 0, 0, 0, time.UTC))
-	queue := loop.NewQueue("olympiad")
-	o := olympiad.New(olympiad.DefaultConfig(), traceStore{gamesql.NewOlympiadStore(db), written}, worker,
-		traceAnnouncer{announced}, electRecorder{written}, queue, zerolog.Nop())
+	o := olympiad.New(olympiad.DefaultConfig(), traceStore{gamesql.NewOlympiadStore(db), written}, writes,
+		traceAnnouncer{announced}, electRecorder{written}, loop.NewQueue("olympiad"), zerolog.Nop())
 	if err := o.Restore(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -47,22 +62,12 @@ func TestOlympiadStopRunsQueuedWritesAndDropsUnstartedSteps(t *testing.T) {
 
 	// The persistence lane is held, so the first end's writes are still
 	// queued when the Olympiad stops.
-	release := make(chan struct{})
-	worker.Enqueue(persist.OlympiadOwner, func() { <-release })
+	worker.Enqueue(persist.OlympiadOwner, func() { <-held })
 	o.SelectHeroes()
 	loop.Run()
 	o.SelectHeroes()
 
-	stopped := make(chan struct{})
-	go func() {
-		defer close(stopped)
-		o.Stop(ctx)
-	}()
-	for queue.Post(func() {}) { // until Stop closed the queue
-		time.Sleep(time.Millisecond)
-	}
-	close(release)
-	<-stopped
+	o.Stop(ctx)
 
 	const validation = "2026-10-08T20:00:00Z"
 	want := []string{
