@@ -303,13 +303,7 @@ func (l *GameClientLink) saveDuelCondition(live *livePlayer, party bool) {
 	if l.skills != nil {
 		cond.skills = l.skills.DuelState(live.Character)
 		st, skills, id := cond.skills, l.skills, live.ObjectID()
-		l.persist.Enqueue(id, func() {
-			ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-			defer cancel()
-			if err := skills.Save(ctx, st); err != nil {
-				l.log.Error().Err(err).Int32("object_id", id).Msg("save duel skill state")
-			}
-		})
+		l.holdRowWrite(id, "save duel skill state", func(ctx context.Context, _ int32) error { return skills.Save(ctx, st) })
 	}
 	live.duelCondition = cond
 }
@@ -574,13 +568,7 @@ func (l *GameClientLink) restoreDuelCondition(live *livePlayer, abnormal bool) {
 	}
 	l.skills.RestoreDuelState(live.Character, cond.skills)
 	st, skills, id := cond.skills, l.skills, live.ObjectID()
-	l.persist.Enqueue(id, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if err := skills.ClearSaved(ctx, st); err != nil {
-			l.log.Error().Err(err).Int32("object_id", id).Msg("clear duel skill state")
-		}
-	})
+	l.holdRowWrite(id, "clear duel skill state", func(ctx context.Context, _ int32) error { return skills.ClearSaved(ctx, st) })
 }
 
 // leaveDuel takes live out of its duel and back to no colour.

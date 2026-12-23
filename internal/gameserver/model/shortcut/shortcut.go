@@ -2,10 +2,16 @@
 package shortcut
 
 import (
+	"errors"
 	"sort"
 
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
 )
+
+// ErrRowRefused reports a shortcut row the database refuses however often it
+// is written: its columns cannot take its data. A client can name such a row,
+// with a negative slot or action id.
+var ErrRowRefused = errors.New("shortcut row refused")
 
 // Type is the client shortcut category ordinal.
 type Type int32

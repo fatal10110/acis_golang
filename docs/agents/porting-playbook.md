@@ -367,17 +367,18 @@ a failed character store on logout and drops it, so the next login loads the las
 the save (`manager.CharacterSaves`) and writes it again on a one-minute tick, before the next selection
 of the character reads its row, and at shutdown. A retry that fails at selection is logged and the
 selection goes on from the row as stored, the held copy dropped, since that session's saves own the
-row from then on; only a wait that gives up refuses, as for every queued save. An offline edit of the
-row through the admin write path (ban, access level, jail, character edits) writes the held save ahead
-of itself and drops it (`CharacterSaves.WriteAhead`), so a later retry cannot undo the edit; the
-writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAndLands`,
+row from then on; only a wait that gives up, or another write of the character still held (#5734
+below), refuses. An edit of the row through the admin write path (ban, access level, jail, character
+edits) writes the held save ahead of itself and waits for it (`CharacterSaves.WriteFirst`), so a later
+retry cannot undo the edit; the writers outside that path are #5619. Pinned by `TestFailedLogoutSaveIsRetriedAndLands`,
 `TestLearnedSkillAndItsSPAgreeAfterFailedLogoutSave` (`tests/skills`),
 `TestOfflineJailOutlivesAHeldLogoutSave` (`tests/admin`) and
 `TestDBOutageMidSessionSavesFailSilently` (`tests/lifecycle`).
 
 **Parity exception: a failed clan, castle, siege, clan hall, manor, couple, community board,
 relation, petition, scheme, pet, raid point, cursed weapon, festival, fishing championship, Seven
-Signs, spawn row or merchant stock write is held and retried** (#5734). The reference runs these
+Signs, spawn row, merchant stock, shortcut, recipe, tutorial memo, learned skill, skill state or admin
+character edit write is held and retried** (#5734). The reference runs these
 statements as the change is made, logs a failure and drops it, so memory keeps a change the next
 restart loses. Go queues them on the persistence lanes; one that fails its three attempts is held by
 the worker (`persist.QueueWrite`, `persist.RetryWrite`) and run again on a one-minute tick, when its
@@ -386,7 +387,8 @@ as the worker closes. Its owner's later writes of this kind wait behind it in or
 owners of the lane go on, so a statement the database refuses for good holds back that one owner's
 writes until shutdown. A buffer scheme refused for its data (two names the table's collation reads
 as one) is logged and left out, not held, since a player can cause that at will; so is a board or
-clan hall row whose key is stored already or whose data its columns refuse. A couple's id is freed
+clan hall row whose key is stored already or whose data its columns refuse, and a shortcut with a
+negative slot or action id, which stays on the bar for the session. A couple's id is freed
 once its row's delete has landed, and the adena a clan hall refunds is paid once the row it settles
 is written, however late. The close is bounded: a write that fails its last attempt, or that the
 budget does not reach, is logged as `write lost at shutdown`. A paid clan level-up held over a newer
@@ -399,7 +401,15 @@ The game-wide services share one lane but hold their writes apart, each under it
 (`persist.RaidPointsOwner` and the ids after it). Their saves of whole state (festival, fishing, Seven
 Signs, spawn rows) store it as it stands when they run; a Seven Signs period change goes on after its
 save's first attempt, once; and `//reload buylist` is refused while a stock row is held, since the
-rows it reads would lack it. Pinned by
+rows it reads would lack it. A paid skill held over a newer save of the character stores the skill
+alone, as the paid clan level-up does. An autosave and an admin full save run the character's held
+writes first and leave the skill state out while one still fails, since an older copy of it may be
+among them. Rows are not read or deleted past a held write: while one of the character still fails, a
+selection answers with the character list, a class change ends with its closing `ActionFailed` and no
+class changed, an immediate deletion fails with deletion-failed, and a deletion that falls due leaves
+the character out of the list and purges it with a later one. An offline `//set access` level that has
+to be held, refused itself or behind an older save or write of the character, is answered then and
+still lands later. Pinned by
 `internal/gameserver/persist/held_test.go`, `tests/clan/held_writes_test.go`,
 `TestFailingResidenceWritesAreHeld` (`tests/clan`), `TestHeldInsertsRunAgain` (`data/sql`),
 `TestFailedMailAndFavoriteWritesAreHeld` and `TestFailedForumWritesAreHeld` (`tests/bbs`),
@@ -408,6 +418,10 @@ rows it reads would lack it. Pinned by
 (`tests/wedding`), `TestFailedBidWritesAreHeld` and `TestFailedManorSaveIsHeld` (`tests/npcs`),
 `TestHeldPetitionWriteKeepsItsChatLines` (`tests/petition`), `TestRefusedSchemeNameHoldsNothing`
 (`tests/npcs`), `tests/pets/held_writes_test.go`, `TestPetWritesRunAgain` (`data/sql`),
+`tests/character/held_writes_test.go`, `tests/duel/held_state_test.go`,
+`tests/skills/held_paid_skill_test.go`, `tests/items/held_recipe_writes_test.go`,
+`tests/npcs/held_class_change_test.go`, `tests/admin/held_edits_test.go`,
+`TestHeldPlayerWritesRunAgain` (`data/sql`),
 `TestHeldWritesLandAtShutdown` (`tests/lifecycle`), and for the services
 `tests/lifecycle/held_service_writes_test.go`, `tests/npcs/held_spawn_stock_test.go`,
 `tests/admin/held_cursed_writes_test.go`, `tests/skills/held_release_learn_test.go` and

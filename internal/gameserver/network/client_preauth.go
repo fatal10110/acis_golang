@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -133,7 +134,11 @@ func (l *GameClientLink) handleRequestCharacterDelete(ctx context.Context, cs *c
 		// the character's restart waited on. A wait that gave up
 		// fails the delete rather than purge under those saves.
 		session.SendFrame(serverpackets.FrameCharDeleteFail(serverpackets.CharDeleteFailReasonDeletionFailed))
-	} else if err := l.roster.MarkForDeletion(ctx, c.ID); err != nil {
+	} else if err := l.roster.MarkForDeletion(ctx, c.ID); errors.Is(err, manager.ErrPurgePostponed) {
+		// A write of the character's rows that keeps failing would land
+		// after an immediate purge as well (settlePurge).
+		session.SendFrame(serverpackets.FrameCharDeleteFail(serverpackets.CharDeleteFailReasonDeletionFailed))
+	} else if err != nil {
 		// A database fault, scheduling or purging alike, sends no
 		// failure reply: the refreshed list below shows the character
 		// still there.

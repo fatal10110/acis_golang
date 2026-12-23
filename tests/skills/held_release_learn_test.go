@@ -10,11 +10,11 @@ import (
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// TestHeldCursedReleaseLandsPastAPaidSkill pins #5734: a cursed weapon's
+// TestHeldCursedReleaseLandsAheadOfAPaidSkill pins #5734: a cursed weapon's
 // release is held while its former holder learns a skill, whose write stores
-// the SP paid but no karma. The release still gives the karma and PK kills
-// back once it lands, and leaves the SP alone.
-func TestHeldCursedReleaseLandsPastAPaidSkill(t *testing.T) {
+// the SP paid but no karma. The skill waits behind the release, and once both
+// land the karma and PK kills are given back and the SP is paid.
+func TestHeldCursedReleaseLandsAheadOfAPaidSkill(t *testing.T) {
 	t.Parallel()
 	const zaricheID int32 = 8190
 	table, err := entity.NewCursedWeaponTable([]entity.CursedWeapon{{
@@ -47,7 +47,8 @@ func TestHeldCursedReleaseLandsPastAPaidSkill(t *testing.T) {
 
 	c.Send(encodeRequestAcquireSkill(3, 1, 0))
 	drainUntilQuiet(t, c)
-	assertKnownSkills(t, srv, objID, map[int]int{3: 1})
+	srv.RequireHeld(t, 2)
+	assertKnownSkills(t, srv, objID, map[int]int{})
 	stored := func() (karma, pk, sp int32) {
 		t.Helper()
 		if err := srv.DB.QueryRowContext(ctx, "SELECT karma, pkkills, sp FROM characters WHERE obj_Id = ?", objID).Scan(&karma, &pk, &sp); err != nil {
@@ -55,8 +56,8 @@ func TestHeldCursedReleaseLandsPastAPaidSkill(t *testing.T) {
 		}
 		return karma, pk, sp
 	}
-	if karma, pk, sp := stored(); karma != 9999999 || pk != 0 || sp != 0 || srv.HeldWrites() != 1 {
-		t.Fatalf("after the learn: karma %d pk %d sp %d held %d, want 9999999, 0, 0, 1", karma, pk, sp, srv.HeldWrites())
+	if karma, pk, sp := stored(); karma != 9999999 || pk != 0 || sp != 50 {
+		t.Fatalf("after the learn: karma %d pk %d sp %d, want 9999999, 0, 50", karma, pk, sp)
 	}
 
 	if _, err := srv.DB.ExecContext(ctx, "DROP TRIGGER held_release"); err != nil {
@@ -66,4 +67,5 @@ func TestHeldCursedReleaseLandsPastAPaidSkill(t *testing.T) {
 	if karma, pk, sp := stored(); karma != 100 || pk != 3 || sp != 0 || srv.HeldWrites() != 0 {
 		t.Fatalf("stored karma %d pk %d sp %d held %d, want 100, 3, 0, 0", karma, pk, sp, srv.HeldWrites())
 	}
+	assertKnownSkills(t, srv, objID, map[int]int{3: 1})
 }
