@@ -13,6 +13,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 )
 
+// ErrRowRefused reports a macro the database refuses for its data however
+// often it is written.
+var ErrRowRefused = errors.New("macro: row refused")
+
 // Command types a macro line can carry.
 const (
 	CommandSkill    = 1

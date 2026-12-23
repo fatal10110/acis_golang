@@ -135,8 +135,8 @@ type Reply struct {
 	Taken []*item.Instance
 	// SignUp is the row of a player who signed up for the first time,
 	// for the caller to insert (sevensigns InsertPlayer) ahead of the save
-	// Save asks for. A failed insert leaves the sign-up in memory regardless
-	// and is only to be logged.
+	// Save asks for. A failed insert leaves the sign-up in memory regardless,
+	// so it holds the save until the row lands.
 	SignUp *sevensigns.PlayerRow
 	// Aborted stops the handling outright, as a malformed command does:
 	// nothing more is sent, not even the dispatcher's ActionFailed.

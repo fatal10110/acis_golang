@@ -24,6 +24,10 @@ var (
 	ErrMissing     = errors.New("bookmark: no such name")
 )
 
+// ErrRowRefused reports a bookmark the database refuses for its data however
+// often it is written.
+var ErrRowRefused = errors.New("bookmark: row refused")
+
 // Book is one owner's bookmarks, in the order listed: the ones read back
 // first, then the ones added since. Names match case-insensitively. The
 // zero value is an empty book.

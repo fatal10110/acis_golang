@@ -2,7 +2,6 @@ package network
 
 import (
 	"context"
-	"errors"
 
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -144,12 +143,7 @@ func (l *GameClientLink) saveShortcut(live *livePlayer, sc shortcut.Shortcut, op
 	}
 	classIndex := live.ClassIndex()
 	l.holdRowWrite(live.ObjectID(), op, func(ctx context.Context, ownerID int32) error {
-		err := l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc)
-		if errors.Is(err, shortcut.ErrRowRefused) {
-			l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op + ": row given up")
-			return nil
-		}
-		return err
+		return l.dropRefusedRow(ownerID, op, shortcut.ErrRowRefused, l.belongings.shortcuts.Save(ctx, ownerID, classIndex, sc))
 	})
 }
 

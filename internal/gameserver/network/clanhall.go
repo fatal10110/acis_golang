@@ -64,15 +64,20 @@ func (i clanHallItems) Land(items ...*item.Instance) clanhall.Landing { return i
 
 func (i clanHallItems) NextObjectID() (int32, error) { return i.l.nextObjectID() }
 
-// landItems returns the write that lands items' rows now, each in its
-// place in its row's write order (task.ItemInstances.UpdateItems), or nil
-// without item persistence.
+// landItems returns the write that lands the change just made to items now,
+// or nil without item persistence. It may run again, and long after: a row
+// that has landed since is left alone, and an item that changed hands is
+// written as it is by then (task.ItemInstances.LandPending).
 func (l *GameClientLink) landItems(items ...*item.Instance) clanhall.Landing {
 	instances := l.belongings.itemInstances
 	if instances == nil || l.belongings.items == nil {
 		return nil
 	}
-	return func(ctx context.Context) error { return instances.UpdateItems(ctx, items) }
+	ids := make([]int32, 0, len(items))
+	for _, inst := range items {
+		ids = append(ids, inst.ObjectID)
+	}
+	return func(ctx context.Context) error { return instances.LandPending(ctx, ids...) }
 }
 
 // clanHallNotices tells the clans' members in the world what happened to

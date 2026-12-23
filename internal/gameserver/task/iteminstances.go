@@ -132,7 +132,7 @@ type ItemInstances struct {
 	// groupsMu and before an item instance's lock, never after: an
 	// operation's claim reads the owners of bound rows' instances.
 	ops operationGate
-	// afterWiden, when set, runs inside UpdateItems' reading span, between
+	// afterWiden, when set, runs inside a write's reading span, between
 	// its Widen and its state reads. Only tests set it.
 	afterWiden func()
 }
@@ -164,8 +164,11 @@ type saveRound struct {
 	// has not run: Save empties pending before the first write is enqueued,
 	// and without this the item would look settled while its row still
 	// holds the stale state.
-	inflight  map[int32]pendingItem
-	removed   map[int32]struct{}
+	inflight map[int32]pendingItem
+	removed  map[int32]struct{}
+	// seq orders the rounds: of two holding a row, the later one took over
+	// the row's newer instance (pendingInstances).
+	seq       uint64
 	remaining int
 	err       error
 	done      chan struct{}
@@ -460,6 +463,7 @@ func (i *ItemInstances) pendingInstances(objectIDs []int32) []*item.Instance {
 			}
 			continue
 		}
+		var newest *saveRound
 		for round := range i.rounds {
 			entry, ok := round.inflight[objectID]
 			if !ok || entry.inst == nil {
@@ -468,8 +472,12 @@ func (i *ItemInstances) pendingInstances(objectIDs []int32) []*item.Instance {
 			if _, dropped := round.removed[objectID]; dropped {
 				continue
 			}
-			out = append(out, entry.inst)
-			break
+			if newest == nil || round.seq > newest.seq {
+				newest = round
+			}
+		}
+		if newest != nil {
+			out = append(out, newest.inflight[objectID].inst)
 		}
 	}
 	return out
@@ -539,7 +547,7 @@ func (i *ItemInstances) Save(ctx context.Context) error {
 		key := i.laneKey(entry.inst.Snapshot(), entry.ownerID)
 		byOwner[key] = append(byOwner[key], entry)
 	}
-	round := &saveRound{inflight: inflight, removed: make(map[int32]struct{}), remaining: len(byOwner), done: make(chan struct{})}
+	round := &saveRound{inflight: inflight, removed: make(map[int32]struct{}), seq: i.nextSeq(), remaining: len(byOwner), done: make(chan struct{})}
 	if round.remaining == 0 {
 		i.mu.Unlock()
 		return nil
@@ -798,18 +806,74 @@ func (i *ItemInstances) UpdateItems(ctx context.Context, items []*item.Instance)
 	// A copy, so the caller's slice is neither compacted nor reordered by the
 	// widening below (FlushReleased reads it again after the write).
 	items = slices.DeleteFunc(slices.Clone(items), func(inst *item.Instance) bool { return inst == nil })
-	write, states, deletes, carried := i.placeRows(items)
+	return i.flushPlaced(ctx, i.placeRows(items))
+}
+
+// LandPending writes the rows of objectIDs that still have a change
+// outstanding (ContainsID) now, in one atomic flush like UpdateItems, for a
+// write that must not land ahead of them. A row with none outstanding has
+// landed already and is left alone.
+//
+// Each row is written from the instance its outstanding change is on, not
+// from one the caller remembers, so it can be called again long after the
+// change: an item that has left the hands it was in then, dropped, traded or
+// restored at a login, is written as its holder has it now or not at all. A
+// row whose write the pending cap dropped (ItemInstancePendingCap) counts as
+// landed.
+func (i *ItemInstances) LandPending(ctx context.Context, objectIDs ...int32) error {
+	objectIDs = slices.Clone(objectIDs)
+	slices.Sort(objectIDs)
+	objectIDs = slices.Compact(objectIDs)
+	for {
+		items := i.pendingInstances(objectIDs)
+		if len(items) == 0 {
+			return nil
+		}
+		if i.flusher == nil {
+			return errors.New("task: item persistence is nil")
+		}
+		placed := i.placeRows(slices.Clone(items))
+		// An instance still outstanding once the places are taken was read
+		// before any newer one of its row took over, so the newer one's
+		// writes hold later places. Otherwise this write would hold a later
+		// place than they do with an older state, so it is given up.
+		if i.outstandingAre(objectIDs, items) {
+			return i.flushPlaced(ctx, placed)
+		}
+		placed.write.Cancel()
+	}
+}
+
+// outstandingAre reports whether the outstanding changes of objectIDs are
+// still the ones on items.
+func (i *ItemInstances) outstandingAre(objectIDs []int32, items []*item.Instance) bool {
+	return slices.Equal(i.pendingInstances(objectIDs), items)
+}
+
+// placedRows is what one flush lands: the write holding the rows' places,
+// the states read there, the bound rows with no instance left, which are
+// deleted, and the groups the rows came from.
+type placedRows struct {
+	write   *persist.Write
+	states  []item.InstanceState
+	deletes []int32
+	carried BoundGroups
+}
+
+// flushPlaced lands placed in one flush, less the rows a later write has
+// landed since.
+func (i *ItemInstances) flushPlaced(ctx context.Context, placed placedRows) error {
 	var err error
 	var landed []int32
 	var batch item.FlushBatch
-	write.Run(func(keep []int32) error {
-		for _, st := range states {
+	placed.write.Run(func(keep []int32) error {
+		for _, st := range placed.states {
 			if _, found := slices.BinarySearch(keep, st.ObjectID); !found {
 				continue
 			}
 			i.addToBatch(&batch, st)
 		}
-		for _, objectID := range deletes {
+		for _, objectID := range placed.deletes {
 			if _, found := slices.BinarySearch(keep, objectID); found {
 				batch.Deletes = append(batch.Deletes, objectID)
 			}
@@ -819,7 +883,7 @@ func (i *ItemInstances) UpdateItems(ctx context.Context, items []*item.Instance)
 		return err
 	})
 	if err == nil {
-		i.Landed(carried, landed)
+		i.Landed(placed.carried, landed)
 		i.deletePetsBehindHeld(batch.PetDeletes)
 	}
 	return err
@@ -866,17 +930,15 @@ func (i *ItemInstances) FlushReleased(ctx context.Context, items []*item.Instanc
 }
 
 // placeRows reads the state of items and of every row bound to one of them
-// (Widen), each with its place in its row's write order, for UpdateItems to
-// land in one flush. It returns the write holding the places, the states,
-// the bound rows with no instance left, which are deleted, and the groups the
-// rows came from.
+// (Widen), each with its place in its row's write order, for flushPlaced to
+// land in one flush. It reorders items.
 //
 // The whole span runs while no multi-row operation is open (BeginOperation),
 // so an operation's rows are read either before it changed any of them or
 // after it bound them all: a row is never read changed while the group it
 // belongs to is still invisible, and no operation can bind rows and take
 // their places between this Widen and these reads.
-func (i *ItemInstances) placeRows(items []*item.Instance) (*persist.Write, []item.InstanceState, []int32, BoundGroups) {
+func (i *ItemInstances) placeRows(items []*item.Instance) placedRows {
 	i.ops.beginRead()
 	defer i.ops.endRead()
 
@@ -920,7 +982,7 @@ func (i *ItemInstances) placeRows(items []*item.Instance) (*persist.Write, []ite
 	for _, objectID := range deletes {
 		write.Add(objectID)
 	}
-	return write, states, deletes, carried
+	return placedRows{write: write, states: states, deletes: deletes, carried: carried}
 }
 
 // addToBatch resolves st's persistence effect and appends it to batch,

@@ -37,7 +37,7 @@ func TestRecommendationStoreGiveAndReload(t *testing.T) {
 	if err := store.Give(ctx, 0x10000001, 0x10000002, 5); err != nil {
 		t.Fatalf("Give: %v", err)
 	}
-	if err := store.Receive(ctx, 0x10000002); err != nil {
+	if err := store.Receive(ctx, 0x10000002, 5); err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
 	ids, err := store.ListRecommended(ctx, 0x10000001)
@@ -55,41 +55,35 @@ func TestRecommendationStoreGiveAndReload(t *testing.T) {
 	if giver.RecommendationsLeft() != 5 || target.RecommendationsHave() != 5 {
 		t.Fatalf("reloaded giver left %d, target have %d; want 5 and 5", giver.RecommendationsLeft(), target.RecommendationsHave())
 	}
-	// A second record of the same pair is a duplicate key: the remaining
-	// count is skipped and the failure reported.
-	if err := store.Give(ctx, 0x10000001, 0x10000002, 4); err == nil {
-		t.Fatal("duplicate Give returned no error")
+	// A record stored already does not keep the remaining count from being
+	// stored: the first run may have stopped between the two.
+	if err := store.Give(ctx, 0x10000001, 0x10000002, 4); err != nil {
+		t.Fatalf("Give over a stored record: %v", err)
 	}
-	if giver, err := chars.Get(ctx, 0x10000001); err != nil || giver.RecommendationsLeft() != 5 {
-		t.Fatalf("giver after a duplicate Give: %v; want 5 left kept", err)
+	if giver, err := chars.Get(ctx, 0x10000001); err != nil || giver.RecommendationsLeft() != 4 {
+		t.Fatalf("giver after a second Give: %v; want 4 left", err)
 	}
 }
 
-// TestRecommendationStoreReceiveAddsToStoredCount pins that Receive adds to
-// the stored count instead of overwriting it, and stops at 255.
-func TestRecommendationStoreReceiveAddsToStoredCount(t *testing.T) {
+// TestRecommendationStoreReceiveKeepsTheHigherCount pins that the counts of
+// several givers store the highest in whatever order they are written.
+func TestRecommendationStoreReceiveKeepsTheHigherCount(t *testing.T) {
 	ctx := context.Background()
 	db := sqltest.SharedDB(t)
 	chars := NewCharacterStore(db)
 	store := NewRecommendationStore(db)
 	seedRecommendationRow(t, chars, 0x10000021, "Popular", 30, 7, 0)
-	seedRecommendationRow(t, chars, 0x10000022, "Capped", 30, 254, 0)
 
-	for range 2 {
-		if err := store.Receive(ctx, 0x10000021); err != nil {
-			t.Fatalf("Receive: %v", err)
+	for _, step := range []struct{ write, want int }{{9, 9}, {8, 9}, {9, 9}, {255, 255}} {
+		if err := store.Receive(ctx, 0x10000021, step.write); err != nil {
+			t.Fatalf("Receive %d: %v", step.write, err)
 		}
-		if err := store.Receive(ctx, 0x10000022); err != nil {
-			t.Fatalf("Receive capped: %v", err)
-		}
-	}
-	for id, want := range map[int32]int{0x10000021: 9, 0x10000022: 255} {
-		c, err := chars.Get(ctx, id)
+		c, err := chars.Get(ctx, 0x10000021)
 		if err != nil {
-			t.Fatalf("Get %d: %v", id, err)
+			t.Fatalf("Get: %v", err)
 		}
-		if c.RecommendationsHave() != want {
-			t.Errorf("%s have %d, want %d", c.CharacterName(), c.RecommendationsHave(), want)
+		if c.RecommendationsHave() != step.want {
+			t.Fatalf("have after Receive %d = %d, want %d", step.write, c.RecommendationsHave(), step.want)
 		}
 	}
 }
@@ -119,12 +113,14 @@ func TestRecommendationStoreRefreshDaily(t *testing.T) {
 	if err := store.Give(ctx, 0x10000011, 0x10000012, 0); err != nil {
 		t.Fatalf("Give: %v", err)
 	}
-	if err := store.Receive(ctx, 0x10000012); err != nil {
+	if err := store.Receive(ctx, 0x10000012, 11); err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
 	rows[1].wantHave = 9 // 11 held before the refresh
 
-	if err := store.RefreshDaily(ctx); err != nil {
+	// Counts not stored yet: a higher one stands in, a lower one does not.
+	rows[2].wantHave = 3 // 5 held before the refresh
+	if err := store.RefreshDaily(ctx, map[int32]int{0x10000013: 5, 0x10000014: 254}); err != nil {
 		t.Fatalf("RefreshDaily: %v", err)
 	}
 	if ids, err := store.ListRecommended(ctx, 0x10000011); err != nil || len(ids) != 0 {

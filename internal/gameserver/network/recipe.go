@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"errors"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/craft"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -158,21 +159,10 @@ func (l *GameClientLink) useRecipeItem(live *livePlayer, inst *item.Instance, tm
 	return true
 }
 
-// queueRowWrite queues one row write on ownerID's persistence lane, where
+// holdRowWrite queues one row write on ownerID's persistence lane, where
 // character selection waits for it before reading the rows back. Nothing
-// waits for it here: the row is written after the book changes and a failed
-// write is only logged, so the client's answer never depends on it.
-func (l *GameClientLink) queueRowWrite(ownerID int32, op string, write func(ctx context.Context, ownerID int32) error) {
-	l.persist.Enqueue(ownerID, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if err := write(ctx, ownerID); err != nil {
-			l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op)
-		}
-	})
-}
-
-// holdRowWrite is queueRowWrite for a write that is held and run again until
+// waits for it here: the row is written after memory changes, so the client's
+// answer never depends on it. A write that fails is held and run again until
 // it lands (persist.RetryWrite): nothing the character does later is sure to
 // store the row. write may run more than once, long after it was queued, so
 // running it again must leave the same rows.
@@ -180,6 +170,18 @@ func (l *GameClientLink) holdRowWrite(ownerID int32, op string, write func(ctx c
 	persist.RetryWrite(l.persist, ownerID, l.log.With().Int32("object_id", ownerID).Logger(), op, func(ctx context.Context) error {
 		return write(ctx, ownerID)
 	})
+}
+
+// dropRefusedRow logs and drops err when it is refused, a row the database
+// refuses for its data: held, the write would fail for good and hold back
+// every later write of ownerID, and its selection. Memory keeps the change
+// for the session.
+func (l *GameClientLink) dropRefusedRow(ownerID int32, op string, refused, err error) error {
+	if errors.Is(err, refused) {
+		l.log.Error().Err(err).Int32("object_id", ownerID).Msg(op + ": row given up")
+		return nil
+	}
+	return err
 }
 
 // sendCraftNotices sends each craft or registration notice as its message.
