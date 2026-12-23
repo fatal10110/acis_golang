@@ -82,7 +82,7 @@ func (p *livePlayer) sendInfoFrom(obj world.Tracked, onQueue bool) {
 			hidden := hiddenFrom(o, p)
 			p.sendVisibilityFrame(serverpackets.FrameCharInfo(serverpackets.CharInfoSnapshot{
 				Items:              o.inventoryItems(),
-				Clan:               p.link.clanFields(o.Character),
+				Clan:               p.link.clanFields(o),
 				Hidden:             hidden,
 				Revealed:           o.Invisible() && !hidden,
 				HeroAura:           p.link.heroAura(o),

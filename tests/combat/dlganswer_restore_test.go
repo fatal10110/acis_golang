@@ -16,9 +16,7 @@ func TestRestoreDialogAnswerAcceptsThePendingRevive(t *testing.T) {
 	s := newResurrectionScene(t)
 
 	s.castResurrection(t)
-	if offer := indexOfOpcode(readQuiet(s.victim), 0, serverpackets.OpcodeConfirmDlg); offer < 0 {
-		t.Fatal("victim never got the resurrection offer")
-	}
+	s.awaitOffer(t)
 
 	const unrelatedDialog = 1
 	s.victim.Send(encodeDlgAnswer(unrelatedDialog, 1, 0))

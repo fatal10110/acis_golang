@@ -38,13 +38,15 @@ func itemCastApproach(t *testing.T, geo *gameservertest.GateGeo) (srv *gameserve
 	drainUntilQuiet(t, c)
 
 	c.Send(encodeUseItem(key, true))
+	// The read's 5s deadline covers delivery only, and the walk's start is
+	// over before a caller touches the walk from the test goroutine.
+	srv.Settle(t)
 	walk := c.Read()
 	assertFrameOpcode(t, walk, serverpackets.OpcodeMoveToPawn, "item cast approach MoveToPawn")
 	r := wire.NewReader(walk[1:])
 	if obj, target, distance := r.ReadInt32(), r.ReadInt32(), r.ReadInt32(); obj != objID || target != hostile.ObjectID() || distance != 400 {
 		t.Fatalf("MoveToPawn = object %d target %d distance %d, want %d/%d/400", obj, target, distance, objID, hostile.ObjectID())
 	}
-	assertItemCount(t, srv, objID, key, 3)
 	return srv, c, objID, key, hostile.ObjectID(), origin
 }
 
@@ -68,6 +70,7 @@ func readFramesFor(t *testing.T, srv *gameservertest.Server, c *testsupport.Scri
 func TestUseItemSkillOutOfRangeWalksThenCasts(t *testing.T) {
 	t.Parallel()
 	srv, c, objID, key, hostileID, _ := itemCastApproach(t, nil)
+	assertItemCount(t, srv, objID, key, 3)
 
 	var cast []byte
 	for passed := time.Duration(0); cast == nil && passed < 20*time.Second; passed += 100 * time.Millisecond {
