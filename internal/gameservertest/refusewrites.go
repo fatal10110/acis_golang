@@ -2,6 +2,7 @@ package gameservertest
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -26,6 +27,33 @@ func (s *Server) RefuseWrites(tb testing.TB, table string, ops ...string) (allow
 	}
 	cleanup(tb, allow)
 	return allow
+}
+
+// NarrowText stores table's text columns as latin1 until cleanup, so the
+// database refuses a row with any other character in them, as one created
+// with that character set would. The database is shared with later tests
+// (dbtest.Pool), which only has its rows emptied.
+func (s *Server) NarrowText(tb testing.TB, table string) {
+	tb.Helper()
+	ctx := context.Background()
+	var collation string
+	if err := s.DB.QueryRowContext(ctx, `SELECT table_collation FROM information_schema.tables
+		WHERE table_schema = DATABASE() AND table_name = ?`, table).Scan(&collation); err != nil {
+		tb.Fatalf("read the collation of %s: %v", table, err)
+	}
+	charset, _, _ := strings.Cut(collation, "_")
+	convert := func(to string) error {
+		_, err := s.DB.ExecContext(ctx, "ALTER TABLE "+table+" CONVERT TO CHARACTER SET "+to)
+		return err
+	}
+	cleanup(tb, func() {
+		if err := convert(charset + " COLLATE " + collation); err != nil {
+			tb.Errorf("restore the text columns of %s: %v", table, err)
+		}
+	})
+	if err := convert("latin1"); err != nil {
+		tb.Fatalf("narrow the text columns of %s: %v", table, err)
+	}
 }
 
 // RequireHeld fails the test unless exactly want refused writes wait for

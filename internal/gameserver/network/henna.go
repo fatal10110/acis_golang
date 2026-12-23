@@ -103,7 +103,7 @@ func (l *GameClientLink) deleteHenna(live *livePlayer, req clientpackets.Request
 	}
 	if l.belongings.hennas != nil {
 		slot, classIndex := d.DBSlot, live.ClassIndex()
-		l.queueRowWrite(live.ObjectID(), "delete henna", func(ctx context.Context, ownerID int32) error {
+		l.holdRowWrite(live.ObjectID(), "delete henna", func(ctx context.Context, ownerID int32) error {
 			return l.belongings.hennas.Delete(ctx, ownerID, classIndex, slot)
 		})
 	}
@@ -114,13 +114,15 @@ func (l *GameClientLink) deleteHenna(live *livePlayer, req clientpackets.Request
 	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSymbolDeleted))
 }
 
-// saveHennaSlot queues the row of h drawn into dbSlot.
+// saveHennaSlot queues the row of h drawn into dbSlot. The row belongs to the
+// class live plays now: a class change runs it first, or is refused while it
+// fails.
 func (l *GameClientLink) saveHennaSlot(live *livePlayer, h henna.Henna, dbSlot int) {
 	if l.belongings.hennas == nil {
 		return
 	}
 	symbolID, classIndex := h.SymbolID, live.ClassIndex()
-	l.queueRowWrite(live.ObjectID(), "insert henna", func(ctx context.Context, ownerID int32) error {
+	l.holdRowWrite(live.ObjectID(), "insert henna", func(ctx context.Context, ownerID int32) error {
 		return l.belongings.hennas.Insert(ctx, ownerID, classIndex, symbolID, dbSlot)
 	})
 }

@@ -137,9 +137,11 @@ func (s *SevenSignsStore) LoadPlayers(ctx context.Context) ([]sevensigns.PlayerR
 }
 
 // InsertPlayer writes a new sign-up's cabal and seal; its counters take the
-// schema defaults.
+// schema defaults. A row stored already is left as it is, so inserting one
+// again changes nothing.
 func (s *SevenSignsStore) InsertPlayer(ctx context.Context, row sevensigns.PlayerRow) error {
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO seven_signs (char_obj_id, cabal, seal) VALUES (?, ?, ?)`,
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO seven_signs (char_obj_id, cabal, seal) VALUES (?, ?, ?)
+	ON DUPLICATE KEY UPDATE char_obj_id = char_obj_id`,
 		row.ObjectID, row.Cabal.String(), row.Seal.String()); err != nil {
 		return fmt.Errorf("insert seven signs player %d: %w", row.ObjectID, err)
 	}

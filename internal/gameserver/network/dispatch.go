@@ -462,6 +462,9 @@ type GameClientLink struct {
 	// recommendGate orders recommendations against the daily refresh; see
 	// RefreshDailyRecommendations.
 	recommendGate sync.RWMutex
+	// unstoredRecommends tells the daily refresh and the recommendations'
+	// writes held over it apart; see recommendation_ledger.go.
+	unstoredRecommends recommendLedger
 	// quests reads the quest journals selections load; scripts resolves
 	// their quest names. See quest.go.
 	quests   questStore

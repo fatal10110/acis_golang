@@ -16,8 +16,8 @@ import (
 type recommendationStore interface {
 	ListRecommended(ctx context.Context, charID int32) ([]int32, error)
 	Give(ctx context.Context, giverID, targetID int32, giverLeft int) error
-	Receive(ctx context.Context, targetID int32) error
-	RefreshDaily(ctx context.Context) error
+	Receive(ctx context.Context, targetID int32, have int) error
+	RefreshDaily(ctx context.Context, received map[int32]int) error
 }
 
 // Recommendation messages.
@@ -86,22 +86,36 @@ func (l *GameClientLink) evaluate(live *livePlayer, req clientpackets.RequestEva
 // recommend checks and gives live's recommendation to target and queues its
 // writes, all under the read side of recommendGate, so the daily refresh
 // sees it either wholly before or wholly after. The giver's record and
-// remaining count go on the giver's persistence lane; the target's count is
-// added on the target's lane, which the target's next login waits for.
+// remaining count go on the giver's persistence lane; the target's count goes
+// on the target's lane, which the target's next login waits for. A write held
+// past the daily refresh stores nothing (recommendLedger): the refresh has
+// stored what is left of it.
 func (l *GameClientLink) recommend(live, target *livePlayer) (left, msg int, refused bool) {
 	l.recommendGate.RLock()
 	defer l.recommendGate.RUnlock()
 	if msg, refused := recommendRefusalMessage(live.CheckRecommend(target.Character)); refused {
 		return 0, msg, true
 	}
-	_, left = live.Recommend(target.Character)
+	have, left := live.Recommend(target.Character)
 	if l.recommendations != nil {
 		targetID := target.ObjectID()
-		l.queueRowWrite(live.ObjectID(), "save recommendation", func(ctx context.Context, ownerID int32) error {
+		ledger := &l.unstoredRecommends
+		day := ledger.receive(targetID, have)
+		l.holdRowWrite(live.ObjectID(), "save recommendation", func(ctx context.Context, ownerID int32) error {
+			if ledger.refreshedSince(day) {
+				return nil
+			}
 			return l.recommendations.Give(ctx, ownerID, targetID, left)
 		})
-		l.queueRowWrite(targetID, "save received recommendation", func(ctx context.Context, ownerID int32) error {
-			return l.recommendations.Receive(ctx, ownerID)
+		l.holdRowWrite(targetID, "save received recommendation", func(ctx context.Context, ownerID int32) error {
+			if ledger.refreshedSince(day) {
+				return nil
+			}
+			if err := l.recommendations.Receive(ctx, ownerID, have); err != nil {
+				return err
+			}
+			ledger.stored(ownerID, day, have)
+			return nil
 		})
 	}
 	return left, 0, false
@@ -134,7 +148,11 @@ func recommendRefusalMessage(r player.RecommendRefusal) (int, bool) {
 // recommendGate's write side, so each recommendation falls wholly on one
 // side of the refresh: one given before it has its writes queued ahead of
 // the pause and stored before the table-wide reset, and one given after it
-// has them queued behind the pause and stored after the reset.
+// has them queued behind the pause and stored after the reset. A write from
+// before it that is still held (persist.QueueWrite) does not run in the
+// pause: the refresh counts it in from the ledger, and the write stores
+// nothing once the refresh is stored. A refresh that fails changes no row
+// and leaves those writes to land.
 func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error {
 	var refreshed []*livePlayer
 	l.recommendGate.Lock()
@@ -148,8 +166,12 @@ func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error 
 			refreshed = append(refreshed, live)
 		}
 	}
-	var paused *persist.Paused
+	var (
+		paused *persist.Paused
+		day    int
+	)
 	if l.recommendations != nil {
+		day = l.unstoredRecommends.nextDay()
 		paused = l.persist.Pause()
 	}
 	l.recommendGate.Unlock()
@@ -163,6 +185,10 @@ func (l *GameClientLink) RefreshDailyRecommendations(ctx context.Context) error 
 		return nil
 	}
 	return paused.Run(ctx, func() error {
-		return l.recommendations.RefreshDaily(ctx)
+		if err := l.recommendations.RefreshDaily(ctx, l.unstoredRecommends.unstoredBefore(day)); err != nil {
+			return err
+		}
+		l.unstoredRecommends.refreshed(day)
+		return nil
 	})
 }

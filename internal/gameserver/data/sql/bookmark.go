@@ -44,12 +44,17 @@ func (s *BookmarkStore) ListByOwner(ctx context.Context, ownerID int32) ([]bookm
 	return out, nil
 }
 
-// Insert adds m for ownerID.
+// Insert adds m for ownerID. A row whose name the table's collation reads as
+// m's is left as it is, so adding m again changes nothing. An m the columns
+// cannot take fails with bookmark.ErrRowRefused.
 func (s *BookmarkStore) Insert(ctx context.Context, ownerID int32, m bookmark.Bookmark) error {
 	if _, err := s.db.ExecContext(ctx,
-		"INSERT INTO bookmarks (name, obj_Id, x, y, z) VALUES (?, ?, ?, ?, ?)",
+		"INSERT INTO bookmarks (name, obj_Id, x, y, z) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = name",
 		m.Name, ownerID, m.X, m.Y, m.Z,
 	); err != nil {
+		if refusedData(err) {
+			err = fmt.Errorf("%w: %w", bookmark.ErrRowRefused, err)
+		}
 		return fmt.Errorf("insert bookmark %q of %d: %w", m.Name, ownerID, err)
 	}
 	return nil
