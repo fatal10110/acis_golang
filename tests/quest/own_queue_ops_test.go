@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
@@ -67,6 +68,8 @@ type opsWorld struct {
 	*dialogWorld
 	// dest is where every jump lands.
 	dest location.Location
+	// queue is the player's own queue.
+	queue *sim.Queue
 	// moved records, per hook, whether the player stood where the operation
 	// sends it right after the call returned.
 	moved map[string]*atomic.Bool
@@ -116,6 +119,7 @@ func bootOps(t *testing.T) *opsWorld {
 					},
 					OnTimer: func(s *script.Script, e script.Timer) string {
 						defer w.fired.Add(1)
+						defer holdQueue(w.queue)()
 						run(s, e.Name, held.Get())
 						return ""
 					},
@@ -148,6 +152,7 @@ func bootOps(t *testing.T) *opsWorld {
 	x, y, z := srv.PlayerPosition(t, objID)
 	w.dialogWorld = &dialogWorld{srv: srv, player: objID, at: location.Location{X: x, Y: y, Z: z}, roles: map[int32]string{}, npcs: map[string]int32{}}
 	w.dest = location.Location{X: x + 50, Y: y, Z: z}
+	w.queue = srv.PlayerQueue(t, objID)
 	w.spawnFolk(t, "teleporter", teleporterID, 20, 0, 0)
 	w.interact(t, w.npcs["teleporter"])
 	w.offerAll(t)
@@ -194,7 +199,8 @@ func TestQuestEventCallSkillCastsBeforeThePage(t *testing.T) {
 // TestStoredHandleOpsPostFromAnotherQueue: a handle the event hook stored
 // in a cell, used by a hook on another queue (an engine timer), still asks
 // the jump and the cast of the player's own queue: that hook reads the old
-// position, and the player moves once its queue runs the operation.
+// position, and the player moves once its queue runs the operation. The hook
+// holds that queue while it looks, so a posted operation cannot run first.
 func TestStoredHandleOpsPostFromAnotherQueue(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -209,7 +215,9 @@ func TestStoredHandleOpsPostFromAnotherQueue(t *testing.T) {
 			t.Parallel()
 			w := bootOps(t)
 			w.srv.Client.Send(clientwire.Bypass("Quest " + opsQuest + " " + tc.hook))
-			w.srv.ReadQueued(t, w.srv.Client)
+			// On the wall clock the timer may fire before this read is done,
+			// so its frames count too.
+			frames := w.srv.ReadQueued(t, w.srv.Client)
 			w.srv.AdvanceUntil(t, "the engine timer fires", func() bool { return w.fired.Load() > 0 })
 			if w.moved[tc.hook].Load() {
 				t.Fatal("an operation asked from another queue ran inside the call")
@@ -218,11 +226,24 @@ func TestStoredHandleOpsPostFromAnotherQueue(t *testing.T) {
 				x, y, z := w.srv.PlayerPosition(t, w.player)
 				return tc.landed(w, x, y, z)
 			})
-			if got := opsFrames(w.srv.ReadQueued(t, w.srv.Client)); !slices.Equal(got, tc.want) {
+			frames = append(frames, w.srv.ReadQueued(t, w.srv.Client)...)
+			if got := opsFrames(frames); !slices.Equal(got, tc.want) {
 				t.Fatalf("posted frames:\n got %q\nwant %q", got, tc.want)
 			}
 		})
 	}
+}
+
+// holdQueue keeps q from running anything posted to it from now until the
+// returned release is called. A hook on another queue holds its player's
+// queue across a call and the read after it, so only an operation run inside
+// the call can show in that read, however many workers drain the queues. The
+// hook must not wait on q meanwhile: with one worker, or the inline
+// executor, the held task starts only once the hook has returned.
+func holdQueue(q *sim.Queue) (release func()) {
+	done := make(chan struct{})
+	q.Post(func() { <-done })
+	return func() { close(done) }
 }
 
 // tutorialJumps registers a tutorial quest whose event hook jumps its

@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -32,6 +33,8 @@ type teleportOrderWorld struct {
 	char *player.Character
 	// dest is where every teleport lands.
 	dest location.Location
+	// queue is the player's own queue.
+	queue *sim.Queue
 	// moved records, per hook, whether the player stood at dest right
 	// after the TeleportTo call returned.
 	moved map[string]*atomic.Bool
@@ -84,6 +87,7 @@ func bootTeleportOrder(t *testing.T) *teleportOrderWorld {
 							teleport("own", e.Player)
 							return "<html><body>landed</body></html>"
 						case "stored":
+							defer holdQueue(w.queue)()
 							teleport("stored", held.Get())
 						}
 						return ""
@@ -107,6 +111,7 @@ func bootTeleportOrder(t *testing.T) *teleportOrderWorld {
 	x, y, z := srv.PlayerPosition(t, objID)
 	w.dialogWorld = &dialogWorld{srv: srv, player: objID, at: location.Location{X: x, Y: y, Z: z}, roles: map[int32]string{}, npcs: map[string]int32{}}
 	w.dest = location.Location{X: x + 50, Y: y, Z: z}
+	w.queue = srv.PlayerQueue(t, objID)
 	w.spawnFolk(t, "teleporter", teleporterID, 20, 0, 0)
 	srv.RunQuest(t, objID, teleportQuest, func(_ *script.Quests, c *player.Character, _ *script.Script) { w.char = c })
 	// The talk targets the NPC and makes it the last quest NPC, as before
@@ -234,12 +239,15 @@ func TestItemUseTeleportLandsBeforeThePage(t *testing.T) {
 // TestStoredHandleTeleportPostsFromAnotherQueue: a handle the event hook
 // stored in a cell, used by a hook on another queue (an engine timer), still
 // asks the teleport of the player's own queue: that hook reads the old
-// position, and the player lands once its queue runs the teleport.
+// position, and the player lands once its queue runs the teleport. The hook
+// holds that queue while it looks, so a posted teleport cannot run first.
 func TestStoredHandleTeleportPostsFromAnotherQueue(t *testing.T) {
 	t.Parallel()
 	w := bootTeleportOrder(t)
 	w.srv.Client.Send(clientwire.Bypass("Quest " + teleportQuest + " stored"))
-	w.srv.ReadQueued(t, w.srv.Client)
+	// On the wall clock the timer may fire before this read is done, so its
+	// frames count too.
+	frames := w.srv.ReadQueued(t, w.srv.Client)
 	w.srv.AdvanceUntil(t, "the engine timer fires", func() bool { return w.fired.Load() > 0 })
 	if w.moved["stored"].Load() {
 		t.Fatal("a teleport asked from another queue ran inside the call")
@@ -248,7 +256,8 @@ func TestStoredHandleTeleportPostsFromAnotherQueue(t *testing.T) {
 		x, y, z := w.srv.PlayerPosition(t, w.player)
 		return location.Location{X: x, Y: y, Z: z} == w.dest
 	})
-	if got := teleportFrames(w.srv.ReadQueued(t, w.srv.Client)); !slices.Equal(got, abortAndTeleport) {
+	frames = append(frames, w.srv.ReadQueued(t, w.srv.Client)...)
+	if got := teleportFrames(frames); !slices.Equal(got, abortAndTeleport) {
 		t.Fatalf("posted teleport frames:\n got %q\nwant %q", got, abortAndTeleport)
 	}
 }
