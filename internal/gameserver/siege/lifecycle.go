@@ -192,6 +192,8 @@ func (s *Siege) stepLocked(fx *sim.Effects) {
 		s.armStartLocked(ms(remaining - commons.DayMs))
 	case remaining > registrationEndMs:
 		s.announceLocked(fx, castleMsg(MsgRegistrationTermEnded, s.castle.ID))
+		// The makers watching the status spawn behind the notice.
+		s.heardLocked(fx)
 		s.changeStatusLocked(fx, StatusRegistrationOver)
 		s.clearPendingLocked()
 		s.armStartLocked(ms(remaining - registrationEndMs))

@@ -16,11 +16,22 @@ type waitingNotifier struct {
 
 func (n waitingNotifier) WhenHeard(then func()) { *n.waits = append(*n.waits, then) }
 
+// notedFlag is the headquarters of clan, noting when it leaves.
+type notedFlag struct {
+	notes *recordingNotifier
+	clan  string
+}
+
+func (notedFlag) ObjectID() int32         { return 1 }
+func (notedFlag) Position() (x, y, z int) { return 0, 0, 0 }
+func (f notedFlag) DeleteNow()            { f.notes.add("headquarters of %s leaves", f.clan) }
+
 // TestSiegeStepsWaitForNotices has the players of a mid-victory slow to take
 // their notices: the guards wait for the notices before the step, the gates
 // for the alliance notice. An end decided meanwhile, and what AfterEffects
 // was given, run behind the whole step, the effects going on the sieges'
-// queue.
+// queue. The end's headquarters wait for its result, its guards and gates
+// for the next date.
 func TestSiegeStepsWaitForNotices(t *testing.T) {
 	w := newWorldOf(t, DefaultConfig(), gatedCastles(t))
 	gludio := w.siege(1)
@@ -48,6 +59,7 @@ func TestSiegeStepsWaitForNotices(t *testing.T) {
 	gludio.Start()
 	hear()
 	w.notes.take()
+	w.clan(rivals).SetHeadquarters(notedFlag{w.notes, "Rivals"})
 
 	if _, ok := w.castles.SetOwner(gludio.Castle(), w.clan(band1)); !ok {
 		t.Fatal("BandOne did not take Gludio")
@@ -64,24 +76,31 @@ func TestSiegeStepsWaitForNotices(t *testing.T) {
 	gludio.End()
 	expectLines(t, "the end decided while the step waits", w.notes.take(), nil)
 	hear()
-	got := w.notes.take()
-	want := []string{
+	expectLines(t, "mid-victory, then the end", w.notes.take(), []string{
 		"respawn gludio_gate,gludio_wall weak=true field=true",
 		"state [Lords,Rivals]=1",
 		"state [BandOne]=2",
 		"after the step",
 		"all 712 castle=1",
-	}
-	if len(got) < len(want) {
-		t.Fatalf("steps: %q", got)
-	}
-	expectLines(t, "mid-victory, then the end", got[:len(want)], want)
-	for len(waits) > 0 {
-		hear()
-	}
-	got = w.notes.take()
-	expectLines(t, "end last", got[len(got)-2:], []string{
+		"sound systemmsg_e.18",
+		"all 291 BandOne castle=1",
+		"taken 1 by BandOne from Lords",
+	})
+	hear()
+	expectLines(t, "before the players heard the next date", w.notes.take(), []string{
+		"headquarters of Rivals leaves",
+		"reputation Lords -1000 1772 n=1000",
+		"reputation BandOne +1000 1773 n=1000",
+		"state [Lords,Rivals]=0",
+		"state [BandOne]=0",
+		"all 292 castle=1",
+	})
+	hear()
+	expectLines(t, "end last", w.notes.take(), []string{
 		"guards despawn 1 field=true",
 		"respawn gludio_gate,gludio_wall weak=false field=true",
 	})
+	if len(waits) != 0 {
+		t.Fatalf("%d waits left, want none", len(waits))
+	}
 }
