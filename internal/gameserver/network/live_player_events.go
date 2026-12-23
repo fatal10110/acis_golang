@@ -444,11 +444,6 @@ func (p *livePlayer) emitScriptEvent(ev event.Event) bool {
 		live.SendFrame(serverpackets.FrameActionFailed())
 	case event.NPCChatShown:
 		l.showNPCChat(live, e.ObjectID)
-	case event.SkillCalled:
-		// A script calls it from any queue (an NPC hook, a dying hook):
-		// the skill's handlers own the caster's state, so the cast runs on
-		// live's own queue, inside the call from a hook on that queue.
-		onOwnQueue(live, e.OwnQueue, func() { l.callSkill(live, e) })
 	case event.ScriptMessage:
 		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, e.Text))
 	case event.QuestOverweight:
@@ -460,8 +455,6 @@ func (p *livePlayer) emitScriptEvent(ev event.Event) bool {
 		l.sendTutorial(live, e)
 	case event.ItemsTaken:
 		sendTakenMessage(live, e)
-	case event.UnequipRequested:
-		l.unequipTakenItem(live, e.ObjectID)
 	case event.SoundPlayed:
 		live.SendFrame(serverpackets.FramePlaySound(e.File))
 	case event.ScreenMessageShown:
@@ -478,8 +471,6 @@ func (p *livePlayer) emitScriptEvent(ev event.Event) bool {
 		live.SendFrame(serverpackets.FrameExPlayScene())
 	case event.HennaListShown:
 		live.SendFrame(serverpackets.FrameHennaInfo(live.HennaSnapshot()))
-	case event.NobleGranted:
-		l.makeNoble(live)
 	case event.ServitorVanished:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageServitorHasVanished))
 	default:
@@ -699,12 +690,10 @@ func (p *livePlayer) emitActionEndEvent(ev event.Event) bool {
 		(&gameSummonSpawner{link: l, live: live}).SpawnServitor(live.Character, e.Skill)
 	case event.SocialAction:
 		l.broadcastLiveFrame(live, func() wire.Frame { return serverpackets.FrameSocialAction(live.ObjectID(), e.ID) })
-	case event.ClanReputationAdded:
-		l.addScriptClanReputation(live, e.Points)
 	case event.ClanInfoBroadcast:
 		l.broadcastScriptClanInfo(live)
-	case event.ClassChangeRequested, event.BaseClassChangeRequested, event.UserInfoBroadcast:
-		l.applyScriptClassEvent(live, e)
+	case event.UserInfoBroadcast:
+		l.broadcastCharacterInfo(live)
 	default:
 		return false
 	}

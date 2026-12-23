@@ -27,7 +27,7 @@ func (c *Character) RefreshScriptHennaList() {
 // MakeScriptNoble makes c a noblesse, as a script rewards it. A character
 // leaving the world is left as it is, as no script gives it anything.
 func (c *Character) MakeScriptNoble() {
-	c.whileAttached(func() { c.emit(event.NobleGranted{}) })
+	c.whileAttached(func() { c.scriptRules.Class.MakeNoble() })
 }
 
 // Sponsor returns the object id of c's academy sponsor in its clan, 0 for
