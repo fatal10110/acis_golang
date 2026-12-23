@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"sync"
 	"testing"
 
 	gameclan "github.com/fatal10110/acis_golang/internal/gameserver/clan"
@@ -12,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -165,18 +168,27 @@ func checkSeenRefreshes(t *testing.T, who string, frames [][]byte, leaver int32,
 // alliance, the privileges and the pledge type it had: the reference checks
 // items before it clears the member's clan (Clan.removeClanMember). The
 // leave's own refresh shows none.
+//
+// An expulsion's leave runs on the expelled member's queue while the leader,
+// who expels, is answered on its own, so those answers may reach the leader
+// between a CharInfo of the leave and its relation; they are set aside. The
+// reference removes the member before it answers
+// (RequestOustPledgeMember), so nothing else comes between.
 func TestLeavingMemberItemCheckShowsTheClanBeingLeft(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		leave func(t *testing.T, w *clanWorld)
+		// answers are the frames the leader is sent from its own queue
+		// while the leave runs on the member's.
+		answers []byte
 	}{
 		{"withdrawal", func(_ *testing.T, w *clanWorld) {
 			w.member.Send(wire.NewPacketWriter(clientpackets.OpcodeRequestWithdrawPledge).Bytes())
-		}},
+		}, nil},
 		{"expulsion", func(_ *testing.T, w *clanWorld) {
 			w.leader.Send(encodeRequestOustPledgeMember("Recruit"))
-		}},
+		}, []byte{serverpackets.OpcodePledgeShowMemberListDelete, serverpackets.OpcodeSystemMessage}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -187,7 +199,10 @@ func TestLeavingMemberItemCheckShowsTheClanBeingLeft(t *testing.T) {
 
 			old := memberLook(titleClanID, seededPrivileges, 0, false)
 			checkOwnRefreshes(t, "leaver", drainFrames(t, w.member), old)
-			checkSeenRefreshes(t, "leader", drainFrames(t, w.leader), w.memberID, old)
+			seen := slices.DeleteFunc(drainFrames(t, w.leader), func(f []byte) bool {
+				return slices.Contains(tc.answers, f[0])
+			})
+			checkSeenRefreshes(t, "leader", seen, w.memberID, old)
 		})
 	}
 }
@@ -275,19 +290,7 @@ func TestDispersalItemCheckShowsTheClanDispersed(t *testing.T) {
 // privileges.
 func TestGraduationItemCheckShowsTheAcademyBeingLeft(t *testing.T) {
 	t.Parallel()
-	const crownObjectID = 0x7f100101
-	castle := castleClanOptions(t) // loads the shipped castle items
-	crown, ok := shippedCastleItems.table.Get(lordsCrown)
-	if !ok {
-		t.Fatal("shipped Lord's Crown missing")
-	}
-	items := item.NewTable(append(append([]*item.Template(nil), graduationItems().All()...), crown))
-	const academyRank = 9
-	w := bootGraduationWith(t, append(castle, gameservertest.WithItemTemplates(items), seededCrests(t)), warriorClassID, 40, 7,
-		append(crestStmts(subunitClanID, academyRank),
-			`UPDATE clan_data SET hasCastle = 1 WHERE clan_id = `+itoa(subunitClanID),
-			`INSERT INTO items (owner_id, object_id, item_id, count, loc, loc_data) VALUES (`+
-				itoa(graduateID)+`, `+itoa(crownObjectID)+`, `+itoa(lordsCrown)+`, 1, 'PAPERDOLL', `+itoa(faceSlot)+`)`)...)
+	w := bootCastleGraduation(t)
 
 	member, leader := w.change(t, "2ndClass", gladiatorClassID)
 
@@ -304,6 +307,77 @@ func TestGraduationItemCheckShowsTheAcademyBeingLeft(t *testing.T) {
 	}
 	checkOwnRefreshes(t, "graduate", member[disarmed:], old)
 	checkSeenRefreshes(t, "leader", leader, graduateID, old)
+}
+
+// bootCastleGraduation is bootGraduationWith for a clan owning Gludio
+// Castle, its academy member wearing the Lord's Crown and its crests seeded;
+// opts are applied last.
+func bootCastleGraduation(t *testing.T, opts ...gameservertest.Option) *graduationWorld {
+	t.Helper()
+	const crownObjectID = 0x7f100101
+	castle := castleClanOptions(t) // loads the shipped castle items
+	crown, ok := shippedCastleItems.table.Get(lordsCrown)
+	if !ok {
+		t.Fatal("shipped Lord's Crown missing")
+	}
+	items := item.NewTable(append(append([]*item.Template(nil), graduationItems().All()...), crown))
+	const academyRank = 9
+	boot := append(castle, gameservertest.WithItemTemplates(items), seededCrests(t))
+	return bootGraduationWith(t, append(boot, opts...), warriorClassID, 40, 7,
+		append(crestStmts(subunitClanID, academyRank),
+			`UPDATE clan_data SET hasCastle = 1 WHERE clan_id = `+itoa(subunitClanID),
+			`INSERT INTO items (owner_id, object_id, item_id, count, loc, loc_data) VALUES (`+
+				itoa(graduateID)+`, `+itoa(crownObjectID)+`, `+itoa(lordsCrown)+`, 1, 'PAPERDOLL', `+itoa(faceSlot)+`)`)...)
+}
+
+// TestGraduationClanFramesPrecedeTheLeaverRefreshes has that academy member
+// graduate while the leader's queue is held. The leader is still told of the
+// graduation — the reputation header, the notice, the row deleted and the
+// withdrawal — before the first CharInfo of the leave, the order the
+// reference sends them in, all four ahead of the member's removal
+// (Player.setClassId).
+func TestGraduationClanFramesPrecedeTheLeaverRefreshes(t *testing.T) {
+	t.Parallel()
+	w := bootCastleGraduation(t, gameservertest.WithRealPool())
+
+	bypass := func(cmd string) {
+		w.graduate.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.manager.ObjectID())) + "_" + cmd))
+	}
+	bypass("2ndClass")
+	drainFrames(t, w.graduate)
+	queue := w.srv.PlayerQueue(t, w.srv.SoleObjectID(t))
+	held, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(letGo)
+	if !queue.Post(func() { close(held); <-release }) {
+		t.Fatal("post to the leader's queue: queue closed")
+	}
+	<-held
+	bypass("change_class " + strconv.Itoa(gladiatorClassID))
+	w.srv.AwaitHandled(t)
+	// Draining waits for every queue: whatever the graduation posted to the
+	// leader's has gone out by then.
+	letGo()
+	leader := drainFrames(t, w.leader)
+
+	first := slices.IndexFunc(leader, func(f []byte) bool {
+		if f[0] != serverpackets.OpcodeCharInfo {
+			return false
+		}
+		c, err := wirepackets.DecodeCharInfo(f)
+		return err == nil && c.ObjectID == graduateID
+	})
+	if first < 0 {
+		t.Fatalf("leader's frames = %x, want a CharInfo of the graduate", opcodes(leader))
+	}
+	want := []byte{
+		serverpackets.OpcodePledgeShowInfoUpdate, serverpackets.OpcodeSystemMessage,
+		serverpackets.OpcodePledgeShowMemberListDelete, serverpackets.OpcodeSystemMessage,
+	}
+	if got := only(leader[:first], want...); !slices.Equal(got, want) {
+		t.Fatalf("leader's frames = %x, want %x before the graduate's first CharInfo", opcodes(leader), want)
+	}
 }
 
 // TestLeavingAcademyMemberItemCheckShowsNoClanWar has a Rivals academy

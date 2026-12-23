@@ -235,7 +235,9 @@ func (s clanEvents) Emit(ev event.Event) {
 // showReputationChange shows the clan's online members its new reputation,
 // on their own queues. The member whose action moved the score gets its
 // part inline, ahead of the others' when the same action took it off the
-// roster. A member who died to move it runs behind its killer's queue: it
+// roster; unless the score crossed 0, the others then get it at once too,
+// since what the member shows of itself as it leaves is sent directly and
+// must not overtake it. A member who died to move it runs behind its killer's queue: it
 // gets the header in place, but skills that change with the score go
 // through its own queue like any other member's.
 func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
@@ -256,7 +258,12 @@ func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
 		}
 	}
 	if e.Crossed == 0 {
-		l.broadcastToClanQueued(cl, actor, func() wire.Frame { return framePledgeShowInfoUpdate(cl) })
+		build := func() wire.Frame { return framePledgeShowInfoUpdate(cl) }
+		if e.ActorLeft {
+			l.broadcastToClan(cl, 0, build)
+		} else {
+			l.broadcastToClanQueued(cl, actor, build)
+		}
 		return
 	}
 	// The score crossed 0: each member first learns its clan skills turned
