@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -95,16 +96,61 @@ func (s *Siege) armStartLocked(d time.Duration) {
 	s.start = s.e.queue.After(max(d, 0), func() { s.step(gen) })
 }
 
-// DateMoved takes the calendar's next step a second from now, from the
-// siege date as it now stands: the date was moved and closed to change, so
-// the registrations close a day before the new date rather than when the
-// step armed for the old one comes. A calendar not running is left idle.
-func (s *Siege) DateMoved() {
-	s.e.mu.Lock()
-	defer s.e.mu.Unlock()
-	if s.start != nil {
+// HourKept is the siege hour choice that keeps the siege at its default hour,
+// 18:00; see SetHourChoice.
+const HourKept = 6
+
+// DateState is whether a castle's siege date is open to change.
+type DateState uint8
+
+// The date states. DateRegistrationsEnded holds once the siege is less than a
+// day away, whether or not the date was closed before; DateClosed is a date
+// closed to change further ahead of the siege.
+const (
+	DateOpen DateState = iota
+	DateRegistrationsEnded
+	DateClosed
+)
+
+// DateState tells whether c's siege date is open to change. A nil engine runs
+// no calendar and answers from the stored date on the system clock.
+func (e *Engine) DateState(c *castle.Castle) DateState {
+	var now time.Time
+	if e == nil {
+		now = sim.ClockNow(nil)
+	} else {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		now = e.nowLocked()
+	}
+	switch {
+	case c.RegistrationsEnd() < now.UnixMilli():
+		return DateRegistrationsEnded
+	case c.IsTimeRegistrationOver():
+		return DateClosed
+	}
+	return DateOpen
+}
+
+// SetHourChoice moves c's siege to 12 hours past the hour choice, closing its
+// date to change, and takes the calendar's next step a second from now, so the
+// registrations close a day before the new date rather than when the step
+// armed for the old one comes. A calendar not running is left idle. It reports
+// false, changing nothing, when the date is already closed to change. A nil
+// engine runs no calendar: only the stored date moves.
+func (e *Engine) SetHourChoice(c *castle.Castle, choice int) bool {
+	if e == nil {
+		return c.SetSiegeHour(choice + 12)
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !c.SetSiegeHour(choice + 12) {
+		return false
+	}
+	if s, ok := e.byID[c.ID]; ok && s.start != nil {
 		s.armStartLocked(time.Second)
 	}
+	return true
 }
 
 // step is the calendar's step towards the siege, gen the generation its
