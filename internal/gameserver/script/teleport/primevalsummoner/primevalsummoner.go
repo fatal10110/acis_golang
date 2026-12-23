@@ -17,6 +17,9 @@ const vervato = 32104
 // corpseRevival is the skill Vervato summons the bodies with.
 const corpseRevival = 5121
 
+// Name of the timer the script both starts and handles.
+const closingPageTimer = "2005"
+
 // New returns the teleporter.
 func New() script.Script {
 	return script.Script{
@@ -82,7 +85,7 @@ func onUseSkillFinished(s *script.Script, e script.UseSkillFinished) {
 				}
 			}
 		}
-		s.StartTimer("2005", n, nil, 3000*time.Millisecond)
+		s.StartTimer(closingPageTimer, n, nil, 3000*time.Millisecond)
 	}
 }
 
@@ -90,7 +93,7 @@ func onUseSkillFinished(s *script.Script, e script.UseSkillFinished) {
 // free again.
 func onTimer(s *script.Script, e script.Timer) string {
 	n := e.NPC
-	if strings.EqualFold(e.Name, "2005") && !script.Same(n.Slot(script.SlotCreature0), n) {
+	if strings.EqualFold(e.Name, closingPageTimer) && !script.Same(n.Slot(script.SlotCreature0), n) {
 		if payer, ok := n.Slot(script.SlotCreature0).(*script.Player); ok {
 			payer.ShowPage(n.ObjectID(), "./data/html/script/"+s.Dir+"/"+s.Name+"/"+"vervato004.htm")
 		}

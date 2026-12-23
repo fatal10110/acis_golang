@@ -52,6 +52,12 @@ const (
 	dwarvenFighter = 53
 )
 
+// Names of the timers the script both starts and handles.
+const (
+	newbieHelperTimer = "TimerEx_NewbieHelper" // next voice hint after the helper's talk
+	grandMasterTimer  = "TimerEx_GrandMaster"  // question mark after a guide's reward
+)
+
 // blessingOfProtection is the blessing a guide casts on a player below the
 // second class change.
 func blessingOfProtection() skill.Ref { return skill.Ref{ID: 5182, Level: 1} }
@@ -148,7 +154,7 @@ func onHelperTimer(s *script.Script, e script.Timer) string {
 		return ""
 	}
 	htmltext := e.Name
-	if strings.EqualFold(e.Name, "TimerEx_NewbieHelper") {
+	if strings.EqualFold(e.Name, newbieHelperTimer) {
 		switch qs.GetInt(varEx) {
 		case exStart:
 			switch p.ClassID() {
@@ -179,7 +185,7 @@ func onHelperTimer(s *script.Script, e script.Timer) string {
 		}
 		return ""
 	}
-	if strings.EqualFold(e.Name, "TimerEx_GrandMaster") {
+	if strings.EqualFold(e.Name, grandMasterTimer) {
 		if qs.GetInt(varEx) >= exGuideSent {
 			p.ShowQuestionMark(7)
 			s.PlaySound(p, script.SoundTutorial)
@@ -210,7 +216,7 @@ func (h helper) onAdvEvent(s *script.Script, e script.Event) string {
 			s.TakeItems(p, itemID, 1)
 			s.RewardExpAndSp(p, 0, 50)
 
-			s.StartTimer("TimerEx_GrandMaster", nil, p, 60000*time.Millisecond)
+			s.StartTimer(grandMasterTimer, nil, p, 60000*time.Millisecond)
 
 			if qs.GetInt(varEx) <= exGemstoneTraded {
 				qs.Set(varEx, strconv.Itoa(exGuideSent))
@@ -416,7 +422,7 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 			st.Set("step", strconv.Itoa(1))
 			st.SetStatus(questlog.StatusStarted)
 
-			s.StartTimer("TimerEx_NewbieHelper", nil, p, 30000*time.Millisecond)
+			s.StartTimer(newbieHelperTimer, nil, p, 30000*time.Millisecond)
 
 			if p.IsMageClass() {
 				if p.ClassID() == orcMystic {
@@ -435,7 +441,7 @@ func onFirstTalk(s *script.Script, e script.FirstTalk) string {
 				s.TakeItems(p, blueGemstone, -1)
 				s.GiveItems(p, itemIDOf(npcID), 1)
 
-				s.StartTimer("TimerEx_NewbieHelper", nil, p, 30000*time.Millisecond)
+				s.StartTimer(newbieHelperTimer, nil, p, 30000*time.Millisecond)
 
 				if p.IsMageClass() && p.ClassID() != orcMystic {
 					if npcID == 30009 || npcID == 30530 {

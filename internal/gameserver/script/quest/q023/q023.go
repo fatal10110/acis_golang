@@ -36,6 +36,9 @@ const (
 	silverSpear        = 7150
 )
 
+// Name of the timer the script both starts and handles.
+const tombDiggerTimer = "tomb_digger"
+
 // ghostSpawn is where the tombstone wakes the ghost.
 func ghostSpawn() script.Loc { return script.Loc{X: 51432, Y: -54570, Z: -3136, Heading: 0} }
 
@@ -122,7 +125,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 			htmltext = "31523-03.htm"
 		}
 	case strings.EqualFold(e.Name, "31523-05.htm"):
-		s.StartTimer("tomb_digger", nil, p, 10000*time.Millisecond)
+		s.StartTimer(tombDiggerTimer, nil, p, 10000*time.Millisecond)
 	case strings.EqualFold(e.Name, "31530-02.htm"):
 		st.SetCond(10)
 		s.PlaySound(p, script.SoundMiddle)
@@ -134,7 +137,7 @@ func (q quest) onAdvEvent(s *script.Script, e script.Event) string {
 
 // onTimer ends the digging at the tombstone: the silver key is found.
 func onTimer(s *script.Script, e script.Timer) string {
-	if strings.EqualFold(e.Name, "tomb_digger") {
+	if strings.EqualFold(e.Name, tombDiggerTimer) {
 		if st := s.QuestState(e.Player, questName); st != nil {
 			st.SetCond(8)
 			s.PlaySound(e.Player, script.SoundMiddle)
