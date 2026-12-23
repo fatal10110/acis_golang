@@ -16,6 +16,14 @@ import (
 
 var _ attack.Target = (*Hostile)(nil)
 
+var _ attack.CreatureActor = (*Hostile)(nil)
+
+// TestCursesOnAttack reports false: a raid curses only players and summons.
+func (h *Hostile) TestCursesOnAttack(attackable.Combatant) bool { return false }
+
+// NotePvPAttack does nothing: an NPC attacks for no player.
+func (h *Hostile) NotePvPAttack(attackable.Combatant) {}
+
 // AttackDisabled reports whether this NPC is unable to start an attack:
 // dead, held by stun, sleep, paralysis, fear, or an immobile-until-attacked
 // effect, or with its core AI disabled. NPCs never fly. Teleporting gates

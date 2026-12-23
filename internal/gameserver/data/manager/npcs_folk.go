@@ -127,7 +127,7 @@ func (s FolkSpawner) spawn(inst *npc.Instance, loc location.Location, heading in
 	if err := f.Attach(rt); err != nil {
 		return nil, err
 	}
-	swing := attack.NewNPC(f, folkAttackEvents{ai: f.AttackEvents(), f: f, chance: s.CastEffects.Chance}, rt.Queue)
+	swing := attack.New(f, folkAttackEvents{ai: f.AttackEvents(), f: f, chance: s.CastEffects.Chance}, rt.Queue)
 	f.SetAttacker(swing)
 	if s.Skills != nil {
 		ctl := actorcast.NewController(actorcast.FolkActor{Folk: f}, f.CastEvents(), rt.Queue)
@@ -233,7 +233,7 @@ type folkControl struct {
 func (c *folkControl) Emit(ev event.Event) {
 	switch ev.(type) {
 	case event.Arrived:
-		if err := c.walker.Arrived(c.ref); err != nil {
+		if err := c.walker.Arrived(c.ref); err != nil && !task.TraceRefusedWalk(c.log, c.ref.ObjectID(), "route arrived", err) {
 			c.log.Warn().Err(err).Msg("task: walker arrived")
 		}
 	case event.Died:

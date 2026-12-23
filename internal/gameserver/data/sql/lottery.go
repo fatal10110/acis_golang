@@ -84,23 +84,22 @@ func (s *LotteryStore) FinishRound(ctx context.Context, id, prize, newPrize int3
 	return nil
 }
 
-// Tickets returns the numbers of every stored ticket of round id, wherever
-// it is kept.
-func (s *LotteryStore) Tickets(ctx context.Context, id int32) ([]lottery.Numbers, error) {
+// Tickets returns every stored ticket of round id, wherever it is kept.
+func (s *LotteryStore) Tickets(ctx context.Context, id int32) ([]lottery.StoredTicket, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT enchant_level, custom_type2 FROM items WHERE item_id = ? AND custom_type1 = ?",
+		"SELECT object_id, enchant_level, custom_type2 FROM items WHERE item_id = ? AND custom_type1 = ?",
 		lottery.TicketID, id)
 	if err != nil {
 		return nil, fmt.Errorf("read lottery round %d tickets: %w", id, err)
 	}
 	defer rows.Close()
-	var out []lottery.Numbers
+	var out []lottery.StoredTicket
 	for rows.Next() {
-		var n lottery.Numbers
-		if err := rows.Scan(&n.Low, &n.High); err != nil {
+		var t lottery.StoredTicket
+		if err := rows.Scan(&t.ObjectID, &t.Numbers.Low, &t.Numbers.High); err != nil {
 			return nil, fmt.Errorf("read lottery round %d tickets: %w", id, err)
 		}
-		out = append(out, n)
+		out = append(out, t)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("read lottery round %d tickets: %w", id, err)

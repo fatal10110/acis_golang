@@ -1,6 +1,8 @@
 package network
 
 import (
+	"sync/atomic"
+
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
@@ -295,12 +297,40 @@ func SiegeNotifier(l *GameClientLink) siege.Notifier { return siegeNotices{l: l}
 
 // The notices reach each player on its own queue, behind the siege states
 // and teleports the siege posted there before them, so a player sees them
-// in the order they were posted.
+// in the order they were posted. The doors, guards, towers and headquarters
+// are shown directly instead; WhenHeard keeps them behind the notices.
 
 // Emit shows the players an engraving won a castle. No player gets it
 // inline, not even the engraver on whose queue it may run: it hears the
 // engraving notice posted there first.
 func (n siegeNotices) Emit(ev event.Event) { castleEvents{l: n.l}.Emit(ev) }
+
+// WhenHeard calls then from the last player in the world to reach, on its
+// own queue, what was posted there before, or at once with no player in the
+// world. A player whose queue takes no more tasks has left and is not
+// waited for; a task a queue took always runs, so then always is called.
+func (n siegeNotices) WhenHeard(then func()) {
+	var left atomic.Int64
+	left.Store(1)
+	heard := func() {
+		if left.Add(-1) == 0 {
+			then()
+		}
+	}
+	if n.l.world != nil {
+		for _, p := range n.l.world.Players() {
+			live, ok := p.(*livePlayer)
+			if !ok {
+				continue
+			}
+			left.Add(1)
+			if !postLive(live, heard) {
+				heard()
+			}
+		}
+	}
+	heard()
+}
 
 // Announce sends m to every player in the world.
 func (n siegeNotices) Announce(m siege.Message) {

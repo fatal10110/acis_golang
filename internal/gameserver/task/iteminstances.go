@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -327,6 +328,34 @@ func (i *ItemInstances) ContainsID(objectID int32) bool {
 		}
 	}
 	return false
+}
+
+// Unsaved returns the state of every item of template templateID with a
+// change that has not reached the database (ContainsID), one destroyed since
+// included. A change dropped at the pending cap (ItemInstancePendingCap) is
+// not among them.
+func (i *ItemInstances) Unsaved(templateID int32) []item.InstanceState {
+	i.mu.RLock()
+	ids := make(map[int32]struct{})
+	collect := func(entries map[int32]pendingItem) {
+		for id, entry := range entries {
+			if entry.inst != nil && entry.inst.TemplateID == templateID {
+				ids[id] = struct{}{}
+			}
+		}
+	}
+	collect(i.pending)
+	for round := range i.rounds {
+		collect(round.inflight)
+	}
+	i.mu.RUnlock()
+
+	instances := i.pendingInstances(slices.Collect(maps.Keys(ids)))
+	out := make([]item.InstanceState, 0, len(instances))
+	for _, inst := range instances {
+		out = append(out, inst.Snapshot())
+	}
+	return out
 }
 
 // RemoveItems removes every provided item from the pending set. If a Save

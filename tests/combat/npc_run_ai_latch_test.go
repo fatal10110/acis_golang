@@ -175,7 +175,7 @@ func TestLatchedFirstAttackSwingsOnceAfterDesireLost(t *testing.T) {
 	t.Parallel()
 	srv, hostile, _, attackTime := startHostileAttackAfter(t, latchAtkSpd, 0, wanderThenStop)
 	decayAttackDesire(t, hostile)
-	assertStanceShown(t, srv.Client, "attacking monster's periodic run", hostile.ObjectID(), true)
+	assertStanceShownAfterSwing(t, srv, "attacking monster's periodic run", hostile.ObjectID())
 
 	assertLatchedSwingThenIdle(t, srv, hostile, attackTime)
 }

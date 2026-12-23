@@ -33,7 +33,7 @@ func TestControllerRaidCurseGateBeforeDamage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			actor := &curseTimingPlayer{timingPlayer: timingPlayer{timingActor: timingActor{attackSpeed: 500}}, blocks: tt.blocks}
 			target := &timingTarget{id: 2, raidRelated: true}
-			ctrl := NewPlayable(actor, nil, nil)
+			ctrl := New(actor, nil, nil)
 
 			ctrl.deliverFirstHits(0, []Hit{{Target: target, Damage: 1}}, func() {})
 
@@ -54,7 +54,7 @@ func TestControllerDualHitAndCompletionTiming(t *testing.T) {
 	actor := &timingActor{attackType: item.WeaponDual, attackSpeed: 500}
 	target := &timingTarget{id: 2}
 	clock := newTimingClock()
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 	ctrl.SetQueue(clock.q)
 	rec := &event.Recorder{}
 	ctrl.sink = rec
@@ -127,7 +127,7 @@ func TestControllerSwingStepsRoundDownToWholeMilliseconds(t *testing.T) {
 			actor := &timingActor{attackType: tt.weapon, attackSpeed: 402}
 			target := &timingTarget{id: 2}
 			clock := newTimingClock()
-			ctrl := newCreatureController(actor, nil)
+			ctrl := New(actor, nil, nil)
 			ctrl.SetQueue(clock.q)
 			rec := &event.Recorder{}
 			ctrl.sink = rec
@@ -159,7 +159,7 @@ func TestControllerStopsWhenMainTargetDiesBeforeHit(t *testing.T) {
 	actor := &timingActor{attackSpeed: 500}
 	target := &timingTarget{id: 2}
 	clock := newTimingClock()
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 	ctrl.SetQueue(clock.q)
 
 	ctrl.DoAttack(target)
@@ -172,11 +172,11 @@ func TestControllerStopsWhenMainTargetDiesBeforeHit(t *testing.T) {
 }
 
 func TestControllerStopIsSilent(t *testing.T) {
-	actor := &timingPlayer{}
-	NewPlayer(actor, nil, nil).Stop()
+	rec := &event.Recorder{}
+	New(&timingPlayer{}, rec, nil).Stop()
 
-	if actor.actionFailed != 0 {
-		t.Fatalf("Stop() ActionFailed notifications = %d, want 0", actor.actionFailed)
+	if got := rec.Events(); len(got) != 0 {
+		t.Fatalf("Stop() emitted %v, want nothing", got)
 	}
 }
 
@@ -191,7 +191,7 @@ func TestControllerBowFireConsumesThenDrawsThenBroadcasts(t *testing.T) {
 		reuse:       1500 * time.Millisecond,
 	}}
 	target := &timingTarget{id: 2}
-	ctrl := NewPlayer(actor, nil, newTimingClock().q)
+	ctrl := New(actor, nil, newTimingClock().q)
 
 	ctrl.DoAttack(target)
 	if got, want := actor.events, []string{"consume", "mp", "hit", "draw", "broadcast"}; !slices.Equal(got, want) {
@@ -205,7 +205,7 @@ func TestControllerBowFireConsumesThenDrawsThenBroadcasts(t *testing.T) {
 func TestControllerBowFireSkipsPlayerPacketsForCreatures(t *testing.T) {
 	actor := &timingActor{attackType: item.WeaponBow, attackSpeed: 500}
 	target := &timingTarget{id: 2}
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 	ctrl.SetQueue(newTimingClock().q)
 
 	ctrl.DoAttack(target)
@@ -225,7 +225,7 @@ func TestControllerBowReuseIsFrozenAtFireTime(t *testing.T) {
 	}}
 	target := &timingTarget{id: 2}
 	clock := newTimingClock()
-	ctrl := NewPlayer(actor, nil, clock.q)
+	ctrl := New(actor, nil, clock.q)
 
 	ctrl.DoAttack(target)
 	if actor.drawMs != 2035 {
@@ -264,7 +264,7 @@ func TestControllerPoleSelectsForwardTargetsUpToCap(t *testing.T) {
 	}
 	actor.known = []attackable.Combatant{actor, primary, outsideCone, first, second, beyondCap, behind, outOfRange, notAttackable}
 	clock := newTimingClock()
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 	ctrl.SetQueue(clock.q)
 	rec := &event.Recorder{}
 	ctrl.sink = rec
@@ -323,7 +323,7 @@ func TestControllerPoleSingleTargetEffectKeepsOnlyPrimary(t *testing.T) {
 		known:       []attackable.Combatant{secondary},
 	}
 	clock := newTimingClock()
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 	ctrl.SetQueue(clock.q)
 
 	ctrl.DoAttack(primary)
@@ -401,8 +401,7 @@ type timingActor struct {
 
 type timingPlayer struct {
 	timingActor
-	actionFailed int
-	drawMs       int
+	drawMs int
 }
 
 // A timing player holds no cursed weapon and is no hero.
@@ -421,7 +420,6 @@ func (a *curseTimingPlayer) TestCursesOnAttack(attackable.Combatant) bool {
 	return a.blocks
 }
 
-func (a *timingPlayer) InPeaceZone() bool         { return false }
 func (a *timingPlayer) CheckAndEquipArrows() bool { return true }
 func (a *timingPlayer) WeaponMPConsume() int      { return 0 }
 func (a *timingPlayer) MP() int                   { return 1 }
@@ -435,7 +433,6 @@ func (a *timingPlayer) NotifyBowDraw(gaugeMs int) {
 }
 func (a *timingPlayer) ClearRecentFakeDeath() {}
 func (a *timingPlayer) BroadcastStatus()      { a.events = append(a.events, "status") }
-func (a *timingPlayer) ClientActionFailed()   { a.actionFailed++ }
 
 func (a *timingActor) ObjectID() int32                         { return 1 }
 func (a *timingActor) SiegeGuard() bool                        { return false }
@@ -541,7 +538,7 @@ func (t *timingTarget) TakeDamage(_ int, _ attackable.Combatant) bool {
 func TestControllerRejectsOutOfRangeWhenMovementDisabled(t *testing.T) {
 	actor := &timingActor{attackSpeed: 300, movementDisabled: true, outOfRange: true}
 	target := &timingTarget{id: 2, attackable: true}
-	ctrl := newCreatureController(actor, nil)
+	ctrl := New(actor, nil, nil)
 
 	if ctrl.CanAttack(target) {
 		t.Fatal("CanAttack() = true when movement-disabled and out of range")
@@ -653,19 +650,25 @@ func (t rangeTarget) Position() (int, int, int) { return t.x, t.y, t.z }
 func (t rangeTarget) CollisionRadius() float64  { return t.radius }
 func (t rangeTarget) IsMoving() bool            { return t.moving }
 
-func (*curseTimingPlayer) Kind() actor.Kind { return actor.KindNPC }
+func (*timingPlayer) Kind() actor.Kind { return actor.KindPlayer }
+
+func (*timingSummon) Kind() actor.Kind { return actor.KindSummon }
 
 func (*timingTarget) Kind() actor.Kind { return actor.KindNPC }
 
 func (*timingActor) Kind() actor.Kind { return actor.KindNPC }
 
+// A plain timing actor is a hostile NPC.
+func (*timingActor) Attackable() bool                             { return true }
+func (*timingActor) TestCursesOnAttack(attackable.Combatant) bool { return false }
+func (*timingActor) NotePvPAttack(attackable.Combatant)           {}
+
+func (*timingPlayer) Attackable() bool { return false }
+func (*timingSummon) Attackable() bool { return false }
+
 func (rangeTarget) Kind() actor.Kind { return actor.KindNPC }
 
 func (rangeTarget) Heading() int { return 0 }
-
-func (*timingPlayer) NotePvPAttack(attackable.Combatant) {}
-
-func (*timingPlayer) TestCursesOnAttack(attackable.Combatant) bool { return false }
 
 // TestControllerFinishClosesHitAnimation pins CreatureAttack.clearAttackTask
 // run as a swing or bow shot finishes: the hit animation window closes then,
@@ -686,7 +689,7 @@ func TestControllerFinishClosesHitAnimation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			clock := newTimingClock()
-			ctrl := NewAttackable(tt.actor, nil, clock.q)
+			ctrl := New(tt.actor, nil, clock.q)
 
 			ctrl.DoAttack(&timingTarget{id: 2})
 			clock.fire(tt.finishAt - time.Millisecond)
@@ -706,22 +709,21 @@ func TestControllerFinishClosesHitAnimation(t *testing.T) {
 // AttackRethink from an NPC controller only; a swing finishing reports
 // AttackFinished, and a bow's reuse ending AttackFinished{BowReuse}.
 func TestControllerAttackRethinkOnlyForNPCs(t *testing.T) {
-	newCtrl := map[string]func(*timingPlayer) *Controller{
-		"npc":      func(a *timingPlayer) *Controller { return NewAttackable(&a.timingActor, nil, nil) },
-		"creature": func(a *timingPlayer) *Controller { return newCreatureController(&a.timingActor, nil) },
-		"player":   func(a *timingPlayer) *Controller { return NewPlayer(a, nil, nil) },
+	attackers := map[string]func() (CreatureActor, *timingActor){
+		"npc":    func() (CreatureActor, *timingActor) { a := &timingActor{}; return a, a },
+		"summon": func() (CreatureActor, *timingActor) { a := &timingSummon{}; return a, &a.timingActor },
+		"player": func() (CreatureActor, *timingActor) { a := &timingPlayer{}; return a, &a.timingActor },
 	}
-	for name, build := range newCtrl {
+	for name, build := range attackers {
 		npc := name == "npc"
 		t.Run(name+"/melee", func(t *testing.T) {
 			// attackTime 1000ms: hit at 500ms, hit animation ends at 800ms,
 			// swing finishes at 1000ms.
-			actor := &timingPlayer{timingActor: timingActor{attackSpeed: 500}}
+			actor, setup := build()
+			setup.attackSpeed = 500
 			clock := newTimingClock()
-			ctrl := build(actor)
-			ctrl.SetQueue(clock.q)
 			rec := &event.Recorder{}
-			ctrl.sink = rec
+			ctrl := New(actor, rec, clock.q)
 
 			ctrl.DoAttack(&timingTarget{id: 2})
 			clock.fire(799 * time.Millisecond)
@@ -743,12 +745,11 @@ func TestControllerAttackRethinkOnlyForNPCs(t *testing.T) {
 		t.Run(name+"/bow", func(t *testing.T) {
 			// attackTime 1000ms: the arrow lands at 1000ms, the hit animation
 			// ends at 1300ms, the 1035ms reuse ends at 2035ms.
-			actor := &timingPlayer{timingActor: timingActor{attackType: item.WeaponBow, attackSpeed: 500, reuse: 1500 * time.Millisecond}}
+			actor, setup := build()
+			setup.attackType, setup.attackSpeed, setup.reuse = item.WeaponBow, 500, 1500*time.Millisecond
 			clock := newTimingClock()
-			ctrl := build(actor)
-			ctrl.SetQueue(clock.q)
 			rec := &event.Recorder{}
-			ctrl.sink = rec
+			ctrl := New(actor, rec, clock.q)
 
 			ctrl.DoAttack(&timingTarget{id: 2})
 			clock.fire(999 * time.Millisecond)
@@ -803,68 +804,68 @@ func TestControllerReportsHitFeedbackPerActorKind(t *testing.T) {
 	}{
 		{
 			name:  "player miss",
-			build: func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build: func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:   Hit{Miss: true},
 			want:  []event.HitDealt{{TargetID: 2, Miss: true}},
 		},
 		{
 			name:  "player critical",
-			build: func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build: func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:   Hit{Damage: 120, Crit: true},
 			want:  []event.HitDealt{{TargetID: 2, Damage: 120, Crit: true}},
 		},
 		{
 			name:  "player normal hit",
-			build: func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build: func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:   Hit{Damage: 45},
 			want:  []event.HitDealt{{TargetID: 2, Damage: 45}},
 		},
 		{
 			name:   "player against invulnerable target",
-			build:  func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build:  func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:    Hit{Damage: 45},
 			target: &timingTarget{id: 2, invul: true},
 			want:   []event.HitDealt{{TargetID: 2, Damage: 45, Blocked: true}},
 		},
 		{
 			name:   "player against petrified target",
-			build:  func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build:  func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:    Hit{Damage: 45, Crit: true},
 			target: &timingTarget{id: 2, invul: true, paralyzed: true},
 			want:   []event.HitDealt{{TargetID: 2, Damage: 45, Crit: true, Blocked: true, Petrified: true}},
 		},
 		{
 			name:   "paralyzed but vulnerable target takes the plain message",
-			build:  func() *Controller { return NewPlayer(&timingPlayer{}, nil, nil) },
+			build:  func() *Controller { return New(&timingPlayer{}, nil, nil) },
 			hit:    Hit{Damage: 45},
 			target: &timingTarget{id: 2, paralyzed: true},
 			want:   []event.HitDealt{{TargetID: 2, Damage: 45}},
 		},
 		{
 			name:  "summon critical on another target",
-			build: func() *Controller { return NewPlayable(&timingSummon{owner: owner}, nil, nil) },
+			build: func() *Controller { return New(&timingSummon{owner: owner}, nil, nil) },
 			hit:   Hit{Damage: 80, Crit: true},
 			want:  []event.HitDealt{{TargetID: 2, Damage: 80, Crit: true}},
 		},
 		{
 			name:  "summon miss is silent",
-			build: func() *Controller { return NewPlayable(&timingSummon{owner: owner}, nil, nil) },
+			build: func() *Controller { return New(&timingSummon{owner: owner}, nil, nil) },
 			hit:   Hit{Miss: true},
 		},
 		{
 			name:   "summon hitting its owner is silent",
-			build:  func() *Controller { return NewPlayable(&timingSummon{owner: owner}, nil, nil) },
+			build:  func() *Controller { return New(&timingSummon{owner: owner}, nil, nil) },
 			hit:    Hit{Damage: 80},
 			target: &timingTarget{id: owner.id},
 		},
 		{
 			name:  "ownerless summon is silent",
-			build: func() *Controller { return NewPlayable(&timingSummon{}, nil, nil) },
+			build: func() *Controller { return New(&timingSummon{}, nil, nil) },
 			hit:   Hit{Damage: 80},
 		},
 		{
 			name:  "npc is silent",
-			build: func() *Controller { return NewAttackable(&timingActor{}, nil, nil) },
+			build: func() *Controller { return New(&timingActor{}, nil, nil) },
 			hit:   Hit{Damage: 80, Crit: true},
 		},
 	}
@@ -915,7 +916,7 @@ func TestControllerReportsEachPoleHit(t *testing.T) {
 		known:       []attackable.Combatant{secondary},
 	}}
 	clock := newTimingClock()
-	ctrl := NewPlayer(actor, nil, clock.q)
+	ctrl := New(actor, nil, clock.q)
 	rec := &event.Recorder{}
 	ctrl.sink = rec
 
@@ -933,9 +934,6 @@ type timingSummon struct {
 	owner attackable.Combatant
 }
 
-func (a *timingSummon) InPeaceZone() bool                            { return false }
-func (a *timingSummon) TestCursesOnAttack(attackable.Combatant) bool { return false }
-func (a *timingSummon) NotePvPAttack(attackable.Combatant)           {}
 func (a *timingSummon) Owner() (attackable.Combatant, bool) {
 	return a.owner, a.owner != nil
 }
@@ -989,7 +987,7 @@ func (s orderSink) Emit(e event.Event) {
 func TestControllerNotifiesHitTargets(t *testing.T) {
 	var log []string
 	actor := &timingPlayer{}
-	ctrl := NewPlayer(actor, orderSink{log: &log}, nil)
+	ctrl := New(actor, orderSink{log: &log}, nil)
 	primary := &reactingTarget{timingTarget: timingTarget{id: 2}, log: &log}
 	secondary := &reactingTarget{timingTarget: timingTarget{id: 3}, log: &log}
 	zero := &reactingTarget{timingTarget: timingTarget{id: 4}, log: &log}
@@ -1134,15 +1132,15 @@ func TestControllerReflectAbsorbOrder(t *testing.T) {
 			case "summon":
 				actor := &timingSummon{owner: &timingActor{level: tc.ownerLevel}}
 				events = setup(&actor.timingActor)
-				ctrl = NewPlayable(actor, hitLandedLog{events: events}, nil)
+				ctrl = New(actor, hitLandedLog{events: events}, nil)
 			case "npc":
 				actor := &timingActor{}
 				events = setup(actor)
-				ctrl = NewAttackable(actor, hitLandedLog{events: events}, nil)
+				ctrl = New(actor, hitLandedLog{events: events}, nil)
 			default:
 				actor := &timingPlayer{}
 				events = setup(&actor.timingActor)
-				ctrl = NewPlayer(actor, hitLandedLog{events: events}, nil)
+				ctrl = New(actor, hitLandedLog{events: events}, nil)
 			}
 			target := &reflectTarget{
 				timingTarget: timingTarget{id: 2, invul: tc.invul, raidRelated: tc.raid},
@@ -1186,7 +1184,7 @@ func TestControllerSwingSpendsAndRechargesShotsOnce(t *testing.T) {
 	actor := &shotTimingPlayer{timingPlayer: timingPlayer{timingActor: timingActor{attackType: item.WeaponDual, attackSpeed: 500}}}
 	clock := newTimingClock()
 	rec := &event.Recorder{}
-	ctrl := NewPlayer(actor, rec, clock.q)
+	ctrl := New(actor, rec, clock.q)
 
 	ctrl.DoAttack(&timingTarget{id: 2})
 	clock.fire(250 * time.Millisecond)
@@ -1202,7 +1200,7 @@ func TestControllerSwingSpendsAndRechargesShotsOnce(t *testing.T) {
 	}
 
 	npcRec := &event.Recorder{}
-	npc := NewAttackable(&timingActor{attackSpeed: 500}, npcRec, clock.q)
+	npc := New(&timingActor{attackSpeed: 500}, npcRec, clock.q)
 	npcTarget := &timingTarget{id: 3}
 	npc.DoAttack(npcTarget)
 	clock.fire(1500 * time.Millisecond)
@@ -1212,10 +1210,4 @@ func TestControllerSwingSpendsAndRechargesShotsOnce(t *testing.T) {
 	if got := event.Count[event.ShotsRechargeRequested](npcRec); got != 0 {
 		t.Fatalf("NPC swing recharges = %d, want 0", got)
 	}
-}
-
-// newCreatureController returns a controller with only the base creature
-// rules: no playable or player surface.
-func newCreatureController(actor CreatureActor, sink event.Sink) *Controller {
-	return &Controller{actor: actor, sink: sink}
 }

@@ -21,7 +21,7 @@ type flakyStore struct {
 	reads int
 }
 
-func (s *flakyStore) Tickets(ctx context.Context, id int32) ([]lottery.Numbers, error) {
+func (s *flakyStore) Tickets(ctx context.Context, id int32) ([]lottery.StoredTicket, error) {
 	s.reads++
 	tickets, err := s.LotteryStore.Tickets(ctx, id)
 	if err != nil || s.reads > s.fails {

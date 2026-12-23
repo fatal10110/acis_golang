@@ -129,7 +129,7 @@ func TestStunnedMonsterTakesLatchOnFirstPassAfterStun(t *testing.T) {
 	readUntil(t, srv.Client, serverpackets.OpcodeAttack, "first swing after the stun")
 	attackTime := time.Duration(formulas.TimeBetweenAttacks(hostile.AttackSpeed())) * time.Millisecond
 	decayAttackDesire(t, hostile)
-	assertStanceShown(t, srv.Client, "attacking monster's periodic run", hostile.ObjectID(), true)
+	assertStanceShownAfterSwing(t, srv, "attacking monster's periodic run", hostile.ObjectID())
 
 	assertLatchedSwingThenIdle(t, srv, hostile, attackTime)
 }
