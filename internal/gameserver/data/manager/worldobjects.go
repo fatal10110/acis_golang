@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
@@ -51,15 +52,24 @@ type WorldObjects struct {
 	// door a reload builds. Guarded by doorMu.
 	clanCall door.ClanCall
 
-	// doorMu serializes door state changes, so a flag flip or an HP change
-	// and its geodata, broadcast and timer follow-up land as one step
-	// whichever goroutine (the door timer, the regeneration sweep, a
-	// player's unlock or hit, a reload) makes it. A change looks its door
-	// up under doorMu, so it never lands on a door a reload replaced. A
-	// status broadcast under doorMu reads the door's residence siege,
-	// which takes that siege's own lock; a door's death is told to the
-	// siege once doorMu is released.
+	// doorMu guards door state changes and is a leaf: a change is decided
+	// under it, on a door looked up under it, and what the change does to
+	// the rest of the world (geodata, broadcasts, the auto timer) is queued
+	// in doorEffects and run once it is released. Only the regeneration
+	// schedule is kept under it, being part of the decision. Take it with
+	// lockDoors and release it with unlockDoors (door_apply.go).
 	doorMu sync.Mutex
+	// doorEffects are the effects decided and not yet run, in decision
+	// order. Guarded by doorMu.
+	doorEffects sim.Effects
+	// doorApplyMu is held while queued effects run, so they run one at a
+	// time in decision order whichever goroutine runs them. It is taken
+	// before doorMu, never under it.
+	doorApplyMu sync.Mutex
+	// reloading is set while ReloadDoors replaces the doors: every other
+	// door change waits on reloaded for it to clear. Guarded by doorMu.
+	reloading bool
+	reloaded  sync.Cond
 
 	// doors is replaced whole, under doorMu, by ReloadDoors; lookups read
 	// it without the lock.
@@ -111,6 +121,7 @@ func NewWorldObjects(doors *door.Table, statics *staticobject.Table, ids idAlloc
 		ids:        ids,
 		log:        log,
 	}
+	w.reloaded.L = &w.doorMu
 	set, err := w.newDoors(doors)
 	if err != nil {
 		return nil, err
@@ -119,6 +130,7 @@ func NewWorldObjects(doors *door.Table, statics *staticobject.Table, ids idAlloc
 	for _, obj := range set.order {
 		w.spawnDoor(obj)
 	}
+	w.applyDoorEffects()
 	for _, tmpl := range statics.All() {
 		obj, err := w.spawnStaticObject(tmpl, ids)
 		if err != nil {
@@ -173,8 +185,8 @@ func (w *WorldObjects) SetStrife(s door.Strife) {
 	if w == nil {
 		return
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	w.strife = s
 	for _, obj := range w.doors.Load().order {
 		obj.SetStrife(s)
@@ -187,8 +199,8 @@ func (w *WorldObjects) SetRegenSettings(s npc.RegenSettings) {
 	if w == nil {
 		return
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	w.regen = s
 }
 
@@ -198,8 +210,8 @@ func (w *WorldObjects) SetClanCall(c door.ClanCall) {
 	if w == nil {
 		return
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	w.clanCall = c
 	for _, obj := range w.doors.Load().order {
 		obj.SetClanCall(c)
@@ -213,8 +225,8 @@ func (w *WorldObjects) SetDoorSiege(id int, s door.Siege) {
 	if w == nil {
 		return
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	if s == nil {
 		delete(w.sieges, id)
 	} else {
@@ -237,8 +249,8 @@ func (w *WorldObjects) UpgradeDoor(id, ratio int) bool {
 	if w == nil {
 		return false
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok {
 		return false
@@ -256,8 +268,8 @@ func (w *WorldObjects) ResetDoorUpgrade(id int) {
 	if w == nil {
 		return
 	}
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	w.setHPUpgrade(id, 1)
 	if obj, ok := w.Door(id); ok {
 		obj.StoreHPUpgradeRatio(1)
@@ -285,8 +297,8 @@ func (w *WorldObjects) setHPUpgrade(id, ratio int) {
 // a scheduled change that finds the door already in its state does nothing
 // and schedules nothing.
 func (w *WorldObjects) SetDoorOpen(id int, open bool) bool {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok {
 		return false
@@ -300,18 +312,19 @@ func (w *WorldObjects) SetDoorOpen(id int, open bool) bool {
 // schedules no auto change back for this door; any other change does, on
 // top of those already pending. The door's watchers run as run says,
 // after its broadcast and before the linked door changes; run inline
-// releases doorMu around them, so another change may land meanwhile, and a
-// door a reload replaced meanwhile gets no timer.
+// releases doorMu around them, the effects so far having run, so another
+// change may land meanwhile, and a door a reload replaced meanwhile gets no
+// timer.
 func (w *WorldObjects) changeDoorState(obj *door.Object, open, triggered bool, run *doorRun) bool {
 	if obj.Dead() || !obj.SetOpened(open) {
 		return false
 	}
 	if open {
-		w.geo.RemoveObject(obj)
+		w.unblockGeo(obj)
 	} else {
-		w.geo.AddObject(obj)
+		w.blockGeo(obj)
 	}
-	obj.BroadcastStatus()
+	w.broadcastStatus(obj)
 	w.watchDoorChange(obj, run)
 	if obj.Template.TriggeredID > 0 {
 		if linked, ok := w.Door(obj.Template.TriggeredID); ok {
@@ -339,8 +352,8 @@ func (w *WorldObjects) ReduceDoorHP(id int, amount float64) {
 // reduceDoorHP is ReduceDoorHP's state change, under doorMu; it returns
 // the door it broke, nil for none.
 func (w *WorldObjects) reduceDoorHP(id int, amount float64) *door.Object {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok || obj.Dead() {
 		return nil
@@ -368,8 +381,8 @@ func (w *WorldObjects) TakeDoorHP(id int, amount float64) {
 // takeDoorHP is TakeDoorHP's state change, under doorMu; it returns the
 // door it broke, nil for none.
 func (w *WorldObjects) takeDoorHP(id int, amount float64) *door.Object {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok || obj.Dead() {
 		return nil
@@ -388,8 +401,8 @@ func (w *WorldObjects) takeDoorHP(id int, amount float64) *door.Object {
 // state is closed, regains restoreHP of its maximum HP, and observers see
 // the HP and then the revive. It reports whether the door was broken.
 func (w *WorldObjects) ReviveDoor(id int, restoreHP float64) bool {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	return ok && w.reviveDoor(obj, restoreHP)
 }
@@ -397,8 +410,8 @@ func (w *WorldObjects) ReviveDoor(id int, restoreHP float64) bool {
 // RestoreDoorHP fills id's door HP to its maximum, and observers see its
 // HP whether or not it moved. A broken door stays as it is.
 func (w *WorldObjects) RestoreDoorHP(id int) {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	if obj, ok := w.Door(id); ok {
 		w.setDoorHP(obj, float64(obj.MaxHP()), true)
 	}
@@ -414,8 +427,8 @@ func (w *WorldObjects) RestoreDoorHP(id int) {
 func (w *WorldObjects) RespawnDoor(id int, restoreHP float64, weak bool) {
 	run := &doorRun{}
 	defer run.fire()
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok {
 		return
@@ -436,11 +449,11 @@ func (w *WorldObjects) reviveDoor(obj *door.Object, restoreHP float64) bool {
 	}
 	obj.SetOpened(obj.Template.Opened)
 	if !obj.Opened() {
-		w.geo.AddObject(obj)
+		w.blockGeo(obj)
 	}
 	obj.SetDead(false)
 	w.setDoorHP(obj, float64(obj.MaxHP())*restoreHP, true)
-	obj.BroadcastRevive()
+	w.doorEffects.Add(obj.BroadcastRevive)
 	return true
 }
 
@@ -450,8 +463,8 @@ func (w *WorldObjects) reviveDoor(obj *door.Object, restoreHP float64) bool {
 // applies; a tick that a newer schedule replaced does nothing, and one that
 // reaches a broken or full door stops the door's regeneration.
 func (w *WorldObjects) RegenDoor(id int, due time.Time) {
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.lockDoors()
+	defer w.unlockDoors()
 	obj, ok := w.Door(id)
 	if !ok {
 		w.doorRegen.Cancel(id)
@@ -472,7 +485,7 @@ func (w *WorldObjects) RegenDoor(id int, due time.Time) {
 		multiplier = w.regen.RegenMultipliers().HP
 	}
 	w.setDoorHP(obj, obj.CurrentHP()+math.Max(1, door.HPRegen*multiplier), false)
-	obj.BroadcastStatus()
+	w.broadcastStatus(obj)
 }
 
 // setDoorHP sets obj's HP, capped at its maximum, starting its regeneration
@@ -491,7 +504,7 @@ func (w *WorldObjects) setDoorHP(obj *door.Object, hp float64, broadcast bool) {
 		w.doorRegen.Begin(obj.DoorID())
 	}
 	if broadcast {
-		obj.BroadcastStatus()
+		w.broadcastStatus(obj)
 	}
 }
 
@@ -506,9 +519,9 @@ func (w *WorldObjects) breakDoor(obj *door.Object) {
 	w.setDoorHP(obj, 0, true)
 	obj.SetDead(true)
 	w.doorRegen.Cancel(obj.DoorID())
-	obj.BroadcastStatus()
+	w.broadcastStatus(obj)
 	if !obj.Opened() {
-		w.geo.RemoveObject(obj)
+		w.unblockGeo(obj)
 	}
 }
 
@@ -518,7 +531,8 @@ func (w *WorldObjects) breakDoor(obj *door.Object) {
 // open, not from the door's state now, which a watcher or another goroutine
 // may already have changed. The change keeps that target whatever happens
 // to the door meanwhile, and no change already pending is dropped. A total
-// delay of zero or less schedules nothing.
+// delay of zero or less schedules nothing. The delay is drawn now, and the
+// timer armed with the change's other effects.
 func (w *WorldObjects) scheduleDoorTimer(obj *door.Object, open bool) {
 	tmpl := obj.Template
 	delay := tmpl.CloseTime
@@ -531,7 +545,9 @@ func (w *WorldObjects) scheduleDoorTimer(obj *door.Object, open bool) {
 	if delay <= 0 {
 		return
 	}
-	w.doorTimers.Schedule(obj.DoorID(), !open, time.Duration(delay)*time.Second)
+	w.doorEffects.Add(func() {
+		w.doorTimers.Schedule(obj.DoorID(), !open, time.Duration(delay)*time.Second)
+	})
 }
 
 // newDoors builds a door for every template of doors, not yet spawned. A
@@ -571,25 +587,34 @@ func (w *WorldObjects) newDoors(doors *door.Table) (*doorSet, error) {
 // the clan call SetClanCall installed. A door change
 // that comes in during the reload waits for it and lands on the new door.
 //
+// The reload runs in steps, each step's effects applied before the next, so
+// the new doors are measured on geodata no old door blocks and enter the
+// world before their change is decided. Nothing else changes a door between
+// two steps: reloading holds the other changes back, not doorMu.
+//
 // The watchers of an old door (WatchDoor) see it open, once the reload is
 // done; the new doors have none.
 func (w *WorldObjects) ReloadDoors(doors *door.Table) error {
 	run := &doorRun{}
 	defer run.fire()
-	w.doorMu.Lock()
-	defer w.doorMu.Unlock()
+	w.beginReload()
+	defer w.endReload()
 	old := w.doors.Load().order
 	var opened []*door.Object
-	for _, obj := range old {
-		if w.changeDoorState(obj, true, false, run) {
-			opened = append(opened, obj)
+	w.reloadStep(func() {
+		for _, obj := range old {
+			if w.changeDoorState(obj, true, false, run) {
+				opened = append(opened, obj)
+			}
 		}
-	}
+	})
 	fresh, err := w.newDoors(doors)
 	if err != nil {
-		for _, obj := range opened {
-			w.changeDoorState(obj, false, false, run)
-		}
+		w.reloadStep(func() {
+			for _, obj := range opened {
+				w.changeDoorState(obj, false, false, run)
+			}
+		})
 		return err
 	}
 	for _, obj := range fresh.order {
@@ -599,18 +624,23 @@ func (w *WorldObjects) ReloadDoors(doors *door.Table) error {
 		w.doorTimers.Cancel(obj.DoorID())
 		w.doorRegen.Cancel(obj.DoorID())
 		w.state.Despawn(obj)
-		delete(w.watchers, obj)
 	}
-	w.doors.Store(fresh)
+	w.reloadStep(func() {
+		for _, obj := range old {
+			delete(w.watchers, obj)
+		}
+		w.doors.Store(fresh)
+	})
 	for _, obj := range fresh.order {
 		pos := obj.Template.Position
 		w.state.Spawn(obj, pos.X, pos.Y, pos.Z, 0)
-		w.changeDoorState(obj, obj.Template.Opened, false, run)
+		w.reloadStep(func() { w.changeDoorState(obj, obj.Template.Opened, false, run) })
 	}
 	return nil
 }
 
-// newDoor builds the door of tmpl, not yet spawned.
+// newDoor builds the door of tmpl, not yet spawned. It runs at boot or in a
+// reload, where nothing changes the settings it installs.
 func (w *WorldObjects) newDoor(tmpl *door.Template) (*door.Object, error) {
 	id, err := w.ids.NextID()
 	if err != nil {

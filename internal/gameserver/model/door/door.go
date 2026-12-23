@@ -392,11 +392,17 @@ func (o *Object) SetClanCall(c ClanCall) {
 	o.clanCall.Store(&clanCallRef{call: c})
 }
 
-// BroadcastStatus reports this door's current open/close state, HP and
-// damage stage to observers.
-func (o *Object) BroadcastStatus() {
+// Status returns this door's open state, HP and damage stage as they are
+// now, for BroadcastStatus. The state owner takes it where it decides a
+// change.
+func (o *Object) Status() event.DoorStatusChanged {
+	return event.DoorStatusChanged{Opened: o.Opened(), Damage: o.Damage(), MaxHP: o.MaxHP(), HP: o.HP()}
+}
+
+// BroadcastStatus reports status, which Status returned, to observers.
+func (o *Object) BroadcastStatus(status event.DoorStatusChanged) {
 	if o.sink != nil {
-		o.sink.Emit(event.StatusChanged{})
+		o.sink.Emit(status)
 	}
 }
 
