@@ -425,12 +425,12 @@ func (c *Castle) UpdateTaxes() {
 
 // resetFinancesLocked clears a castle losing its owner: treasury, revenue
 // and income go to 0 and both rates back to the default, and the row is
-// stored; c.mu is held.
-func (c *Castle) resetFinancesLocked() {
+// stored with storedTax as both rates; c.mu is held.
+func (c *Castle) resetFinancesLocked(storedTax int) {
 	c.treasury, c.taxRevenue, c.seedIncome = 0, 0, 0
 	c.setCurrentTaxLocked(c.Tax.Rate)
 	c.nextTaxPercent = c.Tax.Rate
-	f := Finances{CurrentTaxPercent: c.Tax.Rate, NextTaxPercent: c.Tax.Rate}
+	f := Finances{CurrentTaxPercent: storedTax, NextTaxPercent: storedTax}
 	c.write("reset finances", func(ctx context.Context, st Store) error {
 		return st.UpdateFinances(ctx, c.id(), f)
 	})
