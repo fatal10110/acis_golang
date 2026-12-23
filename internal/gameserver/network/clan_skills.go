@@ -90,7 +90,25 @@ func (q queuedMember) BroadcastFrame(frame wire.Frame) bool {
 // frames there, in order behind those changes. actor runs the caller's
 // queue and gets its frames inline.
 func (l *GameClientLink) broadcastToClanQueued(cl *clan.Clan, actor *livePlayer, builds ...func() wire.Frame) {
+	broadcastQueued(l.onlineClanMembers(cl, 0), actor, builds...)
+}
+
+// broadcastClanHeaderQueued is broadcastToClanQueued with cl's header ahead
+// of builds' frames. Each member's header is built as it is sent on its
+// queue: one built earlier and still waiting there would land after a newer
+// header sent to the member directly, and leave the old values on its clan
+// window.
+func (l *GameClientLink) broadcastClanHeaderQueued(cl *clan.Clan, actor *livePlayer, builds ...func() wire.Frame) {
 	recipients := l.onlineClanMembers(cl, 0)
+	for _, member := range recipients {
+		onMemberQueue(actor, member, func() { member.SendFrame(framePledgeShowInfoUpdate(cl)) })
+	}
+	broadcastQueued(recipients, actor, builds...)
+}
+
+// broadcastQueued sends each of recipients the frames builds makes, on its
+// own queue; actor's arrive inline.
+func broadcastQueued(recipients []*livePlayer, actor *livePlayer, builds ...func() wire.Frame) {
 	for _, build := range builds {
 		broadcastFrame(build, func(send func(frameReceiver)) {
 			for _, member := range recipients {
@@ -237,9 +255,9 @@ func (s clanEvents) Emit(ev event.Event) {
 // part inline, ahead of the others' when the same action took it off the
 // roster; unless the score crossed 0, the others then get it at once too,
 // since what the member shows of itself as it leaves is sent directly and
-// must not overtake it. A member who died to move it runs behind its killer's queue: it
-// gets the header in place, but skills that change with the score go
-// through its own queue like any other member's.
+// must not overtake it. A member who died to move it runs behind its
+// killer's queue: it gets the header in place, but skills that change with
+// the score go through its own queue like any other member's.
 func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
 	cl, ok := l.clanService().Table().Get(e.ClanID)
 	if !ok {
@@ -258,11 +276,10 @@ func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
 		}
 	}
 	if e.Crossed == 0 {
-		build := func() wire.Frame { return framePledgeShowInfoUpdate(cl) }
 		if e.ActorLeft {
-			l.broadcastToClan(cl, 0, build)
+			l.broadcastToClan(cl, 0, func() wire.Frame { return framePledgeShowInfoUpdate(cl) })
 		} else {
-			l.broadcastToClanQueued(cl, actor, build)
+			l.broadcastClanHeaderQueued(cl, actor)
 		}
 		return
 	}

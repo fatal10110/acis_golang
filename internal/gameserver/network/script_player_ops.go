@@ -39,5 +39,5 @@ func (l *GameClientLink) broadcastScriptClanInfo(live *livePlayer) {
 	if !ok {
 		return
 	}
-	l.broadcastToClanQueued(cl, live, func() wire.Frame { return framePledgeShowInfoUpdate(cl) })
+	l.broadcastClanHeaderQueued(cl, live)
 }

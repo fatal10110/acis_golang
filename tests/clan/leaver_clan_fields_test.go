@@ -171,9 +171,10 @@ func checkSeenRefreshes(t *testing.T, who string, frames [][]byte, leaver int32,
 //
 // An expulsion's leave runs on the expelled member's queue while the leader,
 // who expels, is answered on its own, so those answers may reach the leader
-// between a CharInfo of the leave and its relation; they are set aside. The
-// reference removes the member before it answers
-// (RequestOustPledgeMember), so nothing else comes between.
+// between a CharInfo of the leave and its relation; they are set aside
+// until the server orders the two queues (#5850). The reference removes the
+// member before it answers (RequestOustPledgeMember), so nothing else comes
+// between.
 func TestLeavingMemberItemCheckShowsTheClanBeingLeft(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -340,26 +341,7 @@ func TestGraduationClanFramesPrecedeTheLeaverRefreshes(t *testing.T) {
 	t.Parallel()
 	w := bootCastleGraduation(t, gameservertest.WithRealPool())
 
-	bypass := func(cmd string) {
-		w.graduate.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.manager.ObjectID())) + "_" + cmd))
-	}
-	bypass("2ndClass")
-	drainFrames(t, w.graduate)
-	queue := w.srv.PlayerQueue(t, w.srv.SoleObjectID(t))
-	held, release := make(chan struct{}), make(chan struct{})
-	var once sync.Once
-	letGo := func() { once.Do(func() { close(release) }) }
-	t.Cleanup(letGo)
-	if !queue.Post(func() { close(held); <-release }) {
-		t.Fatal("post to the leader's queue: queue closed")
-	}
-	<-held
-	bypass("change_class " + strconv.Itoa(gladiatorClassID))
-	w.srv.AwaitHandled(t)
-	// Draining waits for every queue: whatever the graduation posted to the
-	// leader's has gone out by then.
-	letGo()
-	leader := drainFrames(t, w.leader)
+	leader := w.graduateWithLeaderHeld(t, nil)
 
 	first := slices.IndexFunc(leader, func(f []byte) bool {
 		if f[0] != serverpackets.OpcodeCharInfo {
@@ -378,6 +360,69 @@ func TestGraduationClanFramesPrecedeTheLeaverRefreshes(t *testing.T) {
 	if got := only(leader[:first], want...); !slices.Equal(got, want) {
 		t.Fatalf("leader's frames = %x, want %x before the graduate's first CharInfo", opcodes(leader), want)
 	}
+}
+
+// TestGraduationKeepsTheNewestClanHeader has the clan's score change while
+// the leader's queue is held, so that change's header waits there, and then
+// the academy member graduate, whose header reaches the leader directly. No
+// header the leader is sent afterwards takes its clan window back to the
+// score before the graduation: the reference sends each as the score changes
+// (Clan.addReputationScore).
+func TestGraduationKeepsTheNewestClanHeader(t *testing.T) {
+	t.Parallel()
+	w := bootCastleGraduation(t, gameservertest.WithRealPool())
+	cl, ok := w.srv.Clans.Table().Get(subunitClanID)
+	if !ok {
+		t.Fatal("seeded clan missing")
+	}
+
+	leader := w.graduateWithLeaderHeld(t, func() { w.srv.Clans.AddReputation(cl, 1, 0) })
+
+	var scores []int32
+	for _, f := range leader {
+		if f[0] != serverpackets.OpcodePledgeShowInfoUpdate {
+			continue
+		}
+		header, err := wirepackets.DecodePledgeShowInfoUpdate(f)
+		if err != nil {
+			t.Fatalf("decode PledgeShowInfoUpdate: %v", err)
+		}
+		scores = append(scores, header.Reputation)
+	}
+	final := int32(cl.Reputation())
+	if len(scores) != 2 || scores[0] != final || scores[1] != final {
+		t.Fatalf("leader's header scores = %v, want both the clan's %d", scores, final)
+	}
+}
+
+// graduateWithLeaderHeld has the academy member take the Gladiator class
+// while the leader's queue is held, after meanwhile, when set, ran behind
+// that hold, and returns the leader's frames.
+func (w *graduationWorld) graduateWithLeaderHeld(t *testing.T, meanwhile func()) [][]byte {
+	t.Helper()
+	bypass := func(cmd string) {
+		w.graduate.Send(clientwire.Bypass("npc_" + strconv.Itoa(int(w.manager.ObjectID())) + "_" + cmd))
+	}
+	bypass("2ndClass")
+	drainFrames(t, w.graduate)
+	queue := w.srv.PlayerQueue(t, w.srv.SoleObjectID(t))
+	held, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	letGo := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(letGo) // a failure below must not leave the queue held at shutdown
+	if !queue.Post(func() { close(held); <-release }) {
+		t.Fatal("post to the leader's queue: queue closed")
+	}
+	<-held
+	if meanwhile != nil {
+		meanwhile()
+	}
+	bypass("change_class " + strconv.Itoa(gladiatorClassID))
+	w.srv.AwaitHandled(t)
+	// Draining waits for every queue: whatever was posted to the leader's
+	// has gone out by then.
+	letGo()
+	return drainFrames(t, w.leader)
 }
 
 // TestLeavingAcademyMemberItemCheckShowsNoClanWar has a Rivals academy
