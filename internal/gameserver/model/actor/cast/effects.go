@@ -4,6 +4,9 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -66,6 +69,41 @@ type SkillCaster interface {
 	// NotePvPSkillTargets records a resolved cast's targets for PvP flagging.
 	NotePvPSkillTargets(targets []attackable.Combatant, offensive bool, skillType modelskill.SkillType)
 }
+
+// The reactions of an actor an offensive skill affected. A kind without one
+// has nothing to do at that step and is passed over.
+type (
+	// attackerRecorder lists the caster among its attackers: a monster.
+	attackerRecorder interface {
+		skilltarget.Actor
+		RecordAttacker(attacker attackable.Combatant)
+	}
+	// attackedReactor reacts to being attacked: every creature.
+	attackedReactor interface {
+		skilltarget.Actor
+		NotifyAttacked(attacker attackable.Combatant)
+	}
+	// skillAttackedReactor answers a debuff or a skill carrying aggro
+	// points: an NPC.
+	skillAttackedReactor interface {
+		skilltarget.Actor
+		SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
+	}
+)
+
+// The kinds with a reaction must match its interface, or a landed skill
+// would silently skip them.
+var (
+	_ attackerRecorder = (*npc.Hostile)(nil)
+
+	_ attackedReactor = (*npc.Hostile)(nil)
+	_ attackedReactor = (*npc.Folk)(nil)
+	_ attackedReactor = (*player.Character)(nil)
+	_ attackedReactor = (*summon.Actor)(nil)
+
+	_ skillAttackedReactor = (*npc.Hostile)(nil)
+	_ skillAttackedReactor = (*npc.Folk)(nil)
+)
 
 // ApplyEffectsResult resolves def's affected target set from caster and the
 // already cast-validated single selection, routes the skill's effects to it,
@@ -206,8 +244,12 @@ func dispatchEffects(handlers EffectHandlers, caster skilltarget.Actor, affected
 		case modelskill.SkillTypeAggReduce, modelskill.SkillTypeAggRemove, modelskill.SkillTypeAggReduceChar:
 		default:
 			for _, target := range affected {
-				target.RecordAttacker(castCaster)
-				target.NotifyAttacked(castCaster)
+				if r, ok := target.(attackerRecorder); ok {
+					r.RecordAttacker(castCaster)
+				}
+				if r, ok := target.(attackedReactor); ok {
+					r.NotifyAttacked(castCaster)
+				}
 			}
 		}
 	}
@@ -223,7 +265,9 @@ func dispatchEffects(handlers EffectHandlers, caster skilltarget.Actor, affected
 	// each NPC it hit once its effects applied, dead or not.
 	if def.Offensive && (def.Debuff || def.AggroPoints > 0) {
 		for _, target := range affected {
-			target.SkillAttacked(castCaster, def)
+			if r, ok := target.(skillAttackedReactor); ok {
+				r.SkillAttacked(castCaster, def)
+			}
 		}
 	}
 	// PvP flagging follows the skill's effects, so a skill that makes its
