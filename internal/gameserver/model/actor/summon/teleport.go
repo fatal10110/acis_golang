@@ -6,9 +6,9 @@ import (
 )
 
 // TeleportJump moves the summon in an ordinary teleport to where j lands,
-// on its queue; the network layer runs the jump. Those whose surroundings do
-// not hold the landing stop knowing the summon inside the call
-// (world.State.DepartTo).
+// on its queue; the network layer runs the jump. Inside the call, those
+// whose surroundings hold the landing know the summon and everyone else
+// stops knowing it (world.State.DepartTo).
 func (a *Actor) TeleportJump(j location.Jump) {
 	a.emit(event.SummonTeleportRequested{Jump: j})
 }

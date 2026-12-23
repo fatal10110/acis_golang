@@ -191,8 +191,8 @@ type jumpTeleporter interface {
 // A summon's teleport runs on its own queue, after the calling task on a
 // single loop and possibly beside it on a pool, and one that starts while
 // another is under way is dropped; inside the call, the hostiles around it
-// forget their hate, and those who do not see at from where they stand stop
-// knowing it. Any other creature panics.
+// forget their hate, what the rest of the task adds to it being kept, and
+// only those around at know it. Any other creature panics.
 func TeleportTo(c Creature, at Place) {
 	switch h := c.(type) {
 	case *NPC:

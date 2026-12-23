@@ -123,13 +123,18 @@ func Valakas() script.Script {
 		},
 		OnAttacked: func(s *script.Script, e script.Attacked) {
 			n, attacker, damage := e.NPC, e.Attacker, e.Damage
+			// An attacker sent away is measured where it lands, as its
+			// teleport only runs once this task is done.
+			stands := script.LocOf(attacker)
 			if p, ok := attacker.(*script.Player); ok && n.DBValue() == stageAsleep && !n.Dead() {
-				p.TeleportTo(script.Loc{X: 150037, Y: -57255, Z: -2976}, 0)
+				out := script.Loc{X: 150037, Y: -57255, Z: -2976}
+				p.TeleportTo(out, 0)
+				stands = out
 			}
 
 			n.SetInt(slotLastHit, s.CurrentTick())
 
-			if script.LocOf(attacker).Z < script.LocOf(n).Z+200 {
+			if stands.Z < script.LocOf(n).Z+200 {
 				if n.Int(slotFlying) == 0 {
 					n.AddInt(slotGroundDamage, damage)
 				}
@@ -138,7 +143,7 @@ func Valakas() script.Script {
 					n.AddInt(slotNearDamage, damage)
 				}
 
-				if angle := script.AngleFrom(n, attacker); angle > 180-30 && angle < 180+30 {
+				if angle := script.AngleFrom(n, stands); angle > 180-30 && angle < 180+30 {
 					if n.Int(slotRearReady) == 0 {
 						n.AddInt(slotRearDamage, damage)
 					}
@@ -148,8 +153,8 @@ func Valakas() script.Script {
 			}
 
 			if s.Rnd(100) < 2 {
-				raisePrivates(s, n, attacker, script.Farthest(attacker, firstPrivateSpots(), 2))
-				raisePrivates(s, n, attacker, script.Farthest(attacker, secondPrivateSpots(), 2))
+				raisePrivates(s, n, attacker, script.Farthest(stands, firstPrivateSpots(), 2))
+				raisePrivates(s, n, attacker, script.Farthest(stands, secondPrivateSpots(), 2))
 			}
 
 			maxHP := n.MaxHP()

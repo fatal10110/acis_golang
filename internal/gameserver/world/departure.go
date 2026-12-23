@@ -10,7 +10,9 @@ import (
 // while the move itself, made on the object's own queue, is still to come.
 // Until then the grid holds the object where it stood, but whoever looks
 // around there leaves it out: Knows, the known-list scans and the recipients
-// of a broadcast.
+// of a broadcast. Around the landing of a move that puts the object back on
+// the grid at once, Knows already holds; the scans, which find objects where
+// the grid has them, return it there once it has landed.
 //
 // Marks are numbered in the order the moves were asked, which is the order
 // they count as made in. So an object marked itself, making its own move on
@@ -29,7 +31,8 @@ const unmarked = math.MaxUint64
 
 // Depart marks t gone from the grid: the move takes it off (Leave) and only
 // its client's answer puts it back. arrive ends the mark; call it once the
-// move has taken t off the grid or was given up. Calling it again does
+// move has taken t off the grid, or put it back on for DepartTo, or was given
+// up. Calling it again does
 // nothing. Marks add up: t stays marked until every one of them has ended.
 // Both may be called from any queue.
 func (s *State) Depart(t Tracked) (arrive func()) {
@@ -37,9 +40,9 @@ func (s *State) Depart(t Tracked) (arrive func()) {
 }
 
 // DepartTo is Depart for a move that puts t back on the grid at (x, y) at
-// once: those whose surroundings hold that point go on knowing t from where
-// it stands, everyone else has lost it. Of several marks the last one's
-// point counts. A point off the grid holds t nowhere.
+// once: those whose surroundings hold that point know t, whether or not they
+// did where it stands, and everyone else has lost it. Of several marks the
+// last one's point counts. A point off the grid holds t nowhere.
 func (s *State) DepartTo(t Tracked, x, y int) (arrive func()) {
 	to, ok := s.RegionAt(x, y)
 	if !ok {
@@ -87,20 +90,40 @@ func (p *Presence) departingSince() uint64 {
 	return (*marks)[0].seq
 }
 
-// goneFrom reports whether p, by its marks numbered below before (the
-// observer's departingSince), is departing for somewhere out of the regions
-// up to depth rings around r.
-func (p *Presence) goneFrom(r *Region, depth int, before uint64) bool {
+// departingTo returns the region the last of p's marks numbered below before
+// (the observer's departingSince) puts it in, nil for nowhere, and whether
+// it has such a mark.
+func (p *Presence) departingTo(before uint64) (to *Region, departing bool) {
 	marks := p.departures.Load()
 	if marks == nil {
-		return false
+		return nil, false
 	}
 	for _, d := range slices.Backward(*marks) {
 		if d.seq < before {
-			return d.to == nil || !within(r, d.to, depth)
+			return d.to, true
 		}
 	}
-	return false
+	return nil, false
+}
+
+// around reports whether p is in one of the regions up to depth rings around
+// r: by the region holding it or, marked below before, by where its move puts
+// it, which holds through the moment that move has it off the grid (Leave
+// until Rejoin). A despawned p is nowhere.
+//
+// The marks are read before the region. A mark ends only once its move has
+// changed the region, so whoever finds it ended finds p moved: p, collected
+// from the grid before its move, does not slip through as staying.
+func (p *Presence) around(r *Region, depth int, before uint64) bool {
+	to, departing := p.departingTo(before)
+	at := p.currentRegion()
+	if departing {
+		if !p.Spawned() {
+			return false
+		}
+		at = to
+	}
+	return at != nil && within(r, at, depth)
 }
 
 // within reports whether b lies up to depth rings from a.
@@ -109,12 +132,12 @@ func within(a, b *Region, depth int) bool {
 	return dx >= -depth && dx <= depth && dy >= -depth && dy <= depth
 }
 
-// dropGone removes from objects[from:], in place and in order, those gone
-// from the surroundings of r by a mark numbered below before.
+// dropGone removes from objects[from:], in place and in order, those not
+// around r: marked gone below before, or moved off since they were collected.
 func dropGone(objects []Tracked, from int, r *Region, before uint64) []Tracked {
 	kept := objects[:from]
 	for _, o := range objects[from:] {
-		if !o.presence().goneFrom(r, 1, before) {
+		if o.presence().around(r, 1, before) {
 			kept = append(kept, o)
 		}
 	}

@@ -243,11 +243,14 @@ func (c *Controller) emit(e event.Event) {
 }
 
 // SetQueue moves the controller's scheduled launch, hit and finish
-// callbacks onto q, the queue its actor has just moved to.
+// callbacks onto q, the queue its actor has just moved to, those of a cast
+// in flight included: they keep their deadlines. Call it before the old
+// queue closes.
 func (c *Controller) SetQueue(q *sim.Queue) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.queue = q
+	c.timers = sim.MoveTimers(c.timers, q)
 }
 
 // OutliveQueueClose lets a cast in flight run its remaining steps to their
