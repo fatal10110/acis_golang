@@ -171,7 +171,7 @@ func (s *Server) spawnHostileInstance(t *testing.T, inst *npc.Instance, at locat
 
 // SpawnCastingHostileNPC seeds the parked fixture monster from tmpl with the
 // production AI-cast seam installed: the cast controller runs over the
-// HostileActor adapter on the monster's own queue, and the AIController the
+// monster on its own queue, and the AIController the
 // AI loop drives resolves skills through defs and dispatches their effects
 // through the link's HostileCastEffects, as boot wires every live monster. Suites start a cast with
 // AIController.Cast on the monster's queue, exactly as the AI loop does.
@@ -185,7 +185,7 @@ func (s *Server) SpawnCastingHostileNPC(t *testing.T, tmpl *npc.Template, defs a
 // installCastSeam wires hostile's AI-cast seam over defs (see
 // SpawnCastingHostileNPC) and returns the AIController the AI loop drives.
 func (s *Server) installCastSeam(hostile *npc.Hostile, defs actorcast.Definitions) *actorcast.AIController {
-	ctl := actorcast.NewController(actorcast.HostileActor{Hostile: hostile}, castCanceledBroadcast{hostile}, hostile.Queue())
+	ctl := actorcast.NewController(hostile, castCanceledBroadcast{hostile}, hostile.Queue())
 	ctl.OutliveQueueClose()
 	aiCtl := actorcast.NewAIController(ctl, hostile, defs, s.castEffects)
 	hostile.AI().SetCastController(aiCtl)

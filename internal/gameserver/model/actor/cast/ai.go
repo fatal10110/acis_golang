@@ -67,7 +67,7 @@ func (a *AIController) Disabled() bool {
 	if a.controller.CastingNow() {
 		return true
 	}
-	return a.controller.actor.AllSkillsDisabled()
+	return a.controller.allSkillsDisabled()
 }
 
 func (a *AIController) CastingNow() bool {
@@ -132,11 +132,10 @@ func (a *AIController) CanDesire(target attackable.Combatant, ref modelskill.Ref
 		// HP left to charge.
 		return true
 	}
-	actor := a.controller.actor
-	if mp := actor.MPCost(def); mp > 0 && mp > actor.MP() {
+	if mp := a.controller.mpCost(def); mp > 0 && mp > a.controller.mp() {
 		return false
 	}
-	return def.HPConsume <= 0 || def.HPConsume <= actor.HP()
+	return def.HPConsume <= 0 || def.HPConsume <= a.controller.hp()
 }
 
 // SkillMP is the MP ref's data says its cast and its hit take together,

@@ -6,12 +6,14 @@ import (
 	"sync"
 	"time"
 
+	modelactor "github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/formulas"
-	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 var (
@@ -62,52 +64,6 @@ var (
 	// a boat.
 	ErrSummonOnBoat = errors.New("cast: cannot summon on a boat")
 )
-
-// Actor is the owner state a cast controller reads and updates while
-// validating and advancing casts. Status implementations own stat
-// calculation; the controller only consumes already-resolved costs, speeds,
-// reuse rates and resource totals.
-type Actor interface {
-	AttackSpeed(magic bool) int
-	ReuseRate(magic bool) float64
-
-	MP() int
-	HP() int
-	MPInitialCost(*modelskill.Definition) int
-	MPCost(*modelskill.Definition) int
-	ReduceMP(int)
-	ReduceHP(int)
-
-	SkillDisabled(key int32) bool
-	DisableSkill(key int32, delay time.Duration)
-	AddSkillReuse(ref modelskill.Ref, key int32, delay time.Duration)
-
-	MagicMuted() bool
-	PhysicalMuted() bool
-	SpiritshotCharged() bool
-	BlessedSpiritshotCharged() bool
-	SkillMastery(*modelskill.Definition) bool
-
-	ItemCount(itemID int) int
-	ConsumeItem(itemID, count int) bool
-
-	// ExitSignetGround drops the caster's live ground-signet effect on abort.
-	ExitSignetGround()
-	// AllSkillsDisabled reports the blanket skill lock CanCast gates on;
-	// EnableAllSkills lifts it on abort.
-	AllSkillsDisabled() bool
-	EnableAllSkills()
-	// GroundTargetUnset reports whether a ground-targeted cast has no signet
-	// point set. Only players hold one; other casters never block.
-	GroundTargetUnset() bool
-	// IncreaseCharges and DecreaseCharges apply a skill's Force/Soul charges
-	// at hit time; only players carry charges.
-	IncreaseCharges(count, max int) bool
-	DecreaseCharges(count int) bool
-	// HeldItemTypeMask is the item-type bits of the caster's weapon and
-	// shield, which a skill's weaponsAllowed list must share one bit with.
-	HeldItemTypeMask() int32
-}
 
 // Plan is the timing and reuse state for one accepted cast. Durations are
 // measured from cast start unless the field name says otherwise.
@@ -164,6 +120,10 @@ type DamageInterrupt struct {
 // back into the controller.
 type Controller struct {
 	actor Actor
+	// playable and player are actor's playable-only and player-only sides,
+	// nil for a caster of another kind.
+	playable PlayableActor
+	player   playerCaster
 
 	mu      sync.RWMutex
 	casting bool
@@ -234,8 +194,23 @@ type Controller struct {
 // A nil sink drops them all. The queue, the owning actor's, runs the
 // controller's scheduled launch, hit and finish callbacks; a scheduled cast
 // needs one.
+//
+// actor's kind decides which rules its casts follow. A playable that is no
+// PlayableActor, or a player that is no player caster, is a wiring mistake
+// and panics here: its casts would skip those rules.
 func NewController(actor Actor, sink event.Sink, queue *sim.Queue) *Controller {
-	return &Controller{actor: actor, sink: sink, queue: queue}
+	c := &Controller{actor: actor, sink: sink, queue: queue}
+	if actor == nil {
+		return c
+	}
+	kind := actor.Kind()
+	if kind.Playable() {
+		c.playable = actor.(PlayableActor)
+	}
+	if kind == modelactor.KindPlayer {
+		c.player = actor.(playerCaster)
+	}
+	return c
 }
 
 func (c *Controller) emit(e event.Event) {
@@ -388,7 +363,7 @@ func (c *Controller) canAttemptShared(target Target, def *modelskill.Definition)
 // disabled, then def's own reuse. It leaves an in-flight cast to the caller,
 // which may queue the request behind it instead of refusing it.
 func (c *Controller) canAttemptSkill(def *modelskill.Definition) error {
-	if c.actor.AllSkillsDisabled() {
+	if c.allSkillsDisabled() {
 		return ErrAllSkillsDisabled
 	}
 	if c.actor.SkillDisabled(ReuseKey(def)) {
@@ -400,7 +375,7 @@ func (c *Controller) canAttemptSkill(def *modelskill.Definition) error {
 // groundTargetGate refuses a ground-targeted skill before a signet point is
 // set.
 func (c *Controller) groundTargetGate(def *modelskill.Definition) error {
-	if def.Target == modelskill.TargetGround && c.actor.GroundTargetUnset() {
+	if def.Target == modelskill.TargetGround && c.player != nil && c.player.GroundTargetUnset() {
 		return ErrGroundTargetUnset
 	}
 	return nil
@@ -414,51 +389,51 @@ func (c *Controller) CanCast(target Target, def *modelskill.Definition) error {
 	if c.actor == nil || target == nil {
 		return ErrInvalidTarget
 	}
-	if c.actor.AllSkillsDisabled() {
+	if c.allSkillsDisabled() {
 		return ErrAllSkillsDisabled
 	}
 	key := ReuseKey(def)
 	if c.actor.SkillDisabled(key) {
 		return ErrSkillDisabled
 	}
-	initialMP := c.actor.MPInitialCost(def)
-	mp := c.actor.MPCost(def)
-	if (initialMP > 0 || mp > 0) && c.actor.MP() < initialMP+mp {
+	initialMP := c.mpInitialCost(def)
+	mp := c.mpCost(def)
+	if (initialMP > 0 || mp > 0) && c.mp() < initialMP+mp {
 		return ErrNotEnoughMP
 	}
-	if def.HPConsume > 0 && c.actor.HP() <= def.HPConsume {
+	if def.HPConsume > 0 && c.hp() <= def.HPConsume {
 		return ErrNotEnoughHP
 	}
 	if def.Magic {
-		if c.actor.MagicMuted() {
+		if c.actor.EffectList().IsAffected(effect.FlagMuted) {
 			return ErrMagicMuted
 		}
-	} else if c.actor.PhysicalMuted() {
+	} else if c.actor.EffectList().IsAffected(effect.FlagPhysicalMuted) {
 		return ErrPhysicalMuted
 	}
 	if !WeaponAllowed(def, c.actor.HeldItemTypeMask()) {
 		return ErrWeaponNotAllowed
 	}
-	if gate, ok := c.actor.(conditionGate); ok {
-		if clause, ok := gate.SkillConditions(target, def); !ok {
+	if c.playable != nil {
+		if clause, ok := conditions.EvaluateSkill(def, c.playable, target); !ok {
 			return &ConditionError{Clause: clause}
 		}
+		if olympiadRestricted(def) && c.playable.ActingPlayerInOlympiad() {
+			return ErrOlympiadSkill
+		}
 	}
-	if gate, ok := c.actor.(olympiadGate); ok && olympiadRestricted(def) && gate.ActingPlayerInOlympiad() {
-		return ErrOlympiadSkill
-	}
-	if def.ItemConsumeID > 0 && def.ItemConsumeCount > 0 && c.actor.ItemCount(def.ItemConsumeID) < def.ItemConsumeCount {
+	if def.ItemConsumeID > 0 && def.ItemConsumeCount > 0 && c.skillItemCount(def.ItemConsumeID) < def.ItemConsumeCount {
 		return ErrNotEnoughItems
 	}
 	// The servitor slot is the last check, after the item cost.
-	if servitor, ok := c.actor.(servitorGate); ok && ServitorSummon(def) {
-		if servitor.HasSummon() || servitor.Mounted() {
+	if c.player != nil && ServitorSummon(def) {
+		if c.player.HasSummon() || c.player.Mounted() {
 			return ErrSummonOnlyOne
 		}
-		if servitor.AttackingNow() {
+		if c.player.AttackingNow() {
 			return ErrSummonInCombat
 		}
-		if aboard, ok := c.actor.(boatRider); ok && aboard.InBoat() {
+		if c.player.InBoat() {
 			return ErrSummonOnBoat
 		}
 	}
@@ -472,12 +447,12 @@ func (c *Controller) MeetsHPMP(target Target, def *modelskill.Definition) error 
 	if c.actor == nil || target == nil {
 		return ErrInvalidTarget
 	}
-	initialMP := c.actor.MPInitialCost(def)
-	mp := c.actor.MPCost(def)
-	if (initialMP > 0 || mp > 0) && c.actor.MP() < initialMP+mp {
+	initialMP := c.mpInitialCost(def)
+	mp := c.mpCost(def)
+	if (initialMP > 0 || mp > 0) && c.mp() < initialMP+mp {
 		return ErrNotEnoughMP
 	}
-	if def.HPConsume > 0 && c.actor.HP() <= def.HPConsume {
+	if def.HPConsume > 0 && c.hp() <= def.HPConsume {
 		return ErrNotEnoughHP
 	}
 	return nil
@@ -491,10 +466,10 @@ func (c *Controller) MeetsHPMPDisabled(target Target, def *modelskill.Definition
 		return err
 	}
 	if def.Magic {
-		if c.actor.MagicMuted() {
+		if c.actor.EffectList().IsAffected(effect.FlagMuted) {
 			return ErrMagicMuted
 		}
-	} else if c.actor.PhysicalMuted() {
+	} else if c.actor.EffectList().IsAffected(effect.FlagPhysicalMuted) {
 		return ErrPhysicalMuted
 	}
 	return nil
@@ -586,7 +561,7 @@ func (c *Controller) StartCarried(now time.Time, target Target, def *modelskill.
 	// checked the count, and nothing takes it.
 	if def.ItemConsumeID > 0 && def.ItemConsumeCount > 0 && !FusionTimeline(def) {
 		switch {
-		case c.actor.ConsumeItem(def.ItemConsumeID, def.ItemConsumeCount):
+		case c.consumeItem(def.ItemConsumeID, def.ItemConsumeCount):
 			plan.ItemCharge = ItemChargePaid
 		case consumeCarrier != nil:
 			plan.ItemCharge = ItemChargeShort
@@ -647,8 +622,8 @@ func (c *Controller) chargeStart(seq uint64, def *modelskill.Definition, plan Pl
 		}
 	}
 
-	if initialMP := c.actor.MPInitialCost(def); initialMP > 0 {
-		c.actor.ReduceMP(initialMP)
+	if initialMP := c.mpInitialCost(def); initialMP > 0 {
+		c.actor.ConsumeMP(float64(initialMP))
 	}
 
 	// A Stop that ended the cast has already acknowledged the client's
@@ -680,34 +655,35 @@ func (c *Controller) releaseClaim(seq uint64) {
 // unaffordable cast in flight for the caller to abort through Stop, so the
 // caller can report why the cast failed before the abort funnel cancels it
 // — the specified packet order. A lethal HP cost may stop the
-// cast from inside ReduceHP; Hit still reports success for the cost paid.
+// cast from inside ConsumeHP; Hit still reports success for the cost paid.
 func (c *Controller) Hit() error {
 	def, casting := c.CurrentSkill()
 	if !casting {
 		return ErrNotCasting
 	}
 
-	if mp := c.actor.MPCost(def); mp > 0 {
-		if mp > c.actor.MP() {
+	if mp := c.mpCost(def); mp > 0 {
+		if mp > c.mp() {
 			return ErrNotEnoughMP
 		}
-		c.actor.ReduceMP(mp)
+		c.actor.ConsumeMP(float64(mp))
 	}
 
 	if hp := def.HPConsume; hp > 0 {
-		if hp > c.actor.HP() {
+		if hp > c.hp() {
 			return ErrNotEnoughHP
 		}
-		c.actor.ReduceHP(hp)
+		c.actor.ConsumeHP(float64(hp))
 	}
 
 	// Force/Soul charges apply at the hit timer: after the MP/HP consume
 	// above and before the caller's Hooks.Hit applies the skill's effects.
-	if def.Extra().NumCharges > 0 {
+	// Only players carry charges.
+	if c.player != nil && def.Extra().NumCharges > 0 {
 		if def.Extra().MaxCharges > 0 {
-			c.actor.IncreaseCharges(def.Extra().NumCharges, def.Extra().MaxCharges)
+			c.player.IncreaseCharges(def.Extra().NumCharges, def.Extra().MaxCharges)
 		} else {
-			c.actor.DecreaseCharges(def.Extra().NumCharges)
+			c.player.DecreaseCharges(def.Extra().NumCharges)
 		}
 	}
 	return nil
@@ -832,12 +808,14 @@ func (c *Controller) setLaunchFirst(first attackable.Combatant) {
 }
 
 func (c *Controller) exitSignetGround() {
-	c.actor.ExitSignetGround()
+	if c.player != nil {
+		c.player.ExitSignetGround()
+	}
 }
 
 func (c *Controller) enableAllSkills() {
-	if c.actor.AllSkillsDisabled() {
-		c.actor.EnableAllSkills()
+	if c.player != nil && c.player.AllSkillsDisabled() {
+		c.player.EnableAllSkills()
 	}
 }
 
@@ -989,12 +967,12 @@ func (c *Controller) buildPlan(def *modelskill.Definition) Plan {
 	coolTime := def.CoolTime
 	if !def.StaticHitTime && !fusion {
 		charged := def.Magic && (c.actor.SpiritshotCharged() || c.actor.BlessedSpiritshotCharged())
-		hitTime, coolTime = formulas.CastTime(def.Magic, charged, positive(c.actor.AttackSpeed(true)), positive(c.actor.AttackSpeed(false)), hitTime, coolTime)
+		hitTime, coolTime = formulas.CastTime(def.Magic, charged, positive(c.actor.MagicAttackSpeed()), positive(c.actor.AttackSpeed()), hitTime, coolTime)
 	}
 
 	reuseDelay := def.ReuseDelay
 	if !def.StaticReuse && !fusion {
-		reuseDelay = formulas.SkillReuse(reuseDelay, c.actor.ReuseRate(def.Magic), positive(c.actor.AttackSpeed(def.Magic)))
+		reuseDelay = formulas.SkillReuse(reuseDelay, c.reuseRate(def.Magic), positive(c.attackSpeed(def.Magic)))
 	}
 
 	plan := Plan{
@@ -1003,7 +981,7 @@ func (c *Controller) buildPlan(def *modelskill.Definition) Plan {
 		ReuseDelay:     ms(reuseDelay),
 		InterruptAfter: ms(hitTime - interruptLead),
 		ReuseKey:       ReuseKey(def),
-		SkillMastery:   c.actor.SkillMastery(def),
+		SkillMastery:   c.player != nil && c.player.SkillMastery(def),
 	}
 	if hitTime > launchSplitMin {
 		plan.LaunchDelay = ms(hitTime - launchHitSplit)
@@ -1013,27 +991,15 @@ func (c *Controller) buildPlan(def *modelskill.Definition) Plan {
 			plan.FinalDelay = plan.CoolTime
 		}
 	}
-	if _, ok := c.actor.(npcCaster); ok {
+	if c.actor.Kind() == modelactor.KindNPC {
 		plan.FinalDelay = plan.CoolTime + npcFinishPad
 	}
 	return plan
 }
 
-// reuseStat is the stat that scales a magic or physical skill's reuse delay.
-func reuseStat(magic bool) stat.Stat {
-	if magic {
-		return stat.MagicReuseRate
-	}
-	return stat.PReuse
-}
-
 // npcFinishPad is how much longer than its cool time an NPC's cast stays in
 // flight after its hit, whatever its hit and cool times.
 const npcFinishPad = 250 * time.Millisecond
-
-// npcCaster marks the NPC casters, whose cast finishes npcFinishPad past
-// its cool time after the hit.
-type npcCaster interface{ npcCaster() }
 
 // claimToggle marks an instantaneous toggle cast as in flight so the abort
 // funnel has a cast to report, and returns the sequence the release must

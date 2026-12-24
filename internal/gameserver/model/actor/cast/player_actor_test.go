@@ -26,8 +26,8 @@ func TestPlayerActorResourcesAndInventory(t *testing.T) {
 	ch.AttachRuntime(&player.Template{}, inv)
 
 	actor := PlayerActor{Character: ch}
-	actor.ReduceMP(9)
-	actor.ReduceHP(20)
+	actor.ConsumeMP(9)
+	actor.ConsumeHP(20)
 
 	resources := ch.ResourceValues()
 	if resources.CurrentMP != 0 || resources.CurrentHP != 0 {
@@ -56,23 +56,23 @@ func TestPlayerActorMPCostAppliesDanceSurcharge(t *testing.T) {
 	}
 	live.SetQueue(idleQueue())
 	ch.Live = live
-	actor := PlayerActor{Character: ch}
+	ctrl := NewController(PlayerActor{Character: ch}, nil, nil)
 
 	dance := modelskill.Definition{Dance: true, MPConsume: 10}.WithExtra(modelskill.Extra{NextDanceCost: 4})
-	if got := actor.MPCost(&dance); got != 10 {
-		t.Fatalf("MPCost() with no active dances = %d, want 10", got)
+	if got := ctrl.mpCost(&dance); got != 10 {
+		t.Fatalf("mpCost() with no active dances = %d, want 10", got)
 	}
 
 	ch.EffectList().Add(&effect.Effect{Skill: effect.Skill{ID: 1, Dance: true, Toggle: true}, Type: effect.TypeBuff})
 	ch.EffectList().Add(&effect.Effect{Skill: effect.Skill{ID: 2, Dance: true, Toggle: true}, Type: effect.TypeBuff})
 
-	if got := actor.MPCost(&dance); got != 18 {
-		t.Fatalf("MPCost() with 2 active dances = %d, want 18 (10 + 2*4)", got)
+	if got := ctrl.mpCost(&dance); got != 18 {
+		t.Fatalf("mpCost() with 2 active dances = %d, want 18 (10 + 2*4)", got)
 	}
 
 	nonDance := modelskill.Definition{MPConsume: 10}.WithExtra(modelskill.Extra{NextDanceCost: 4})
-	if got := actor.MPCost(&nonDance); got != 10 {
-		t.Fatalf("MPCost() for non-dance skill = %d, want 10, unaffected by active dances", got)
+	if got := ctrl.mpCost(&nonDance); got != 10 {
+		t.Fatalf("mpCost() for non-dance skill = %d, want 10, unaffected by active dances", got)
 	}
 }
 
@@ -90,7 +90,7 @@ func TestPlayerActorMPCostAppliesSkillMPConsumeRates(t *testing.T) {
 		{Stat: stat.PhysicalMpConsumeRate, Op: effect.OpMul, Value: 3, Owner: owner},
 		{Stat: stat.DanceMpConsumeRate, Op: effect.OpMul, Value: 2, Owner: owner},
 	})
-	actor := PlayerActor{Character: ch}
+	ctrl := NewController(PlayerActor{Character: ch}, nil, nil)
 
 	for _, tt := range []struct {
 		name string
@@ -103,11 +103,11 @@ func TestPlayerActorMPCostAppliesSkillMPConsumeRates(t *testing.T) {
 		{name: "dance takes precedence", def: modelskill.Definition{Dance: true, Magic: true, MPInitialConsume: 11, MPConsume: 21}, init: 22, cost: 42},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := actor.MPInitialCost(&tt.def); got != tt.init {
-				t.Fatalf("MPInitialCost() = %d, want %d", got, tt.init)
+			if got := ctrl.mpInitialCost(&tt.def); got != tt.init {
+				t.Fatalf("mpInitialCost() = %d, want %d", got, tt.init)
 			}
-			if got := actor.MPCost(&tt.def); got != tt.cost {
-				t.Fatalf("MPCost() = %d, want %d", got, tt.cost)
+			if got := ctrl.mpCost(&tt.def); got != tt.cost {
+				t.Fatalf("mpCost() = %d, want %d", got, tt.cost)
 			}
 		})
 	}
@@ -115,7 +115,7 @@ func TestPlayerActorMPCostAppliesSkillMPConsumeRates(t *testing.T) {
 
 // TestPlayerActorAllSkillsDisabledReflectsCrowdControl covers Java's
 // Creature.isAllSkillsDisabled(): a live crowd-control state (here, Stun)
-// blocks casting through the same Actor.AllSkillsDisabled seam Controller.CanCast
+// blocks casting through the same PlayableActor.AllSkillsDisabled seam Controller.CanCast
 // and Controller.Stop both probe. The duel-defeat lock (DisableAllSkills)
 // blocks it too, and EnableAllSkills lifts only that lock, never crowd
 // control.
@@ -193,13 +193,13 @@ func TestPlayerActorResourceAccessIsRaceFree(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			actor.ReduceHP(1)
+			actor.ConsumeHP(1)
 		}
 	}()
 	go func() {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			actor.ReduceMP(1)
+			actor.ConsumeMP(1)
 		}
 	}()
 	go func() {

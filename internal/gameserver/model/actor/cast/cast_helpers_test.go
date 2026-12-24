@@ -1,6 +1,7 @@
 package cast
 
 import (
+	"cmp"
 	"testing"
 	"time"
 
@@ -15,9 +16,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
+	"github.com/fatal10110/acis_golang/shared/skill/conditions"
+	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
 
 // ---- from abort_test.go ----
@@ -176,11 +180,11 @@ func (testTarget) ObjectID() int32 { return 1 }
 func (testTarget) Position() (x, y, z int) { return 0, 0, 0 }
 
 type testActor struct {
+	kind   modelactor.Kind
 	mp, hp int
 
 	mAtkSpd, pAtkSpd                  int
 	magicReuseRate, physicalReuseRate float64
-	initialCost, hitCost              int
 	spiritshot, blessedSpiritshot     bool
 	magicMuted, physicalMuted         bool
 	mastery                           bool
@@ -211,53 +215,47 @@ type testReuse struct {
 	delay time.Duration
 }
 
-func (a *testActor) AttackSpeed(magic bool) int {
-	if magic {
-		if a.mAtkSpd == 0 {
-			return 333
-		}
-		return a.mAtkSpd
+func (a *testActor) Kind() modelactor.Kind {
+	if a.kind == 0 {
+		return modelactor.KindPlayer
 	}
-	if a.pAtkSpd == 0 {
-		return 333
-	}
-	return a.pAtkSpd
+	return a.kind
 }
 
-func (a *testActor) ReuseRate(magic bool) float64 {
-	if magic {
-		if a.magicReuseRate == 0 {
-			return 1
-		}
-		return a.magicReuseRate
+func (a *testActor) MagicAttackSpeed() int { return cmp.Or(a.mAtkSpd, 333) }
+
+func (a *testActor) AttackSpeed() int { return cmp.Or(a.pAtkSpd, 333) }
+
+func (a *testActor) CalcStat(st stat.Stat, base float64) float64 {
+	switch st {
+	case stat.MagicReuseRate:
+		return base * cmp.Or(a.magicReuseRate, 1)
+	case stat.PReuse:
+		return base * cmp.Or(a.physicalReuseRate, 1)
 	}
-	if a.physicalReuseRate == 0 {
-		return 1
-	}
-	return a.physicalReuseRate
+	return base
 }
 
-func (a *testActor) MP() int { return a.mp }
-
-func (a *testActor) HP() int { return a.hp }
-
-func (a *testActor) MPInitialCost(def *modelskill.Definition) int {
-	if a.initialCost != 0 {
-		return a.initialCost
+// EffectList holds one effect for each mute the actor is under.
+func (a *testActor) EffectList() *effect.List {
+	list := effect.NewList(nil)
+	list.SetQueue(idleQueue())
+	if a.magicMuted {
+		list.Add(&effect.Effect{Skill: effect.Skill{ID: 1}, Type: effect.TypeBuff, Flag: effect.FlagMuted})
 	}
-	return def.MPInitialConsume
+	if a.physicalMuted {
+		list.Add(&effect.Effect{Skill: effect.Skill{ID: 2}, Type: effect.TypeBuff, Flag: effect.FlagPhysicalMuted})
+	}
+	return list
 }
 
-func (a *testActor) MPCost(def *modelskill.Definition) int {
-	if a.hitCost != 0 {
-		return a.hitCost
-	}
-	return def.MPConsume
-}
+func (a *testActor) MPValue() float64 { return float64(a.mp) }
 
-func (a *testActor) ReduceMP(n int) { a.mp -= n }
+func (a *testActor) HP() float64 { return float64(a.hp) }
 
-func (a *testActor) ReduceHP(n int) { a.hp -= n }
+func (a *testActor) ConsumeMP(n float64) { a.mp -= int(n) }
+
+func (a *testActor) ConsumeHP(n float64) { a.hp -= int(n) }
 
 func (a *testActor) SkillDisabled(key int32) bool {
 	return a.disabledKeys[key]
@@ -271,10 +269,6 @@ func (a *testActor) AddSkillReuse(ref modelskill.Ref, key int32, delay time.Dura
 	a.reuses = append(a.reuses, testReuse{ref: ref, key: key, delay: delay})
 }
 
-func (a *testActor) MagicMuted() bool { return a.magicMuted }
-
-func (a *testActor) PhysicalMuted() bool { return a.physicalMuted }
-
 func (a *testActor) SpiritshotCharged() bool { return a.spiritshot }
 
 func (a *testActor) BlessedSpiritshotCharged() bool { return a.blessedSpiritshot }
@@ -283,7 +277,7 @@ func (a *testActor) SkillMastery(*modelskill.Definition) bool {
 	return a.mastery
 }
 
-func (a *testActor) ItemCount(itemID int) int {
+func (a *testActor) SkillItemCount(itemID int) int {
 	if a.items == nil {
 		return 0
 	}
@@ -300,12 +294,6 @@ func (a *testActor) ConsumeItem(itemID, count int) bool {
 
 func (*fakeCastCreature) CanSeeTarget(skilltarget.Actor) bool { return true }
 
-func (abortActor) DecreaseCharges(int) bool { return false }
-
-func (abortActor) GroundTargetUnset() bool { return false }
-
-func (abortActor) IncreaseCharges(int, int) bool { return false }
-
 func (testActor) DecreaseCharges(int) bool { return false }
 
 func (testActor) ExitSignetGround() {}
@@ -313,6 +301,18 @@ func (testActor) ExitSignetGround() {}
 func (testActor) GroundTargetUnset() bool { return false }
 
 func (testActor) IncreaseCharges(int, int) bool { return false }
+
+func (testActor) ConditionActor() conditions.Actor { return nil }
+
+func (testActor) ActingPlayerInOlympiad() bool { return false }
+
+func (testActor) HasSummon() bool { return false }
+
+func (testActor) Mounted() bool { return false }
+
+func (testActor) AttackingNow() bool { return false }
+
+func (testActor) InBoat() bool { return false }
 
 func (*fakeCastCreature) BroadcastSkillLaunched(int32, int32, []int32) {}
 

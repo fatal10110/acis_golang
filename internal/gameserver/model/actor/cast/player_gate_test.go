@@ -94,18 +94,13 @@ func TestPlayerPreAttemptGateOrderAndExemptions(t *testing.T) {
 }
 
 // olympiadActor is a playable caster whose acting player may be in Olympiad
-// mode and whose skill <cond> clauses may fail.
+// mode. It has no condition view, so any <cond> clause of its skill fails.
 type olympiadActor struct {
 	testActor
 	olympiad bool
-	condFail bool
 }
 
 func (a *olympiadActor) ActingPlayerInOlympiad() bool { return a.olympiad }
-
-func (a *olympiadActor) SkillConditions(Target, *modelskill.Definition) (modelskill.ConditionClause, bool) {
-	return modelskill.ConditionClause{MessageID: 113}, !a.condFail
-}
 
 // TestCanCastRefusesOlympiadSkills pins PlayableCast.canCast's Olympiad ban
 // (PlayableCast.java:72-79): while the acting player is in Olympiad mode a
@@ -142,7 +137,10 @@ func TestCanCastRefusesOlympiadSkills(t *testing.T) {
 		{name: "item cost outside olympiad", def: withItem(resurrect), want: ErrNotEnoughItems},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			actor := &olympiadActor{testActor: testActor{mp: 100, hp: 100}, olympiad: tt.olympiad, condFail: tt.condFail}
+			actor := &olympiadActor{testActor: testActor{mp: 100, hp: 100}, olympiad: tt.olympiad}
+			if tt.condFail {
+				tt.def.Conditions = []modelskill.ConditionClause{{MessageID: 113}}
+			}
 			err := NewController(actor, nil, nil).CanCast(testTarget{}, &tt.def)
 			switch want := tt.want.(type) {
 			case nil:
@@ -186,7 +184,7 @@ func TestSummonActorAsksItsOwnerAboutOlympiad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := (SummonActor{Summon: pet}).ActingPlayerInOlympiad(); got != tt.want {
+			if got := (SummonActor{Actor: pet}).ActingPlayerInOlympiad(); got != tt.want {
 				t.Fatalf("ActingPlayerInOlympiad = %t, want %t", got, tt.want)
 			}
 		})
