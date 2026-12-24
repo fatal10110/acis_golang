@@ -48,7 +48,7 @@ func bootRegion(t *testing.T, siegeDate time.Time) *pair {
 			{`INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id, ally_id, ally_name, hasCastle)
 				SELECT ?, 'Wolves', 5, obj_Id, ?, 'Pack', 1 FROM characters WHERE char_name = 'Alice'`, []any{seededClanID, seededClanID}},
 			{`UPDATE castle SET currentTaxPercent = 12, nextTaxPercent = 7, siegeDate = ? WHERE id = 1`, []any{siegeDate.UnixMilli()}},
-			{`INSERT INTO clanhall (id, ownerId, paidUntil, paid) VALUES (?, ?, ?, 1)`, []any{moonstoneHallID, seededClanID, time.Now().Add(7 * 24 * time.Hour).UnixMilli()}},
+			{`INSERT INTO clanhall (id, ownerId, paidUntil, paid) VALUES (?, ?, ?, 1)`, []any{moonstoneHallID, seededClanID, gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()}},
 		} {
 			if _, err := db.ExecContext(context.Background(), q.query, q.args...); err != nil {
 				t.Fatalf("%s: %v", q.query, err)
@@ -113,7 +113,7 @@ func TestRegionBoardCastlePage(t *testing.T) {
 // lookup failures send nothing; the region form still answers as an
 // unknown one.
 func TestRegionBoardBadCommandsSilent(t *testing.T) {
-	p := bootRegion(t, time.Now())
+	p := bootRegion(t, gameservertest.BootTime())
 	p.enterAll(t)
 
 	for _, cmd := range []string{"_bbsloc;", "_bbslocation", "_bbsloc;x", "_bbsloc;99", "_bbsloc;0"} {

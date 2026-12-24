@@ -10,6 +10,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
+	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
@@ -83,17 +84,18 @@ func (h *heldRestores) run(t *testing.T) {
 //   - restores waits for Boot's seeded rows;
 //   - the Olympiad calendar is placed in the WithOlympiadCompetition or
 //     WithOlympiadValidation window, then adjusted by WithOlympiadConfig;
-//   - WithHeroStore wraps the hero store;
+//   - WithHeroStore wraps the hero store, and the heroes date their diaries
+//     by clock;
 //   - the lottery, the fishing championship and the manor take their
 //     options' adjustments, and the race track WithDerbyTrack's runners and
 //     draw;
 //   - the scheme buffer is WithSchemeBuffer's, or the one
 //     WithStoredSchemeBuffer builds over the fixture database.
-func socialSeams(o *options, restores *heldRestores) fx.Option {
+func socialSeams(o *options, restores *heldRestores, clock harnessClock) fx.Option {
 	return fx.Decorate(
 		func() app.Restorer { return restores },
-		func(cfg app.SocialConfig, executor app.Executor) app.SocialConfig {
-			cfg.Olympiad = o.olympiadWindow.config(executor.(*queues).now())
+		func(cfg app.SocialConfig) app.SocialConfig {
+			cfg.Olympiad = o.olympiadWindow.config(clock.Now())
 			if o.olympiadConfig != nil {
 				o.olympiadConfig(&cfg.Olympiad)
 			}
@@ -104,6 +106,10 @@ func socialSeams(o *options, restores *heldRestores) fx.Option {
 				return o.wrapHeroStore(store)
 			}
 			return store
+		},
+		func(cfg app.SocialConfig, store hero.Store, clans *clan.Service, data *app.Data, castles *castle.Manager, worker *persist.Worker, log zerolog.Logger) *hero.Manager {
+			names := hero.TableNames{NPCs: data.NPCs, Castles: castles}
+			return hero.New(store, clans.Table(), names, worker, cfg.HeroMinMatches, clock.Now, log)
 		},
 		func() app.LotteryOptions {
 			if o.lottery == nil {

@@ -43,7 +43,7 @@ func TestClanHallManagerSelfBuff(t *testing.T) {
 	}
 	standIn := modelskill.NewTable([]modelskill.Definition{hallBuff(4367), hallBuff(4368)})
 	db := sqltest.SharedDB(t)
-	end := time.Now().Add(48 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	supportMagic := [][5]int64{{9, 2, 2500, hallDayMs, end}}
 	for _, tc := range []struct {
 		name      string

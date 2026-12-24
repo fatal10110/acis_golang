@@ -27,8 +27,8 @@ func TestAuctionSaleInfoNamesItsPageFile(t *testing.T) {
 	setup := auctionSetup{
 		clanLevel: 2, adena: 1_000_000,
 		halls: []hallRow{{
-			id: moonstone, owner: auctionClanID, paid: true, paidUntil: time.Now().Add(72 * time.Hour).UnixMilli(),
-			sellerBid: 30_000_000, sellerName: "Talker", sellerCln: "Bidders", endDate: time.Now().Add(48 * time.Hour).UnixMilli(),
+			id: moonstone, owner: auctionClanID, paid: true, paidUntil: gameservertest.BootTime().Add(72 * time.Hour).UnixMilli(),
+			sellerBid: 30_000_000, sellerName: "Talker", sellerCln: "Bidders", endDate: gameservertest.BootTime().Add(48 * time.Hour).UnixMilli(),
 		}},
 	}
 	w := bootAuction(t, setup, gameservertest.WithAdmin(admin), gameservertest.WithClanSeed(func(db *sql.DB) {

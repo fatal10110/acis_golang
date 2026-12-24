@@ -144,7 +144,7 @@ func TestFailedSkillStateReadKeepsStoredRows(t *testing.T) {
 	)
 	c, objID := srv.Client, srv.SoleObjectID(t)
 	ctx := context.Background()
-	reuseEnds := time.Now().Add(time.Hour).UnixMilli()
+	reuseEnds := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	if _, err := srv.DB.ExecContext(ctx,
 		`INSERT INTO character_skills_save (char_obj_id, skill_id, skill_level, effect_count, effect_cur_time, reuse_delay, systime, restore_type, class_index, buff_index) VALUES (?,?,?,?,?,?,?,?,?,?)`,
 		objID, 248, 3, 0, 0, 3_600_000, reuseEnds, 1, 0, 0); err != nil {

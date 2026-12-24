@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // TestAuctionSaleCancelled: the owner withdraws its registered sale
@@ -15,8 +16,8 @@ import (
 // window again.
 func TestAuctionSaleCancelled(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
-	end := time.Now().Add(48 * time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000, rivalBidAt: moonstone,
 		halls: []hallRow{{

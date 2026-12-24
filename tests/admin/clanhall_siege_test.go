@@ -34,7 +34,7 @@ func TestAdminClanHallSiegeStartEnd(t *testing.T) {
 		SpawnNPCs:   func() { spawned.Add(1) },
 		UnspawnNPCs: func() { unspawned.Add(1) },
 	}
-	next := time.Now().Add(7 * 24 * time.Hour).UnixMilli()
+	next := gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()
 	w := bootClanHallAdminWith(t, false,
 		[]string{"INSERT INTO clanhall (id, endDate) VALUES (" + strconv.Itoa(chFortress) + ", " + strconv.FormatInt(next, 10) + ")"},
 		gameservertest.WithHallSiegeScript(chFortress, script),

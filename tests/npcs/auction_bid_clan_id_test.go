@@ -3,6 +3,8 @@ package npcs
 import (
 	"testing"
 	"time"
+
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // TestAuctionWinnerIsTheBiddingClanByID: Moonstone Hall's only stored bid
@@ -13,7 +15,7 @@ import (
 func TestAuctionWinnerIsTheBiddingClanByID(t *testing.T) {
 	t.Parallel()
 	const goneClanID = 0x70000029
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2,
 		halls:     []hallRow{{id: moonstone, endDate: end}},

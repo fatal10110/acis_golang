@@ -697,7 +697,9 @@ func TestTyrannoPrimevalReportsAndShoutsAsItDies(t *testing.T) {
 	if got := ind1Slot(n, npc.IntQuest2); got != 1 {
 		t.Fatalf("i_quest2 after event 11049 = %d, want 1", got)
 	}
-	w.onQueue(t, n, func() { script.NPCOf(n).SetInt(script.SlotIntAI4, ind1Slot(n, script.SlotIntAI4)-61) })
+	// Its last fight lies 300 s before the timer: past the timer's 60 s, but
+	// short of the 600 s after which it broadcasts the event while idle too.
+	w.onQueue(t, n, func() { script.NPCOf(n).SetInt(script.SlotIntAI4, ind1Slot(n, script.SlotIntAI4)+300) })
 	w.srv.Advance(t, 599*time.Second)
 	if got := w.heard.take(); len(got) != 0 {
 		t.Fatalf("the listener heard %q before the timer", got)

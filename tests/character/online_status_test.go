@@ -83,9 +83,10 @@ func TestOnlineTimeAccruesAcrossSessions(t *testing.T) {
 		t.Fatalf("onlinetime after enter world = %d, want >= %d (restored base kept)", persisted, restoredPlaytime)
 	}
 
-	// Stay in game just over a second so the session's own contribution to
-	// the playtime total crosses the whole-second boundary.
-	time.Sleep(1100 * time.Millisecond)
+	// The session's own contribution to the playtime total has to cross a
+	// whole second.
+	const played = 90
+	srv.AgePlayerSession(t, objID, played*time.Second)
 
 	c.Send(encodeSingleOpcode(clientpackets.OpcodeLogout))
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeLeaveWorld {
@@ -95,8 +96,8 @@ func TestOnlineTimeAccruesAcrossSessions(t *testing.T) {
 	c.ExpectClosed()
 
 	final := persistedOnlineTime(t, srv, objID)
-	if final <= persisted {
-		t.Fatalf("onlinetime after logout = %d, want > %d (session elapsed time added)", final, persisted)
+	if final < persisted+played {
+		t.Fatalf("onlinetime after logout = %d, want >= %d (session elapsed time added)", final, persisted+played)
 	}
 }
 

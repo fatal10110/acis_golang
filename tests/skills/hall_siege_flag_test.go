@@ -58,7 +58,7 @@ func bootHallHQ(t *testing.T, attacks bool) *hqWorld {
 			stmts := []stmt{
 				{"UPDATE characters SET clanid = ?, maxMp = 1000, curMp = 500 WHERE char_name = 'Sieger'", []any{hqClanID}},
 				{"INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id) SELECT ?, 'Siegers', 5, obj_Id FROM characters WHERE char_name = 'Sieger'", []any{hqClanID}},
-				{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedCastleID, time.Now().Add(7 * 24 * time.Hour).UnixMilli()}},
+				{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedCastleID, gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()}},
 				// Rivals attacks either way, so the siege goes ahead.
 				{"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (?, 'Rivals', 5)", []any{hqRivalClanID}},
 				{"INSERT INTO clanhall_siege_attackers VALUES (?, ?)", []any{devastatedCastleID, hqRivalClanID}},

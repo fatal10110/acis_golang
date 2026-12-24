@@ -44,7 +44,7 @@ func bootSavedDebuff(t *testing.T) (*gameservertest.Server, int32) {
 	objID := srv.SoleObjectID(t)
 	if _, err := srv.DB.ExecContext(context.Background(),
 		`INSERT INTO character_skills_save (char_obj_id, skill_id, skill_level, effect_count, effect_cur_time, reuse_delay, systime, restore_type, class_index, buff_index) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		objID, loadingDebuffID, 1, loadingDebuffTicks, 0, 60_000, time.Now().Add(time.Minute).UnixMilli(), 0, 0, 1); err != nil {
+		objID, loadingDebuffID, 1, loadingDebuffTicks, 0, 60_000, gameservertest.BootTime().Add(time.Minute).UnixMilli(), 0, 0, 1); err != nil {
 		t.Fatalf("seed saved debuff: %v", err)
 	}
 	return srv, objID

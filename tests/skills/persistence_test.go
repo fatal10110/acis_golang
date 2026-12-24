@@ -223,7 +223,7 @@ func TestStoreSkillCooltimeDisabledSkipsSaveAndRestore(t *testing.T) {
 	seedKnownSkill(t, srv, objID, skillID, level)
 	if _, err := srv.DB.ExecContext(context.Background(),
 		`INSERT INTO character_skills_save (char_obj_id, skill_id, skill_level, effect_count, effect_cur_time, reuse_delay, systime, restore_type, class_index, buff_index) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		objID, 1205, 1, 2, 0, 45_000, time.Now().Add(time.Minute).UnixMilli(), 0, 0, 0); err != nil {
+		objID, 1205, 1, 2, 0, 45_000, gameservertest.BootTime().Add(time.Minute).UnixMilli(), 0, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	startInWorld(t, c)

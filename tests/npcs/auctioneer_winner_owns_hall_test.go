@@ -34,7 +34,7 @@ func assignHall(t *testing.T, w *auctionWorld, hallID, clanID int) {
 // end. Bidders keeps Onyx Hall alone.
 func TestAuctionRestartsWhenTheWinnerOwnsAHall(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, bidAt: moonstone, rivalBidAt: moonstone,
 		halls: []hallRow{{id: moonstone, endDate: end}, {id: onyx, endDate: end + 72*hourMs}},
@@ -91,7 +91,7 @@ func TestAuctionRestartsWhenTheWinnerOwnsAHall(t *testing.T) {
 // again a week from the end.
 func TestAuctionRestartsWhenTheWinnerIsDissolving(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	setup := auctionSetup{
 		clanLevel: 2, bidAt: moonstone,
 		halls: []hallRow{{id: moonstone, endDate: end}},
@@ -131,8 +131,8 @@ func TestAuctionRestartsWhenTheWinnerIsDissolving(t *testing.T) {
 // hall and is paid nothing, and Rivals gets its bid back minus 10%.
 func TestAuctionSaleRestartsWhenTheWinnerOwnsAHall(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, rivalBidAt: moonstone,
 		halls: []hallRow{
@@ -180,12 +180,12 @@ func TestAuctionSaleRestartsWhenTheWinnerOwnsAHall(t *testing.T) {
 // nothing is taken from the warehouse and no bid is stored.
 func TestAuctionDissolvingClanMayNotBid(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	setup := auctionSetup{clanLevel: 2, adena: 30_000_000, halls: everyHall(end)}
 	w := bootAuction(t, setup, gameservertest.WithClanSeed(func(db *sql.DB) {
 		seedAuction(t, db, setup)
 		if _, err := db.ExecContext(context.Background(), "UPDATE clan_data SET dissolving_expiry_time = ? WHERE clan_id = ?",
-			time.Now().Add(48*time.Hour).UnixMilli(), auctionClanID); err != nil {
+			gameservertest.BootTime().Add(48*time.Hour).UnixMilli(), auctionClanID); err != nil {
 			t.Fatal(err)
 		}
 	}))

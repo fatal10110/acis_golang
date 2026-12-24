@@ -27,7 +27,7 @@ const (
 // custom type 2.
 func TestLotteryTicketGrantInventoryUpdate(t *testing.T) {
 	t.Parallel()
-	endDate := time.Now().Add(48 * time.Hour).UnixMilli()
+	endDate := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	w, _ := bootLottery(t, seedRounds(t,
 		[]any{3, 0, 0, 60000, 60000, 0, 0, 0, endDate, 0},
 	), 10000, nil)

@@ -316,7 +316,7 @@ func endTime(ms int64) string { return time.UnixMilli(ms).Format("02-01-2006 15:
 // and the minimum bid.
 func TestAuctioneerChatAndList(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2,
 		halls:     everyHall(end, hallRow{id: onyx, owner: rivalClanID, paid: true, paidUntil: end}),
@@ -379,7 +379,7 @@ func TestAuctioneerWithNothingForSale(t *testing.T) {
 // stored under the bidder's name. Cancelling returns the bid minus 10%.
 func TestAuctionBidRebidAndCancel(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{clanLevel: 2, adena: 30_000_000, halls: []hallRow{{id: moonstone, endDate: end}}})
 	oid := w.oid()
 	w.open(t)
@@ -466,7 +466,7 @@ func TestAuctionBidRebidAndCancel(t *testing.T) {
 // bid.
 func TestAuctionBidRefusals(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	halls := everyHall(end, hallRow{id: onyx, owner: rivalClanID, paid: true, paidUntil: end})
 	for _, tt := range []struct {
 		name  string
@@ -536,7 +536,7 @@ func TestAuctionBidRefusals(t *testing.T) {
 // bid first.
 func TestAuctionBidderListOrder(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	t1 := time.Date(2026, 10, 1, 12, 0, 0, 0, time.Local).UnixMilli()
 	t2 := time.Date(2026, 10, 2, 12, 0, 0, 0, time.Local).UnixMilli()
 	t3 := time.Date(2026, 10, 3, 12, 0, 0, 0, time.Local).UnixMilli()
@@ -571,7 +571,7 @@ func TestAuctionBidderListOrder(t *testing.T) {
 // auction only once the confirmation takes the deposit, the hall's lease.
 func TestAuctionSaleRegistersOnDeposit(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000,
 		halls: everyHall(paid, hallRow{id: moonstone, owner: auctionClanID, paid: true, paidUntil: paid, endDate: paid}),
@@ -639,7 +639,7 @@ func TestAuctionSaleRegistersOnDeposit(t *testing.T) {
 // up for auction.
 func TestAuctionEndAwardsTheHall(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, bidAt: moonstone, rivalBidAt: moonstone,
 		halls: []hallRow{{id: moonstone, endDate: end}},
@@ -725,8 +725,8 @@ func TestAuctionEndAwardsTheHall(t *testing.T) {
 // highest bidder; the seller's members see their clan header lose it.
 func TestAuctionSaleEndsWithWinner(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, rivalBidAt: moonstone,
 		halls: []hallRow{{
@@ -758,7 +758,7 @@ func TestAuctionSaleEndsWithWinner(t *testing.T) {
 // further.
 func TestClanHallLeasePaid(t *testing.T) {
 	t.Parallel()
-	due := time.Now().Add(-time.Hour).UnixMilli()
+	due := gameservertest.BootTime().Add(-time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 600_000,
 		halls: []hallRow{{id: moonstone, owner: auctionClanID, paid: true, paidUntil: due, endDate: due + 7*dayMs}},

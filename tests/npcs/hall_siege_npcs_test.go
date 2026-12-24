@@ -92,7 +92,7 @@ func bootHallNPCs(t *testing.T, attacks bool, script func(w *hallNPCWorld) clanh
 				{"INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id) SELECT ?, 'Knights', 5, obj_Id FROM characters WHERE char_name = 'Talker'", []any{hallKnightsID}},
 				{"UPDATE characters SET clanid = ? WHERE char_name = 'Talker'", []any{hallKnightsID}},
 				{"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (?, 'Rivals', 5)", []any{hallRivalsID}},
-				{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedHall, time.Now().Add(7 * 24 * time.Hour).UnixMilli()}},
+				{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedHall, gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()}},
 				{"INSERT INTO clanhall_siege_attackers VALUES (?, ?)", []any{devastatedHall, hallRivalsID}},
 			}
 			if attacks {

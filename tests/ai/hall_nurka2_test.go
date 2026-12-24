@@ -65,7 +65,7 @@ func bootNurka2(t *testing.T, untilSiege time.Duration, dx int, serves bool) (*w
 		gameservertest.WithResidences(halls, nil),
 		gameservertest.WithClanSeed(func(db *sql.DB) {
 			if _, err := db.ExecContext(context.Background(), "INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (?, 0, 0, 1, ?)",
-				partisanHideaway, time.Now().Add(untilSiege).UnixMilli()); err != nil {
+				partisanHideaway, gameservertest.BootTime().Add(untilSiege).UnixMilli()); err != nil {
 				t.Fatalf("seed the Fortress of Resistance: %v", err)
 			}
 		}),

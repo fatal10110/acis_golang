@@ -74,7 +74,7 @@ func seedChampionship(t *testing.T, end time.Time, rows ...[]any) func(*sql.DB) 
 func bootFisherman(t *testing.T, cfg fishchamp.Config, rows ...[]any) (*folkWorld, *npc.Folk) {
 	t.Helper()
 	w := bootFolkWorld(t, fishermanPages(t), noBypassReuse,
-		gameservertest.WithFishingChampionship(cfg, seedChampionship(t, time.Now().Add(24*time.Hour), rows...)))
+		gameservertest.WithFishingChampionship(cfg, seedChampionship(t, gameservertest.BootTime().Add(24*time.Hour), rows...)))
 	return w, w.spawnFolk(t, folkTemplate("Fisherman", fishermanID), 60)
 }
 

@@ -64,7 +64,7 @@ func bootSaveKill(t *testing.T) *saveKillWorld {
 	// the skill state stores it again.
 	if _, err := srv.DB.ExecContext(ctx,
 		`INSERT INTO character_skills_save (char_obj_id, skill_id, skill_level, effect_count, effect_cur_time, reuse_delay, systime, restore_type, class_index, buff_index) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		w.objID, 248, 3, 0, 0, 3_600_000, time.Now().Add(time.Hour).UnixMilli(), 1, 0, 0); err != nil {
+		w.objID, 248, 3, 0, 0, 3_600_000, gameservertest.BootTime().Add(time.Hour).UnixMilli(), 1, 0, 0); err != nil {
 		t.Fatalf("seed saved reuse timer: %v", err)
 	}
 	startInWorld(t, srv.Client)

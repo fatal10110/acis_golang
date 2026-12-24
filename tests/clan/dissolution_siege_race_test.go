@@ -3,8 +3,10 @@ package clan
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -25,7 +27,10 @@ func TestDissolutionAgainstSiegeRegistration(t *testing.T) {
 }
 
 func dissolutionAgainstRegistration(t *testing.T, order string) {
-	w := bootSiegeClanWorld(t, nil, nil)
+	// The dissolution is dated by time.Now and the sieges compare it with
+	// their own clock, so the harness clock starts at the wall clock. The
+	// siege is a week or more away whatever the day.
+	w := bootSiegeClanWorld(t, nil, nil, gameservertest.WithDrivenClockStart(time.Now()))
 	gludio, ok := w.srv.Sieges.Get(1)
 	if !ok {
 		t.Fatal("no Gludio siege")

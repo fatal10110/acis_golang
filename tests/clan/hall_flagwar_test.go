@@ -207,7 +207,7 @@ func bootFlagWar(t *testing.T, s flagWarSetup) *flagWarWorld {
 	zones := zone.NewIndex()
 	zones.Add(field)
 	zones.Add(grounds)
-	w := &flagWarWorld{field: field, date: time.Now().Add(time.Hour + time.Minute).UnixMilli()}
+	w := &flagWarWorld{field: field, date: gameservertest.BootTime().Add(time.Hour + time.Minute).UnixMilli()}
 	listing := []script.Listing{{Path: banditScript}}
 	catalog := script.Catalog{banditScript: banditstronghold.New}
 	if s.q504 {

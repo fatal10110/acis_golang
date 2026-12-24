@@ -206,7 +206,7 @@ func seedHallSiege(t *testing.T, db *sql.DB, s hallSiegeSetup) {
 	}
 	endDate := s.endDate
 	if endDate == 0 {
-		endDate = time.Now().Add(7 * 24 * time.Hour).UnixMilli()
+		endDate = gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()
 	}
 	exec("INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (?, ?, ?, 1, ?)", devastatedCastle, owner, hallPaidUntil, endDate)
 	for _, q := range s.seed {
@@ -415,7 +415,7 @@ func TestHallSiegeCalledOffWithoutAttackers(t *testing.T) {
 	t.Parallel()
 	fortress := &standIn{}
 	w := bootHallSiege(t, hallSiegeSetup{
-		seed: []string{"INSERT INTO clanhall (id, endDate) VALUES (21, " + strconv.FormatInt(time.Now().Add(7*24*time.Hour).UnixMilli(), 10) + ")"},
+		seed: []string{"INSERT INTO clanhall (id, endDate) VALUES (21, " + strconv.FormatInt(gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli(), 10) + ")"},
 		extra: []gameservertest.Option{
 			gameservertest.WithHallSiegeScript(clanhall.FortressOfResistance, fortress.script()),
 		},
@@ -450,7 +450,7 @@ func TestHallSiegeCalledOffWithoutAttackers(t *testing.T) {
 // out everyone, each to the hall's banish point.
 func TestHallSiegeBanishesAtTheStart(t *testing.T) {
 	t.Parallel()
-	w := bootHallSiege(t, hallSiegeSetup{groundsOverSpawn: true, endDate: time.Now().Add(70 * time.Minute).UnixMilli()})
+	w := bootHallSiege(t, hallSiegeSetup{groundsOverSpawn: true, endDate: gameservertest.BootTime().Add(70 * time.Minute).UnixMilli()})
 	recruitID := w.srv.SeedCharacterFor(t, "player2", "Recruit", 1, 0).ID
 	recruit := w.srv.DialClient(t, "player2", 1)
 	startInWorld(t, recruit)

@@ -482,13 +482,9 @@ func (b *bootLink) npcSeam() fx.Option {
 		}
 		decay = cmp.Or(o.decay, decay)
 		rewards := killreward.Settings{Rates: o.npcDropRates, PartyRange: cmp.Or(o.partyRange, fixturePartyRange), RateXP: 1, RateSP: 1}
-		now := time.Now
-		if q := exec.(*queues); q.inline != nil {
-			now = q.inline.Now
-		}
 		makers := script.MakerCatalog{"no_on_start_maker": maker.NoOnStart, "event_maker": maker.Event}
 		maps.Copy(makers, o.makerCatalog)
-		makerWorld := script.MakerWorld{Night: clock.IsNight, Castles: castles, Rand: env.Rand, Now: now, Heard: o.makerHeard}
+		makerWorld := script.MakerWorld{Night: clock.IsNight, Castles: castles, Rand: env.Rand, Now: exec.(*queues).now, Heard: o.makerHeard}
 		if sieges != nil {
 			makerWorld.Sieges = sieges
 		}

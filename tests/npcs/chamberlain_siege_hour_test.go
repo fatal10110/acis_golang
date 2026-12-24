@@ -38,7 +38,7 @@ func TestChamberlainSiegeHourLaterMovesTheRegistrationEnd(t *testing.T) {
 // new hour.
 func checkSiegeHourMove(t *testing.T, command string, hour int) {
 	t.Helper()
-	day := time.Now().AddDate(0, 0, 2)
+	day := gameservertest.BootTime().AddDate(0, 0, 2)
 	siegeDate := time.Date(day.Year(), day.Month(), day.Day(), 18, 0, 0, 0, time.Local)
 	w := bootChamberlain(t, commandSetup{extra: []gameservertest.Option{
 		gameservertest.WithSieges(siege.DefaultConfig()),

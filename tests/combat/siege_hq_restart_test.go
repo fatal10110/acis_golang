@@ -39,7 +39,7 @@ func seedRestartHallSiege(t *testing.T, db *sql.DB, r siegeRestarter) {
 			t.Fatalf("seed hall siege: %v", err)
 		}
 	}
-	exec("INSERT INTO clanhall (id, endDate) VALUES (?, ?)", siegeHallID, time.Now().Add(7*24*time.Hour).UnixMilli())
+	exec("INSERT INTO clanhall (id, endDate) VALUES (?, ?)", siegeHallID, gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli())
 	exec("INSERT INTO clanhall_siege_attackers VALUES (?, ?)", siegeHallID, siegeRivalClanID)
 	if r.side == "ATTACKER" && !r.noClan {
 		exec("INSERT INTO clanhall_siege_attackers VALUES (?, ?)", siegeHallID, restartClanID)

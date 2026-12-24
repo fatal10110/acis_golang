@@ -135,7 +135,7 @@ func seedHallDoor(t *testing.T, db *sql.DB, s hallDoorSetup) {
 		owner = rivalHallClanID
 		exec("INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (?, 'Rivals', 4)", rivalHallClanID)
 	}
-	exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", hallDoorHall, owner, time.Now().Add(30*24*time.Hour).UnixMilli())
+	exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", hallDoorHall, owner, gameservertest.BootTime().Add(30*24*time.Hour).UnixMilli())
 }
 
 // click sends an Action on d and returns the frames up to the server going

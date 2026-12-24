@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
 
@@ -17,7 +18,7 @@ import (
 // shows the stored adena, and the bid it leads to is placed and paid.
 func TestAuctionBidFormRestoreHoldsNoQueue(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{clanLevel: 2, adena: 30_000_000, halls: []hallRow{{id: moonstone, endDate: end}}})
 	oid := w.oid()
 	w.open(t)

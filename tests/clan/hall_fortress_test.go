@@ -207,7 +207,7 @@ func seedFortress(t *testing.T, db *sql.DB, s fortressSetup) {
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id) SELECT " + strconv.Itoa(int(besiegersClanID)) + ", 'Besiegers', 5, obj_Id FROM characters WHERE char_name = 'Attacker'",
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (" + strconv.Itoa(int(holdersClanID)) + ", 'Holders', 5)",
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (" + strconv.Itoa(int(outsidersClanID)) + ", 'Outsiders', 5)",
-		"INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (" + hall + ", " + strconv.Itoa(int(s.owner)) + ", " + strconv.Itoa(hallPaidUntil) + ", 1, " + strconv.FormatInt(time.Now().Add(7*24*time.Hour).UnixMilli(), 10) + ")",
+		"INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (" + hall + ", " + strconv.Itoa(int(s.owner)) + ", " + strconv.Itoa(hallPaidUntil) + ", 1, " + strconv.FormatInt(gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli(), 10) + ")",
 	}
 	for _, a := range s.attackers {
 		stmts = append(stmts, "INSERT INTO clanhall_siege_attackers (clanhall_id, attacker_id) VALUES ("+hall+", "+strconv.Itoa(int(a))+")")
@@ -437,7 +437,7 @@ func TestFortressOfResistanceSiegeOfAHeldHall(t *testing.T) {
 // deadSetup boots the Fortress of the Dead with Besiegers and Holders
 // registered, the in-game clock at hour 10.
 func deadSetup(rivals ...castleRival) fortressSetup {
-	now := time.Now()
+	now := gameservertest.BootTime()
 	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	// An in-game hour passes in ten real minutes: 100 minutes after
 	// midnight is 10:00 in game.

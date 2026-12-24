@@ -189,7 +189,7 @@ func seedDevastated(t *testing.T, db *sql.DB, rivals []castleRival) {
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id) SELECT " + strconv.Itoa(int(besiegersClanID)) + ", 'Besiegers', 5, obj_Id FROM characters WHERE char_name = 'Attacker'",
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (" + strconv.Itoa(int(holdersClanID)) + ", 'Holders', 5)",
 		"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (" + strconv.Itoa(int(outsidersClanID)) + ", 'Outsiders', 5)",
-		"INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (34, 0, " + strconv.Itoa(hallPaidUntil) + ", 1, " + strconv.FormatInt(time.Now().Add(7*24*time.Hour).UnixMilli(), 10) + ")",
+		"INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (34, 0, " + strconv.Itoa(hallPaidUntil) + ", 1, " + strconv.FormatInt(gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli(), 10) + ")",
 		"INSERT INTO clanhall_siege_attackers (clanhall_id, attacker_id) VALUES (34, " + strconv.Itoa(int(besiegersClanID)) + ")",
 		"INSERT INTO clanhall_siege_attackers (clanhall_id, attacker_id) VALUES (34, " + strconv.Itoa(int(holdersClanID)) + ")",
 	}

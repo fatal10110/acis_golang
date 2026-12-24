@@ -110,7 +110,7 @@ func bootSiegeWatch(t *testing.T) (*folkWorld, *siegeWatch) {
 		t.Fatalf("load spawnlist: %v", err)
 	}
 	watch := &siegeWatch{}
-	siegeDate := time.Now().Add(12 * time.Hour).UnixMilli()
+	siegeDate := gameservertest.BootTime().Add(12 * time.Hour).UnixMilli()
 	w := bootFolkWorld(t, map[string]string{},
 		gameservertest.WithCastles(commandCastles(t, true)),
 		gameservertest.WithClanSeed(func(db *sql.DB) {
