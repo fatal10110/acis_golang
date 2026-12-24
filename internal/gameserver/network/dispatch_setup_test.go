@@ -382,7 +382,7 @@ func newTestLivePlayer(t testing.TB, id int32, capture *testsupport.FrameCapture
 
 	p := &livePlayer{Character: ch, session: capture.Send, attack: attackCtl, move: moveCtl, combat: combat, visibilitySend: capture.Send}
 	access := (*admin.Data)(nil).Resolve(ch.AccessLevel)
-	p.access.Store(&access)
+	p.rights.Grant(access)
 	return p
 }
 

@@ -8,6 +8,7 @@ import (
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/rename"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -18,10 +19,7 @@ import (
 type characterEditStore interface {
 	SetNoble(ctx context.Context, objectID int32, noble bool) error
 	SetSex(ctx context.Context, objectID int32, sex byte) error
-	SetName(ctx context.Context, objectID int32, name string) error
-	// NameTaken reports whether a character, online or not, is named name,
-	// matched case-insensitively.
-	NameTaken(ctx context.Context, name string) (bool, error)
+	rename.Store
 }
 
 // adminSet answers //set <field> [value] for gm's selection, gm itself

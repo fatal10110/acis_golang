@@ -181,6 +181,12 @@ func (l *GameClientLink) forceTeleportLivePlayer(live *livePlayer, target locati
 	})
 }
 
+// atLarge is the condition of a move made once live's own teleport lands
+// that yields to a jail term or an Olympiad match begun meanwhile.
+func atLarge(live *livePlayer) func() bool {
+	return func() bool { return !live.Jailed() && !live.OlympiadMode() }
+}
+
 // punishTeleportLivePlayer is forceTeleportLivePlayer for a jail or release
 // move. Held, it takes the one place kept for such a move, replacing the
 // one held there before, whose condition the newer one's supersedes, so

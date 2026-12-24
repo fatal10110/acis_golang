@@ -111,5 +111,5 @@ func TestTradeDoneWithoutTransactionRightAfterPartnerLeftKeepsTradeOpen(t *testi
 func forbidTransactions(live *livePlayer) {
 	access := live.accessLevel()
 	access.AllowTransaction = false
-	live.access.Store(&access)
+	live.rights.Grant(access)
 }

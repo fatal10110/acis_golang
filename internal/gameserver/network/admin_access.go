@@ -1,14 +1,11 @@
 package network
 
 import (
-	"math"
 	"strconv"
-	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/access"
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
 )
 
@@ -73,7 +70,7 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 		}
 		// An offline level must fit the stored column, and a write that
 		// fails is answered (#5129).
-		if !storableAccessLevel(int(level)) {
+		if !access.Storable(int(level)) {
 			sendText(gm, "Access level "+strconv.Itoa(int(level))+" is out of range; "+name+"'s access level is unaltered.")
 			return
 		}
@@ -83,7 +80,7 @@ func (l *GameClientLink) adminSetAccess(gm *livePlayer, args []string) {
 		l.adminByName(gm, name, true, func(target *livePlayer) {
 			l.moveToAccessLevel(gm, target, int(level), nil)
 		}, func(objectID int32) {
-			l.storeOfflineAccessLevel(objectID, int(level), func() {
+			l.access.StoreOffline(objectID, int(level), func() {
 				sendText(gm, name+"'s access level could not be stored yet; it is retried until it is.")
 			})
 		}, func(found bool) {
@@ -116,65 +113,27 @@ func (l *GameClientLink) changeAccessLevel(gm, target *livePlayer, level int, re
 	onPlayerOr(gm, target, func() {
 		l.moveToAccessLevel(gm, target, level, report)
 	}, func() {
-		l.storeLeavingAccessLevel(target, level)
+		l.access.StoreLeaving(target, level)
 		report()
 	})
 }
 
 // moveToAccessLevel moves live, on live's queue, to level and runs report,
-// when given. It then disconnects live when level bans it, or when live
-// loses a game master's status (#5122), gm being told so: its logout save
-// stores the level, and its next session starts without the hiding,
-// invulnerability, movement modes and speed the game master had on.
+// when given. It then disconnects live when the change bans it, or takes a
+// game master's status away (#5122), gm being told so: its logout save stores
+// the level.
 func (l *GameClientLink) moveToAccessLevel(gm, live *livePlayer, level int, report func()) {
-	wasGM := live.IsGM()
-	l.setAccessLevel(live, level)
+	outcome := l.access.Set(live, level)
 	if report != nil {
 		report()
 	}
-	switch {
-	case level < 0:
+	switch outcome {
+	case access.Banned:
 		live.kickClient()
-	case wasGM && !live.IsGM():
+	case access.LostGM:
 		// Sent before the kick: gm may be live itself.
 		sendText(gm, live.CharacterName()+" lost GM status and was disconnected.")
 		live.kickClient()
-	}
-}
-
-// gmOffRestore is the access level a //gmoff window gives back when it
-// ends, and the timer that ends it.
-type gmOffRestore struct {
-	level int
-	timer *sim.Timer
-}
-
-// dropGMOff ends p's //gmoff window, if one is open, without its restore.
-// It runs on p's queue.
-func (p *livePlayer) dropGMOff() {
-	if p.gmOff == nil {
-		return
-	}
-	if p.gmOff.timer != nil {
-		p.gmOff.timer.Stop()
-	}
-	p.gmOff = nil
-}
-
-// gmOffLeaveState gives st, the logout save of live leaving inside a //gmoff
-// window, the access level and title the window's restore would have given
-// back, so the character never stays at the user level (#5123). It runs on
-// live's queue.
-func (l *GameClientLink) gmOffLeaveState(live *livePlayer, st *player.SaveState) {
-	restore := live.gmOff
-	if restore == nil {
-		return
-	}
-	live.dropGMOff()
-	access := l.resolveAccessLevel(live.Character, restore.level)
-	st.AccessLevel = access.Level
-	if restore.level > 0 {
-		st.Title = player.CutTitle(access.Name)
 	}
 }
 
@@ -191,30 +150,9 @@ func (l *GameClientLink) adminGMOff(gm *livePlayer, line string) {
 			sendText(gm, "Invalid timer set for //gm ; default time is used.")
 		}
 	}
-	previous := gm.accessLevel().Level
-	// The access hierarchy keeps ranking gm at its level through the window
-	// (parity exception #5155).
-	l.setRankedAccessLevel(gm, 0, &previous)
+	previous := l.access.StandDown(gm)
 	sendText(gm, "You no longer have GM status, but will be rehabilitated after "+strconv.Itoa(int(minutes))+" minutes.")
-	delay := time.Duration(math.MaxInt64)
-	if int64(minutes) < int64(delay/time.Minute) {
-		delay = time.Duration(minutes) * time.Minute
-	}
-	// gm's queue closes when it leaves the game, which drops the timer; its
-	// logout save stores the level instead (gmOffLeaveState).
-	restore := &gmOffRestore{level: previous}
-	gm.gmOff = restore
-	timer := gm.after(delay, func() {
-		if gm.gmOff != restore {
-			return
-		}
-		gm.gmOff = nil
-		l.setAccessLevel(gm, previous)
-		sendText(gm, "Your previous access level has been rehabilitated.")
-	})
-	if gm.gmOff == restore {
-		restore.timer = timer
-	}
+	l.access.RestoreAfter(gm, previous, minutes)
 }
 
 // adminBan answers //ban account|chat|player [name [minutes]]. Without a
@@ -365,10 +303,10 @@ func (l *GameClientLink) adminUnban(gm *livePlayer, line string) {
 func (l *GameClientLink) changeCharAccessLevel(gm, target *livePlayer, name string, level int) {
 	if target != nil {
 		onPlayerOr(gm, target, func() {
-			l.setAccessLevel(target, level)
+			l.access.Set(target, level)
 			target.kickClient()
 		}, func() {
-			l.storeLeavingAccessLevel(target, level)
+			l.access.StoreLeaving(target, level)
 		})
 		sendText(gm, target.CharacterName()+" has been banned.")
 		return
@@ -389,7 +327,7 @@ func (l *GameClientLink) changeCharAccessLevel(gm, target *livePlayer, name stri
 			l.moveToAccessLevel(gm, target, level, nil)
 		}
 	}, func(objectID int32) {
-		l.storeOfflineAccessLevel(objectID, level, nil)
+		l.access.StoreOffline(objectID, level, nil)
 	}, func(found bool) {
 		if !found {
 			sendText(gm, "This Player isn't found, or the AccessLevel was unaltered.")
