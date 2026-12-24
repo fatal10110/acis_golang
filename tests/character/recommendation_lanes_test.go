@@ -142,7 +142,9 @@ func TestRecommendationQueuedAcrossDailyRefresh(t *testing.T) {
 	wait := r.srv.StartDailyRecommendationRefresh(t)
 	first := onlineChar(t, r.srv, r.firstID)
 	// The refresh sends each online player its UserInfo once the online half
-	// has applied to all of them.
+	// has applied to all of them. It runs on its own goroutine, so wait for
+	// the frame before Read spends its timeout on the driven clock.
+	r.srv.AwaitFrameQueued(t, r.first)
 	if frame := r.first.Read(); frame[0] != serverpackets.OpcodeUserInfo {
 		t.Fatalf("first giver got opcode %#x, want the refresh's UserInfo (%#x)", frame[0], serverpackets.OpcodeUserInfo)
 	}
