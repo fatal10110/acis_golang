@@ -38,8 +38,11 @@ type hallOwner interface {
 //
 // Locks, each taken before the ones after it:
 //
-//   - stepMu, held for a whole siege step, its script's hooks included; or a
-//     siege's registering, held for one clan's registration;
+//   - stepMu, held for a whole siege step, its script's override included; or
+//     a siege's registering, held for one clan's registration. The world
+//     effects of a step that wait for its notices, the script's NPC hooks
+//     among them, run later, on the queue, without it: those of one siege
+//     still run one at a time, in the order decided (hallSiege.effects);
 //   - mu, held for a whole change of the sieges. It guards cfg, notify, queue
 //     and grounds;
 //   - the halls' mu (withOwner), held for a change of a hall's owner and
