@@ -168,21 +168,29 @@ type Owner interface {
 
 // Actor is a live pet or servitor placed in world.State next to its owner.
 //
-// State methods guard the embedded Presence. level, pet growth state, name,
-// fed, belowUnsummonLimit, lifetime, and combat stat bases are guarded by
-// statusMu; invul and immobilized guard themselves; HP, MP, and dead are guarded by vitals.mu. Both are safe to
-// read from any goroutine,
-// including the world-visibility goroutine driving Discover. The remaining
-// fields are owned by the summon's queue (see Queue and Post): commands and
-// its own tick callbacks run there one at a time.
+// State methods guard the embedded Presence, and the embedded Live guards
+// itself. level, name, lifetime, combat stat bases and the pet state petState
+// names are guarded by statusMu; HP, MP, and dead are guarded by vitals.mu.
+// All are safe to read from any goroutine, including the world-visibility
+// goroutine driving Discover. The remaining fields are owned by the summon's
+// queue (see Queue and Post): commands and its own tick callbacks run there
+// one at a time.
 type Actor struct {
 	world.Presence
+	// Live is the runtime state every creature has: movement, effects, the
+	// queue the summon's work runs on, and the status flags. The movement
+	// stays inert until InitMovement, for good when there is no geodata.
+	// The queue is the owner's, set once before the summon is published, and
+	// a queue of its own once its corpse outlives its owner's session,
+	// revived or not (MoveTo).
+	//
+	// The methods Actor declares over Live's answer differently for a
+	// summon: Invul, SilentMoving, SetImmobilized and SetImmobilizedSource.
+	*creature.Live
 
-	// movement is this summon's lifetime move state, matching
-	// creature.Live.movement (internal/gameserver/model/actor/creature/live.go):
-	// zero-value until InitMovement wires real geodata/speed, so Move().Moving()
-	// stays false (not an error) for a summon with no movement controller.
-	movement move.CreatureMove
+	// pet is what only a pet has, nil for a servitor; immutable.
+	pet *petState
+
 	// runSpeed and walkSpeed are the npc template's base speeds; immutable.
 	runSpeed, walkSpeed float64
 	// walking is set while the summon is in its walk stance; the zero value
@@ -193,16 +201,6 @@ type Actor struct {
 	// hand-off to the movement, so the last refresh to run always sets the
 	// speed that the latest stat funcs give.
 	speedMu sync.Mutex
-	// weightPenalty is a pet's weight-penalty band, read lock-free by the
-	// speed and regeneration formulas. weightPenaltyMu serializes a
-	// refresh's read of the carried weight with its store, so the last
-	// refresh to run always leaves the band the latest weight gives.
-	weightPenalty   atomic.Int32
-	weightPenaltyMu sync.Mutex
-	// queue is the queue this summon's work runs on: its owner's, set once
-	// before the summon is published, and a queue of its own once its corpse
-	// outlives its owner's session, revived or not (MoveTo).
-	queue atomic.Pointer[sim.Queue]
 
 	id int32
 	// binding is the owner this summon answers to and that owner's
@@ -212,8 +210,6 @@ type Actor struct {
 	binding     atomic.Pointer[ownerBinding]
 	world       *world.State
 	los         LineOfSight
-	isPet       bool
-	babyPet     bool // heals its owner (babyHeal); immutable
 	npcID       int
 	radius      float64
 	height      float64
@@ -224,8 +220,8 @@ type Actor struct {
 	// force; immutable after construction, nil for the shipped defaults.
 	settings Settings
 
-	// statusMu guards level, pet growth state, name, fed, belowUnsummonLimit,
-	// lifetime, and combat stat bases:
+	// statusMu guards level, name, lifetime, combat stat bases and the pet
+	// state petState names:
 	// petInfoSnapshot (internal/gameserver/network/visibility.go) reads them
 	// via Level/Name/Fed/Lifetime when another player discovers this summon,
 	// on the queue that drives that visibility change, while the owner's
@@ -234,7 +230,6 @@ type Actor struct {
 	statusMu sync.RWMutex
 	level    int
 	name     string
-	named    bool
 	// title is set once at creation and never changes.
 	title    string
 	lifetime LifetimeState
@@ -283,8 +278,7 @@ type Actor struct {
 	// summon reads it from the queue of whoever applied the effect.
 	followOff atomic.Bool
 	// effectAborts counts the AbortAll calls in progress; see effectHeld.
-	effectAborts       atomic.Int32
-	belowUnsummonLimit bool
+	effectAborts atomic.Int32
 
 	timeLostIdle     int
 	timeLostActive   int
@@ -293,33 +287,11 @@ type Actor struct {
 	// expPenalty is immutable after construction.
 	expPenalty float32
 
-	petInventory  *itemcontainer.Inventory
-	petConfig     *petmodel.Config
-	growth        *npc.PetData
-	controlItemID int32
-	exp           int64
-	// expBeforeDeath is a pet's experience before its last death penalty,
-	// until a resurrection gives some of it back; guarded by statusMu.
-	expBeforeDeath int64
-	sp             int
-	expType        int
-	fed            int
-	maxMeal        int
-	mealInNormal   int
-	mealInBattle   int
-	food1          int32
-	food2          int32
-	autoFeedLimit  float64
-	hungryLimit    float64
-	unsummonLimit  float64
-	roll           func(int) int
-	// feedPeriod is how often a pet eats; immutable after construction.
-	feedPeriod time.Duration
+	roll func(int) int
 
 	stats              CombatStats
 	statSlots          effect.StatSlots
 	vitals             summonVitals
-	effects            *effect.List
 	skillDefs          skillLookup
 	raidCursesDisabled bool
 
@@ -331,11 +303,9 @@ type Actor struct {
 
 	// stateMu also guards intent and target: another actor's skill landing
 	// on this summon retargets or idles it from that actor's queue.
-	stateMu                sync.RWMutex
-	paralyzed, teleporting bool
-	// invul guards itself. immobilized does too; stateMu orders its changes
-	// with unfollowBeforeImmobilized.
-	invul, immobilized creature.SourceSet
+	// It orders the changes of the movement lock with
+	// unfollowBeforeImmobilized too.
+	stateMu sync.RWMutex
 	// unfollowBeforeImmobilized is whether the summon had follow mode off
 	// when a movement-lock source was last set; ending the last source
 	// restores that mode. Its zero value restores following, the default
@@ -358,8 +328,6 @@ type Actor struct {
 	skillsMu       sync.Mutex
 	disabledSkills map[int32]time.Time
 
-	// babyHeal is a baby pet's owner-heal task.
-	babyHeal babyHealTask
 	// life is a servitor's lifetime countdown or a pet's feeding.
 	life lifeTask
 	// follow is the recheck of the summon's attack or cast chase.
@@ -586,13 +554,13 @@ func NewServitor(cfg ServitorConfig) (*Actor, error) {
 		zones:            cfg.Zones,
 		los:              cfg.LOS,
 	}
+	a.Live = creature.NewStationaryLive(a, effect.WithEnv(cfg.Effects))
 	a.membership = newZoneMember(a, cfg.Zones)
 	a.bindOwner(cfg.Owner, cfg.OwnerInventory)
 	if err := a.attachTemplatePassives(cfg.SkillDefs, cfg.Passives); err != nil {
 		return nil, err
 	}
 	a.initVitals()
-	a.effects = effect.NewList(a, effect.WithEnv(cfg.Effects))
 	return a, nil
 }
 
@@ -600,52 +568,53 @@ func NewServitor(cfg ServitorConfig) (*Actor, error) {
 func NewPet(cfg PetConfig) (*Actor, error) {
 	petCfg := copyPetConfig(cfg.Config)
 	a := &Actor{
-		id:            cfg.ObjectID,
-		level:         cfg.Level,
-		isPet:         true,
-		babyPet:       cfg.BabyPet,
-		npcID:         cfg.NPCID,
-		radius:        cfg.CollisionRadius,
-		height:        cfg.CollisionHeight,
-		runSpeed:      cfg.RunSpeed,
-		walkSpeed:     cfg.WalkSpeed,
-		name:          cfg.Name,
-		title:         utf16.Cut(cfg.Title, maxTitleLength),
-		named:         cfg.Named,
-		passive:       cfg.Passive,
-		intent:        IntentFollowOwner,
-		petInventory:  cfg.Inventory,
-		petConfig:     petCfg,
-		growth:        cfg.Growth,
-		controlItemID: cfg.ControlItemID,
-		exp:           cfg.Exp,
-		sp:            cfg.SP,
-		expType:       cfg.ExpType,
-		fed:           cfg.Fed,
-		maxMeal:       cfg.MaxMeal,
-		mealInNormal:  cfg.MealInNormal,
-		mealInBattle:  cfg.MealInBattle,
-		food1:         cfg.Food1,
-		food2:         cfg.Food2,
-		autoFeedLimit: cfg.AutoFeedLimit,
-		hungryLimit:   cfg.HungryLimit,
-		unsummonLimit: cfg.UnsummonLimit,
-		roll:          defaultRoll(cfg.Roll),
-		feedPeriod:    cmp.Or(cfg.FeedPeriod, petFeedPeriod),
-		stats:         cfg.Stats,
-		skills:        cfg.Skills,
-		skillDefs:     cfg.SkillDefs,
-		settings:      cfg.Settings,
-		zones:         cfg.Zones,
-		los:           cfg.LOS,
+		id:        cfg.ObjectID,
+		level:     cfg.Level,
+		npcID:     cfg.NPCID,
+		radius:    cfg.CollisionRadius,
+		height:    cfg.CollisionHeight,
+		runSpeed:  cfg.RunSpeed,
+		walkSpeed: cfg.WalkSpeed,
+		name:      cfg.Name,
+		title:     utf16.Cut(cfg.Title, maxTitleLength),
+		passive:   cfg.Passive,
+		intent:    IntentFollowOwner,
+		pet: &petState{
+			inventory:     cfg.Inventory,
+			config:        petCfg,
+			controlItemID: cfg.ControlItemID,
+			baby:          cfg.BabyPet,
+			food1:         cfg.Food1,
+			food2:         cfg.Food2,
+			autoFeedLimit: cfg.AutoFeedLimit,
+			hungryLimit:   cfg.HungryLimit,
+			unsummonLimit: cfg.UnsummonLimit,
+			feedPeriod:    cmp.Or(cfg.FeedPeriod, petFeedPeriod),
+			growth:        cfg.Growth,
+			named:         cfg.Named,
+			exp:           cfg.Exp,
+			sp:            cfg.SP,
+			expType:       cfg.ExpType,
+			fed:           cfg.Fed,
+			maxMeal:       cfg.MaxMeal,
+			mealInNormal:  cfg.MealInNormal,
+			mealInBattle:  cfg.MealInBattle,
+		},
+		roll:      defaultRoll(cfg.Roll),
+		stats:     cfg.Stats,
+		skills:    cfg.Skills,
+		skillDefs: cfg.SkillDefs,
+		settings:  cfg.Settings,
+		zones:     cfg.Zones,
+		los:       cfg.LOS,
 	}
+	a.Live = creature.NewStationaryLive(a, effect.WithEnv(cfg.Effects))
 	a.membership = newZoneMember(a, cfg.Zones)
 	a.bindOwner(cfg.Owner, cfg.OwnerInventory)
 	if err := a.attachTemplatePassives(cfg.SkillDefs, cfg.Passives); err != nil {
 		return nil, err
 	}
 	a.initVitals()
-	a.effects = effect.NewList(a, effect.WithEnv(cfg.Effects))
 	if petCfg != nil && cfg.Inventory != nil {
 		cfg.Inventory.SetLimiter(a)
 	}

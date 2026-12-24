@@ -91,9 +91,6 @@ func (a *Actor) StopAttack() {
 	a.TryToIdle()
 }
 
-// Afraid reports whether a held effect fears the summon.
-func (a *Actor) Afraid() bool { return a.effects.IsAffected(effect.FlagFear) }
-
 // FearImmune reports whether fear cannot take hold of the summon: siege
 // summons shrug it off.
 func (a *Actor) FearImmune() bool { return a.SiegeSummon() }
@@ -131,7 +128,7 @@ func (a *Actor) FleeFrom(effector effect.Actor, distance int) {
 // aiDeniedBeforeEffect is DenyAIAction limited to effects whose on-start
 // hook has completed; see effect.List.StartedAffected.
 func (a *Actor) aiDeniedBeforeEffect() bool {
-	return a.AlikeDead() || a.paralyzedLock() || a.Teleporting() || a.effects.StartedAffected(effect.AIDenyFlags)
+	return a.AlikeDead() || a.AIDeniedBeforeEffect()
 }
 
 // effectHeld reports whether a held effect carrying any flag in mask
@@ -141,9 +138,9 @@ func (a *Actor) aiDeniedBeforeEffect() bool {
 // stood before that effect landed (see effect.List.StartedAffected).
 func (a *Actor) effectHeld(mask effect.Flag) bool {
 	if a.effectAborts.Load() > 0 {
-		return a.effects.StartedAffected(mask)
+		return a.EffectList().StartedAffected(mask)
 	}
-	return a.effects.IsAffected(mask)
+	return a.EffectList().IsAffected(mask)
 }
 
 // BluffExempt reports whether bluff cannot turn the summon: siege summons
@@ -151,24 +148,18 @@ func (a *Actor) effectHeld(mask effect.Flag) bool {
 func (a *Actor) BluffExempt() bool { return a.SiegeSummon() }
 
 // StopEffects removes every effect of type t the summon holds.
-func (a *Actor) StopEffects(t effect.Type) { a.effects.StopByType(t) }
+func (a *Actor) StopEffects(t effect.Type) { a.EffectList().StopByType(t) }
 
 // StopSkillEffectsByID removes every effect skill id applied to the summon.
-func (a *Actor) StopSkillEffectsByID(id modelskill.ID) { a.effects.StopBySkillID(id) }
+func (a *Actor) StopSkillEffectsByID(id modelskill.ID) { a.EffectList().StopBySkillID(id) }
 
 // AddChanceTrigger registers a started chance-skill-trigger effect as one of
 // the summon's chance procs.
-func (a *Actor) AddChanceTrigger(e *effect.Effect) { a.effects.AddChanceTrigger(e) }
+func (a *Actor) AddChanceTrigger(e *effect.Effect) { a.EffectList().AddChanceTrigger(e) }
 
 // RemoveChanceTrigger drops an exiting chance-skill-trigger effect from the
 // summon's chance procs.
-func (a *Actor) RemoveChanceTrigger(e *effect.Effect) { a.effects.RemoveChanceTrigger(e) }
-
-// ValidLocation resolves a knockback destination against this summon's
-// movement geodata, the same correction a player's landing gets.
-func (a *Actor) ValidLocation(ox, oy, oz, tx, ty, tz int) location.Location {
-	return a.movement.ValidLocation(ox, oy, oz, tx, ty, tz)
-}
+func (a *Actor) RemoveChanceTrigger(e *effect.Effect) { a.EffectList().RemoveChanceTrigger(e) }
 
 // FlyTo broadcasts a forced-flight animation without changing server position.
 func (a *Actor) FlyTo(dest location.Location, flight modelskill.Flight) {
@@ -179,7 +170,7 @@ func (a *Actor) FlyTo(dest location.Location, flight modelskill.Flight) {
 // state so the next move starts from the forced landing.
 func (a *Actor) SetXYZ(x, y, z int) {
 	position := location.Location{X: x, Y: y, Z: z}
-	a.movement.SetPosition(position)
+	a.Move().SetPosition(position)
 	a.relocate(position, true)
 }
 

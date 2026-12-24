@@ -205,11 +205,6 @@ func (a *Actor) MEN() int { return summonStatActor{a: a}.MEN() }
 // LevelMod returns this summon's level-scaling factor.
 func (a *Actor) LevelMod() float64 { return summonStatActor{a: a}.LevelMod() }
 
-// EffectList returns this summon's active buffs and debuffs.
-func (a *Actor) EffectList() *effect.List {
-	return a.effects
-}
-
 // MaxBuffCount is the number of non-toggle, non-seven-signs buffs this
 // summon can hold at once: the configured base plus its template skill level.
 func (a *Actor) MaxBuffCount() int {
@@ -226,31 +221,18 @@ func (a *Actor) MaxBuffCount() int {
 // Playable reports whether a is player-controlled.
 func (a *Actor) Playable() bool { return true }
 
-// Invul reports whether a is currently invulnerable.
+// Invul reports whether a is currently invulnerable: a source of its own is
+// active, or its owner has spawn protection. A teleport, which counts for
+// every other creature, does not count here (#5888).
 func (a *Actor) Invul() bool {
 	if a == nil {
 		return false
 	}
-	if a.invul.Held() {
+	if a.InvulSourceHeld() {
 		return true
 	}
 	owner := a.currentOwner()
 	return owner != nil && owner.SpawnProtected()
-}
-
-// SetInvul sets or clears this summon's direct (command or script)
-// invulnerability source and reports whether invulnerability changed.
-func (a *Actor) SetInvul(v bool) bool {
-	return a.SetInvulSource(creature.DirectSource{}, v)
-}
-
-// SetInvulSource adds or removes src as an invulnerability source and
-// reports whether invulnerability changed: it holds while any source does.
-func (a *Actor) SetInvulSource(src any, on bool) bool {
-	if a == nil {
-		return false
-	}
-	return a.invul.Set(src, on)
 }
 
 // CanGiveDamage reports whether the owner may inflict damage through this summon.
@@ -347,7 +329,7 @@ func (a *Actor) CriticalRate() float64 {
 func (a *Actor) MoveSpeed() float64 {
 	stance := a.baseMoveSpeed()
 	swamp := a.swampMoveBonus.Load()
-	band := int(a.weightPenalty.Load())
+	band := a.WeightPenalty()
 	return creaturestat.SummonMoveSpeed(summonChain{a}, summonStatActor{a}, stance, swamp, band)
 }
 
@@ -374,13 +356,16 @@ func (a *Actor) baseMoveSpeed() int {
 // hungryHalved reports whether a pet's attack speed should be halved for being
 // under-fed. Servitors have no feeding state and are never halved.
 func (a *Actor) hungryHalved() bool {
-	a.statusMu.RLock()
-	fed, maxMeal := a.fed, a.maxMeal
-	a.statusMu.RUnlock()
-	if !a.isPet || maxMeal <= 0 {
+	if a.pet == nil {
 		return false
 	}
-	return float64(fed) < float64(maxMeal)*a.hungryLimit
+	a.statusMu.RLock()
+	fed, maxMeal := a.pet.fed, a.pet.maxMeal
+	a.statusMu.RUnlock()
+	if maxMeal <= 0 {
+		return false
+	}
+	return float64(fed) < float64(maxMeal)*a.pet.hungryLimit
 }
 
 // PAtkSpd returns this summon's physical attack speed, given baseAtkSpd from

@@ -77,7 +77,7 @@ func SpawnAt(state *world.State, actor *Actor, owner Owner, at location.Location
 	}
 	actor.bindOwner(owner, actor.ownerInv())
 	actor.world = state
-	actor.movement.SetPosition(at)
+	actor.Move().SetPosition(at)
 	state.Spawn(actor, at.X, at.Y, at.Z, heading)
 	state.AddSummon(owner.ObjectID(), actor)
 	actor.EnterZones()

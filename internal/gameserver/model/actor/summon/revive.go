@@ -40,7 +40,7 @@ func (a *Actor) ReviveRestoringExp(power float64) bool {
 	if !a.Dead() {
 		return false
 	}
-	if a.isPet {
+	if a.pet != nil {
 		a.restoreExp(power)
 	}
 	return a.revive()
@@ -78,14 +78,14 @@ func (a *Actor) resurrectOutright(power float64) bool {
 // pet is still dead.
 func (a *Actor) restoreExp(percent float64) {
 	a.statusMu.Lock()
-	if a.expBeforeDeath <= 0 {
+	if a.pet.expBeforeDeath <= 0 {
 		a.statusMu.Unlock()
 		return
 	}
-	if restored := petRestoredExp(a.expBeforeDeath, a.exp, percent); a.exp+restored >= 0 {
-		a.exp += restored
+	if restored := petRestoredExp(a.pet.expBeforeDeath, a.pet.exp, percent); a.pet.exp+restored >= 0 {
+		a.pet.exp += restored
 	}
-	a.expBeforeDeath = 0
+	a.pet.expBeforeDeath = 0
 	leveled := a.refreshGrowthLocked()
 	a.statusMu.Unlock()
 	if leveled {
@@ -126,7 +126,7 @@ func (a *Actor) revive() bool {
 	}
 	a.vitals.mu.Unlock()
 
-	if owner := a.currentOwner(); a.isPet && owner != nil {
+	if owner := a.currentOwner(); a.pet != nil && owner != nil {
 		owner.ClearReviveOffer()
 	}
 	if blessed {
@@ -138,7 +138,7 @@ func (a *Actor) revive() bool {
 	// period after the revive.
 	a.SettleRegen()
 	a.emit(event.Revived{})
-	if a.isPet {
+	if a.pet != nil {
 		a.CancelDecay()
 		a.startLifeTask()
 		if !a.Hungry() {

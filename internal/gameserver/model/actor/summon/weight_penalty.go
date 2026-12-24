@@ -16,26 +16,29 @@ const (
 // InventoryLimit returns how many item stacks a pet may carry; a servitor
 // carries none.
 func (a *Actor) InventoryLimit() int {
-	if a.petConfig == nil {
+	if a.pet == nil || a.pet.config == nil {
 		return 0
 	}
-	return a.petConfig.InventorySlots
+	return a.pet.config.InventorySlots
 }
 
 // WeightLimit returns how much weight a pet may carry right now: its CON-
 // and config-derived base through its weightLimit stat, so a buff raising
 // it takes effect at once. A servitor carries nothing and has no limit.
 func (a *Actor) WeightLimit() int {
-	if !a.isPet || a.petConfig == nil {
+	if a.pet == nil || a.pet.config == nil {
 		return 0
 	}
-	return creaturestat.SummonWeightLimit(summonChain{a}, summonStatActor{a}, a.petConfig.BaseWeightLimit(a.CON()), a.ConditionActor())
+	return creaturestat.SummonWeightLimit(summonChain{a}, summonStatActor{a}, a.pet.config.BaseWeightLimit(a.CON()), a.ConditionActor())
 }
 
 // WeightPenalty returns this summon's current weight-penalty band, 0 when
 // it carries under half its weight limit. A servitor stays at 0.
 func (a *Actor) WeightPenalty() int {
-	return int(a.weightPenalty.Load())
+	if a.pet == nil {
+		return 0
+	}
+	return int(a.pet.weightPenalty.Load())
 }
 
 // refreshWeightPenalty recomputes a pet's weight-penalty band from its
@@ -63,8 +66,8 @@ func (a *Actor) storeWeightPenalty() bool {
 	if inv == nil {
 		return false
 	}
-	a.weightPenaltyMu.Lock()
-	defer a.weightPenaltyMu.Unlock()
+	a.pet.weightPenaltyMu.Lock()
+	defer a.pet.weightPenaltyMu.Unlock()
 	limit := a.WeightLimit()
 	if limit <= 0 {
 		return false
@@ -81,5 +84,5 @@ func (a *Actor) storeWeightPenalty() bool {
 	case ratio < 1:
 		band = weightPenaltyLevel3
 	}
-	return a.weightPenalty.Swap(band) != band
+	return a.pet.weightPenalty.Swap(band) != band
 }
