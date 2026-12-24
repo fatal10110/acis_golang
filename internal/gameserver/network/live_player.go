@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/access"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
@@ -15,7 +16,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/bookmark"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/punish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -102,27 +103,17 @@ type livePlayer struct {
 	// fishing is the player's fishing line and its timers; owned by its
 	// queue. See fishing.go.
 	fishing fishingRun
-	// access is the character's access level, resolved at login and
-	// replaced by setAccessLevel on p's queue; any goroutine reads it
-	// through accessLevel.
-	access atomic.Pointer[admin.AccessLevel]
-	// rank is the access level the access hierarchy ranks p by: the level
-	// of access, or the one a //gmoff window gives back while it is open.
-	// Written with access on p's queue; any goroutine reads it through
-	// rankLevel.
-	rank atomic.Pointer[int]
-	// gmOff is the restore a //gmoff window awaits; owned by p's queue. See
-	// adminGMOff.
-	gmOff *gmOffRestore
+	// rights is the access level p plays under, resolved at login; see
+	// access.Rights for who may read and change it.
+	rights access.Rights
 	// remoteIP is the address the client connected from, set at attach
 	// and read-only after.
 	remoteIP string
 	// teleportMode is how p's move clicks travel; owned by p's queue.
 	teleportMode teleportMode
-	// punishTimer ends the punishment p serves at punishDeadline; both
-	// owned by p's queue. See punishment.go.
-	punishTimer    *sim.Timer
-	punishDeadline time.Time
+	// punishTerm is the running timer of the punishment p serves; owned by
+	// p's queue. See punish.Service.
+	punishTerm punish.Term
 	// siegeRestart is the restart a dead siege attacker waits out, nil for
 	// none; owned by p's queue. See restartpoint.go.
 	siegeRestart *sim.Timer

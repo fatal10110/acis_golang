@@ -505,7 +505,7 @@ func (l *GameClientLink) finishEnterWorld(client *Client, c *player.Character, l
 	l.enterWorldSevenSignsDungeon(live)
 	// A punishment served resumes its timer, and a jailed player outside
 	// the jail is taken back.
-	l.enterWorldPunishment(live)
+	l.punishments.Resume(live)
 	// A game master hears which login modes it is in.
 	sendGMLoginModes(live)
 	// Friends hear of the entry last, just ahead of the reuse timers.
@@ -869,7 +869,7 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	creatureLive.SetQueue(l.queues.NewQueue(fmt.Sprintf("player-%d", c.ObjectID())))
 	access := l.admin.Resolve(c.AccessLevel)
 	live := &livePlayer{Character: c, link: l, session: client.Session.SendFrame, npcs: l.npcs, items: items, shortcuts: shortcut.NewList(shortcuts), visibilitySend: client.Session.SendFrame, log: l.log}
-	live.publishAccess(access, access.Level)
+	live.rights.Grant(access)
 	live.remoteIP = client.Session.remoteIP()
 	delivery.live = live
 	// The restored HP raises its low-HP tutorial event once the restored

@@ -11,8 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
-// shortNamePattern is 1 to 16 ASCII letters or digits: a valid pet name,
-// and the name //set name gives a player.
+// shortNamePattern is 1 to 16 ASCII letters or digits: a valid pet name.
 var shortNamePattern = regexp.MustCompile(`^[A-Za-z0-9]{1,16}$`)
 
 type petNameStore interface {

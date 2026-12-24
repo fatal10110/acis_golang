@@ -147,7 +147,7 @@ func (l *GameClientLink) selectCharacter(ctx context.Context, cs *connState, slo
 	c = fresh
 	chars[slot] = fresh
 	l.clanService().RestoreMembership(c, time.Now())
-	l.applyLoadedAccessLevel(c)
+	l.access.Restore(c)
 	if _, ok := l.templates.Get(c.ClassID()); !ok {
 		l.log.Error().Int("class_id", c.ClassID()).Msg("select character: no template loaded")
 		return selectionStopped

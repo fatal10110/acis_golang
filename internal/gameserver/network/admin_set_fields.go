@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -199,12 +200,14 @@ func (l *GameClientLink) adminSetName(gm *livePlayer, name string, hasName bool)
 // stored before gm is told. The name is checked and stored on gm's
 // connection goroutine, off every queue (deferLookup).
 func (l *GameClientLink) adminRenamePlayer(gm, target *livePlayer, name string) {
-	if !shortNamePattern.MatchString(name) || l.npcNamed(name) {
+	if !l.renames.Allowed(name) {
 		gm.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageIncorrectNameTryAgain))
 		return
 	}
 	gm.deferLookup(func(ctx context.Context) {
-		if !l.renamePlayer(ctx, gm, target, name) {
+		if !l.renames.Rename(ctx, renameTarget{target}, name, func() {
+			sendText(gm, "You successfully set your target's name to "+name+".")
+		}) {
 			onLive(gm, func() {
 				gm.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageIncorrectNameTryAgain))
 			})
@@ -212,126 +215,14 @@ func (l *GameClientLink) adminRenamePlayer(gm, target *livePlayer, name string) 
 	})
 }
 
-// reserveName holds name against character creation and other renames
-// until release is called, reporting false when one of them holds it. A
-// link with no roster creates no characters, so it holds nothing.
-func (l *GameClientLink) reserveName(name string) (release func(), ok bool) {
-	if l.roster == nil {
-		return func() {}, true
-	}
-	return l.roster.ReserveName(name)
-}
+// renameTarget is a player in the world as rename.Service renames it.
+type renameTarget struct{ live *livePlayer }
 
-// npcNamed reports whether an NPC template is named name, matched
-// case-insensitively.
-func (l *GameClientLink) npcNamed(name string) bool {
-	if l.npcs == nil {
-		return false
-	}
-	_, ok := l.npcs.GetByName(name)
-	return ok
-}
-
-// characterNamed reports whether a character is named name. A lookup that
-// cannot answer is logged and counts as named, so the rename is refused.
-func (l *GameClientLink) characterNamed(ctx context.Context, name string) bool {
-	if l.characterEdits == nil {
-		return false
-	}
-	ctx, cancel := context.WithTimeout(ctx, characterLookupTimeout)
-	defer cancel()
-	taken, err := l.characterEdits.NameTaken(ctx, name)
-	if err != nil {
-		l.log.Error().Err(err).Str("name", name).Msg("admin: //set name: check name")
-		return true
-	}
-	return taken
-}
-
-// renamePlayer names target name for gm, here on gm's connection goroutine
-// under ctx: target's name index entry changes on its queue, then its
-// stored name here, then its clan roster row and what it shows on its
-// queue, which tells gm. It reports false when the name is refused: one a
-// character has, one another online player holds, or one it cannot store,
-// which target takes back. The name is held from before the check until
-// the rename is over, so no character creation takes it in between. A
-// target leaving the world before it takes the name drops the rename
-// unrun.
-func (l *GameClientLink) renamePlayer(ctx context.Context, gm, target *livePlayer, name string) bool {
-	release, ok := l.reserveName(name)
-	if !ok {
-		return false
-	}
-	defer release()
-	if l.characterNamed(ctx, name) {
-		return false
-	}
-	var old string
-	reindexed, ran := false, false
-	onQueue(target.Queue(), func() {
-		if target.detached() {
-			return
-		}
-		ran = true
-		old = target.CharacterName()
-		reindexed = l.reindexPlayer(target, name)
-	})
-	switch {
-	case !ran:
-		return true
-	case !reindexed:
-		return false
-	}
-	if !l.storeName(ctx, target.ObjectID(), name) {
-		onQueue(target.Queue(), func() {
-			if !target.detached() && !l.reindexPlayer(target, old) {
-				l.log.Error().Int32("object_id", target.ObjectID()).Str("name", old).Msg("admin: //set name: take back name")
-			}
-		})
-		return false
-	}
-	// Stored, the name is target's even when it left meanwhile.
-	onQueue(target.Queue(), func() {
-		if cl, ok := l.clanService().ClanOf(target.Character); ok {
-			cl.RefreshName(target.ObjectID(), name)
-		}
-		if !target.detached() {
-			l.broadcastCharacterInfo(target)
-			l.storeLive(target)
-		}
-		sendText(gm, "You successfully set your target's name to "+name+".")
-	})
-	return true
-}
-
-// reindexPlayer names live name together with its name index entry,
-// refusing a name another online player holds.
-func (l *GameClientLink) reindexPlayer(live *livePlayer, name string) bool {
-	rename := func() { live.SetName(name) }
-	if l.world == nil {
-		rename()
-		return true
-	}
-	return l.world.RenamePlayer(live.ObjectID(), name, rename)
-}
-
-// storeName writes objectID's stored name now rather than on its
-// persistence lane: character creation looks names up in the database, so
-// the name is taken there before the rename is reported. No save queued on
-// the lane writes the name, so none can undo it. A failed write is logged
-// and reported.
-func (l *GameClientLink) storeName(ctx context.Context, objectID int32, name string) bool {
-	if l.characterEdits == nil {
-		return true
-	}
-	ctx, cancel := context.WithTimeout(ctx, characterWriteTimeout)
-	defer cancel()
-	if err := l.characterEdits.SetName(ctx, objectID, name); err != nil {
-		l.log.Error().Err(err).Int32("object_id", objectID).Str("name", name).Msg("admin: //set name: store name")
-		return false
-	}
-	return true
-}
+func (t renameTarget) Character() *player.Character { return t.live.Character }
+func (t renameTarget) Do(fn func())                 { onQueue(t.live.Queue(), fn) }
+func (t renameTarget) Leaving() bool                { return t.live.detached() }
+func (t renameTarget) Emit(ev event.Event)          { t.live.Emit(ev) }
+func (t renameTarget) Save()                        { t.live.link.storeLive(t.live) }
 
 // adminNPC resolves obj as an NPC: its instance, whose name and title an
 // admin may change, and its NpcInfo view.

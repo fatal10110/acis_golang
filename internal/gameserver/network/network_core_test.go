@@ -1147,6 +1147,15 @@ func TestLivePlayerSessionOnlyEventSet(t *testing.T) {
 		event.CastStopAck{},
 		event.CastFinished{},
 		event.FusionCastersStopRequested{},
+		event.ChatBanStarted{},
+		event.ChatBanLifted{},
+		event.JailTermStarted{},
+		event.JailEntered{},
+		event.JailLeft{},
+		event.PunishmentResumed{},
+		event.ObservationInterrupted{},
+		event.JailMoveRequested{},
+		event.AccessRestored{},
 	}
 	for _, ev := range sessionOnlyEvents {
 		if !sessionOnly(ev) {
