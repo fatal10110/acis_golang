@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // hostileNPCSpawn is the fixed spawn point every fixture NPC uses: inside
@@ -324,7 +325,7 @@ func (s *Server) SpawnAttackingHostileNPCTemplate(t *testing.T, tmpl *npc.Templa
 	signal := &attackFinishedSignal{finished: make(chan struct{}, 1), chance: s.castEffects.Chance}
 	attackCtl := attack.New(actorRef, signal, nil)
 	hostile := s.spawnHostile(t, tmpl, at, attackCtl)
-	actorRef.CreatureActor = hostile
+	actorRef.hostileActor = hostile
 	signal.hostile = hostile
 	// A deterministic zero roll always lands (Missed's rate is never
 	// negative) so DoAttack's swing reliably deals damage instead of
@@ -343,7 +344,17 @@ type movingHostileStatRef struct{ effect.StatOwner }
 // for the attack.Controller constructed before the NPC itself exists (the
 // controller needs an actor at construction; the NPC needs the controller
 // at construction). Shared by the moving and stationary attacking fixtures.
-type hostileActorRef struct{ attack.CreatureActor }
+type hostileActorRef struct{ hostileActor }
+
+// hostileActor is what hostileActorRef forwards: the attack controller's
+// owner, and the reactions a skill cast back at the ref calls, as
+// production's ref does.
+type hostileActor interface {
+	attack.CreatureActor
+	RecordAttacker(attacker attackable.Combatant)
+	NotifyAttacked(attacker attackable.Combatant)
+	SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
+}
 
 type movingHostileLocatedRef struct{ move.Actor }
 
@@ -471,7 +482,7 @@ func (s *Server) spawnMovingHostileInstance(t *testing.T, inst *npc.Instance, at
 	hostile.SetMaxGeoPathFailCount(s.maxGeoPathFail)
 	s.installZones(hostile)
 	locRef.Actor = hostile
-	actorRef.CreatureActor = hostile
+	actorRef.hostileActor = hostile
 	statRef.StatOwner = hostile
 	control.hostile, control.move = hostile, moveCtl
 	s.hostileControls.Store(hostile, control)

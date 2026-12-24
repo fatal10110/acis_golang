@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/rs/zerolog"
 )
 
@@ -78,8 +79,18 @@ func (r *locatedRef) Knows(target attackable.Combatant) bool {
 	return !ok || actor.Knows(target)
 }
 
+// hostileActor is what creatureActorRef forwards. The ref is the attacker the
+// creatures this NPC hits hold on to, so next to what the attack controller
+// reads it carries the NPC's reactions to an offensive skill cast back at it.
+type hostileActor interface {
+	attack.CreatureActor
+	RecordAttacker(attacker attackable.Combatant)
+	NotifyAttacked(attacker attackable.Combatant)
+	SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
+}
+
 type (
-	creatureActorRef struct{ attack.CreatureActor }
+	creatureActorRef struct{ hostileActor }
 	statOwnerRef     struct{ effect.StatOwner }
 )
 
@@ -266,7 +277,7 @@ func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *
 	hostile.SetZones(zones)
 
 	locRef.Actor = hostile
-	actorRef.CreatureActor = hostile
+	actorRef.hostileActor = hostile
 	statRef.StatOwner = hostile
 
 	walkerRef := &w.walker

@@ -320,7 +320,7 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
   `summon/live_lifecycle.go`, `ai/summon.go`) keep one ticker goroutine each, but a tick fans out
   `actor.Queue().Post(actor.Tick)` instead of calling the actor inline; summon ticks post to the
   owner's queue; registries keep their container mutex.
-- Login-link reader (`network/loginlink.go:132`) posts to the affected client's queue or stays on
+- Login-link reader (`loginlink/link.go`) posts to the affected client's queue or stays on
   `Client.mu` (pre-world state only).
 - Composition root: `cmd/gameserver/tasks.go` (`startTicker`), `cmd/gameserver/network.go`,
   `internal/gameservertest/boot.go` (mode selectable per run: `sim.Inline` or a real `Pool`).

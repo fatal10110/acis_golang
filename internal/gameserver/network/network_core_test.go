@@ -65,7 +65,7 @@ func TestGameClientLinkCipherDisabledKeepsAuthFailureCleartext(t *testing.T) {
 
 	gameLink := newBareGameClientLink(t, GameClientLinkConfig{
 		Flow:      CharacterFlowConfig{NoCipher: true},
-		LoginLink: func() *LoginLink { return nil },
+		LoginLink: func() LoginLink { return nil },
 		Log:       zerolog.Nop(),
 	})
 	done := make(chan struct{})

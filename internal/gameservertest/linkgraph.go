@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 
 	"github.com/rs/zerolog"
@@ -59,13 +60,13 @@ type bootLink struct {
 	// before the link and the game client link exist; each reaches them
 	// through a pointer published once they do, as production's link holder
 	// does. loginLinkDown makes the game server see no login server link.
-	linked        atomic.Pointer[network.LoginLink]
+	linked        app.LoginLinks
 	kicks         atomic.Pointer[network.GameClientLink]
 	loginLinkDown *atomic.Bool
 
 	// Set as the graph builds.
-	loginLink    *network.LoginLink
-	handlers     network.LoginLinkHandlers
+	loginLink    *loginlink.Link
+	handlers     loginlink.Handlers
 	countdown    *shutdown.Countdown
 	cfg          network.GameClientLinkConfig
 	quests       *questBoot
@@ -88,7 +89,7 @@ func (b *bootLink) configSeam() fx.Option {
 // config builds the link's configuration from the graph's values v and the
 // login status and shutdown the login side provides (taking them makes the
 // login link dial first).
-func (b *bootLink) config(v graphValues, status *network.LoginStatus, countdown *shutdown.Countdown) network.GameClientLinkConfig {
+func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *shutdown.Countdown) network.GameClientLinkConfig {
 	t, o, db, ids, itemTemplates := b.t, b.o, b.db, b.ids, b.itemTemplates
 	validator, state, levels := v.Sessions, v.State, v.Data.Levels
 	chars, items, shortcuts, hennas := v.Characters, v.Items, v.Shortcuts, v.Hennas
@@ -344,8 +345,8 @@ func (b *bootLink) seams() fx.Option {
 }
 
 // loginServerAuth is the identity this game server registers with.
-func loginServerAuth() network.LoginServerAuth {
-	return network.LoginServerAuth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+func loginServerAuth() loginlink.Auth {
+	return loginlink.Auth{ServerID: 1, HexID: HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
 }
 
 // loginLinkSeam dials the login server this Boot started, as the game
@@ -354,9 +355,9 @@ func loginServerAuth() network.LoginServerAuth {
 // countdown's decoration takes the status, so it runs second.
 func (b *bootLink) loginLinkSeam() fx.Option {
 	return fx.Decorate(
-		func(validator *network.SessionValidator, exec app.Executor, state *world.State) (*network.LoginStatus, error) {
-			b.handlers = network.LoginLinkHandlers{
-				PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.Load, zerolog.Nop())),
+		func(validator *network.SessionValidator, exec app.Executor, state *world.State) (*loginlink.Status, error) {
+			b.handlers = loginlink.Handlers{
+				PlayerAuthResponse: b.shutdown.authResponse(network.PlayerAuthAnswers(validator, b.linked.ForClients, zerolog.Nop())),
 				KickPlayer: func(account string) {
 					if gcl := b.kicks.Load(); gcl != nil {
 						gcl.KickPlayer(account)
@@ -367,33 +368,33 @@ func (b *bootLink) loginLinkSeam() fx.Option {
 					}
 				},
 			}
-			loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
+			loginLink, err := loginlink.Dial(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
 			if err != nil {
-				return nil, fmt.Errorf("DialLoginLink: %w", err)
+				return nil, fmt.Errorf("loginlink.Dial: %w", err)
 			}
-			b.linked.Store(loginLink)
+			b.linked.Set(loginLink)
 			b.loginLink = loginLink
-			var status *network.LoginStatus
+			var status *loginlink.Status
 			status, b.countdown = b.shutdown.wire(loginLink, 300, exec.(*queues), network.NewShutdownNotices(state), b.o.log)
 			return status, nil
 		},
-		func(*network.LoginStatus) *shutdown.Countdown { return b.countdown },
+		func(*loginlink.Status) *shutdown.Countdown { return b.countdown },
 	)
 }
 
 // loginLinkFunc is the login link the game client link's handlers reach: the
 // dialed one, none while loginLinkDown is set.
-func (b *bootLink) loginLinkFunc() *network.LoginLink {
+func (b *bootLink) loginLinkFunc() network.LoginLink {
 	if b.loginLinkDown.Load() {
 		return nil
 	}
-	return b.linked.Load()
+	return b.linked.ForClients()
 }
 
 // relink is Server.RelinkLogin over the registry of the login server.
 func (b *bootLink) relink(tb testing.TB, servers *manager.ServerRegistry, inGame []string) {
 	tb.Helper()
-	_ = b.linked.Load().Close()
+	_ = b.linked.Get().Close()
 	// The login server ends the old registration from its own goroutine,
 	// and refuses a second one until it has.
 	for deadline := time.Now().Add(loginLinkSyncWait); ; time.Sleep(time.Millisecond) {
@@ -404,15 +405,15 @@ func (b *bootLink) relink(tb testing.TB, servers *manager.ServerRegistry, inGame
 			tb.Fatal("login server still holds the closed link")
 		}
 	}
-	loginLink, err := network.DialLoginLink(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
+	loginLink, err := loginlink.Dial(context.Background(), b.loginAddr, loginServerAuth(), b.handlers, zerolog.Nop())
 	if err != nil {
-		tb.Fatalf("DialLoginLink: %v", err)
+		tb.Fatalf("loginlink.Dial: %v", err)
 	}
 	tb.Cleanup(func() { _ = loginLink.Close() })
 	if err := loginLink.SendPlayerInGame(inGame); err != nil {
 		tb.Fatalf("SendPlayerInGame: %v", err)
 	}
-	b.linked.Store(loginLink)
+	b.linked.Set(loginLink)
 	b.shutdown.relink(loginLink)
 }
 

@@ -35,9 +35,3 @@ func (h *Hostile) IsPet() bool                          { return false }
 // ClanGroups are the template's clan tags, which CLAN-targeted skills match
 // between NPCs.
 func (h *Hostile) ClanGroups() []string { return h.Instance.Template.Clans }
-
-// A hostile NPC holds no resurrection, siege or festival standing.
-func (h *Hostile) ReviveOffer() (pending, forPet bool) { return false, false }
-func (h *Hostile) InSiegeZone() bool                   { return false }
-func (h *Hostile) SiegeState() int32                   { return 0 }
-func (h *Hostile) FestivalParticipant() bool           { return false }

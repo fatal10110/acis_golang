@@ -10,10 +10,12 @@ import (
 
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
 	gamecipher "github.com/fatal10110/acis_golang/shared/cipher"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -356,16 +358,16 @@ func TestFailedSelectionRestoreClosesWithServerClose(t *testing.T) {
 // TestRejectedAuthLoginClosesWithServerClose pins the login server's
 // rejection of an AuthLogin: AuthLoginFail, then ServerClose, then EOF.
 func TestRejectedAuthLoginClosesWithServerClose(t *testing.T) {
-	loginAddr, servers, _ := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	loginAddr, servers, _ := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 	validator := NewSessionValidator()
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	loginLink, err := DialLoginLink(context.Background(), loginAddr, auth, LoginLinkHandlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
+	auth := loginlink.Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	loginLink, err := loginlink.Dial(context.Background(), loginAddr, auth, loginlink.Handlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	t.Cleanup(func() { loginLink.Close() })
-	addr, _, _, _ := newTestGameClientLink(t, func() *LoginLink { return loginLink }, validator)
+	addr, _, _, _ := newTestGameClientLink(t, func() LoginLink { return loginLink }, validator)
 
 	c := testsupport.Dial(t, addr)
 	c.SendProtocolVersion(746)
@@ -435,18 +437,18 @@ func newLinkedGameClientEnterWorld(t *testing.T) (*testsupport.ScriptedClient, *
 // to the same world state.
 func twoClientServer(t *testing.T) (addr string, chars *gamesql.CharacterStore, state *world.State) {
 	t.Helper()
-	loginAddr, servers, sessions := newTestLoginServer(t, false)
-	servers.Register(1, testHexID)
+	loginAddr, servers, sessions := linkserver.Start(t, false)
+	servers.Register(1, linkserver.HexID)
 
 	validator := NewSessionValidator()
-	auth := LoginServerAuth{ServerID: 1, HexID: testHexID, HostName: "*", Port: 7777, MaxPlayers: 300}
-	loginLink, err := DialLoginLink(context.Background(), loginAddr, auth, LoginLinkHandlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
+	auth := loginlink.Auth{ServerID: 1, HexID: linkserver.HexID, HostName: "*", Port: 7777, MaxPlayers: 300}
+	loginLink, err := loginlink.Dial(context.Background(), loginAddr, auth, loginlink.Handlers{PlayerAuthResponse: validator.Resolve}, zerolog.Nop())
 	if err != nil {
-		t.Fatalf("DialLoginLink: %v", err)
+		t.Fatalf("loginlink.Dial: %v", err)
 	}
 	t.Cleanup(func() { loginLink.Close() })
 
-	addr, chars, _, _, state = newTestGameClientLinkWithSkillsShortcutsAndLog(t, func() *LoginLink { return loginLink }, validator, nil, zerolog.Nop())
+	addr, chars, _, _, state = newTestGameClientLinkWithSkillsShortcutsAndLog(t, func() LoginLink { return loginLink }, validator, nil, zerolog.Nop())
 	sessions.Put("player1", link.SessionKey{LoginKey1: 11, LoginKey2: 22, PlayKey1: 33, PlayKey2: 44}, 1)
 	return addr, chars, state
 }

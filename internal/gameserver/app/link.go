@@ -21,6 +21,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
+	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
@@ -139,7 +140,7 @@ type LinkDeps struct {
 	ItemLog          ItemLog
 	ChatLog          ChatLog
 	Reloads          network.DataReloads
-	LoginStatus      *network.LoginStatus
+	LoginStatus      *loginlink.Status
 	Shutdown         *shutdown.Countdown
 }
 
@@ -153,7 +154,7 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Summoning:     d.summoningConfig(),
 		Enchanting:    network.EnchantingConfig{ArmorSets: d.Data.ArmorSets},
 		Effects:       d.EffectEnv,
-		LoginLink:     d.Links.Get,
+		LoginLink:     d.Links.ForClients,
 		Roster:        d.Roster,
 		Subclasses:    d.Subclasses,
 		Recipes:       d.Data.Recipes,

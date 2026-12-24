@@ -3,6 +3,7 @@ package item
 import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -62,6 +63,27 @@ type TargetCast struct {
 	CtrlForces bool
 }
 
+// keyTarget is an actor a key can tell for a chest: Chest reports one a key
+// may open, and Interacted whether an unlock attempt has claimed it already.
+type keyTarget interface {
+	skilltarget.Actor
+	Chest() bool
+	Interacted() bool
+}
+
+// beastTarget is an actor that reports whether a beast spice may feed it.
+type beastTarget interface {
+	skilltarget.Actor
+	FeedableBeast() bool
+}
+
+// Hostile NPCs are the only kind either interface may match; every other
+// kind is an invalid target.
+var (
+	_ keyTarget   = (*npc.Hostile)(nil)
+	_ beastTarget = (*npc.Hostile)(nil)
+)
+
 // ResolveTargetCast decides a key, soul crystal or beast spice use by user
 // against the user's current target. Each item checks its target itself
 // before any of its skills reaches the cast pipeline.
@@ -90,7 +112,7 @@ func resolveKey(tmpl *modelitem.Template, user TargetCastUser, defs actorcast.De
 	if user.MovementDisabled() || user.MoveSpeed() == 0 {
 		return TargetCast{Handled: true, Refusal: TargetCastSilent}
 	}
-	chest, ok := user.Target().(skilltarget.Actor)
+	chest, ok := user.Target().(keyTarget)
 	if !ok || !chest.Chest() || chest.Dead() || chest.Interacted() {
 		return TargetCast{Handled: true, Refusal: TargetCastInvalidTarget}
 	}
@@ -125,7 +147,7 @@ func resolveSoulCrystal(tmpl *modelitem.Template, user TargetCastUser, defs acto
 // resolveBeastSpice casts the spice's first skill on a FeedableBeast
 // target.
 func resolveBeastSpice(tmpl *modelitem.Template, user TargetCastUser, defs actorcast.Definitions) TargetCast {
-	beast, ok := user.Target().(skilltarget.Actor)
+	beast, ok := user.Target().(beastTarget)
 	if !ok || !beast.FeedableBeast() {
 		return TargetCast{Handled: true, Refusal: TargetCastInvalidTarget}
 	}

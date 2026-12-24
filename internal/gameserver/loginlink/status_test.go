@@ -1,4 +1,4 @@
-package network
+package loginlink
 
 import (
 	"testing"
@@ -11,10 +11,10 @@ import (
 // rather than a down listing the server had before it lost its link.
 func TestLoginStatusRegistration(t *testing.T) {
 	var sent []link.ServerStatus
-	s := NewLoginStatus(true, 100, func(st link.ServerStatus) { sent = append(sent, st) })
+	s := NewStatus(true, 100, func(st link.ServerStatus) { sent = append(sent, st) })
 	check := func(step string, wantStatus link.ServerType, wantMax int32) {
 		t.Helper()
-		auth := s.Auth(LoginServerAuth{ServerID: 3})
+		auth := s.Auth(Auth{ServerID: 3})
 		if auth.ServerID != 3 || auth.MaxPlayers != wantMax || auth.InitialStatus.Status == nil || *auth.InitialStatus.Status != wantStatus {
 			t.Fatalf("%s: auth = %+v, want server 3 capped at %d registering as %v", step, auth, wantMax, wantStatus)
 		}

@@ -150,7 +150,7 @@ The goroutines in a running game server:
 | Worker | one per CPU core | run actor queue tasks | `sim/pool.go` |
 | Ticker | one per periodic system | regular jobs: regeneration, AI, decay, autosave, ... | `commons/scheduler` |
 | Persistence lane | five | write to the database | `persist/worker.go` |
-| Login link | one | talk to the login server | `network/loginlink.go` |
+| Login link | one | talk to the login server | `loginlink/link.go` |
 
 ## Saving data
 

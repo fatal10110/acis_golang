@@ -188,7 +188,7 @@ var errNoLoginLink = errors.New("no login server link")
 // server admitted account on this link and so applies the request; any
 // other it may refuse (#5480).
 func (l *GameClientLink) sendAccountAccessLevel(account string, level int32) (admitted bool, err error) {
-	var link *LoginLink
+	var link LoginLink
 	if l.loginLink != nil {
 		link = l.loginLink()
 	}
