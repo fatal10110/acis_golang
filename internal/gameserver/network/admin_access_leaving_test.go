@@ -80,7 +80,7 @@ func TestAdminBanOfLeavingPlayerIsStored(t *testing.T) {
 			gm.SetName("GM")
 			// The GM may grant the level it plays under (#5155).
 			gmAccess := levels.Resolve(1)
-			gm.access.Store(&gmAccess)
+			gm.rights.Grant(gmAccess)
 			target := newTestLivePlayer(t, 2, &testsupport.FrameCapture{})
 			target.SetName("Leaver")
 			target.SetTitle("Away")

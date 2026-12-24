@@ -168,6 +168,7 @@ func (p *livePlayer) Emit(ev event.Event) {
 	case p.emitScriptEvent(ev):
 	case p.emitHitFeedbackEvent(ev):
 	case p.emitRequestEvent(ev):
+	case p.emitPunishmentEvent(ev):
 	case p.emitActionEndEvent(ev):
 	}
 }
@@ -340,6 +341,8 @@ func (p *livePlayer) emitStatusEvent(ev event.Event) bool {
 		live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
 	case event.CubicsChanged, event.CharacterInfoChanged:
 		l.broadcastCharacterInfo(live)
+	case event.AccessRestored:
+		sendText(live, "Your previous access level has been rehabilitated.")
 	case event.SkillListChanged:
 		live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
 	case event.AutoShotEnded:
