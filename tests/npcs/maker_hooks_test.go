@@ -10,8 +10,8 @@ import (
 
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/rs/zerolog"
 )
@@ -40,7 +40,7 @@ const hooksSpawnlist = `<?xml version="1.0" encoding="utf-8"?>
 type hooksProbe struct {
 	mu sync.Mutex
 	// group is the probe npcmaker as its start hook was handed it.
-	group spawn.Group
+	group npcmaker.Group
 	// spawnAliases are the aliases the start hook read off every spawn, in
 	// declaration order; createdAliases the alias the created hook read for
 	// each NPC entering the world, in creation order.

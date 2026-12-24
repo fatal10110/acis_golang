@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/rs/zerolog"
@@ -63,12 +64,12 @@ func mopsTemplates() *npc.Table {
 // was handed it.
 type mopsGroups struct {
 	mu     sync.Mutex
-	groups map[string]spawn.Group
+	groups map[string]npcmaker.Group
 	// deleted counts the maker hooks run for an NPC leaving the world.
 	deleted atomic.Int32
 }
 
-func (m *mopsGroups) group(t *testing.T, name string) spawn.Group {
+func (m *mopsGroups) group(t *testing.T, name string) npcmaker.Group {
 	t.Helper()
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -83,7 +84,7 @@ func (m *mopsGroups) group(t *testing.T, name string) spawn.Group {
 // total whenever its group starts; mops_idle_maker never spawns on its own.
 // Both keep the group they start with, and count their NPCs leaving.
 func (m *mopsGroups) makers() script.MakerCatalog {
-	keep := func(g spawn.Group) {
+	keep := func(g npcmaker.Group) {
 		m.mu.Lock()
 		m.groups[g.Maker().Name] = g
 		m.mu.Unlock()
@@ -178,7 +179,7 @@ func bootMops(t *testing.T, opts ...gameservertest.Option) *mopsWorld {
 	if err != nil {
 		t.Fatalf("load spawnlist: %v", err)
 	}
-	w := &mopsWorld{templates: mopsTemplates(), groups: &mopsGroups{groups: map[string]spawn.Group{}}, events: &mopsEvents{}}
+	w := &mopsWorld{templates: mopsTemplates(), groups: &mopsGroups{groups: map[string]npcmaker.Group{}}, events: &mopsEvents{}}
 	kinds := map[int32]script.NPCKind{mopsGuardID: script.KindHostile, mopsKeeperID: script.KindHostile}
 	w.srv = gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithNPCs(w.templates),
