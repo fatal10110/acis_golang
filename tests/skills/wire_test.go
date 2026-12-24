@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -93,14 +94,8 @@ func encodeRequestExEnchantSkill(skillID, level int32) []byte {
 // flow's frames from a quiet stream.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(encodeRequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo (%#x)", reply[0], serverpackets.OpcodeSSQInfo)
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected (%#x)", reply[0], serverpackets.OpcodeCharSelected)
-	}
-	c.Send(encodeEnterWorld())
+	flow.SelectCharacter(t, c)
+	c.Send(clientwire.EnterWorld())
 	frames := readEnterWorldBurst(t, c)
 	drainUntilQuiet(t, c)
 	return frames
@@ -167,23 +162,10 @@ func startInWorldAmongPlayers(t *testing.T, c *testsupport.ScriptedClient) [][]b
 // its frames in wire order.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	return readFrameSequence(t, c, want)
+	frames, _ := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
+	})
+	return frames
 }
 
 // readEnterWorldBurstWithRestoredBuff consumes the EnterWorld burst for a
@@ -228,36 +210,11 @@ func readFrameSequence(t *testing.T, c *testsupport.ScriptedClient, want []byte)
 	return frames
 }
 
-// drainUntilQuiet consumes every frame the server has queued to the client
-// once it has caught up.
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
-// assertStaticSystemMessage asserts frame is a parameterless SystemMessage
-// with the given message id.
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "SystemMessage")
-	r := wire.NewReader(frame[1:])
-	if got := r.ReadInt32(); got != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", got, messageID)
-	}
-	if got := r.ReadInt32(); got != 0 {
-		t.Fatalf("system message params = %d, want 0", got)
-	}
-	if err := r.Err(); err != nil {
-		t.Fatalf("read SystemMessage: %v", err)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 // assertSystemMessageSkillFrame asserts a SystemMessage carrying one
 // skill-name parameter.

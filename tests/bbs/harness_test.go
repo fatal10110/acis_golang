@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -92,16 +93,8 @@ func (p *pair) enterAll(t *testing.T) {
 // the whole login burst up to the server going quiet.
 func enterWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	w := wire.NewPacketWriter(clientpackets.OpcodeRequestGameStart)
-	w.WriteInt32(0)
-	w.WriteUint16(0)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	w.WriteInt32(0)
-	c.Send(w.Bytes())
-	assertOpcode(t, c.Read(), serverpackets.OpcodeSSQInfo, "SSQInfo")
-	assertOpcode(t, c.Read(), serverpackets.OpcodeCharSelected, "CharSelected")
-	c.Send(wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes())
+	flow.SelectCharacter(t, c)
+	c.Send(clientwire.EnterWorld())
 	return drainFrames(t, c)
 }
 
@@ -159,12 +152,7 @@ func write(t *testing.T, c *testsupport.ScriptedClient, url string, args ...stri
 	return drainFrames(t, c)
 }
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 func opcodes(frames [][]byte) []byte {
 	out := make([]byte, len(frames))
@@ -174,12 +162,7 @@ func opcodes(frames [][]byte) []byte {
 	return out
 }
 
-func assertOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertOpcode = flow.AssertFrameOpcode
 
 func assertSilent(t *testing.T, c *testsupport.ScriptedClient, what string) {
 	t.Helper()

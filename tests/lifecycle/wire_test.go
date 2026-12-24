@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -63,12 +64,7 @@ func destroyStack(t *testing.T, c *testsupport.ScriptedClient, objectID, count i
 	}
 }
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
 // equipNoiseOpcodes are the grade/expertise-penalty packets an equip or
 // unequip of graded gear may legitimately emit ahead of its UserInfo.
@@ -104,60 +100,28 @@ func readSkippingEquipNoise(t *testing.T, c *testsupport.ScriptedClient, what st
 	return nil
 }
 
+// readEnterWorldBurst consumes the EnterWorld reply burst and returns its
+// frames in wire order.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	frames := make([][]byte, 0, len(want))
-	for i, opcode := range want {
-		frame := c.Read()
+	frames, _ := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
 		// A client that already knows another player receives that player's
 		// CharInfo ahead of its own burst, and a client entering sight of a
-		// restored ground item receives its SpawnItem; skip such leading
-		// spawn frames.
-		for i == 0 && (frame[0] == serverpackets.OpcodeCharInfo || frame[0] == serverpackets.OpcodeRelationChanged || frame[0] == serverpackets.OpcodeSpawnItem) {
-			frame = c.Read()
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		frames = append(frames, frame)
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged, serverpackets.OpcodeSpawnItem)
-		}
-	}
+		// restored ground item receives its SpawnItem.
+		Skip: []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged, serverpackets.OpcodeSpawnItem},
+	})
 	return frames
 }
 
-// drainUntilQuiet consumes every frame the server has queued to the client
-// once it has caught up.
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
 // startInWorld selects slot 0 and enters the world, returning the EnterWorld
 // burst frames and draining every trailing frame so callers read their own
 // flow's frames from a quiet stream.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeSSQInfo, "game start SSQInfo")
-	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeCharSelected, "game start CharSelected")
+	flow.SelectCharacter(t, c)
 	c.Send(clientwire.EnterWorld())
 	frames := readEnterWorldBurst(t, c)
 	drainUntilQuiet(t, c)

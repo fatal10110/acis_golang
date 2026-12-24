@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -102,13 +103,7 @@ func encodeMoveBackwardToLocation(targetX, targetY, targetZ, originX, originY, o
 // ignore the result.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo (%#x)", reply[0], serverpackets.OpcodeSSQInfo)
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected (%#x)", reply[0], serverpackets.OpcodeCharSelected)
-	}
+	flow.SelectCharacter(t, c)
 	c.Send(clientwire.EnterWorld())
 	frames := readEnterWorldBurst(t, c)
 	drainUntilQuiet(t, c)
@@ -168,61 +163,26 @@ func readSkippingEquipNoise(t *testing.T, c *testsupport.ScriptedClient, what st
 // frame.
 const enterWorldBurstItemList = 10
 
+// readEnterWorldBurst consumes the EnterWorld reply burst and returns its
+// frames in wire order.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	frames := make([][]byte, 0, len(want))
-	for i, opcode := range want {
-		frame := c.Read()
+	frames, _ := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
+		// A client carrying weighted items receives the login weight refresh,
+		// and a weight penalty band's UserInfo/EtcStatusUpdate, between
+		// UserInfo and ItemList.
+		WeightRefresh: gameservertest.ReadLoginWeightRefresh,
 		// A client that already knows another player receives that player's
-		// CharInfo ahead of its own burst; skip those leading spawn frames.
-		for i == 0 && (frame[0] == serverpackets.OpcodeCharInfo || frame[0] == serverpackets.OpcodeRelationChanged) {
-			frame = c.Read()
-		}
-		// A client carrying weighted items receives the login weight refresh
-		// between UserInfo and ItemList, never ahead of the burst.
-		if opcode == serverpackets.OpcodeItemList {
-			frame = gameservertest.ReadLoginWeightRefresh(t, c, frame)
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		frames = append(frames, frame)
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged)
-		}
-	}
+		// CharInfo ahead of its own burst.
+		Skip: []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged},
+	})
 	return frames
 }
 
-// drainUntilQuiet consumes every frame the server has queued to the client
-// once it has caught up.
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
 // itemListEntry is one row inside ItemList.
 type itemListEntry struct {
@@ -345,22 +305,7 @@ func findInventoryUpdate(t *testing.T, frames [][]byte, objectID int32) inventor
 	return inventoryEntry{}
 }
 
-// assertStaticSystemMessage asserts frame is a parameterless SystemMessage
-// with the given message id.
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "SystemMessage")
-	if len(frame) != 9 {
-		t.Fatalf("SystemMessage frame = %x, want a static 9-byte frame", frame)
-	}
-	r := wire.NewReader(frame[1:])
-	if got := r.ReadInt32(); got != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", got, messageID)
-	}
-	if got := r.ReadInt32(); got != 0 {
-		t.Fatalf("system message params = %d, want 0", got)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 // systemMessageID returns the message id of a SystemMessage frame without
 // asserting its parameter shape.

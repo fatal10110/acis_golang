@@ -10,7 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
-	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -52,12 +52,7 @@ func encodeRequestShortCutDel(slot int32) []byte {
 	return w.Bytes()
 }
 
-// drainQuiet reads every frame the server has queued to the client once it
-// has caught up.
-func drainQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainQuiet = flow.DrainFrames
 
 // shortCutInitEntry is one parsed ShortCutInit row.
 type shortCutInitEntry struct {

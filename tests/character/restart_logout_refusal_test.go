@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -21,15 +22,7 @@ func enterWorld(t *testing.T, c *testsupport.ScriptedClient) {
 	readEnterWorldBurst(t, c)
 }
 
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	if frame[0] != serverpackets.OpcodeSystemMessage {
-		t.Fatalf("opcode = %#x, want SystemMessage (%#x)", frame[0], serverpackets.OpcodeSystemMessage)
-	}
-	if got := wire.NewReader(frame[1:]).ReadInt32(); got != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", got, messageID)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 // TestEnchantSelectionBlocksRestartAndLogout pins that a selected enchant
 // scroll refuses both restart (RestartResponse(false), no message) and
