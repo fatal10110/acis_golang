@@ -1,7 +1,7 @@
 package script
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
 )
 
@@ -40,7 +40,7 @@ func (m *Maker) Castle(id int32) *Castle {
 // the new status, after the makers registered before it, on the goroutine
 // that changed it. A castle whose siege the server does not run registers
 // nothing.
-func (c *Castle) AddMakerEvent(m *Maker, g spawn.Group) {
+func (c *Castle) AddMakerEvent(m *Maker, g npcmaker.Group) {
 	if c.siege == nil {
 		return
 	}

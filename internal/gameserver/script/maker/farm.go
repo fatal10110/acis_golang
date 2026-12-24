@@ -3,8 +3,8 @@ package maker
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Farm is the maker of a contested hall's farm: at start its first spawn
@@ -51,7 +51,7 @@ func Farm() script.Maker {
 
 // fillFarmSpawn brings ms up to its total, an NPC out of the world back
 // before a new one.
-func fillFarmSpawn(ms spawn.GroupSpawn) {
+func fillFarmSpawn(ms npcmaker.GroupSpawn) {
 	for range ms.Total() - ms.Spawned() {
 		if ms.Decayed() > 0 {
 			ms.Respawn()
@@ -66,7 +66,7 @@ func fillFarmSpawn(ms spawn.GroupSpawn) {
 // respawn still ahead stays away; a dead row whose respawn has passed, or
 // one never saved, comes alive without an NPC. Any other spawn places
 // nothing.
-func spawnLiveRow(ms spawn.GroupSpawn) {
+func spawnLiveRow(ms npcmaker.GroupSpawn) {
 	if ms.Total()-ms.Spawned() <= 0 || !ms.Persisted() || ms.CheckDead() {
 		return
 	}

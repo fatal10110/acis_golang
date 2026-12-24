@@ -11,8 +11,8 @@ import (
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/rs/zerolog"
@@ -53,7 +53,7 @@ const doorWatchSpawnlist = `<?xml version="1.0" encoding="utf-8"?>
 type doorWatch struct {
 	mu     sync.Mutex
 	makers map[string]*script.Maker
-	groups map[string]spawn.Group
+	groups map[string]npcmaker.Group
 	found  map[string]bool
 	events []doorWatchEvent
 }
@@ -128,7 +128,7 @@ func TestMakerDoorEventFollowsTheDoor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load spawnlist: %v", err)
 	}
-	watch := &doorWatch{makers: map[string]*script.Maker{}, groups: map[string]spawn.Group{}, found: map[string]bool{}}
+	watch := &doorWatch{makers: map[string]*script.Maker{}, groups: map[string]npcmaker.Group{}, found: map[string]bool{}}
 	w := bootFolkWorld(t, map[string]string{},
 		gameservertest.WithDoors(makerGate()),
 		gameservertest.WithNPCs(npc.NewTable([]*npc.Template{spawnMonster(doorWatchNpcID, "Gate Watcher")})),

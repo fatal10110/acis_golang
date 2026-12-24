@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
@@ -16,11 +17,11 @@ import (
 
 // FindSpawn returns the first spawn, in list order across every npcmaker,
 // whose NPC template has alias, ignoring case; nil when none has.
-func (g *makerGroup) FindSpawn(alias string) spawn.GroupSpawn { return g.findSpawn(alias, nil) }
+func (g *makerGroup) FindSpawn(alias string) npcmaker.GroupSpawn { return g.findSpawn(alias, nil) }
 
 // findSpawn is FindSpawn for a hook running in scope; a nil scope for
 // none.
-func (g *makerGroup) findSpawn(alias string, scope *hookScope) spawn.GroupSpawn {
+func (g *makerGroup) findSpawn(alias string, scope *hookScope) npcmaker.GroupSpawn {
 	if s, ok := g.n.findGroupSpawn(func(t *npc.Template) bool { return strings.EqualFold(t.Alias, alias) }); ok {
 		s.scope = scope
 		return s
@@ -158,7 +159,7 @@ func (s groupSpawn) DrawSpawnLocation() (spawn.Position, bool) {
 	return s.g.n.pickSpawnPosition(s.g.def, s.Entry())
 }
 
-func (s groupSpawn) FirstNPC() spawn.GroupNPC {
+func (s groupSpawn) FirstNPC() npcmaker.GroupNPC {
 	if npcs := s.NPCs(); len(npcs) > 0 {
 		return npcs[0]
 	}

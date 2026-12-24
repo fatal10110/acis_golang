@@ -1,8 +1,8 @@
 package maker
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // CloseDoor is the maker whose NPCs live while a door is closed: at start
@@ -70,7 +70,7 @@ func (c *enabledMemo) set(v bool) { c.cell.Set("enabled", v) }
 
 // fillToMaximum fills every spawn of g up to its total, one NPC at a time
 // while the group is under its maximum.
-func fillToMaximum(g spawn.Group) {
+func fillToMaximum(g npcmaker.Group) {
 	for _, ms := range g.Spawns() {
 		for range ms.Total() - ms.Spawned() {
 			if g.Maker().MaximumNPCs-g.Alive() > 0 {

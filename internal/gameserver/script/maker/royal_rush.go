@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Name of the timer the maker both starts and handles.
@@ -91,7 +92,7 @@ func RoyalReqNext() script.Maker {
 
 // sendNextMaker runs the maker script event name on the npcmaker g's
 // next_maker_name memo names; nothing when the memo names none.
-func sendNextMaker(g spawn.Group, name string) {
+func sendNextMaker(g npcmaker.Group, name string) {
 	if next, ok := g.Maker().AIParams["next_maker_name"]; ok {
 		g.SendMakerEvent(next, name, 0, 0)
 	}

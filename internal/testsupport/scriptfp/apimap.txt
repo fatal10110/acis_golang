@@ -527,7 +527,7 @@ Npc.lookItem script.NPC.LookItem
 NpcAI.addPickUpDesire script.NPC.AddPickUpDesire
 
 # NPC, spawn and maker rows of the API freeze (#3748). A maker reads its
-# npcmaker and spawns on the spawn.Group its hooks receive: the maker memo
+# npcmaker and spawns on the npcmaker.Group its hooks receive: the maker memo
 # and the maximum are fields of the declaration, the maker of an npcmaker is
 # the group itself, and a spawn's template is its entry's NPC id. A maker
 # script event goes to an npcmaker by name, from a maker through its group
@@ -540,7 +540,7 @@ NpcAI.addPickUpDesire script.NPC.AddPickUpDesire
 # monster's soul crystal record and its registration flag are read on the
 # NPC handle.
 ASpawn.calculateRespawnDelay spawn.CalculateRespawnDelay
-ASpawn.doSpawn spawn.GroupSpawn.Spawn
+ASpawn.doSpawn npcmaker.GroupSpawn.Spawn
 ASpawn.getTemplate inline
 AbsorbInfo.isRegistered inline
 AbsorbInfo.isValid script.AbsorbInfo.Valid
@@ -552,13 +552,13 @@ HateList.cleanAllHate script.HateList.CleanAll
 HateList.stopHate script.HateList.StopHate
 Monster.addAbsorber script.NPC.AddAbsorber
 Monster.getAbsorbInfo script.NPC.Absorber
-MultiSpawn.doRespawn spawn.GroupSpawn.Respawn
-MultiSpawn.getDecayed spawn.GroupSpawn.Decayed
+MultiSpawn.doRespawn npcmaker.GroupSpawn.Respawn
+MultiSpawn.getDecayed npcmaker.GroupSpawn.Decayed
 MultiSpawn.getNpcMaker script.NPC.MakerName
-MultiSpawn.getNpcs spawn.GroupSpawn.NPCs
-MultiSpawn.getSpawned spawn.GroupSpawn.Spawned
-MultiSpawn.getTotal spawn.GroupSpawn.Total
-MultiSpawn.loadDBNpcInfo spawn.GroupSpawn.LoadDBInfo
+MultiSpawn.getNpcs npcmaker.GroupSpawn.NPCs
+MultiSpawn.getSpawned npcmaker.GroupSpawn.Spawned
+MultiSpawn.getTotal npcmaker.GroupSpawn.Total
+MultiSpawn.loadDBNpcInfo npcmaker.GroupSpawn.LoadDBInfo
 Npc.broadcastOnScreen script.NPC.BroadcastOnScreen
 Npc.disableCoreAi script.NPC.DisableCoreAI
 Npc.getNeighborHero script.Script.NeighborHero
@@ -568,19 +568,19 @@ Npc.sendScriptEvent script.Script.SendScriptEvent
 Npc.teleportTo TeleportTo,TeleportNear
 NpcAI.addCastDesireHold AddCastDesireHold
 NpcAI.getDesireQueue inline
-NpcMaker.deleteAll spawn.Group.DeleteAll
+NpcMaker.deleteAll npcmaker.Group.DeleteAll
 NpcMaker.getMaker inline
 NpcMaker.getMakerMemo inline
 NpcMaker.getMaximumNpc inline
-NpcMaker.getNpcsAlive spawn.Group.Alive
-NpcMaker.getSpawns spawn.Group.Spawns
+NpcMaker.getNpcsAlive npcmaker.Group.Alive
+NpcMaker.getSpawns npcmaker.Group.Spawns
 NpcMaker.isOnStart spawn.Maker.OnStart
 ScoreData.crystalId inline
 ScoreData.new inline
 ScoreData.noAdenaMsg inline
 ScoreData.noScoreMsg inline
 ScoreData.okMsg inline
-SpawnMaker.checkHasSpawnCondition spawn.Group.Held
+SpawnMaker.checkHasSpawnCondition npcmaker.Group.Held
 SpawnMaker.onMakerScriptEvent script.Spawner.SendMakerEvent
 SpawnManager.getInstance inline
 SpawnManager.getNpcMaker script.Spawner.HasMaker,script.Spawner.SendMakerEvent
@@ -732,7 +732,7 @@ Point2D.addRandomOffset script.Script.RandomOffset
 SevenSignsManager.getCurrentPeriod script.Script.SevenSignsPeriod
 SevenSignsManager.getSealOwner script.Script.SealOwner
 StringUtil.scrambleString script.Script.Scramble
-ThreadPool.scheduleAtFixedRate spawn.Group.Every
+ThreadPool.scheduleAtFixedRate npcmaker.Group.Every
 ZoneManager.getInstance inline
 ZoneManager.getZone script.Script.BossZoneAt
 ZoneManager.getZoneById script.Script.Zone
@@ -796,18 +796,18 @@ RoomInfo.setLock script.RoomCell.SetLock
 RoomInfo.setParty script.RoomCell.SetParty
 
 # Maker spawn operations and population spawn lookups (#3800). A maker acts
-# on its spawns through the spawn.GroupSpawn its group gives: the spawn's
+# on its spawns through the npcmaker.GroupSpawn its group gives: the spawn's
 # database row is read through the spawn, which reads the template's base
 # HP and MP for the alive check itself. A maker finds a spawn of any
 # npcmaker by its template alias through its group; any other script finds
 # one by NPC id through its spawner, and draws its point on the Spawn it
 # gets. The spawn-time starts go through the spawner.
-MultiSpawn.doDelete spawn.GroupSpawn.DeleteNPCs
-MultiSpawn.getNpc spawn.GroupSpawn.FirstNPC
-MultiSpawn.getSpawnLocation spawn.GroupSpawn.DrawSpawnLocation
-MultiSpawn.sendScriptEvent spawn.GroupSpawn.SendScriptEvent
-SpawnData.checkAlive spawn.GroupSpawn.CheckAlive
-SpawnData.checkDead spawn.GroupSpawn.CheckDead
+MultiSpawn.doDelete npcmaker.GroupSpawn.DeleteNPCs
+MultiSpawn.getNpc npcmaker.GroupSpawn.FirstNPC
+MultiSpawn.getSpawnLocation npcmaker.GroupSpawn.DrawSpawnLocation
+MultiSpawn.sendScriptEvent npcmaker.GroupSpawn.SendScriptEvent
+SpawnData.checkAlive npcmaker.GroupSpawn.CheckAlive
+SpawnData.checkDead npcmaker.GroupSpawn.CheckDead
 SpawnManager.getSpawn script.Spawner.FindSpawn
 SpawnManager.startSpawnTime script.Spawner.StartSpawnTime
 SpawnManager.stopSpawnTime script.Spawner.StopSpawnTime
@@ -815,7 +815,7 @@ SpawnManager.stopSpawnTime script.Spawner.StopSpawnTime
 # What a maker hook reads besides its group (#3961, #3962, #3975). The rows
 # are mapped above by their script-side names, which Check matches on the
 # last segment: a maker reads the alias of a hook NPC's template, or of a
-# spawn's, as spawn.GroupSpawn.Alias (NpcTemplate.getAlias, every NPC of a
+# spawn's, as npcmaker.GroupSpawn.Alias (NpcTemplate.getAlias, every NPC of a
 # spawn has the spawn's template), and draws Rnd.get as script.Maker.Rnd,
 # from the scripts' random source. The local wall clock (Calendar, a JDK
 # type with no census row) is script.Maker.Now for a maker and

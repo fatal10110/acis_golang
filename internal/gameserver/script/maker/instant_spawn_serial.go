@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // InstantSpawnSerial is the maker of a wave series: its group comes back
@@ -72,6 +73,6 @@ func InstantSpawnSerialLast() script.Maker {
 
 // respawnSeconds is the spawn's randomized respawn delay in whole seconds,
 // the unit a maker script event's delay argument takes.
-func respawnSeconds(ms spawn.GroupSpawn) int {
+func respawnSeconds(ms npcmaker.GroupSpawn) int {
 	return int(spawn.CalculateRespawnDelay(ms.Entry()) / time.Second)
 }
