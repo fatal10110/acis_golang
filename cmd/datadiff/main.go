@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"github.com/fatal10110/acis_golang/internal/datadiff"
 )
@@ -160,54 +159,33 @@ func resolveDatapackDir(explicit string) (string, error) {
 		return env, nil
 	}
 
-	var starts []string
 	if cwd, err := os.Getwd(); err == nil {
-		starts = append(starts, cwd)
-	}
-	if sourceDir := sourceRoot(); sourceDir != "" {
-		starts = append(starts, sourceDir)
-	}
-
-	if path, ok := findDatapackDir(starts...); ok {
-		return path, nil
+		if path, ok := findDatapackDir(cwd); ok {
+			return path, nil
+		}
 	}
 	return "", errors.New("could not find aCis_datapack; pass -datapack or set ACIS_DATAPACK")
 }
 
-var sourceRoot = func() string {
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		return ""
-	}
-	return filepath.Dir(file)
-}
-
-func findDatapackDir(starts ...string) (string, bool) {
-	seen := make(map[string]bool)
-	for _, start := range starts {
-		for dir := filepath.Clean(start); ; dir = filepath.Dir(dir) {
-			if seen[dir] {
-				break
-			}
-			seen[dir] = true
-
-			for _, candidate := range []string{
-				filepath.Join(dir, "aCis_datapack"),
-				filepath.Join(dir, "acis_public", "aCis_datapack"),
-			} {
-				info, err := os.Stat(candidate)
-				if err == nil && info.IsDir() {
-					return candidate, true
-				}
-			}
-
-			parent := filepath.Dir(dir)
-			if parent == dir {
-				break
+// findDatapackDir walks from start to the filesystem root and returns the first
+// aCis_datapack directory, directly under a directory on the way or under its
+// acis_public directory.
+func findDatapackDir(start string) (string, bool) {
+	for dir := filepath.Clean(start); ; dir = filepath.Dir(dir) {
+		for _, candidate := range []string{
+			filepath.Join(dir, "aCis_datapack"),
+			filepath.Join(dir, "acis_public", "aCis_datapack"),
+		} {
+			info, err := os.Stat(candidate)
+			if err == nil && info.IsDir() {
+				return candidate, true
 			}
 		}
+
+		if filepath.Dir(dir) == dir {
+			return "", false
+		}
 	}
-	return "", false
 }
 
 // printReport writes a human-readable summary of report for category to w.

@@ -5,7 +5,6 @@ package datapack
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -22,9 +21,9 @@ func Path(t testing.TB, elem ...string) string {
 	dir, ok := find("")
 	if !ok {
 		if os.Getenv(requireEnv) != "" {
-			t.Fatalf("aCis_datapack not found above this module and %s is set", requireEnv)
+			t.Fatalf("aCis_datapack not found above the working directory and %s is set", requireEnv)
 		}
-		t.Skipf("aCis_datapack not checked out near this module (set %s=1 to fail instead)", requireEnv)
+		t.Skipf("aCis_datapack not checked out above the working directory (set %s=1 to fail instead)", requireEnv)
 	}
 	return filepath.Join(append([]string{dir}, elem...)...)
 }
@@ -41,21 +40,22 @@ func Geodata(t testing.TB) string {
 	sub := filepath.Join("data", "geodata")
 	dir, ok := find(sub)
 	if !ok {
-		t.Skipf("no aCis_datapack with %s found above this module and %s unset", sub, geodataEnv)
+		t.Skipf("no aCis_datapack with %s found above the working directory and %s unset", sub, geodataEnv)
 	}
 	return filepath.Join(dir, sub)
 }
 
-// find walks from this source file to the filesystem root and returns the
-// first aCis_datapack directory, directly under an ancestor or under an
-// ancestor's acis_public directory, that holds sub ("" for the directory
-// itself).
+// find walks from the working directory to the filesystem root and returns the
+// first aCis_datapack directory, directly under a directory on the way or under
+// its acis_public directory, that holds sub ("" for the directory itself).
+// `go test` runs a package's tests in its directory, so the walk passes this
+// module's root.
 func find(sub string) (string, bool) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
+	dir, err := os.Getwd()
+	if err != nil {
 		return "", false
 	}
-	for dir := filepath.Dir(thisFile); ; {
+	for {
 		for _, candidate := range []string{
 			filepath.Join(dir, "aCis_datapack"),
 			filepath.Join(dir, "acis_public", "aCis_datapack"),
