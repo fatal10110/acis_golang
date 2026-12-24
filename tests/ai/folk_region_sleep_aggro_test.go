@@ -18,7 +18,7 @@ func TestFolkRegionSleepClearsItsAggro(t *testing.T) {
 	}
 	srv.Settle(t)
 	if hated, ok := f.MostHated(); !ok || hated.ObjectID() != target.ObjectID() {
-		t.Fatalf("most hated = %v (%v), want the character", hated, ok)
+		t.Fatalf("most hated is not the character %d (found one %v)", target.ObjectID(), ok)
 	}
 	cycle(t, srv)
 	if _, ok := f.MostHated(); !ok {
@@ -27,6 +27,6 @@ func TestFolkRegionSleepClearsItsAggro(t *testing.T) {
 
 	logOut(t, srv, f)
 	if hated, ok := f.MostHated(); ok {
-		t.Fatalf("most hated after its region went quiet = %v, want none", hated)
+		t.Fatalf("most hated after its region went quiet = %d, want none", hated.ObjectID())
 	}
 }

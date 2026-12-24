@@ -79,7 +79,7 @@ func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 			t.Fatalf("frames %x, moving %v; want StopMove and the walker standing", opcodes(frames), f.IsMoving())
 		}
 		if hated, ok := f.MostHated(); ok {
-			t.Fatalf("still hates %v, want no hate", hated)
+			t.Fatalf("still hates %d, want no hate", hated.ObjectID())
 		}
 		if n := f.Desires().Len(); n != 0 {
 			t.Fatalf("%d desires left, want 0", n)
