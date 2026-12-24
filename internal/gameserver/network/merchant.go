@@ -103,7 +103,7 @@ func (l *GameClientLink) requestBuyItem(live *livePlayer, req clientpackets.Requ
 	if list.NPCID > 0 {
 		f, _ := live.Target().(*npc.Folk)
 		if f == nil || !(f.Merchant() || f.MercenaryManager()) || !list.AllowsNPC(f.NpcID()) || !l.playerCanDoInteract(live, f) ||
-			f.BuyRefused(l.residenceTalk(live, f)) {
+			speaker(f).BuyRefused(l.residenceTalk(live, f)) {
 			return
 		}
 		seller = f

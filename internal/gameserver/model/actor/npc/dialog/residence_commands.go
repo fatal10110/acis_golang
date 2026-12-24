@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import (
 	"strconv"
@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
@@ -82,7 +83,7 @@ func ClanGateAllowed(leader ClanGateLeader, talker ClanGateTalker) bool {
 	return leader.Cabal != sevensigns.NoCabal
 }
 
-// residence reads the talker's standing at the residence f serves.
+// residence reads the talker's standing at the residence the NPC serves.
 func (t Talker) residence() ResidenceTalk {
 	if t.Residence == nil {
 		return ResidenceTalk{}
@@ -93,22 +94,22 @@ func (t Talker) residence() ResidenceTalk {
 // residenceCommand answers the own dialog commands of a castle or clan hall
 // NPC, those it reads before the generic ones; ok is false for a command it
 // leaves to them, and at any other NPC.
-func (f *Folk) residenceCommand(pages Pages, kind InstanceKind, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) residenceCommand(pages Pages, kind npc.InstanceKind, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
 	switch kind {
-	case KindCastleBlacksmith:
-		return f.blacksmithCommand(pages, rules, talker.residence(), command, reply)
-	case KindCastleMagician:
-		return f.magicianCommand(pages, talker.residence(), command, reply)
-	case KindCastleDoorman, KindClanHallDoorman, KindDoorman:
-		return f.doormanCommand(pages, kind, rules, talker, command, reply)
-	case KindMercenaryManagerNpc:
-		return f.mercenaryCommand(pages, talker.residence(), command, reply)
-	case KindCastleGatekeeper:
-		return f.massGatekeeperCommand(pages, talker.residence(), command, reply)
-	case KindWyvernManagerNpc:
-		return f.wyvernManagerCommand(pages, rules, talker, command, reply)
-	case KindCastleChamberlain:
-		return f.chamberlainBypass(pages, kind, talker.residence(), command, reply)
+	case npc.KindCastleBlacksmith:
+		return s.blacksmithCommand(pages, rules, talker.residence(), command, reply)
+	case npc.KindCastleMagician:
+		return s.magicianCommand(pages, talker.residence(), command, reply)
+	case npc.KindCastleDoorman, npc.KindClanHallDoorman, npc.KindDoorman:
+		return s.doormanCommand(pages, kind, rules, talker, command, reply)
+	case npc.KindMercenaryManagerNpc:
+		return s.mercenaryCommand(pages, talker.residence(), command, reply)
+	case npc.KindCastleGatekeeper:
+		return s.massGatekeeperCommand(pages, talker.residence(), command, reply)
+	case npc.KindWyvernManagerNpc:
+		return s.wyvernManagerCommand(pages, rules, talker, command, reply)
+	case npc.KindCastleChamberlain:
+		return s.chamberlainBypass(pages, kind, talker.residence(), command, reply)
 	}
 	return reply, false
 }
@@ -136,14 +137,14 @@ func valFile(base string, val int) string {
 // pages are its residence's: a castle warehouse keeper's, by the talker's
 // standing, after ActionFailed, and a clan hall doorman's first page whatever
 // the number. ok is false for any other type.
-func (f *Folk) residenceChatPage(pages Pages, kind InstanceKind, r ResidenceTalk, val int) (string, ChatOutcome, bool) {
+func (s Speaker) residenceChatPage(pages Pages, kind npc.InstanceKind, r ResidenceTalk, val int) (string, ChatOutcome, bool) {
 	switch kind {
-	case KindCastleWarehouseKeeper:
-		page := f.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/castlewarehouse/",
+	case npc.KindCastleWarehouseKeeper:
+		page := s.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/castlewarehouse/",
 			"castlewarehouse-no.htm", "castlewarehouse-busy.htm", valFile("castlewarehouse", val))
-		return strings.ReplaceAll(page, "%npcname%", f.CharacterName()), ChatShownReleased, true
-	case KindClanHallDoorman:
-		page, outcome := f.hallDoormanChat(pages, r)
+		return strings.ReplaceAll(page, "%npcname%", s.inst.Name()), ChatShownReleased, true
+	case npc.KindClanHallDoorman:
+		page, outcome := s.hallDoormanChat(pages, r)
 		return page, outcome, true
 	}
 	return "", ChatShown, false
@@ -153,10 +154,10 @@ func (f *Folk) residenceChatPage(pages Pages, kind InstanceKind, r ResidenceTalk
 // generic page alone while the manor is off; nothing for a talker not
 // allowed to run its castle's manor or while its siege runs; Chat <n> opens
 // its page n alone. Any other command is left to the generic ones.
-func (f *Folk) blacksmithCommand(pages Pages, rules ChatRules, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) blacksmithCommand(pages Pages, rules ChatRules, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	if !rules.AllowManor {
 		reply.Outcome = BypassPage
-		reply.HTML = strings.ReplaceAll(f.page(pages, "data/html/npcdefault.htm"), "%npcname%", f.CharacterName())
+		reply.HTML = strings.ReplaceAll(s.page(pages, "data/html/npcdefault.htm"), "%npcname%", s.inst.Name())
 		return reply, true
 	}
 	if r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleManor) != talkOwner {
@@ -166,8 +167,8 @@ func (f *Folk) blacksmithCommand(pages Pages, rules ChatRules, r ResidenceTalk, 
 	if !strings.HasPrefix(command, "Chat") {
 		return reply, false
 	}
-	page := f.page(pages, "data/html/castleblacksmith/"+valFile("castleblacksmith", chatVal(command)))
-	page = strings.ReplaceAll(page, "%npcname%", f.CharacterName())
+	page := s.page(pages, "data/html/castleblacksmith/"+valFile("castleblacksmith", chatVal(command)))
+	page = strings.ReplaceAll(page, "%npcname%", s.inst.Name())
 	reply.Outcome, reply.HTML = BypassPage, strings.ReplaceAll(page, "%castleid%", strconv.Itoa(r.CastleID))
 	return reply, true
 }
@@ -177,17 +178,17 @@ func (f *Folk) blacksmithCommand(pages Pages, rules ChatRules, r ResidenceTalk, 
 // sends a clan member to its leader's portal, magician-nogate.htm naming the
 // portal's absence; a clanless talker is answered nothing. Any other command
 // is left to the generic ones.
-func (f *Folk) magicianCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) magicianCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	switch {
 	case strings.HasPrefix(command, "Chat"):
 		reply.Outcome, reply.Chat = BypassChatAs, ChatShownReleased
-		reply.HTML = f.castlePage(pages, r.castleTalkCond(r.BattlefieldActive, clan.PrivNone), "data/html/castlemagician/",
+		reply.HTML = s.castlePage(pages, r.castleTalkCond(r.BattlefieldActive, clan.PrivNone), "data/html/castlemagician/",
 			"magician-no.htm", "magician-busy.htm", valFile("magician", chatVal(command)))
 		return reply, true
 	case command == "gotoleader":
 		reply.Outcome = BypassRefused
 		if r.ClanID != 0 {
-			reply.Outcome, reply.HTML = BypassClanGate, f.page(pages, "data/html/castlemagician/magician-nogate.htm")
+			reply.Outcome, reply.HTML = BypassClanGate, s.page(pages, "data/html/castlemagician/magician-nogate.htm")
 		}
 		return reply, true
 	}
@@ -198,9 +199,9 @@ func (f *Folk) magicianCommand(pages Pages, r ResidenceTalk, command string, rep
 // gates and teleports: a plain doorman lets anyone; a castle doorman a
 // member of the clan owning its siegable hall or castle holding the right
 // to its gates; a clan hall doorman a member of the clan owning its hall.
-func doormanOwner(kind InstanceKind, r ResidenceTalk) bool {
+func doormanOwner(kind npc.InstanceKind, r ResidenceTalk) bool {
 	switch kind {
-	case KindCastleDoorman:
+	case npc.KindCastleDoorman:
 		switch {
 		case r.ClanID == 0:
 			return false
@@ -210,7 +211,7 @@ func doormanOwner(kind InstanceKind, r ResidenceTalk) bool {
 			return r.owns() && r.Holds(clan.PrivCastleEntryExit)
 		}
 		return false
-	case KindClanHallDoorman:
+	case npc.KindClanHallDoorman:
 		return r.HallID != 0 && r.owns()
 	}
 	return true
@@ -224,10 +225,10 @@ func doormanOwner(kind InstanceKind, r ResidenceTalk) bool {
 // battlefield is active, or a siegable hall doorman's siege is under way,
 // they open its busy page instead. Any other command is left to the
 // generic ones.
-func (f *Folk) doormanCommand(pages Pages, kind InstanceKind, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) doormanCommand(pages Pages, kind npc.InstanceKind, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
 	r := talker.residence()
-	if kind == KindClanHallDoorman {
-		if out, ok := f.hallWyvernCommand(pages, rules, talker, r, command, reply); ok {
+	if kind == npc.KindClanHallDoorman {
+		if out, ok := s.hallWyvernCommand(pages, rules, talker, r, command, reply); ok {
 			return out, true
 		}
 	}
@@ -239,19 +240,19 @@ func (f *Folk) doormanCommand(pages Pages, kind InstanceKind, rules ChatRules, t
 	if !doormanOwner(kind, r) {
 		return reply, true
 	}
-	if kind == KindCastleDoorman && (r.HallID == 0 && r.BattlefieldActive || r.HallID != 0 && r.SiegeInProgress) {
-		reply.Outcome, reply.HTML = BypassDoorsBusy, f.doormanBusyPage(pages)
+	if kind == npc.KindCastleDoorman && (r.HallID == 0 && r.BattlefieldActive || r.HallID != 0 && r.SiegeInProgress) {
+		reply.Outcome, reply.HTML = BypassDoorsBusy, s.doormanBusyPage(pages)
 		return reply, true
 	}
 	reply.Outcome, reply.OpenDoors = BypassDoors, open
 	switch kind {
-	case KindClanHallDoorman:
+	case npc.KindClanHallDoorman:
 		page := "data/html/clanHallDoormen/doormen-closed.htm"
 		if open {
 			page = "data/html/clanHallDoormen/doormen-opened.htm"
 		}
-		reply.DoorScope, reply.HTML = DoorsOfHall, f.page(pages, page)
-	case KindCastleDoorman:
+		reply.DoorScope, reply.HTML = DoorsOfHall, s.page(pages, page)
+	case npc.KindCastleDoorman:
 		reply.DoorScope, reply.doorCommand = DoorsOfResidence, command
 	default:
 		reply.DoorScope, reply.doorCommand = DoorsOfWorld, command
@@ -274,8 +275,8 @@ func (r BypassReply) DoorIDs() (ids []int, malformed bool) {
 
 // doormanBusyPage is the page a doorman refuses its gates with during a
 // siege: doormen/<npcId>-busy.htm, else doormen/busy.htm, sent as read.
-func (f *Folk) doormanBusyPage(pages Pages) string {
-	if page, ok := pages.Get("data/html/doormen/" + strconv.Itoa(f.NpcID()) + "-busy.htm"); ok {
+func (s Speaker) doormanBusyPage(pages Pages) string {
+	if page, ok := pages.Get("data/html/doormen/" + strconv.Itoa(s.npcID()) + "-busy.htm"); ok {
 		return page
 	}
 	return rawPage(pages, "data/html/doormen/busy.htm")
@@ -361,7 +362,7 @@ func parseDoorIDs(tokens []string) (ids []int, malformed bool) {
 // and any other hall's doorman, is answered nothing. wyvern_info and
 // wyvern_help open the wyvern pages 1 and 7, and wyvern_ride lets the clan
 // leader ride; see wyvernRide. ok is false for every other command.
-func (f *Folk) hallWyvernCommand(pages Pages, rules ChatRules, talker Talker, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) hallWyvernCommand(pages Pages, rules ChatRules, talker Talker, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	var val string
 	switch {
 	case strings.HasPrefix(command, "wyvern_info"):
@@ -373,17 +374,17 @@ func (f *Folk) hallWyvernCommand(pages Pages, rules ChatRules, talker Talker, r 
 		return reply, false
 	}
 	reply.Outcome = BypassRefused
-	if !wyvernHall(r.HallID) || !doormanOwner(KindClanHallDoorman, r) {
+	if !wyvernHall(r.HallID) || !doormanOwner(npc.KindClanHallDoorman, r) {
 		return reply, true
 	}
 	if val == "" {
 		if r.ClanLeader {
-			reply = f.wyvernRide(pages, rules, talker, r, "clanHallDoormen", true, reply)
+			reply = s.wyvernRide(pages, rules, talker, r, "clanHallDoormen", true, reply)
 		}
 		return reply, true
 	}
 	reply.Outcome, reply.Chat = BypassChatAs, ChatShown
-	reply.HTML = f.wyvernPage(pages, rules, "data/html/clanHallDoormen/wyvernmanager-"+val+".htm")
+	reply.HTML = s.wyvernPage(pages, rules, "data/html/clanHallDoormen/wyvernmanager-"+val+".htm")
 	return reply, true
 }
 
@@ -394,9 +395,9 @@ func (f *Folk) hallWyvernCommand(pages Pages, rules ChatRules, talker Talker, r 
 // level is short of the ride's strider level; page 6 for a strider of too
 // low a level; else the ride itself, page 4, or page 5 for a talker short of
 // the crystals. Each page then releases the client.
-func (f *Folk) wyvernRide(pages Pages, rules ChatRules, talker Talker, r ResidenceTalk, dir string, doorman bool, reply BypassReply) BypassReply {
+func (s Speaker) wyvernRide(pages Pages, rules ChatRules, talker Talker, r ResidenceTalk, dir string, doorman bool, reply BypassReply) BypassReply {
 	path := func(val string) string { return "data/html/" + dir + "/wyvernmanager-" + val + ".htm" }
-	page := func(val string) string { return f.wyvernPage(pages, rules, path(val)) }
+	page := func(val string) string { return s.wyvernPage(pages, rules, path(val)) }
 	strider := player.MountTypeOf(talker.MountNPCID) == player.MountTypeStrider
 	short := talker.MountLevel < rules.Wyvern.StriderLevel
 	reply.Outcome = BypassChatWindow
@@ -420,9 +421,9 @@ func (f *Folk) wyvernRide(pages Pages, rules ChatRules, talker Talker, r Residen
 // teleportAllowed reports whether an NPC of kind lets the talker use its
 // teleports: a castle or clan hall doorman only the talker doormanOwner
 // lets through, any other NPC everyone.
-func teleportAllowed(kind InstanceKind, talker Talker) bool {
+func teleportAllowed(kind npc.InstanceKind, talker Talker) bool {
 	switch kind {
-	case KindCastleDoorman, KindClanHallDoorman:
+	case npc.KindCastleDoorman, npc.KindClanHallDoorman:
 		return doormanOwner(kind, talker.residence())
 	}
 	return true
@@ -435,7 +436,7 @@ func teleportAllowed(kind InstanceKind, talker Talker) bool {
 // mercenaries of buylist <npcId><n>, outside the seal validation period
 // refused with msellerdenial.htm. Any other command is left to the generic
 // ones.
-func (f *Folk) mercenaryCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) mercenaryCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	const dir = "data/html/mercmanager/"
 	if r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleMercenary) != talkOwner {
 		reply.Outcome = BypassRefused
@@ -443,18 +444,18 @@ func (f *Folk) mercenaryCommand(pages Pages, r ResidenceTalk, command string, re
 	}
 	switch {
 	case strings.HasPrefix(command, "back"):
-		reply.Outcome, reply.HTML = BypassPage, f.mercenaryManagerChat(pages, r)
+		reply.Outcome, reply.HTML = BypassPage, s.mercenaryManagerChat(pages, r)
 	case strings.HasPrefix(command, "how_to"):
-		reply.Outcome, reply.HTML = BypassPage, f.page(pages, dir+"mseller005.htm")
+		reply.Outcome, reply.HTML = BypassPage, s.page(pages, dir+"mseller005.htm")
 	case strings.HasPrefix(command, "hire"):
-		return f.mercenaryHire(pages, r, command, reply), true
+		return s.mercenaryHire(pages, r, command, reply), true
 	case strings.HasPrefix(command, "merc_limit"):
 		file := "msellerLimit.htm"
 		if r.CastleID == 5 {
 			file = "aden_msellerLimit.htm"
 		}
 		reply.Outcome = BypassPage
-		reply.HTML = strings.ReplaceAll(f.page(pages, dir+file), "%castleName%", r.CastleName)
+		reply.HTML = strings.ReplaceAll(s.page(pages, dir+file), "%castleName%", r.CastleName)
 	default:
 		return reply, false
 	}
@@ -465,9 +466,9 @@ func (f *Folk) mercenaryCommand(pages Pages, r ResidenceTalk, command string, re
 // refusal page; otherwise the buy window of buylist <npcId><n>, untaxed,
 // followed by mseller004.htm as read. A command naming no list, or one whose
 // list id does not parse, aborts.
-func (f *Folk) mercenaryHire(pages Pages, r ResidenceTalk, command string, reply BypassReply) BypassReply {
+func (s Speaker) mercenaryHire(pages Pages, r ResidenceTalk, command string, reply BypassReply) BypassReply {
 	if !r.SealValidation {
-		reply.Outcome, reply.HTML = BypassPage, f.page(pages, "data/html/mercmanager/msellerdenial.htm")
+		reply.Outcome, reply.HTML = BypassPage, s.page(pages, "data/html/mercmanager/msellerdenial.htm")
 		return reply
 	}
 	tokens := strings.FieldsFunc(command, func(r rune) bool { return r == ' ' })
@@ -475,7 +476,7 @@ func (f *Folk) mercenaryHire(pages Pages, r ResidenceTalk, command string, reply
 		reply.Outcome = BypassAborted
 		return reply
 	}
-	id, err := strconv.ParseInt(strconv.Itoa(f.NpcID())+tokens[1], 10, 32)
+	id, err := strconv.ParseInt(strconv.Itoa(s.npcID())+tokens[1], 10, 32)
 	if err != nil {
 		reply.Outcome = BypassAborted
 		return reply
@@ -498,24 +499,24 @@ func massTeleportSeconds(r ResidenceTalk) int {
 // while its teleport is pending MassGK-1.htm naming the delay, else
 // MassGK-2.htm while its castle's siege runs with every life control tower
 // down, else MassGK.htm. A mass gatekeeper of no castle opens nothing.
-func (f *Folk) massGatekeeperChat(pages Pages, r ResidenceTalk) (string, ChatOutcome) {
+func (s Speaker) massGatekeeperChat(pages Pages, r ResidenceTalk) (string, ChatOutcome) {
 	const dir = "data/html/castleteleporter/"
 	switch {
 	case r.CastleID == 0:
 		return "", ChatSilent
-	case f.MassTeleportPending():
-		return strings.ReplaceAll(f.page(pages, dir+"MassGK-1.htm"), "%delay%", strconv.Itoa(massTeleportSeconds(r))), ChatPageOnly
+	case s.roles.MassTeleportPending():
+		return strings.ReplaceAll(s.page(pages, dir+"MassGK-1.htm"), "%delay%", strconv.Itoa(massTeleportSeconds(r))), ChatPageOnly
 	case r.SiegeInProgress && r.LifeTowers == 0:
-		return f.page(pages, dir+"MassGK-2.htm"), ChatPageOnly
+		return s.page(pages, dir+"MassGK-2.htm"), ChatPageOnly
 	}
-	return f.page(pages, dir+"MassGK.htm"), ChatPageOnly
+	return s.page(pages, dir+"MassGK.htm"), ChatPageOnly
 }
 
 // massGatekeeperCommand answers a mass gatekeeper's tele: the defenders'
 // teleport armed unless one is pending, then MassGK-1.htm naming the delay,
 // sent with its object id unfilled. At a mass gatekeeper of no castle it
 // aborts. Any other command is left to the generic ones.
-func (f *Folk) massGatekeeperCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) massGatekeeperCommand(pages Pages, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	if !strings.HasPrefix(command, "tele") {
 		return reply, false
 	}
@@ -529,28 +530,10 @@ func (f *Folk) massGatekeeperCommand(pages Pages, r ResidenceTalk, command strin
 	return reply, true
 }
 
-// MassTeleportPending reports whether this mass gatekeeper's teleport is
-// armed.
-func (f *Folk) MassTeleportPending() bool { return f.massTeleport.Load() }
-
-// ArmMassTeleport arms this mass gatekeeper's teleport, unless one is
-// pending: oust runs on the NPC's queue delay from now, after which a new
-// one can be armed. It reports whether it armed one.
-func (f *Folk) ArmMassTeleport(delay time.Duration, oust func()) bool {
-	if f.queue == nil || !f.massTeleport.CompareAndSwap(false, true) {
-		return false
-	}
-	f.queue.After(delay, func() {
-		oust()
-		f.massTeleport.Store(false)
-	})
-	return true
-}
-
 // wyvernManagerChat is a wyvern manager's chat window: page 4 for the
 // leader of the clan owning its residence while flying, page 0 while not;
 // page 2 for another member of that clan; page 0a for anyone else.
-func (f *Folk) wyvernManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) string {
+func (s Speaker) wyvernManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) string {
 	val := "0a"
 	switch {
 	case r.owns() && r.ClanLeader && r.Flying:
@@ -560,17 +543,17 @@ func (f *Folk) wyvernManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) 
 	case r.owns():
 		val = "2"
 	}
-	return f.wyvernPage(pages, rules, "data/html/wyvernmanager/wyvernmanager-"+val+".htm")
+	return s.wyvernPage(pages, rules, "data/html/wyvernmanager/wyvernmanager-"+val+".htm")
 }
 
 // wyvernPage is a wyvern page naming this NPC and the ride's strider level
 // and crystal count.
-func (f *Folk) wyvernPage(pages Pages, rules ChatRules, path string) string {
+func (s Speaker) wyvernPage(pages Pages, rules ChatRules, path string) string {
 	return strings.NewReplacer(
-		"%npcname%", f.CharacterName(),
+		"%npcname%", s.inst.Name(),
 		"%wyvern_level%", strconv.Itoa(rules.Wyvern.StriderLevel),
 		"%needed_crystals%", strconv.Itoa(rules.Wyvern.Crystals),
-	).Replace(f.page(pages, path))
+	).Replace(s.page(pages, path))
 }
 
 // wyvernManagerCommand answers a wyvern manager's commands; it heeds only
@@ -581,17 +564,17 @@ func (f *Folk) wyvernPage(pages Pages, rules ChatRules, path string) string {
 // other command reaches the chamberlain's dialog, with the wyvern manager's
 // own standing; ok is false for a command that dialog leaves to the
 // merchant's.
-func (f *Folk) wyvernManagerCommand(pages Pages, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) wyvernManagerCommand(pages Pages, rules ChatRules, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
 	switch {
 	case !talker.CurrentFolk:
 		reply.Outcome = BypassRefused
 	case strings.HasPrefix(command, "RideWyvern"):
 		r := talker.residence()
 		if !r.owns() || !r.ClanLeader {
-			reply.Outcome, reply.HTML = BypassChatWindow, f.wyvernPage(pages, rules, "data/html/wyvernmanager/wyvernmanager-2.htm")
+			reply.Outcome, reply.HTML = BypassChatWindow, s.wyvernPage(pages, rules, "data/html/wyvernmanager/wyvernmanager-2.htm")
 			break
 		}
-		reply = f.wyvernRide(pages, rules, talker, r, "wyvernmanager", false, reply)
+		reply = s.wyvernRide(pages, rules, talker, r, "wyvernmanager", false, reply)
 	case strings.HasPrefix(command, "Chat"):
 		val, ok := commandChars(command, 5, -1)
 		if !ok {
@@ -599,13 +582,13 @@ func (f *Folk) wyvernManagerCommand(pages Pages, rules ChatRules, talker Talker,
 		}
 		reply.Outcome, reply.Chat = BypassChatAs, ChatShown
 		path := "data/html/wyvernmanager/wyvernmanager-" + val + ".htm"
-		reply.HTML = f.wyvernPage(pages, rules, path)
+		reply.HTML = s.wyvernPage(pages, rules, path)
 		if strings.Contains(val, "..") {
 			// A page outside the wyvern pages is never read from a typed value.
 			reply.HTML = missingHTML(path)
 		}
 	default:
-		return f.chamberlainBypass(pages, KindWyvernManagerNpc, talker.residence(), command, reply)
+		return s.chamberlainBypass(pages, npc.KindWyvernManagerNpc, talker.residence(), command, reply)
 	}
 	return reply, true
 }

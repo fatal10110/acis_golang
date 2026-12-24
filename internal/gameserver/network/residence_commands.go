@@ -3,6 +3,7 @@ package network
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -25,14 +26,14 @@ func wyvernRules(cfg *npc.WyvernRules) npc.WyvernRules {
 // false when the command stopped the handling: a plain doorman naming an
 // unknown door, or a door list that does not parse, after the doors before
 // the fault.
-func (l *GameClientLink) doormanDoors(live *livePlayer, f *npc.Folk, reply npc.BypassReply, file string) bool {
+func (l *GameClientLink) doormanDoors(live *livePlayer, f *npc.Folk, reply dialog.BypassReply, file string) bool {
 	c, h := l.npcResidence(f.Instance)
 	switch reply.DoorScope {
-	case npc.DoorsOfHall:
+	case dialog.DoorsOfHall:
 		if h != nil {
 			l.setHallDoors(h.Gates, reply.OpenDoors)
 		}
-	case npc.DoorsOfResidence, npc.DoorsOfWorld:
+	case dialog.DoorsOfResidence, dialog.DoorsOfWorld:
 		var gates []string
 		switch {
 		case h != nil:
@@ -42,7 +43,7 @@ func (l *GameClientLink) doormanDoors(live *livePlayer, f *npc.Folk, reply npc.B
 		}
 		ids, malformed := reply.DoorIDs()
 		for _, id := range ids {
-			if reply.DoorScope == npc.DoorsOfResidence {
+			if reply.DoorScope == dialog.DoorsOfResidence {
 				l.setGateOfID(gates, id, reply.OpenDoors)
 				continue
 			}
@@ -89,7 +90,7 @@ func (l *GameClientLink) doormanBusy(live *livePlayer, f *npc.Folk, file, html s
 // clanGate sends live to the portal of its clan leader: nothing while the
 // leader is offline; the magician's page saying there is no portal, then
 // ActionFailed, when the leader opened none; the refusal message when
-// npc.ClanGateAllowed refuses; else the teleport to the leader.
+// dialog.ClanGateAllowed refuses; else the teleport to the leader.
 func (l *GameClientLink) clanGate(live *livePlayer, f *npc.Folk, file, html string) {
 	cl, ok := l.clanService().ClanOf(live.Character)
 	if !ok {
@@ -104,8 +105,8 @@ func (l *GameClientLink) clanGate(live *livePlayer, f *npc.Folk, file, html stri
 		live.SendFrame(serverpackets.FrameActionFailed())
 		return
 	}
-	if !npc.ClanGateAllowed(l.clanGateLeader(leader), l.clanGateTalker(live)) {
-		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, npc.ClanGateRefusal))
+	if !dialog.ClanGateAllowed(l.clanGateLeader(leader), l.clanGateTalker(live)) {
+		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, dialog.ClanGateRefusal))
 		return
 	}
 	l.teleportLivePlayer(live, leader.CurrentLocation(), 0)
@@ -123,11 +124,11 @@ func hasClanGate(live *livePlayer) bool {
 }
 
 // clanGateLeader is what a castle magician reads of leader.
-func (l *GameClientLink) clanGateLeader(leader *livePlayer) npc.ClanGateLeader {
+func (l *GameClientLink) clanGateLeader(leader *livePlayer) dialog.ClanGateLeader {
 	busy := leader.AlikeDead() || leader.Operating() || leader.EffectList().IsAffected(effect.FlagRooted) ||
 		leader.InCombat() || leader.OlympiadMode() || leader.FestivalParticipant() || leader.ObserverMode() ||
 		leader.NoSummonFriendZone()
-	g := npc.ClanGateLeader{Busy: busy}
+	g := dialog.ClanGateLeader{Busy: busy}
 	if l.sevenSigns != nil {
 		g.Cabal = l.sevenSigns.PlayerCabal(leader.ObjectID())
 	}
@@ -136,8 +137,8 @@ func (l *GameClientLink) clanGateLeader(leader *livePlayer) npc.ClanGateLeader {
 
 // clanGateTalker is what a castle magician reads of live and the Seven
 // Signs.
-func (l *GameClientLink) clanGateTalker(live *livePlayer) npc.ClanGateTalker {
-	t := npc.ClanGateTalker{InDungeon: live.In7sDungeon()}
+func (l *GameClientLink) clanGateTalker(live *livePlayer) dialog.ClanGateTalker {
+	t := dialog.ClanGateTalker{InDungeon: live.In7sDungeon()}
 	if l.sevenSigns != nil {
 		t.SealValidation = l.sevenSigns.CurrentPeriod() == sevensigns.SealValidation
 		t.Winning = l.sevenSigns.WinningCabal()
@@ -147,7 +148,7 @@ func (l *GameClientLink) clanGateTalker(live *livePlayer) npc.ClanGateTalker {
 
 // massTeleport arms mass gatekeeper f's teleport of its castle's
 // defenders, unless one is pending, then shows reply's page.
-func (l *GameClientLink) massTeleport(live *livePlayer, f *npc.Folk, reply npc.BypassReply, file string) {
+func (l *GameClientLink) massTeleport(live *livePlayer, f *npc.Folk, reply dialog.BypassReply, file string) {
 	if c, _ := l.npcResidence(f.Instance); c != nil {
 		f.ArmMassTeleport(reply.Delay, func() { l.oustCastleDefenders(f, c) })
 	}
@@ -160,7 +161,7 @@ func (l *GameClientLink) massTeleport(live *livePlayer, f *npc.Folk, reply npc.B
 func (l *GameClientLink) oustCastleDefenders(f *npc.Folk, c *castle.Castle) {
 	if s, ok := l.castleSiege(int32(c.ID)); ok && s.InProgress() {
 		x, y, z := f.Position()
-		text := npc.MassTeleportShout(c.Name)
+		text := dialog.MassTeleportShout(c.Name)
 		l.broadcastToRegionAt(location.Location{X: x, Y: y, Z: z}, func() wire.Frame {
 			return serverpackets.FrameNpcSay(f.ObjectID(), f.NpcID(), serverpackets.SayTypeShout, text)
 		})
@@ -195,7 +196,7 @@ func (l *GameClientLink) ejectFromTeleportRoom(a zone.Actor, to location.Locatio
 
 // mercenaryHire opens the untaxed buy window of the mercenary buylist reply
 // names at f, then reply's page. A list f may not sell answers nothing.
-func (l *GameClientLink) mercenaryHire(live *livePlayer, f *npc.Folk, reply npc.BypassReply, file string) {
+func (l *GameClientLink) mercenaryHire(live *livePlayer, f *npc.Folk, reply dialog.BypassReply, file string) {
 	list, ok := l.merchant.List(reply.ListID)
 	inv := live.Inventory()
 	if !ok || !list.AllowsNPC(f.NpcID()) || inv == nil {

@@ -1,9 +1,10 @@
-package npc
+package dialog
 
 import (
 	"strconv"
 	"strings"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
 
@@ -57,21 +58,21 @@ func idSet(ids ...int) map[int]struct{} {
 
 // signsChat resolves the first chat page of a Seven Signs priest, a
 // festival guide or an Olympiad manager; ok is false for any other type.
-func (f *Folk) signsChat(pages Pages, kind InstanceKind, state ChatState) (page string, outcome ChatOutcome, ok bool) {
+func (s Speaker) signsChat(pages Pages, kind npc.InstanceKind, state ChatState) (page string, outcome ChatOutcome, ok bool) {
 	switch kind {
-	case KindDawnPriest:
-		return f.page(pages, sevenSignsPages+priestPage("dawn", sevensigns.Dawn, state.SevenSigns())), ChatShownReleased, true
-	case KindDuskPriest:
-		return f.page(pages, sevenSignsPages+priestPage("dusk", sevensigns.Dusk, state.SevenSigns())), ChatShownReleased, true
-	case KindSignsPriest:
-		page, outcome = f.mammonChat(pages, state.SevenSigns(), 0)
+	case npc.KindDawnPriest:
+		return s.page(pages, sevenSignsPages+priestPage("dawn", sevensigns.Dawn, state.SevenSigns())), ChatShownReleased, true
+	case npc.KindDuskPriest:
+		return s.page(pages, sevenSignsPages+priestPage("dusk", sevensigns.Dusk, state.SevenSigns())), ChatShownReleased, true
+	case npc.KindSignsPriest:
+		page, outcome = s.mammonChat(pages, state.SevenSigns(), 0)
 		return page, outcome, true
-	case KindFestivalGuide:
-		page = f.page(pages, festivalGuidePath(f.NpcID()))
+	case npc.KindFestivalGuide:
+		page = s.page(pages, festivalGuidePath(s.npcID()))
 		return strings.ReplaceAll(page, "%festivalMins%", state.FestivalNotice()), ChatShown, true
-	case KindOlympiadManagerNpc:
+	case npc.KindOlympiadManagerNpc:
 		hero, inactive := state.Hero()
-		return f.olympiadChat(pages, 0, state.Noble(), hero, inactive), ChatShown, true
+		return s.olympiadChat(pages, 0, state.Noble(), hero, inactive), ChatShown, true
 	}
 	return "", ChatShown, false
 }
@@ -80,21 +81,21 @@ func (f *Folk) signsChat(pages Pages, kind InstanceKind, state ChatState) (page 
 // Heroes' main page, whatever val; else noble.htm for val 0 or below, or
 // noble_<val>.htm, with the Grand Olympiad Manager's own page 0 for a
 // noble, noble_main.htm.
-func (f *Folk) olympiadChat(pages Pages, val int, noble, hero, inactive bool) string {
-	if _, ok := monuments[f.NpcID()]; ok {
+func (s Speaker) olympiadChat(pages Pages, val int, noble, hero, inactive bool) string {
+	if _, ok := monuments[s.npcID()]; ok {
 		if hero || inactive {
-			return f.heroMainPage(pages, inactive)
+			return s.heroMainPage(pages, inactive)
 		}
-		return f.page(pages, olympiadPages+"hero_main2.htm")
+		return s.page(pages, olympiadPages+"hero_main2.htm")
 	}
 	name := "noble.htm"
 	if val > 0 {
 		name = "noble_" + strconv.Itoa(val) + ".htm"
 	}
-	if f.NpcID() == grandOlympiadManager && noble && val == 0 {
+	if s.npcID() == grandOlympiadManager && noble && val == 0 {
 		name = "noble_main.htm"
 	}
-	return f.page(pages, olympiadPages+name)
+	return s.page(pages, olympiadPages+name)
 }
 
 // heroClaimLink is the line of a Monument of Heroes' main page that lets an
@@ -103,17 +104,17 @@ const heroClaimLink = `<a action="bypass -h npc_%objectId%_Olympiad 5">"I want t
 
 // heroMainPage is a Monument of Heroes' main page, offering the claim of
 // the hero status when inactive is set.
-func (f *Folk) heroMainPage(pages Pages, inactive bool) string {
+func (s Speaker) heroMainPage(pages Pages, inactive bool) string {
 	const path = olympiadPages + "hero_main.htm"
 	page, ok := pages.Get(path)
 	if !ok {
-		return f.page(pages, path)
+		return s.page(pages, path)
 	}
 	link := ""
 	if inactive {
 		link = heroClaimLink
 	}
-	return strings.ReplaceAll(strings.ReplaceAll(page, "%hero%", link), "%objectId%", strconv.Itoa(int(f.ObjectID())))
+	return strings.ReplaceAll(strings.ReplaceAll(page, "%hero%", link), "%objectId%", strconv.Itoa(int(s.objectID())))
 }
 
 // priestPage names the page a priest of own's cabal greets r's player
@@ -151,9 +152,9 @@ func priestPage(prefix string, own sevensigns.Cabal, r sevensigns.Record) string
 // the winning cabal that owns the Seal of Avarice, respectively of Gnosis;
 // with no winner, the merchant serves nobody and the blacksmith everybody.
 // Any other NPC of the type reads its default page val.
-func (f *Folk) mammonChat(pages Pages, r sevensigns.Record, val int) (string, ChatOutcome) {
+func (s Speaker) mammonChat(pages Pages, r sevensigns.Record, val int) (string, ChatOutcome) {
 	var name string
-	switch f.NpcID() {
+	switch s.npcID() {
 	case blackMarketeerOfMammon:
 		name = "blkmrkt_1.htm"
 	case merchantOfMammon:
@@ -170,9 +171,9 @@ func (f *Folk) mammonChat(pages Pages, r sevensigns.Record, val int) (string, Ch
 		}
 		name = "mammblack_1.htm"
 	default:
-		return f.chatPage(pages, folkChat{}, val), ChatShown
+		return s.chatPage(pages, folkChat{}, val), ChatShown
 	}
-	return f.page(pages, sevenSignsPages+name), ChatShown
+	return s.page(pages, sevenSignsPages+name), ChatShown
 }
 
 // mammonRefusal refuses r's player unless they belong to the winning cabal

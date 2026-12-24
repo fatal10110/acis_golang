@@ -7,6 +7,7 @@ import (
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -35,11 +36,11 @@ func (l *GameClientLink) showNPCChat(live *livePlayer, objectID int32) {
 // script answers and f shows no observer or siege window.
 func (l *GameClientLink) openFolkChat(live *livePlayer, f *npc.Folk) {
 	pages := l.pages()
-	html, outcome := f.ChatWindow(pages, l.chatRules(), live.Karma(), folkChatState{l: l, live: live, f: f})
+	html, outcome := speaker(f).ChatWindow(pages, l.chatRules(), live.Karma(), folkChatState{l: l, live: live, f: f})
 	switch outcome {
-	case npc.ChatWedding:
+	case dialog.ChatWedding:
 		l.weddingGreeting(live, f)
-	case npc.ChatUnported:
+	case dialog.ChatUnported:
 		l.log.Debug().Int("npc_id", f.NpcID()).Str("type", f.Instance.Template.Type).Msg("npc: chat window not modeled")
 	default:
 		l.sendFolkChat(live, f, pages.file, html, outcome)

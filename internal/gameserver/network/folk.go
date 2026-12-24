@@ -4,6 +4,7 @@ import (
 	skillhandler "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -43,26 +44,26 @@ func (l *GameClientLink) talkToFolk(live *livePlayer, f *npc.Folk) {
 // ActionFailed first or alone, after the page, or not at all. A Mammon NPC
 // refusing the talker says why instead, releasing the client after a cabal
 // refusal.
-func (l *GameClientLink) sendFolkChat(live *livePlayer, f *npc.Folk, file, html string, outcome npc.ChatOutcome) {
+func (l *GameClientLink) sendFolkChat(live *livePlayer, f *npc.Folk, file, html string, outcome dialog.ChatOutcome) {
 	switch outcome {
-	case npc.ChatShownReleased:
+	case dialog.ChatShownReleased:
 		live.SendFrame(serverpackets.FrameActionFailed())
 		l.sendFilePage(live, f.ObjectID(), file, html, 0)
-	case npc.ChatDawnOnly, npc.ChatDuskOnly:
+	case dialog.ChatDawnOnly, dialog.ChatDuskOnly:
 		message := serverpackets.SystemMessageCanBeUsedByDawn
-		if outcome == npc.ChatDuskOnly {
+		if outcome == dialog.ChatDuskOnly {
 			message = serverpackets.SystemMessageCanBeUsedByDusk
 		}
 		live.SendFrame(serverpackets.FrameSystemMessage(message))
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.ChatCompetitionOnly:
+	case dialog.ChatCompetitionOnly:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageQuestEventPeriod))
-	case npc.ChatPageOnly:
+	case dialog.ChatPageOnly:
 		l.sendFilePage(live, f.ObjectID(), file, html, 0)
-	case npc.ChatReleasedOnly:
+	case dialog.ChatReleasedOnly:
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.ChatSilent:
-	case npc.ChatKarmaRefused:
+	case dialog.ChatSilent:
+	case dialog.ChatKarmaRefused:
 		// The refusal page is shown as read, never named as a set file.
 		sendFilledHTML(live, f.ObjectID(), html, 0)
 		live.SendFrame(serverpackets.FrameActionFailed())
@@ -71,6 +72,9 @@ func (l *GameClientLink) sendFolkChat(live *livePlayer, f *npc.Folk, file, html 
 		live.SendFrame(serverpackets.FrameActionFailed())
 	}
 }
+
+// speaker is f as its dialog speaks for it.
+func speaker(f *npc.Folk) dialog.Speaker { return dialog.Of(f.Instance, f) }
 
 // folkChatState is what a civilian NPC's chat window reads of live and of
 // the Seven Signs, festival, noble and residence state. f is the NPC talked
@@ -97,7 +101,7 @@ func (s folkChatState) FestivalNotice() string {
 
 func (s folkChatState) Noble() bool { return s.live.IsNoble() }
 
-func (s folkChatState) Residence() npc.ResidenceTalk { return s.l.residenceTalk(s.live, s.f) }
+func (s folkChatState) Residence() dialog.ResidenceTalk { return s.l.residenceTalk(s.live, s.f) }
 
 func (s folkChatState) Hero() (isHero, inactive bool) {
 	return s.live.IsHero(), s.l.heroes != nil && s.l.heroes.IsInactive(s.live.ObjectID())
@@ -255,8 +259,8 @@ func (s *folkSink) broadcast(build func() wire.Frame) {
 }
 
 // chatRules are the karma gates on service NPC dialogs.
-func (c PlayerConfig) chatRules() npc.ChatRules {
-	return npc.ChatRules{
+func (c PlayerConfig) chatRules() dialog.ChatRules {
+	return dialog.ChatRules{
 		KarmaCanShop:         c.KarmaPlayerCanShop,
 		KarmaCanUseGK:        c.KarmaPlayerCanUseGK,
 		KarmaCanUseWarehouse: c.KarmaPlayerCanUseWareHouse,
@@ -265,7 +269,7 @@ func (c PlayerConfig) chatRules() npc.ChatRules {
 
 // chatRules are the gates on service NPC dialogs: the karma gates, the
 // manor switch and the wyvern ride settings.
-func (l *GameClientLink) chatRules() npc.ChatRules {
+func (l *GameClientLink) chatRules() dialog.ChatRules {
 	rules := l.playerConfig().chatRules()
 	rules.AllowManor = l.manor.Allowed
 	rules.Wyvern = l.wyvern

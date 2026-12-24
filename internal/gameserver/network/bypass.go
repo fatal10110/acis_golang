@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/gatekeeper"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/travel"
@@ -186,10 +187,10 @@ func (l *GameClientLink) folkBypass(live *livePlayer, f *npc.Folk, command strin
 
 // folkReply is f's answer to command, sent by live, and the datapack file
 // its page is set from, empty for a page built.
-func (l *GameClientLink) folkReply(live *livePlayer, f *npc.Folk, command string) (npc.BypassReply, string) {
+func (l *GameClientLink) folkReply(live *livePlayer, f *npc.Folk, command string) (dialog.BypassReply, string) {
 	rules := l.chatRules()
 	rules.AllowWear = l.merchant.Config().AllowWear
-	talker := npc.Talker{Karma: live.Karma(), Level: live.Level(), LowLevelNewbie: live.LowLevelNewbie()}
+	talker := dialog.Talker{Karma: live.Karma(), Level: live.Level(), LowLevelNewbie: live.LowLevelNewbie()}
 	talker.InactiveHero = l.heroes != nil && l.heroes.IsInactive(live.ObjectID())
 	talker.Noble, talker.Hero, talker.CursedWeapon = live.IsNoble(), live.IsHero(), live.CursedWeaponEquipped()
 	talker.SubclassActive = live.ClassIndex() != 0
@@ -202,14 +203,14 @@ func (l *GameClientLink) folkReply(live *livePlayer, f *npc.Folk, command string
 	talker.Residence = folkChatState{l: l, live: live, f: f}.Residence
 	talker.FestivalNotice = folkChatState{l: l, live: live, f: f}.FestivalNotice
 	pages := l.pages()
-	reply := f.Bypass(pages, rules, talker, command)
+	reply := speaker(f).Bypass(pages, rules, talker, command)
 	return reply, pages.file
 }
 
 // runFolkReply carries out reply, f's answer to command, for live, its page
 // set from the datapack file file. It reports false when the command
 // aborted, so that nothing more is sent.
-func (l *GameClientLink) runFolkReply(live *livePlayer, f *npc.Folk, command string, reply npc.BypassReply, file string) bool {
+func (l *GameClientLink) runFolkReply(live *livePlayer, f *npc.Folk, command string, reply dialog.BypassReply, file string) bool {
 	if reply.LeadingActionFailed {
 		live.SendFrame(serverpackets.FrameActionFailed())
 	}
@@ -217,132 +218,132 @@ func (l *GameClientLink) runFolkReply(live *livePlayer, f *npc.Folk, command str
 		l.cancelActiveEnchant(live)
 	}
 	switch reply.Outcome {
-	case npc.BypassChatWindow:
+	case dialog.BypassChatWindow:
 		l.sendFilePage(live, f.ObjectID(), file, reply.HTML, 0)
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.BypassKarmaRefused:
+	case dialog.BypassKarmaRefused:
 		// The refusal page is shown as read, never named as a set file.
 		sendFilledHTML(live, f.ObjectID(), reply.HTML, 0)
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.BypassPage:
+	case dialog.BypassPage:
 		l.sendFilePage(live, f.ObjectID(), file, reply.HTML, 0)
-	case npc.BypassSellList:
+	case dialog.BypassSellList:
 		l.sendSellList(live, f, reply.HTML)
-	case npc.BypassBuyList:
+	case dialog.BypassBuyList:
 		l.showBuyWindow(live, f, reply.ListID)
-	case npc.BypassWearList:
+	case dialog.BypassWearList:
 		l.showWearWindow(live, f, reply.ListID)
-	case npc.BypassHennaDraw:
+	case dialog.BypassHennaDraw:
 		l.sendHennaEquipList(live)
-	case npc.BypassHennaRemoveList:
+	case dialog.BypassHennaRemoveList:
 		l.openHennaRemoveList(live)
-	case npc.BypassMultisell:
+	case dialog.BypassMultisell:
 		l.openMultisell(live, f, reply.Multisell, reply.InventoryOnly)
-	case npc.BypassWarehouse:
+	case dialog.BypassWarehouse:
 		return l.warehouseBypass(live, f, reply)
-	case npc.BypassSkillList:
+	case dialog.BypassSkillList:
 		l.showSkillList(live, f)
-	case npc.BypassEnchantSkillList:
+	case dialog.BypassEnchantSkillList:
 		l.showEnchantSkillList(live, f)
-	case npc.BypassFishSkillList:
+	case dialog.BypassFishSkillList:
 		l.showFishSkillList(live)
-	case npc.BypassAborted:
+	case dialog.BypassAborted:
 		return false
-	case npc.BypassAugmentMake:
+	case dialog.BypassAugmentMake:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSelectItemToAugment))
 		live.SendFrame(serverpackets.FrameExShowVariationMakeWindow())
-	case npc.BypassAugmentCancel:
+	case dialog.BypassAugmentCancel:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSelectItemToRemoveAugmentation))
 		live.SendFrame(serverpackets.FrameExShowVariationCancelWindow())
-	case npc.BypassReleased:
+	case dialog.BypassReleased:
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.BypassTeleportList:
+	case dialog.BypassTeleportList:
 		l.showTeleportList(live, f)
-	case npc.BypassTeleport:
+	case dialog.BypassTeleport:
 		l.departFromNpc(live, l.gatekeeper.Teleport(live.Character, f.NpcID(), reply.Index))
-	case npc.BypassInstantTeleport:
+	case dialog.BypassInstantTeleport:
 		l.departFromNpc(live, l.gatekeeper.Instant(f.NpcID(), reply.Index))
-	case npc.BypassQuestInfo:
+	case dialog.BypassQuestInfo:
 		live.SendFrame(serverpackets.FrameExShowQuestInfo())
-	case npc.BypassSubclass:
+	case dialog.BypassSubclass:
 		return l.subclassBypass(live, f, command)
-	case npc.BypassCPRecovery:
+	case dialog.BypassCPRecovery:
 		cpRecovery(live, f)
-	case npc.BypassClan:
+	case dialog.BypassClan:
 		l.villageMasterClan(live, f, command)
-	case npc.BypassClassMaster:
+	case dialog.BypassClassMaster:
 		return l.classMasterBypass(live, f, command)
-	case npc.BypassSchemeBuffer:
+	case dialog.BypassSchemeBuffer:
 		return l.schemeBufferBypass(live, f, command)
-	case npc.BypassWedding:
+	case dialog.BypassWedding:
 		l.weddingBypass(live, f, command)
-	case npc.BypassLottery:
+	case dialog.BypassLottery:
 		return l.lotteryBypass(live, f, command)
-	case npc.BypassDerby:
+	case dialog.BypassDerby:
 		return l.derbyBypass(live, f, command)
-	case npc.BypassObserveGroup:
+	case dialog.BypassObserveGroup:
 		l.observeGroup(live, f, reply.Index)
-	case npc.BypassObserve:
+	case dialog.BypassObserve:
 		l.observe(live, reply.Index)
-	case npc.BypassFishingChampionship:
+	case dialog.BypassFishingChampionship:
 		l.fishermanChampionship(live, f)
-	case npc.BypassFishingReward:
+	case dialog.BypassFishingReward:
 		l.fishermanReward(live, f)
-	case npc.BypassHeroList:
+	case dialog.BypassHeroList:
 		l.sendHeroList(live)
-	case npc.BypassHeroClaim:
+	case dialog.BypassHeroClaim:
 		l.claimHero(live)
-	case npc.BypassAuction:
+	case dialog.BypassAuction:
 		l.auctioneerBypass(live, f, command)
-	case npc.BypassClanHallManager:
+	case dialog.BypassClanHallManager:
 		return l.clanHallManagerBypass(live, f, command)
-	case npc.BypassOlympiadNoble:
+	case dialog.BypassOlympiadNoble:
 		l.olympiadNobleBypass(live, f, reply.Index)
-	case npc.BypassClassRanking:
+	case dialog.BypassClassRanking:
 		l.showClassRanking(live, f, reply.Index)
-	case npc.BypassOlympiadStadiums:
+	case dialog.BypassOlympiadStadiums:
 		l.showOlympiadStadiums(live, f)
-	case npc.BypassSevenSigns:
+	case dialog.BypassSevenSigns:
 		return l.sevenSignsBypass(live, f, command, reply.DawnPriest)
-	case npc.BypassSignsChat:
+	case dialog.BypassSignsChat:
 		l.sendFolkChat(live, f, file, reply.HTML, reply.Chat)
-	case npc.BypassTerritoryStatus:
+	case dialog.BypassTerritoryStatus:
 		l.showTerritoryStatus(live, f.ObjectID(), f.Instance)
-	case npc.BypassQuest:
+	case dialog.BypassQuest:
 		l.questWindow(live, f, command)
-	case npc.BypassDungeonEnter:
+	case dialog.BypassDungeonEnter:
 		l.dungeonGate(live, f, true)
-	case npc.BypassDungeonExit:
+	case dialog.BypassDungeonExit:
 		l.dungeonGate(live, f, false)
-	case npc.BypassDungeonRefused:
+	case dialog.BypassDungeonRefused:
 		l.dungeonRefusal(live, f, reply, file)
-	case npc.BypassChatAs:
+	case dialog.BypassChatAs:
 		l.sendFolkChat(live, f, file, reply.HTML, reply.Chat)
-	case npc.BypassDoors:
+	case dialog.BypassDoors:
 		return l.doormanDoors(live, f, reply, file)
-	case npc.BypassDoorsBusy:
+	case dialog.BypassDoorsBusy:
 		l.doormanBusy(live, f, file, reply.HTML)
-	case npc.BypassClanGate:
+	case dialog.BypassClanGate:
 		l.clanGate(live, f, file, reply.HTML)
-	case npc.BypassMassTeleport:
+	case dialog.BypassMassTeleport:
 		l.massTeleport(live, f, reply, file)
-	case npc.BypassMercenaryHire:
+	case dialog.BypassMercenaryHire:
 		l.mercenaryHire(live, f, reply, file)
-	case npc.BypassWyvernNoStrider:
+	case dialog.BypassWyvernNoStrider:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageOnlyRideWyvernFromStrider))
 		l.sendFilePage(live, f.ObjectID(), file, reply.HTML, 0)
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.BypassWyvernRide:
+	case dialog.BypassWyvernRide:
 		l.rideWyvernAtNpc(live, f, reply, file)
-	case npc.BypassAlreadyTrading:
+	case dialog.BypassAlreadyTrading:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageAlreadyTrading))
-	case npc.BypassChamberlain:
-		return l.chamberlainBypass(live, f, command, reply.Standing)
-	case npc.BypassFestival:
-		return l.festivalGuideBypass(live, f, command, reply.Index, reply.FestivalDesc)
-	case npc.BypassUnported:
+	case dialog.BypassChamberlain:
+		return l.chamberlainBypass(live, f, reply.Chamberlain, reply.Standing)
+	case dialog.BypassFestival:
+		return l.festivalGuideBypass(live, f, reply.Festival)
+	case dialog.BypassUnported:
 		l.log.Debug().Int("npc_id", f.NpcID()).Str("type", f.Instance.Template.Type).Str("command", command).Msg("bypass: npc dialog command not modeled")
-	case npc.BypassRefused:
+	case dialog.BypassRefused:
 	}
 	return true
 }
@@ -354,20 +355,20 @@ func (l *GameClientLink) runFolkReply(live *livePlayer, f *npc.Folk, command str
 // not modeled and is logged. It reports false when the command aborted, so
 // that nothing more is sent.
 func (l *GameClientLink) hostileBypass(live *livePlayer, h *npc.Hostile, command string) bool {
-	reply := npc.ParseDialogCommand(command)
+	reply := dialog.ParseGeneric(command)
 	switch reply.Command {
-	case npc.DialogTerritoryStatus:
+	case dialog.GenericTerritoryStatus:
 		l.showTerritoryStatus(live, h.ObjectID(), h.Instance)
-	case npc.DialogQuest:
+	case dialog.GenericQuest:
 		l.questWindow(live, h, command)
-	case npc.DialogChat:
+	case dialog.GenericChat:
 		l.openHostileChat(live, h, reply.Val)
-	case npc.DialogLink:
+	case dialog.GenericLink:
 		l.sendNPCPage(live, h.ObjectID(), reply.Path)
-	case npc.DialogAborted:
+	case dialog.GenericAborted:
 		return false
-	case npc.DialogRefused:
-	case npc.DialogOther:
+	case dialog.GenericRefused:
+	case dialog.GenericOther:
 		l.log.Debug().Int("npc_id", h.NpcID()).Str("command", command).Msg("bypass: dialog of a hostile NPC not modeled")
 	}
 	return true
