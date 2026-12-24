@@ -4,9 +4,6 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -74,20 +71,6 @@ type (
 		skilltarget.Actor
 		SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
 	}
-)
-
-// The kinds with a reaction must match its interface, or a landed skill
-// would silently skip them.
-var (
-	_ attackerRecorder = (*npc.Hostile)(nil)
-
-	_ attackedReactor = (*npc.Hostile)(nil)
-	_ attackedReactor = (*npc.Folk)(nil)
-	_ attackedReactor = (*player.Character)(nil)
-	_ attackedReactor = (*summon.Actor)(nil)
-
-	_ skillAttackedReactor = (*npc.Hostile)(nil)
-	_ skillAttackedReactor = (*npc.Folk)(nil)
 )
 
 // ApplyEffectsResult resolves def's affected target set from caster and the

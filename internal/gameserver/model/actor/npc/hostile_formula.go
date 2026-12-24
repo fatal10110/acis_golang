@@ -295,6 +295,9 @@ func (h *Hostile) reduceHP(amount float64, attacker attackable.Combatant, sk mod
 	h.Die(attacker, h.deathRewards())
 }
 
+// ConsumeMP pays one of h's own skill MP costs.
+func (h *Hostile) ConsumeMP(amount float64) { h.ReduceMP(amount) }
+
 // ConsumeHP pays one of h's own skill HP costs. The NPC is its own attacker
 // here, and the cost is a consumption rather than a hit: it adds no hate,
 // calls no party, and never wakes or stun-breaks the caster. An

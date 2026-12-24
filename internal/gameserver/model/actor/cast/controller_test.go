@@ -291,9 +291,9 @@ func TestUnaffordableHitReportsBeforeTheAbortFunnel(t *testing.T) {
 	ctrl, actor, aborts := newAbortController()
 	ctrl.SetQueue(clock.q)
 
-	actor.hitCost = 20
-
-	plan, err := ctrl.Start(time.Unix(1000, 0), testTarget{}, &scalingDef)
+	def := scalingDef
+	def.MPConsume = 20
+	plan, err := ctrl.Start(time.Unix(1000, 0), testTarget{}, &def)
 	if err != nil {
 		t.Fatalf("Start() error: %v", err)
 	}
@@ -352,16 +352,16 @@ func (a *reentrantCostActor) ConsumeItem(itemID, count int) bool {
 	return !a.consumeFail && a.testActor.ConsumeItem(itemID, count)
 }
 
-func (a *reentrantCostActor) ReduceMP(n int) {
+func (a *reentrantCostActor) ConsumeMP(n float64) {
 	_ = a.ctrl.CastingNow()
-	a.testActor.ReduceMP(n)
+	a.testActor.ConsumeMP(n)
 	if a.stopOnReduceMP {
 		a.ctrl.Stop()
 	}
 }
 
-func (a *reentrantCostActor) ReduceHP(n int) {
-	a.testActor.ReduceHP(n)
+func (a *reentrantCostActor) ConsumeHP(n float64) {
+	a.testActor.ConsumeHP(n)
 	a.ctrl.Stop()
 }
 
@@ -557,7 +557,7 @@ func TestStartCarriedConsumesCarrierBeforeCosts(t *testing.T) {
 	})
 }
 
-func TestPlayerActorExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
+func TestPlayerExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
 	ch := &player.Character{ID: 1}
 	live, err := creature.NewLive(location.Location{}, 100, permissiveGeo{}, ch)
 	if err != nil {
@@ -571,7 +571,7 @@ func TestPlayerActorExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
 	ch.EffectList().Add(&effect.Effect{Skill: effect.Skill{ID: 8}, Template: lasting, Type: effect.TypeBuff})
 	ch.EffectList().Add(signet)
 
-	PlayerActor{Character: ch}.ExitSignetGround()
+	ch.ExitSignetGround()
 
 	remaining := ch.EffectList().All()
 	if len(remaining) != 1 || remaining[0].Type != effect.TypeBuff {
@@ -605,14 +605,6 @@ func TestStopRunsOwnerCleanupEvenWhenIdle(t *testing.T) {
 		})
 	}
 }
-
-func (reentrantCostActor) DecreaseCharges(int) bool { return false }
-
-func (reentrantCostActor) ExitSignetGround() {}
-
-func (reentrantCostActor) GroundTargetUnset() bool { return false }
-
-func (reentrantCostActor) IncreaseCharges(int, int) bool { return false }
 
 // TestCanCastWeaponDependency pins L2Skill.getWeaponDependancy as CanCast
 // runs it: a skill naming weapon or shield types casts only when the

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	modelactor "github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
+
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -49,9 +51,7 @@ func TestCanCastToggleRejectsAllSkillsDisabled(t *testing.T) {
 }
 
 // groundTestActor adds an optional GroundTarget surface on top of testActor,
-// matching the reference's Player-only _signetLocation (PlayerCast.java:42):
-// a non-player caster (plain *testActor) never implements this interface,
-// so the unset-signet gate only ever applies to a caster that can carry one.
+// matching the reference's Player-only _signetLocation (PlayerCast.java:42).
 type groundTestActor struct {
 	*testActor
 	gx, gy, gz int
@@ -77,12 +77,10 @@ func TestCanAttemptCastRejectsUnsetGroundTarget(t *testing.T) {
 }
 
 // TestCanAttemptCastSkipsGroundGateForNonGroundTargeter covers a caster type
-// that cannot carry a signet point at all (a plain *testActor, standing in
-// for a non-player creature): the gate must not panic or misfire on a type
-// assertion failure, it simply doesn't apply.
+// that cannot carry a signet point at all, an NPC: the gate doesn't apply.
 func TestCanAttemptCastSkipsGroundGateForNonGroundTargeter(t *testing.T) {
 	def := modelskill.Definition{ID: 5, Level: 1, Target: modelskill.TargetGround}
-	actor := &testActor{}
+	actor := &groundTestActor{testActor: &testActor{kind: modelactor.KindNPC}}
 	if err := NewController(actor, nil, nil).CanAttemptCast(testTarget{}, &def); err != nil {
 		t.Fatalf("CanAttemptCast() error = %v, want nil for a caster with no GroundTarget surface", err)
 	}

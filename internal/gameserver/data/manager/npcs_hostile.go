@@ -187,7 +187,7 @@ func (w *hostileWiring) NewCast() ai.CastController {
 		return nil
 	}
 	hostile := w.control.hostile
-	castController := actorcast.NewController(actorcast.HostileActor{Hostile: hostile}, &w.control, hostile.Queue())
+	castController := actorcast.NewController(hostile, &w.control, hostile.Queue())
 	// A delete closes the NPC's queue without stopping its cast.
 	castController.OutliveQueueClose()
 	return actorcast.NewAIController(castController, hostile, w.castDefs, *w.castEffects)

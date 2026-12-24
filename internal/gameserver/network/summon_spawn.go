@@ -472,7 +472,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	// that have no caller left to return them to; left unset, they're silently
 	// discarded through the zero-value zerolog.Logger.
 	brain.SetLogger(l.log)
-	castController := actorcast.NewController(actorcast.SummonActor{Summon: actor}, sink, queue)
+	castController := actorcast.NewController(actor, sink, queue)
 	rt.Cast = castController
 	aiController := actorcast.NewAIController(castController, actor, l.skills, l.castEffects())
 	// Every summon removal aborts first, so a hit reaching a summon that has

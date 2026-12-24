@@ -32,14 +32,15 @@ func (a *Actor) ownerInv() *itemcontainer.Inventory {
 	return nil
 }
 
-// OwnerItemCount is how many units of templateID the owner a answers to
-// carries, or 0 with no owner inventory bound.
-func (a *Actor) OwnerItemCount(templateID int32) int {
+// SkillItemCount is how many units of itemID a skill's item cost is checked
+// against: the stack the owner a answers to carries, or 0 with no owner
+// inventory bound.
+func (a *Actor) SkillItemCount(itemID int) int {
 	inv := a.ownerInv()
 	if inv == nil {
 		return 0
 	}
-	return inv.ItemCount(templateID, -1, true)
+	return inv.ItemCount(int32(itemID), -1, true)
 }
 
 // RelinkOwner hands a pet its owner left behind as a corpse to that owner's

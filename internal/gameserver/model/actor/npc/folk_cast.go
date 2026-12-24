@@ -635,6 +635,9 @@ func (f *Folk) TestCursesOnSkillSee(modelskill.Definition, []skilltarget.Actor) 
 // NotePvPSkillTargets does nothing: NPCs take no part in PvP flagging.
 func (f *Folk) NotePvPSkillTargets([]attackable.Combatant, bool, modelskill.SkillType) {}
 
+// ConsumeMP pays one of f's own skill MP costs.
+func (f *Folk) ConsumeMP(amount float64) { f.ReduceMP(amount) }
+
 // ConsumeHP takes a skill's HP cost from f, never below its floor. The
 // cost is a consumption, not a hit: it raises no attacked hook and makes no
 // clan call.
