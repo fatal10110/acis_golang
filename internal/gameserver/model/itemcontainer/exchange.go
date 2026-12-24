@@ -47,10 +47,10 @@ func Exchange(a, b *Inventory, fn func(a, b Held)) {
 		first, second = second, first
 	}
 	func() {
-		first.Container.mu.Lock()
-		defer first.Container.mu.Unlock()
-		second.Container.mu.Lock()
-		defer second.Container.mu.Unlock()
+		first.container.mu.Lock()
+		defer first.container.mu.Unlock()
+		second.container.mu.Lock()
+		defer second.container.mu.Unlock()
 		first.mu.Lock()
 		defer first.mu.Unlock()
 		second.mu.Lock()
@@ -63,24 +63,24 @@ func Exchange(a, b *Inventory, fn func(a, b Held)) {
 
 // ItemByObjectID returns the instance identified by objectID, or nil.
 func (h Held) ItemByObjectID(objectID int32) *item.Instance {
-	return h.inv.items[objectID]
+	return h.inv.container.items[objectID]
 }
 
 // ItemByTemplateID returns the first instance of templateID, or nil.
 func (h Held) ItemByTemplateID(templateID int32) *item.Instance {
-	return h.inv.itemByTemplateIDLocked(templateID)
+	return h.inv.container.itemByTemplateIDLocked(templateID)
 }
 
 // Templates returns the template table the inventory resolves items with.
 func (h Held) Templates() *item.Table {
-	return h.inv.templates
+	return h.inv.container.templates
 }
 
 // ValidateCapacity reports whether slotCount more stacks fit, as
 // Inventory.ValidateCapacity does, against the slot limit read when the
 // exchange began.
 func (h Held) ValidateCapacity(slotCount int) bool {
-	return slotsFit(len(h.inv.items), slotCount, h.slotLimit, h.slotBounded)
+	return slotsFit(len(h.inv.container.items), slotCount, h.slotLimit, h.slotBounded)
 }
 
 // ValidateWeight reports whether weight more fits, as
@@ -99,7 +99,7 @@ func (h Held) ValidateWeight(weight int) bool {
 // receiver holding none of that item; it must be non-zero whenever that can
 // happen. Transfer changes nothing when it reports false.
 func (h Held) Transfer(objectID int32, count int, to Held, newObjectID int32) (Moved, bool) {
-	src := h.inv.items[objectID]
+	src := h.inv.container.items[objectID]
 	if src == nil || count <= 0 {
 		return Moved{}, false
 	}
@@ -107,13 +107,13 @@ func (h Held) Transfer(objectID int32, count int, to Held, newObjectID int32) (M
 	if count > st.Count {
 		count = st.Count
 	}
-	tmpl, ok := h.inv.templates.Get(st.TemplateID)
+	tmpl, ok := h.inv.container.templates.Get(st.TemplateID)
 	if !ok {
 		return Moved{}, false
 	}
 	var stack *item.Instance
 	if tmpl.Stackable {
-		stack = to.inv.itemByTemplateIDLocked(st.TemplateID)
+		stack = to.inv.container.itemByTemplateIDLocked(st.TemplateID)
 	}
 	whole := st.Count == count
 	if !whole && stack == nil && newObjectID == 0 {
@@ -123,11 +123,11 @@ func (h Held) Transfer(objectID int32, count int, to Held, newObjectID int32) (M
 	var m Moved
 	switch {
 	case whole && stack == nil:
-		h.inv.dropLocked(objectID)
-		to.inv.insertLocked(src)
+		h.inv.container.dropLocked(objectID)
+		to.inv.container.insertLocked(src)
 		m.Item = src
 	case whole:
-		h.inv.dropLocked(objectID)
+		h.inv.container.dropLocked(objectID)
 		src.DestroyState()
 		m.FreedObjectID = objectID
 	default:
@@ -142,8 +142,8 @@ func (h Held) Transfer(objectID int32, count int, to Held, newObjectID int32) (M
 		stack.AddCount(count)
 		m.Item = stack
 	default:
-		inst, _ := newInstance(h.inv.templates, st.TemplateID, count, newObjectID)
-		to.inv.insertLocked(inst)
+		inst, _ := newInstance(h.inv.container.templates, st.TemplateID, count, newObjectID)
+		to.inv.container.insertLocked(inst)
 		m.Item, m.Created = inst, true
 	}
 

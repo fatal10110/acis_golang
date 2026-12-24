@@ -125,8 +125,8 @@ func TestContainerAddAbsorbedItemReportsDestruction(t *testing.T) {
 func TestFreightAddAbsorbedItemReportsDestruction(t *testing.T) {
 	f := NewFreightWithPersister(0x10000001, testTemplates(), &recordingPersister{}, nil)
 
-	if first := f.AddNew(0, adenaTemplateID, 100, 0x20000001); first == nil {
-		t.Fatal("AddNew() = nil")
+	if first := addFreight(f, 0, adenaTemplateID, 100, 0x20000001); first == nil {
+		t.Fatal("Add() = nil")
 	}
 
 	incoming := &item.Instance{ObjectID: 0x20000002, TemplateID: adenaTemplateID, Count: 50, OwnerID: 0x10000009, Location: item.LocationInventory, ManaLeft: -1}
@@ -137,7 +137,7 @@ func TestFreightAddAbsorbedItemReportsDestruction(t *testing.T) {
 		}
 	}})
 
-	if _, absorbed := f.Add(0, incoming); !absorbed {
+	if _, absorbed := f.At(0).Add(incoming); !absorbed {
 		t.Fatal("Add() did not absorb a stackable item")
 	}
 	if !destroyed {

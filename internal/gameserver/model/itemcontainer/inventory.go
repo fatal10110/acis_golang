@@ -119,7 +119,9 @@ func NewUpdate(st item.InstanceState, state UpdateState) Update {
 // itemLog and itemOwner.
 // Mutable item fields are guarded by item.Instance.
 type Inventory struct {
-	*Container
+	// container holds the items. It stays unexported: a change made on it
+	// directly would skip the paperdoll, the update queue and the item log.
+	container *Container
 
 	equipLocation item.Location
 	// pairsHands turns the bow/rod left-hand rule on. It is set once at
@@ -200,6 +202,64 @@ func (inv *Inventory) weightLimit() (limit int, bounded bool) {
 	return 0, false
 }
 
+// OwnerID returns the owning character's object id, a pet's owner included.
+func (inv *Inventory) OwnerID() int32 { return inv.container.OwnerID() }
+
+// Templates returns the template table inv resolves item ids against.
+func (inv *Inventory) Templates() *item.Table { return inv.container.Templates() }
+
+// ReleasePersistence is Container.ReleasePersistence for inv's items.
+func (inv *Inventory) ReleasePersistence() { inv.container.ReleasePersistence() }
+
+// Size returns the number of item instances inv holds, worn ones included.
+func (inv *Inventory) Size() int { return inv.container.Size() }
+
+// Items returns every item instance inv holds, worn ones included, in the
+// order of Container.Items.
+func (inv *Inventory) Items() []*item.Instance { return inv.container.Items() }
+
+// HasItem reports whether inv holds any instance of templateID.
+func (inv *Inventory) HasItem(templateID int32) bool { return inv.container.HasItem(templateID) }
+
+// HasItems reports whether inv holds at least one instance of every id in
+// templateIDs.
+func (inv *Inventory) HasItems(templateIDs ...int32) bool {
+	return inv.container.HasItems(templateIDs...)
+}
+
+// HasAnyItem reports whether inv holds at least one instance of any id in
+// templateIDs.
+func (inv *Inventory) HasAnyItem(templateIDs ...int32) bool {
+	return inv.container.HasAnyItem(templateIDs...)
+}
+
+// ItemsByTemplateID returns every instance of templateID inv holds, in the
+// order of Items.
+func (inv *Inventory) ItemsByTemplateID(templateID int32) []*item.Instance {
+	return inv.container.ItemsByTemplateID(templateID)
+}
+
+// ItemByTemplateID returns the first instance of templateID inv holds, or
+// nil if it holds none.
+func (inv *Inventory) ItemByTemplateID(templateID int32) *item.Instance {
+	return inv.container.ItemByTemplateID(templateID)
+}
+
+// ItemByObjectID returns the instance identified by objectID, or nil if inv
+// doesn't hold it.
+func (inv *Inventory) ItemByObjectID(objectID int32) *item.Instance {
+	return inv.container.ItemByObjectID(objectID)
+}
+
+// ItemCount reports how many units of templateID inv holds, per
+// Container.ItemCount.
+func (inv *Inventory) ItemCount(templateID int32, enchantLevel int, includeEquipped bool) int {
+	return inv.container.ItemCount(templateID, enchantLevel, includeEquipped)
+}
+
+// Adena returns inv's adena count.
+func (inv *Inventory) Adena() int { return inv.container.Adena() }
+
 // ValidateCapacity reports whether adding slotCount more stacks/instances
 // keeps inv within its slot limit.
 func (inv *Inventory) ValidateCapacity(slotCount int) bool {
@@ -246,7 +306,7 @@ type RemovalDelivery interface {
 // against templates.
 func NewInventory(ownerID int32, baseLocation, equipLocation item.Location, templates *item.Table) *Inventory {
 	return &Inventory{
-		Container:     NewContainer(ownerID, baseLocation, templates),
+		container:     NewContainer(ownerID, baseLocation, templates),
 		equipLocation: equipLocation,
 	}
 }
@@ -263,7 +323,7 @@ func NewPlayerInventory(ownerID int32, templates *item.Table) *Inventory {
 func NewPlayerInventoryWithDelivery(ownerID int32, templates *item.Table, delivery Delivery, persist item.Persister) *Inventory {
 	inv := NewPlayerInventory(ownerID, templates)
 	inv.delivery = delivery
-	inv.Container.persist = persist
+	inv.container.persist = persist
 	return inv
 }
 
@@ -280,13 +340,13 @@ func NewPetInventory(ownerID int32, templates *item.Table) *Inventory {
 func NewPetInventoryWithDelivery(ownerID int32, templates *item.Table, delivery Delivery, persist item.Persister) *Inventory {
 	inv := NewPetInventory(ownerID, templates)
 	inv.delivery = delivery
-	inv.Container.persist = persist
+	inv.container.persist = persist
 	return inv
 }
 
 // Add adds inst to the inventory and queues an added/modified notification.
 func (inv *Inventory) Add(inst *item.Instance) (result *item.Instance, absorbed bool) {
-	result, absorbed = inv.Container.Add(inst)
+	result, absorbed = inv.container.Add(inst)
 	if absorbed {
 		inv.queueUpdate(result, UpdateModified)
 	} else {
@@ -310,7 +370,7 @@ func (inv *Inventory) AddNew(templateID int32, count int, objectID int32) *item.
 // taking an object id from nextID only for a new instance, and queues the
 // same notification Add does.
 func (inv *Inventory) AddCreated(templateID int32, count int, nextID func() (int32, error)) (*item.Instance, error) {
-	result, joined, err := inv.Container.addCreated(templateID, count, nextID)
+	result, joined, err := inv.container.addCreated(templateID, count, nextID)
 	if result == nil {
 		return nil, err
 	}
@@ -327,12 +387,12 @@ func (inv *Inventory) AddCreated(templateID int32, count int, nextID func() (int
 // writes it schedules are those of a stackable row merged into an earlier
 // stack of the same template.
 func (inv *Inventory) Restore(items []*item.Instance) {
-	inv.Container.mu.Lock()
-	defer inv.Container.mu.Unlock()
+	inv.container.mu.Lock()
+	defer inv.container.mu.Unlock()
 	inv.mu.Lock()
 	defer inv.mu.Unlock()
 
-	inv.Container.clearLocked()
+	inv.container.clearLocked()
 	clear(inv.paperdoll[:])
 	inv.wornMask = 0
 	inv.totalWeight = 0
@@ -350,7 +410,7 @@ func (inv *Inventory) Restore(items []*item.Instance) {
 		}
 		st := inst.Snapshot()
 		switch st.Location {
-		case inv.Location(), inv.equipLocation:
+		case inv.container.Location(), inv.equipLocation:
 		default:
 			continue
 		}
@@ -362,21 +422,21 @@ func (inv *Inventory) Restore(items []*item.Instance) {
 		inst.EnterContainer(inv.OwnerID(), st.Location, st.LocationData, restoredAt)
 		tmpl, _ := inv.Templates().Get(inst.TemplateID)
 		if tmpl != nil && tmpl.Stackable {
-			if held := inv.Container.itemByTemplateIDLocked(inst.TemplateID); held != nil {
+			if held := inv.container.itemByTemplateIDLocked(inst.TemplateID); held != nil {
 				// A stack merge is the exception: it changes two rows.
 				// Unwritten, the absorbed row survives to be merged in
 				// again on every later restore, so both the grown stack
 				// and the absorbed row's delete are scheduled here. The
 				// grown stack stays bound from here on, so a later row
 				// displacing it from its equip slot is written too.
-				held.BindPersister(inv.Container.persist)
-				inst.BindPersister(inv.Container.persist)
+				held.BindPersister(inv.container.persist)
+				inst.BindPersister(inv.container.persist)
 				held.AddCount(st.Count)
 				inst.DestroyState()
 				continue
 			}
 		}
-		inv.Container.putLocked(inst)
+		inv.container.putLocked(inst)
 
 		// totalWeight is deliberately left at 0 here: restoring only fills
 		// the item set, and carried weight is computed and reported solely by
@@ -389,8 +449,8 @@ func (inv *Inventory) Restore(items []*item.Instance) {
 		}
 	}
 	inv.updates = nil
-	for _, inst := range inv.Container.items {
-		inst.BindPersister(inv.Container.persist)
+	for _, inst := range inv.container.items {
+		inst.BindPersister(inv.container.persist)
 	}
 }
 
@@ -410,21 +470,21 @@ func (inv *Inventory) Remove(inst *item.Instance, isDrop bool) bool {
 // transfers and every other mutation. The returned func releases both and
 // then reports queued deliveries.
 func (inv *Inventory) lockHeld() (unlock func()) {
-	inv.Container.mu.Lock()
+	inv.container.mu.Lock()
 	inv.mu.Lock()
 	return func() {
 		inv.mu.Unlock()
-		inv.Container.mu.Unlock()
+		inv.container.mu.Unlock()
 		inv.fireDelivery()
 	}
 }
 
 // removeLocked is Remove for a caller holding Container.mu then mu.
 func (inv *Inventory) removeLocked(inst *item.Instance, isDrop bool) bool {
-	if _, ok := inv.Container.items[inst.ObjectID]; !ok {
+	if _, ok := inv.container.items[inst.ObjectID]; !ok {
 		return false
 	}
-	inv.Container.dropLocked(inst.ObjectID)
+	inv.container.dropLocked(inst.ObjectID)
 	for i, occupant := range inv.paperdoll {
 		if occupant == inst {
 			// A worn bow or rod leaving takes the left hand with it here
@@ -454,7 +514,7 @@ func (inv *Inventory) DestroyItem(inst *item.Instance, count int) *item.Instance
 		return nil
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst {
+	if inv.container.items[inst.ObjectID] != inst {
 		return nil
 	}
 	return destroyItemCore(inst, count, func(inst *item.Instance) bool {
@@ -465,23 +525,18 @@ func (inv *Inventory) DestroyItem(inst *item.Instance, count int) *item.Instance
 }
 
 // DestroyByTemplateID destroys count units of the first instance of
-// templateID found, going through the inventory's own DestroyItem — the
-// embedded Container's DestroyByTemplateID would call Container.DestroyItem
-// directly and bypass the update queue, notifier and unequip bookkeeping
-// Inventory.DestroyItem adds.
+// templateID found, per DestroyItem.
 func (inv *Inventory) DestroyByTemplateID(templateID int32, count int) *item.Instance {
 	return inv.DestroyItem(inv.ItemByTemplateID(templateID), count)
 }
 
 // DestroyByObjectID destroys count units of the instance identified by
-// objectID, per DestroyByTemplateID's reasoning for going through
-// Inventory.DestroyItem.
+// objectID, per DestroyItem.
 func (inv *Inventory) DestroyByObjectID(objectID int32, count int) *item.Instance {
 	return inv.DestroyItem(inv.ItemByObjectID(objectID), count)
 }
 
-// DestroyAll destroys every unit of inst, per DestroyByTemplateID's
-// reasoning for going through Inventory.DestroyItem.
+// DestroyAll destroys every unit of inst, per DestroyItem.
 func (inv *Inventory) DestroyAll(inst *item.Instance) *item.Instance {
 	if inst == nil {
 		return nil
@@ -490,9 +545,7 @@ func (inv *Inventory) DestroyAll(inst *item.Instance) *item.Instance {
 }
 
 // DestroyAllItems destroys every item instance the inventory holds, clears
-// the paperdoll, and queues a removed update for each — the embedded
-// Container's version deletes straight from the item map, leaving destroyed
-// instances behind in the paperdoll and queuing nothing.
+// the paperdoll, and queues a removed update for each.
 //
 // The item-map sweep and the paperdoll clear run in one critical section
 // under Container.mu then inv.mu (the order Restore and exchange take), so
@@ -502,17 +555,17 @@ func (inv *Inventory) DestroyAll(inst *item.Instance) *item.Instance {
 // separate sections would let an item added and equipped between them keep
 // its paperdoll location while losing its slot.
 func (inv *Inventory) DestroyAllItems() {
-	inv.Container.mu.Lock()
+	inv.container.mu.Lock()
 	inv.mu.Lock()
-	instances := make([]*item.Instance, 0, len(inv.Container.items))
-	for _, inst := range inv.Container.items {
+	instances := make([]*item.Instance, 0, len(inv.container.items))
+	for _, inst := range inv.container.items {
 		instances = append(instances, inst)
 	}
-	inv.Container.clearLocked()
+	inv.container.clearLocked()
 	clear(inv.paperdoll[:])
 	inv.wornMask = 0
 	inv.mu.Unlock()
-	inv.Container.mu.Unlock()
+	inv.container.mu.Unlock()
 
 	for _, inst := range instances {
 		st := inst.Snapshot()
@@ -533,7 +586,7 @@ func (inv *Inventory) SetEnchantLevel(inst *item.Instance, level int) bool {
 		return false
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst || !inst.SetEnchantLevel(level) {
+	if inv.container.items[inst.ObjectID] != inst || !inst.SetEnchantLevel(level) {
 		return false
 	}
 	inv.queueUpdateLocked(inst, UpdateModified)
@@ -550,7 +603,7 @@ func (inv *Inventory) SetCount(inst *item.Instance, count int) bool {
 		return false
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst {
+	if inv.container.items[inst.ObjectID] != inst {
 		return false
 	}
 	if tmpl, ok := inv.Templates().Get(inst.TemplateID); !ok || !tmpl.Stackable {
@@ -573,7 +626,7 @@ func (inv *Inventory) SetCustomType2(inst *item.Instance, value int) bool {
 		return false
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst {
+	if inv.container.items[inst.ObjectID] != inst {
 		return false
 	}
 	inst.SetCustomType2(value)
@@ -589,7 +642,7 @@ func (inv *Inventory) SetAugmentation(inst *item.Instance, aug item.Augmentation
 		return false
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst || !inst.SetAugmentation(&aug) {
+	if inv.container.items[inst.ObjectID] != inst || !inst.SetAugmentation(&aug) {
 		return false
 	}
 	inv.queueUpdateLocked(inst, UpdateModified)
@@ -604,7 +657,7 @@ func (inv *Inventory) RemoveAugmentation(inst *item.Instance) bool {
 		return false
 	}
 	defer inv.lockHeld()()
-	if inv.Container.items[inst.ObjectID] != inst {
+	if inv.container.items[inst.ObjectID] != inst {
 		return false
 	}
 	if _, ok := inst.RemoveAugmentation(); !ok {
@@ -624,7 +677,7 @@ func (inv *Inventory) RemoveAugmentation(inst *item.Instance) bool {
 // as-is (newObjectID unused). It returns nil if objectID isn't held.
 func (inv *Inventory) DropItem(objectID int32, count int, newObjectID int32) *item.Instance {
 	defer inv.lockHeld()()
-	inst := inv.Container.items[objectID]
+	inst := inv.container.items[objectID]
 	if inst == nil {
 		return nil
 	}
@@ -668,7 +721,7 @@ func (inv *Inventory) TransferItem(objectID int32, count int, target Receiver, n
 	movedCount := min(count, st.Count)
 
 	moving := &removalFirst{Receiver: target, inv: inv, source: source}
-	result, freedObjectID, freed, err = inv.Container.Transfer(objectID, count, moving, nextID)
+	result, freedObjectID, freed, err = inv.container.Transfer(objectID, count, moving, nextID)
 	if result == nil && err == nil {
 		return nil, 0, false, nil
 	}
@@ -767,7 +820,7 @@ func (inv *Inventory) setPaperdollItemLocked(slot int, inst *item.Instance, tmpl
 	if old != nil {
 		oldTmpl := inv.wornTemplates[slot]
 		inv.paperdoll[slot], inv.wornTemplates[slot] = nil, nil
-		old.SetLocation(inv.Location(), 0)
+		old.SetLocation(inv.container.Location(), 0)
 		if oldTmpl != nil {
 			inv.wornMask &^= oldTmpl.Mask()
 		}
@@ -807,10 +860,10 @@ func (inv *Inventory) setPaperdollItemLocked(slot int, inst *item.Instance, tmpl
 // A bow looks its arrows up among the held items, so the equip holds
 // Container.mu for reading ahead of mu, the order Restore takes them in.
 func (inv *Inventory) EquipItem(inst *item.Instance, tmpl *item.Template) []*item.Instance {
-	inv.Container.mu.RLock()
+	inv.container.mu.RLock()
 	inv.mu.Lock()
 	defer inv.fireDelivery() // registered first, so it runs last, after the unlocks
-	defer inv.Container.mu.RUnlock()
+	defer inv.container.mu.RUnlock()
 	defer inv.mu.Unlock()
 	return inv.equipItemLocked(inst, tmpl)
 }
@@ -821,10 +874,10 @@ func (inv *Inventory) EquipItem(inst *item.Instance, tmpl *item.Template) []*ite
 // legs, feet, gloves or a helmet cannot go on at all (refused reports that,
 // with nothing changed). Its altered list includes the removed dress.
 func (inv *Inventory) EquipPlayerItem(inst *item.Instance, tmpl *item.Template) (altered []*item.Instance, refused bool) {
-	inv.Container.mu.RLock()
+	inv.container.mu.RLock()
 	inv.mu.Lock()
 	defer inv.fireDelivery() // registered first, so it runs last, after the unlocks
-	defer inv.Container.mu.RUnlock()
+	defer inv.container.mu.RUnlock()
 	defer inv.mu.Unlock()
 
 	if chestTmpl := inv.wornTemplates[Chest]; chestTmpl != nil && chestTmpl.Slot == item.SlotAllDress {
@@ -1061,7 +1114,7 @@ func (inv *Inventory) pullOffHandLocked(slot int, inst *item.Instance, tmpl *ite
 	if !ok {
 		return nil
 	}
-	arrows := inv.Container.itemByTemplateIDLocked(arrowID)
+	arrows := inv.container.itemByTemplateIDLocked(arrowID)
 	if arrows == nil {
 		return nil
 	}
@@ -1104,16 +1157,16 @@ func (inv *Inventory) TotalWeight() int {
 
 // carriedWeight sums the weight of every item inv holds now.
 func (inv *Inventory) carriedWeight() int {
-	inv.Container.mu.RLock()
-	defer inv.Container.mu.RUnlock()
+	inv.container.mu.RLock()
+	defer inv.container.mu.RUnlock()
 	return inv.carriedWeightLocked()
 }
 
 // carriedWeightLocked is carriedWeight for a caller holding Container.mu.
 func (inv *Inventory) carriedWeightLocked() int {
 	weight := 0
-	for _, inst := range inv.items {
-		if tmpl, ok := inv.templates.Get(inst.TemplateID); ok {
+	for _, inst := range inv.container.items {
+		if tmpl, ok := inv.container.templates.Get(inst.TemplateID); ok {
 			weight += int(tmpl.Weight) * inst.Snapshot().Count
 		}
 	}
@@ -1196,13 +1249,13 @@ func (inv *Inventory) DrainUpdates() []Update {
 // loaded), the drained updates go back ahead of any queued since, so nothing
 // is thrown away unsent.
 func (inv *Inventory) BuildAndDrainUpdates(build func(items []*item.Instance) error) error {
-	inv.Container.mu.RLock()
+	inv.container.mu.RLock()
 	inv.mu.Lock()
-	items := inv.itemsLocked()
+	items := inv.container.itemsLocked()
 	drained := inv.updates
 	inv.updates = nil
 	inv.mu.Unlock()
-	inv.Container.mu.RUnlock()
+	inv.container.mu.RUnlock()
 
 	if err := build(items); err != nil {
 		inv.requeueUpdates(drained)
