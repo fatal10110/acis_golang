@@ -46,7 +46,7 @@ func (l *GameClientLink) broadcastCharInfo(live *livePlayer, items []*item.Insta
 	defer frames[0].release()
 	defer frames[1].release()
 	for o := range l.world.KnownPlayers(live) {
-		receiver, ok := l.viewerOf(live, o)
+		receiver, ok := viewerOf(live, o)
 		if !ok {
 			continue
 		}

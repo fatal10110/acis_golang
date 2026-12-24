@@ -3,14 +3,18 @@ package clan
 import (
 	"slices"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -83,18 +87,50 @@ func TestGraduationAcrossZeroShowsClanFramesFirst(t *testing.T) {
 	}
 }
 
+const stalledObserverID int32 = 0x7f000001
+
+// stalledObserver stands in the crowd around a player that leaves the world:
+// told to forget it, it holds up the callbacks of whoever comes after it.
+type stalledObserver struct {
+	world.Presence
+	reached, gate chan struct{}
+}
+
+func (*stalledObserver) ObjectID() int32        { return stalledObserverID }
+func (*stalledObserver) Kind() actor.Kind       { return actor.KindNPC }
+func (*stalledObserver) Discover(world.Tracked) {}
+func (o *stalledObserver) Forget(obj world.Tracked) {
+	if obj.ObjectID() == graduateID {
+		close(o.reached)
+		<-o.gate
+	}
+}
+
 // TestGraduateGoneBeforeItsClanCaughtUp has that graduate leave the world
-// while the leader's queue is still held: the leader reads the clan's
-// notices, but no CharInfo that would bring the graduate back on its screen
-// after its DeleteObject.
+// while the leader's queue is still held, and lets the queue go on once the
+// leader was told of it but others around the graduate were not: the leader
+// reads the clan's notices, but no CharInfo that would bring the graduate
+// back on its screen after its DeleteObject.
 func TestGraduateGoneBeforeItsClanCaughtUp(t *testing.T) {
 	t.Parallel()
 	w, release := graduateAcrossZero(t)
+	crowd := &stalledObserver{reached: make(chan struct{}), gate: make(chan struct{})}
+	goOn := sync.OnceFunc(func() { close(crowd.gate) })
+	t.Cleanup(goOn)
+	x, y, z := w.srv.PlayerPosition(t, graduateID)
+	w.srv.State.Spawn(crowd, x, y, z, 0)
 	w.graduate.Send(wire.NewPacketWriter(clientpackets.OpcodeLogout).Bytes())
+	select {
+	case <-crowd.reached:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the graduate did not leave the world after Logout")
+	}
+	release()
+	onPlayerQueue(t, w.srv, w.srv.SoleObjectID(t), func() {})
+	goOn()
 	if !w.graduate.AwaitClose(5 * time.Second) {
 		t.Fatal("server kept the connection open after Logout")
 	}
-	release()
 	frames := drainFrames(t, w.leader)
 
 	if ids := messages(t, frames); !slices.Contains(ids, smS1HasWithdrawnFromClan) {
@@ -105,6 +141,40 @@ func TestGraduateGoneBeforeItsClanCaughtUp(t *testing.T) {
 	}
 	if i := charInfoAt(t, frames, graduateID); i >= 0 {
 		t.Fatalf("leader's frames = %x, frame %d shows the graduate that left the world", opcodes(frames), i)
+	}
+}
+
+// TestGraduateFightsBeforeItsClanCaughtUp has that graduate select a
+// monster, attack it and drop the selection while the leader's queue is
+// still held: the leader reads all of it in turn, behind the clan's notices
+// and the graduate's new looks.
+func TestGraduateFightsBeforeItsClanCaughtUp(t *testing.T) {
+	t.Parallel()
+	w, release := graduateAcrossZero(t)
+	x, y, z := w.srv.PlayerPosition(t, graduateID)
+	at := location.Location{X: x, Y: y, Z: z}
+	monster := w.srv.SpawnHostileNPCAt(t, location.Location{X: x + 20, Y: y, Z: z})
+	w.graduate.Send(encodeAction(monster.ObjectID(), at))
+	w.srv.AwaitHandled(t)
+	w.graduate.Send(encodeAction(monster.ObjectID(), at))
+	readUntilFrame(t, w.graduate, "the graduate's Attack", func(f []byte) bool { return f[0] == serverpackets.OpcodeAttack })
+	cancel := wire.NewPacketWriter(clientpackets.OpcodeRequestTargetCancel)
+	cancel.WriteUint16(0)
+	w.graduate.Send(cancel.Bytes())
+	readUntilFrame(t, w.graduate, "the graduate's TargetUnselected", func(f []byte) bool { return f[0] == serverpackets.OpcodeTargetUnselected })
+	release()
+	frames := drainFrames(t, w.leader)
+
+	acts := []byte{serverpackets.OpcodeTargetSelected, serverpackets.OpcodeAttack, serverpackets.OpcodeTargetUnselected}
+	looks := charInfoAt(t, frames, graduateID)
+	if looks < 0 {
+		t.Fatalf("leader's frames = %x, want the graduate's CharInfo", opcodes(frames))
+	}
+	if early := only(frames[:looks], acts...); len(early) != 0 {
+		t.Fatalf("leader's frames = %x, %x ahead of the graduate's CharInfo", opcodes(frames), early)
+	}
+	if got := only(frames[looks:], acts...); !slices.Equal(slices.Compact(got), acts) {
+		t.Fatalf("leader's frames = %x, want %x behind the graduate's CharInfo, got %x", opcodes(frames), acts, got)
 	}
 }
 

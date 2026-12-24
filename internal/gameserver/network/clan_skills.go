@@ -131,7 +131,7 @@ func (l *GameClientLink) broadcastLiveFrameAfterClanQueued(live *livePlayer, cl 
 		for o := range l.world.KnownPlayers(live) {
 			if viewer, ok := o.(*livePlayer); ok && cl.IsMember(viewer.ObjectID()) {
 				send(queuedMember{actor: live, member: viewer})
-			} else if receiver, ok := o.(frameReceiver); ok {
+			} else if receiver, ok := viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}

@@ -139,10 +139,6 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 			}
 		})
 	}
-	if i := slices.IndexFunc(leavers, func(lv leaver) bool { return lv.live == actor }); i >= 0 {
-		leave(leavers[i])
-		leavers = slices.Delete(leavers, i, i+1)
-	}
 	var leaveNext func()
 	leaveNext = func() {
 		if len(leavers) == 0 {
@@ -152,7 +148,13 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 		leavers = leavers[1:]
 		leaveThen(lv.live, func() { leave(lv) }, leaveNext)
 	}
-	leaveNext()
+	// Deferred, so the others leave even when actor's own leave panics.
+	defer leaveNext()
+	if i := slices.IndexFunc(leavers, func(lv leaver) bool { return lv.live == actor }); i >= 0 {
+		lv := leavers[i]
+		leavers = slices.Delete(leavers, i, i+1)
+		leave(lv)
+	}
 }
 
 // destroyClanWarehouse destroys every item in the warehouse of the

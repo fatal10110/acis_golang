@@ -10,8 +10,9 @@ import (
 
 // clanBacklog keeps what a player sends its former clan mates behind the
 // clan skill changes its own graduation posted to their queues: until a mate's
-// queue has run them, every frame the player broadcasts to it is posted
-// there too, behind them; from then on frames reach the mate directly again.
+// queue has run them, what the player broadcasts of its looks, moves, target
+// and attacks is posted there too, behind them (viewerOf); from then on frames
+// reach the mate directly again. Its chat never waits.
 // Nothing waits on a mate's queue. The zero value holds nothing back.
 type clanBacklog struct {
 	// mates is len(waiting), stored under mu: a broadcast reads it first, so
@@ -72,17 +73,17 @@ func (b *clanBacklog) ran(mate *livePlayer) {
 // live's clan backlog, or directly when mate has none.
 type backlogReceiver struct {
 	live, mate *livePlayer
-	// state is set for a frame that shows live to those around it: one that
-	// waited is dropped when mate no longer sees live by then, since it
+	// shows is set for a frame that shows live to those around it: one that
+	// waited is dropped when mate no longer knows live by then, since it
 	// would bring live back on mate's screen.
-	state *world.State
+	shows bool
 }
 
 func (r backlogReceiver) frameRejects() *frameRejectReporter { return r.mate.frameRejects() }
 
 func (r backlogReceiver) BroadcastFrame(frame wire.Frame) bool {
 	if r.live.clanBacklog.follow(r.mate, func() {
-		if r.state != nil && !knownTo(r.state, r.live, r.mate) {
+		if r.shows && !world.Knows(r.mate, r.live) {
 			frame.Release()
 			return
 		}
@@ -93,21 +94,11 @@ func (r backlogReceiver) BroadcastFrame(frame wire.Frame) bool {
 	return r.mate.BroadcastFrame(frame)
 }
 
-// knownTo reports whether viewer is among the players who know live.
-func knownTo(state *world.State, live, viewer *livePlayer) bool {
-	for o := range state.KnownPlayers(live) {
-		if o.ObjectID() == viewer.ObjectID() {
-			return true
-		}
-	}
-	return false
-}
-
 // viewerOf returns o, a player who knows live, as the receiver of a frame
 // showing live, behind live's clan backlog; false when o takes no frames.
-func (l *GameClientLink) viewerOf(live *livePlayer, o world.Tracked) (frameReceiver, bool) {
+func viewerOf(live *livePlayer, o world.Tracked) (frameReceiver, bool) {
 	if viewer, ok := o.(*livePlayer); ok && live.clanBacklog.mates.Load() != 0 {
-		return backlogReceiver{live: live, mate: viewer, state: l.world}, true
+		return backlogReceiver{live: live, mate: viewer, shows: true}, true
 	}
 	receiver, ok := o.(frameReceiver)
 	return receiver, ok
