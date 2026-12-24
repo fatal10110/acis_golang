@@ -3,7 +3,7 @@ package persist
 import "time"
 
 // Stats is one reading of what a worker's lanes have accepted and not yet
-// finished.
+// finished, and of the writes they could not make since the worker started.
 type Stats struct {
 	// Queued is the jobs on the lanes that have not returned, the running
 	// ones and the worker's own markers included.
@@ -15,6 +15,14 @@ type Stats struct {
 	// accepted write not yet landed, was accepted. It is zero with nothing
 	// outstanding. As JSON it is in nanoseconds.
 	OldestWait time.Duration `json:"oldestWait"`
+	// Failed is the attempts at QueueWrite writes that returned an error or
+	// panicked. A job queued with Enqueue reports its own failures, so none of
+	// them is counted.
+	Failed int `json:"failed"`
+	// Lost is the QueueWrite writes the shutdown ended without: those that
+	// failed their last attempt, those a Close gave up waiting for
+	// (LogUnwritten), and those RetryWrite dropped on a closed worker.
+	Lost int `json:"lost"`
 }
 
 // Stats reads the lanes one after another. It holds each lane's lock only to
@@ -30,6 +38,8 @@ func (w *Worker) Stats() Stats {
 		l.mu.Lock()
 		s.Queued += len(l.running) + len(l.jobs)
 		s.Held += l.heldCount
+		s.Failed += l.failed
+		s.Lost += l.lost
 		since := l.oldestAccepted()
 		l.mu.Unlock()
 		if !since.IsZero() {

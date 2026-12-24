@@ -31,6 +31,8 @@ type heldWrite struct {
 	// unwritten ones.
 	at   time.Time
 	elem *list.Element
+	// lost is set once the write is counted as lost, under its lane's mu.
+	lost bool
 }
 
 // attempt runs the write once and logs a failure; holds marks the failure
@@ -167,7 +169,9 @@ func (w *Worker) LogUnwritten() {
 		l.mu.Lock()
 		lost := make([]*heldWrite, 0, l.unwritten.Len())
 		for e := l.unwritten.Front(); e != nil; e = e.Next() {
-			lost = append(lost, e.Value.(*heldWrite))
+			h := e.Value.(*heldWrite)
+			l.countLost(h)
+			lost = append(lost, h)
 		}
 		l.mu.Unlock()
 		for _, h := range lost {
@@ -239,8 +243,20 @@ func (l *lane) writeLast() {
 	}
 	l.mu.Unlock()
 	if !l.try(h, writeTimeout, false) {
+		l.mu.Lock()
+		l.countLost(h)
+		l.mu.Unlock()
 		l.settleWrite(h)
 		h.logLost()
+	}
+}
+
+// countLost counts h as lost, once: the shutdown can give up on a write its
+// lane goroutine still gets to afterwards. It runs under l.mu.
+func (l *lane) countLost(h *heldWrite) {
+	if !h.lost {
+		h.lost = true
+		l.lost++
 	}
 }
 
@@ -248,14 +264,20 @@ func (l *lane) writeLast() {
 // landed. One that panics is let go of too: the job's recovery logs it, and
 // running it again would panic again.
 func (l *lane) try(h *heldWrite, timeout time.Duration, holds bool) bool {
-	failed := false
+	landed, keep := false, false
 	defer func() {
-		if !failed {
+		if !landed {
+			l.mu.Lock()
+			l.failed++
+			l.mu.Unlock()
+		}
+		if !keep {
 			l.settleWrite(h)
 		}
 	}()
-	failed = h.attempt(timeout, holds) != nil
-	return !failed
+	landed = h.attempt(timeout, holds) == nil
+	keep = !landed
+	return landed
 }
 
 // settleWrite takes h, its owner's oldest held write, off the lane.
