@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // ExclusiveSpawnNormal is the maker whose unique NPC (the alias its
@@ -110,7 +111,7 @@ func ExclusiveDespawnNormal() script.Maker {
 
 // uniqueSpawn reports whether the NPCs of ms have the template alias g's
 // unique_npc memo names, ignoring case; never when the memo names none.
-func uniqueSpawn(g spawn.Group, ms spawn.GroupSpawn) bool {
+func uniqueSpawn(g npcmaker.Group, ms npcmaker.GroupSpawn) bool {
 	alias, ok := g.Maker().AIParams["unique_npc"]
 	return ok && strings.EqualFold(ms.Alias(), alias)
 }
@@ -118,7 +119,7 @@ func uniqueSpawn(g spawn.Group, ms spawn.GroupSpawn) bool {
 // sendNamed runs script event name, with int1 and int2, on the npcmaker
 // g's memo key names, and reports whether there is one; nothing runs when
 // the memo names none.
-func sendNamed(g spawn.Group, key, name string, int1, int2 int) bool {
+func sendNamed(g npcmaker.Group, key, name string, int1, int2 int) bool {
 	target, ok := g.Maker().AIParams[key]
 	return ok && g.SendMakerEvent(target, name, int1, int2)
 }

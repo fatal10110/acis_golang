@@ -3,6 +3,7 @@ package maker
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // InstantSpawnRandom is the maker whose group's last NPC leaving wakes one
@@ -92,7 +93,7 @@ func respawnRandomSpawn(m *script.Maker, e script.MakerNPC) {
 
 // randomSpawn draws one of g's spawns. A group with no spawn panics: the
 // hook stops there.
-func randomSpawn(m *script.Maker, g spawn.Group) spawn.GroupSpawn {
+func randomSpawn(m *script.Maker, g npcmaker.Group) npcmaker.GroupSpawn {
 	spawns := g.Spawns()
 	return spawns[m.Rnd(len(spawns))]
 }

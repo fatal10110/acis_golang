@@ -5,14 +5,14 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // memoInt reads the 32-bit integer the npcmaker's memo declares under
 // key. A missing, non-numeric or out-of-range value panics: the hook stops
 // there.
-func memoInt(g spawn.Group, key string) int {
+func memoInt(g npcmaker.Group, key string) int {
 	v := g.Maker().AIParams[key]
 	n, ok := parseInt32(v)
 	if !ok {
@@ -31,7 +31,7 @@ func parseInt32(s string) (int32, bool) {
 }
 
 // memoIntOr is memoInt with def for a key the memo does not declare.
-func memoIntOr(g spawn.Group, key string, def int) int {
+func memoIntOr(g npcmaker.Group, key string, def int) int {
 	if _, ok := g.Maker().AIParams[key]; !ok {
 		return def
 	}
