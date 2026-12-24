@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/rs/zerolog"
+
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
@@ -15,10 +17,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
-	"github.com/rs/zerolog"
 )
 
 // shippedSkills are the datapack's skill definitions and trees, loaded once
@@ -76,23 +77,12 @@ func bootNamed(t *testing.T, name string, stmts []string, opts ...gameservertest
 // the login burst.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo", reply[0])
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected", reply[0])
-	}
-	c.Send(wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes())
+	flow.SelectCharacter(t, c)
+	c.Send(clientwire.EnterWorld())
 	return drainFrames(t, c)
 }
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 // firstFrame returns the first of frames with opcode.
 func firstFrame(t *testing.T, frames [][]byte, opcode byte) []byte {

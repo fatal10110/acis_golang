@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -113,9 +114,4 @@ func drainAllTraders(t *testing.T, clients ...*testsupport.ScriptedClient) {
 	}
 }
 
-// drainFramesUntilQuiet returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFramesUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFramesUntilQuiet = flow.DrainFrames

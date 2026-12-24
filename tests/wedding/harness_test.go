@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -214,12 +215,7 @@ func encodeAction(objectID int32, at location.Location) []byte {
 	return clientwire.Action(objectID, int32(at.X), int32(at.Y), int32(at.Z), false)
 }
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 // only keeps the frames whose opcode is one of want, in order.
 func only(frames [][]byte, want ...byte) [][]byte {
