@@ -10,7 +10,6 @@ import (
 	"github.com/rs/zerolog"
 
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
@@ -84,7 +83,7 @@ func newLinkedSQLGameClientFull(t *testing.T, skills *skillstate.Persistence, sh
 	}
 	sevenSigns.Start()
 	t.Cleanup(func() { sevenSigns.Stop(context.Background()) })
-	roster := gamemanager.NewRoster(chars, templates, itemTemplates, npc.NewTable(nil), ids, gamemanager.DefaultDeleteAfter, time.Now)
+	roster := newTestRoster(t, db, chars, templates, itemTemplates, npc.NewTable(nil), ids)
 	gcl := newBareGameClientLink(t, GameClientLinkConfig{
 		Flow: CharacterFlowConfig{Validator: validator, PlayerClock: playerClock},
 		Belongings: BelongingsConfig{

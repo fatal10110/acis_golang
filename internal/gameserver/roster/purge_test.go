@@ -1,8 +1,11 @@
-package manager
+package roster
 
 import (
 	"testing"
 	"time"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/rs/zerolog"
 )
 
 // TestRosterPurgesOnDelete reports an immediate purge for a zero grace period
@@ -18,7 +21,10 @@ func TestRosterPurgesOnDelete(t *testing.T) {
 		{0, true},
 		{-24 * time.Hour, true},
 	} {
-		r := NewRoster(nil, nil, nil, nil, nil, tc.after, nil)
+		r, err := New(nil, sql.NewSubclassStore(nil), nil, nil, nil, nil, noAccessLevels(t), tc.after, nil, zerolog.Nop())
+		if err != nil {
+			t.Fatalf("New() unexpected error: %v", err)
+		}
 		if got := r.PurgesOnDelete(); got != tc.want {
 			t.Errorf("PurgesOnDelete() with %v = %v, want %v", tc.after, got, tc.want)
 		}

@@ -8,7 +8,6 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
@@ -19,6 +18,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
@@ -948,13 +948,13 @@ func slotCharacter(chars []*player.Character, slot int32) (*player.Character, bo
 	return chars[slot], true
 }
 
-func createFailReason(outcome manager.CreateOutcome) serverpackets.CharCreateFailReason {
+func createFailReason(outcome roster.CreateOutcome) serverpackets.CharCreateFailReason {
 	switch outcome {
-	case manager.CreateTooManyCharacters:
+	case roster.CreateTooManyCharacters:
 		return serverpackets.CharCreateFailReasonTooManyCharacters
-	case manager.CreateNameTaken:
+	case roster.CreateNameTaken:
 		return serverpackets.CharCreateFailReasonNameAlreadyExists
-	case manager.CreateInvalidName:
+	case roster.CreateInvalidName:
 		return serverpackets.CharCreateFailReasonIncorrectName
 	default:
 		return serverpackets.CharCreateFailReasonCreationFailed

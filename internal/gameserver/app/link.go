@@ -31,6 +31,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -62,7 +63,7 @@ type LinkDeps struct {
 
 	Cfg              ServerConfig
 	Data             *Data
-	Roster           *manager.Roster
+	Roster           *roster.Roster
 	Items            *gamesql.ItemStore
 	Shortcuts        *gamesql.ShortcutStore
 	Hennas           *gamesql.HennaStore

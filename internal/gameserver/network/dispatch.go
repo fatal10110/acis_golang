@@ -62,6 +62,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/rename"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -320,7 +321,7 @@ type GameClientLink struct {
 	// instead of being rejected.
 	clients       *ClientRegistry
 	loginLink     func() LoginLink
-	roster        *manager.Roster
+	roster        *roster.Roster
 	subclasses    subclassStore
 	craft         *craft.Service
 	merchant      *merchant.Service
@@ -581,7 +582,7 @@ type GameClientLinkConfig struct {
 	// skill-enchant dice and the armor sets.
 	Enchanting EnchantingConfig
 	LoginLink  func() LoginLink
-	Roster     *manager.Roster
+	Roster     *roster.Roster
 	// Subclasses writes the subclass rows a village master's subclass
 	// commands add and replace.
 	Subclasses subclassStore

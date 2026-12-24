@@ -9,7 +9,6 @@ import (
 	"time"
 
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
@@ -198,7 +197,7 @@ func newTestGameClientLinkWithSkillsShortcutsCrestsKarmaAndLog(t *testing.T, log
 	itemTemplates := testItemTemplates()
 	ids := &sequentialIDs{next: 100}
 	groundItems := task.NewGroundItems(state, task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: 1}, time.Now, nil)
-	roster := gamemanager.NewRoster(chars, templates, itemTemplates, npc.NewTable(nil), ids, gamemanager.DefaultDeleteAfter, time.Now)
+	roster := newTestRoster(t, db, chars, templates, itemTemplates, npc.NewTable(nil), ids)
 	html := testHTMLCache(t, map[string]string{"help/tutorial.htm": "<html><body>tutorial</body></html>"})
 	if crests == nil {
 		crests = datacache.NewCrestsIn("")

@@ -102,6 +102,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -463,7 +464,7 @@ func WithKarmaTrade(allowed bool) Option {
 }
 
 // WithAdmin supplies the access-level table characters resolve their
-// persisted access level against at login (default: none, so every
+// persisted access level against at login (default: an empty one, so every
 // character plays under the attribute defaults).
 func WithAdmin(data *admin.Data) Option { return func(o *options) { o.admin = data } }
 
@@ -2194,7 +2195,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		weightLimitMultiplier:  1,
 		rateXP:                 1,
 		rateSP:                 1,
-		characterDeleteAfter:   gamemanager.DefaultDeleteAfter,
+		characterDeleteAfter:   roster.DefaultDeleteAfter,
 	}
 	o.cursedWeapons = []*entity.CursedWeaponTable{shippedCursedWeaponFixture(t)}
 	for _, opt := range opts {
@@ -2254,7 +2255,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	taskClocks := newHarnessClocks()
 	// Reserved before the graph is built: it numbers the race runners.
 	ids.reserveStored(t, db)
-	roots := o.roots(itemTemplates, bootLevels(t, o), bootClassTemplates(t, o))
+	roots := o.roots(t, itemTemplates, bootLevels(t, o), bootClassTemplates(t, o))
 	roots.Announcements = gamexml.AnnouncementFile{Path: announcementsPath, Log: o.log}
 	roots.Data.Doors, roots.Data.Statics, roots.Data.Geo = doorData(t, o.doors)
 	// The spawn rows are restored as the graph builds the spawn list.

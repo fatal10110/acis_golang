@@ -35,6 +35,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -124,7 +125,7 @@ type graphValues struct {
 	PositionUpdates  *task.PositionUpdates
 	NPCRegen         *task.NPCRegen
 
-	Roster         *gamemanager.Roster
+	Roster         *roster.Roster
 	CharacterSaves *gamemanager.CharacterSaves
 	Skills         *skillstate.Persistence
 
@@ -295,7 +296,7 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 		// Neither takes the value it replaces, so the graph never builds
 		// the production id allocator, which would scan the database.
 		func() app.ObjectIDs { return ids },
-		func(store *gamesql.CharacterStore) gamemanager.CharacterStore {
+		func(store *gamesql.CharacterStore) roster.CharacterStore {
 			return holdingCharacterStore{CharacterStore: store, hold: o.selectionHold, holding: &o.selectionHolds, createHold: o.characterCreateHold, loadHold: o.characterLoadHold}
 		},
 		func(shared *skillstate.Persistence, db *sql.DB, data *app.Data, gameplay app.GameplayConfig, worker *persist.Worker, held *gamemanager.CharacterSaves, log zerolog.Logger) (*skillstate.Persistence, error) {

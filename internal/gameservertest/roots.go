@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -80,7 +81,7 @@ type Roots struct {
 // default class template grants. Without WithCrests the crest cache is
 // empty, and the scheme buffer offers no buff. Without WithNpcSpawns the
 // spawn list is empty. Boot adds the announcements file and the doors' data.
-func (o *options) roots(items *item.Table, levels *player.LevelTable, templates *player.TemplateTable) Roots {
+func (o *options) roots(t *testing.T, items *item.Table, levels *player.LevelTable, templates *player.TemplateTable) Roots {
 	npcs := o.npcs
 	if npcs == nil {
 		npcs = npc.NewTable(nil)
@@ -214,7 +215,7 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 			Restarts:         o.restarts,
 			Teleports:        o.teleports,
 			InstantTeleports: o.instantTeleports,
-			Admin:            o.admin,
+			Admin:            bootAdmin(t, o),
 			GeoBugs:          o.geoBugs,
 			Hennas:           o.hennas,
 			Recipes:          o.recipes,
@@ -228,6 +229,20 @@ func (o *options) roots(items *item.Table, levels *player.LevelTable, templates 
 		PvPFlags:    task.DefaultPvPFlagOptions(),
 		GroundItems: task.GroundItemOptions{ItemAutoDestroy: time.Hour, PlayerDroppedMultiplier: cmp.Or(o.dropMultiplier, 1)},
 	}
+}
+
+// bootAdmin is Boot's access-level table: WithAdmin's, or one that defines
+// no level and no command.
+func bootAdmin(t *testing.T, o *options) *admin.Data {
+	t.Helper()
+	if o.admin != nil {
+		return o.admin
+	}
+	data, err := admin.NewData(nil, nil)
+	if err != nil {
+		t.Fatalf("access levels: %v", err)
+	}
+	return data
 }
 
 // bootClassTemplates is Boot's class template table: the default templates,

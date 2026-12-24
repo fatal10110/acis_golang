@@ -1,4 +1,4 @@
-package manager
+package roster
 
 import (
 	"context"
@@ -58,7 +58,7 @@ type CreateRequest struct {
 	HairStyle, HairColor, Face byte
 	// AccessLevel is the level the server grants every new character
 	// (players.properties DefaultAccessLevel), never a client value. Create
-	// stores the level it resolves to; see SetAccessLevels.
+	// stores the level it resolves to.
 	AccessLevel int
 }
 
@@ -113,28 +113,22 @@ type Roster struct {
 	settlePurge func(ctx context.Context, objectID int32) error
 	// saved learns of every landed save of a live state; nil for none.
 	saved func(objectID int32)
-	// accessLevels resolves the level a new character is granted; nil
-	// resolves every level to the user level.
+	// accessLevels resolves the level a new character is granted.
 	accessLevels *admin.Data
 	log          zerolog.Logger
 	// names holds the names creations and renames are taking.
 	names nameReservations
 }
 
-// SetAccessLevels has Create resolve the level a new character is granted
-// against levels, logging to log an undefined level and the master level.
-// It is set once at boot, before any client connects.
-func (r *Roster) SetAccessLevels(levels *admin.Data, log zerolog.Logger) {
-	r.accessLevels, r.log = levels, log
-}
-
 // SetPurged has fn learn of every character deleted for good, after its
-// rows are gone. It is set once at boot, before any client connects.
+// rows are gone. It is set once at boot, before any client connects: the
+// services that forget the character save through the roster, so they are
+// built after it.
 func (r *Roster) SetPurged(fn func(objectID int32)) { r.purged = fn }
 
 // ErrPurgePostponed reports a character kept because writes of its rows, still
 // queued or held, have not landed yet: they would put rows back after the purge.
-var ErrPurgePostponed = errors.New("manager: writes of the character's rows have not landed")
+var ErrPurgePostponed = errors.New("player roster: writes of the character's rows have not landed")
 
 // SetSettlePurge has fn settle the writes still owed to a character's rows
 // before they are deleted. An error from it keeps the character; one wrapping
@@ -149,24 +143,37 @@ func (r *Roster) SetSettlePurge(fn func(ctx context.Context, objectID int32) err
 // client connects.
 func (r *Roster) SetSaved(fn func(objectID int32)) { r.saved = fn }
 
-// NewRoster returns a Roster backed by the given stores and lookup tables.
-// deleteAfter is the grace period MarkForDeletion schedules (see
-// DefaultDeleteAfter); a zero value means deletion is immediate. now
+// New returns a Roster backed by the given stores and lookup tables.
+// subclasses and accessLevels are required: List and Load read each
+// character's subclasses, and Create resolves the level a new character is
+// granted against accessLevels, logging to log an undefined level and the
+// master level. deleteAfter is the grace period MarkForDeletion schedules
+// (see DefaultDeleteAfter); a zero value means deletion is immediate. now
 // defaults to time.Now when nil.
-func NewRoster(characters CharacterStore, templates *player.TemplateTable, itemTable *item.Table, npcs *npc.Table, ids idAllocator, deleteAfter time.Duration, now func() time.Time) *Roster {
+func New(characters CharacterStore, subclasses subclassStore, templates *player.TemplateTable, itemTable *item.Table, npcs *npc.Table, ids idAllocator, accessLevels *admin.Data, deleteAfter time.Duration, now func() time.Time, log zerolog.Logger) (*Roster, error) {
+	if subclasses == nil {
+		return nil, errors.New("player roster: nil subclass store")
+	}
+	if accessLevels == nil {
+		// Without the table every new character would silently get the
+		// user level, whatever DefaultAccessLevel says.
+		return nil, errors.New("player roster: nil access level table")
+	}
 	if now == nil {
 		now = time.Now
 	}
 	return &Roster{
-		characters:  characters,
-		templates:   templates,
-		itemTable:   itemTable,
-		npcs:        npcs,
-		ids:         ids,
-		deleteAfter: deleteAfter,
-		now:         now,
-		log:         zerolog.Nop(),
-	}
+		characters:   characters,
+		subclasses:   subclasses,
+		templates:    templates,
+		itemTable:    itemTable,
+		npcs:         npcs,
+		ids:          ids,
+		accessLevels: accessLevels,
+		deleteAfter:  deleteAfter,
+		now:          now,
+		log:          log,
+	}, nil
 }
 
 // Create validates req and, if it passes, allocates a new character owned
@@ -298,11 +305,6 @@ func hairStyleLimit(sex player.Sex) byte {
 	return 6
 }
 
-// SetSubclasses makes Roster read each character's subclasses: List shows
-// a character playing a subclass with that subclass's progression, and
-// Load restores them.
-func (r *Roster) SetSubclasses(s subclassStore) { r.subclasses = s }
-
 // List returns the characters on accountName, purging (and excluding) any
 // whose scheduled deletion deadline has already passed. One whose purge has to
 // wait (ErrPurgePostponed) is excluded too, and purged by a later List. A character playing
@@ -322,7 +324,7 @@ func (r *Roster) List(ctx context.Context, accountName string) ([]*player.Charac
 			}
 			continue
 		}
-		if c.ClassID() != c.BaseClassID() && r.subclasses != nil {
+		if c.ClassID() != c.BaseClassID() {
 			subs, err := r.subclasses.List(ctx, c.ID)
 			if err != nil {
 				return nil, err
@@ -340,8 +342,8 @@ func (r *Roster) List(ctx context.Context, accountName string) ([]*player.Charac
 // on the base class.
 func (r *Roster) Load(ctx context.Context, objectID int32) (*player.Character, error) {
 	c, err := r.characters.Get(ctx, objectID)
-	if err != nil || r.subclasses == nil {
-		return c, err
+	if err != nil {
+		return nil, err
 	}
 	subs, err := r.subclasses.List(ctx, objectID)
 	if err != nil {

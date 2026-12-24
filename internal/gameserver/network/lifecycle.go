@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
@@ -361,7 +361,7 @@ func (l *GameClientLink) settlePurge(ctx context.Context, objectID int32) error 
 	}
 	if err != nil {
 		l.log.Error().Err(err).Int32("object_id", objectID).Msg("purge character postponed")
-		return fmt.Errorf("%w: %w", manager.ErrPurgePostponed, err)
+		return fmt.Errorf("%w: %w", roster.ErrPurgePostponed, err)
 	}
 	return nil
 }
