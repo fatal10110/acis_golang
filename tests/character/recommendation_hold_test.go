@@ -49,7 +49,7 @@ func TestRecommendationUpdateHoldsNoQueue(t *testing.T) {
 	clock.Advance(time.Second)
 	// The stored half starts with the table reset: once it waits on the
 	// lock, the online half has posted every UserInfo.
-	awaitStatementOnLock(t, w, "DELETE FROM character_recommends%")
+	w.srv.AwaitLockWait(t, "DELETE FROM character_recommends")
 	for name, c := range map[string]*testsupport.ScriptedClient{"Giver": w.giver, "Taker": w.taker} {
 		if frame := c.Read(); frame[0] != serverpackets.OpcodeUserInfo {
 			t.Fatalf("%s got opcode %#x under the lock, want UserInfo (%#x)", name, frame[0], serverpackets.OpcodeUserInfo)
@@ -72,27 +72,5 @@ func TestRecommendationUpdateHoldsNoQueue(t *testing.T) {
 	var rows int
 	if err := w.srv.DB.QueryRow(`SELECT COUNT(*) FROM character_recommends`).Scan(&rows); err != nil || rows != 0 {
 		t.Fatalf("character_recommends rows = %d, %v; want 0", rows, err)
-	}
-}
-
-// awaitStatementOnLock returns once a statement of the test's database
-// matching the LIKE pattern info waits on a table lock, failing the test if
-// none ever does.
-func awaitStatementOnLock(t *testing.T, w *recommendationTaskWorld, info string) {
-	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		if time.Now().After(deadline) {
-			t.Fatalf("no %q statement waited on the table lock", info)
-		}
-		var n int
-		if err := w.srv.DB.QueryRowContext(context.Background(),
-			`SELECT COUNT(*) FROM information_schema.PROCESSLIST
-			  WHERE db = DATABASE() AND state LIKE 'Waiting for table%' AND info LIKE ?`, info).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		if n > 0 {
-			return
-		}
 	}
 }

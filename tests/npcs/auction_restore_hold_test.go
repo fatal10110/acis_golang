@@ -45,12 +45,9 @@ func TestAuctionBidFormRestoreHoldsNoQueue(t *testing.T) {
 	defer unlock()
 
 	w.c.Send(clientwire.Bypass("npc_" + oid + "_bid1 22"))
-	awaitWarehouseReadOnLock(t, w)
-	ran := make(chan struct{})
-	if !w.srv.PlayerQueue(t, w.player).Post(func() { close(ran) }) {
-		t.Fatal("the bidder's queue refused the probe")
-	}
-	<-ran
+	// The bid form's read of the owner's item rows.
+	w.srv.AwaitLockWait(t, "SELECT i.object_id")
+	w.srv.AwaitQueueRuns(t, w.player)
 	if w.srv.Halls.Now() == 0 {
 		t.Fatal("the halls answered no time")
 	}
@@ -71,26 +68,5 @@ func TestAuctionBidFormRestoreHoldsNoQueue(t *testing.T) {
 	}
 	if bids := storedBids(t, w, moonstone); len(bids) != 1 || bids[0].clan != auctionClanID || bids[0].bid != 25_000_000 {
 		t.Fatalf("stored bids = %+v, want the clan's 25000000", bids)
-	}
-}
-
-// awaitWarehouseReadOnLock returns once a read of an owner's item rows is
-// waiting on the items table lock, failing the test if none gets there.
-func awaitWarehouseReadOnLock(t *testing.T, w *auctionWorld) {
-	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		if time.Now().After(deadline) {
-			t.Fatal("no item read waited on the items table lock")
-		}
-		var n int
-		if err := w.srv.DB.QueryRowContext(context.Background(),
-			`SELECT COUNT(*) FROM information_schema.PROCESSLIST
-			  WHERE db = DATABASE() AND state LIKE 'Waiting for table%' AND info LIKE 'SELECT i.object_id%'`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		if n > 0 {
-			return
-		}
 	}
 }
