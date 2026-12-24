@@ -33,6 +33,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/link"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/linkserver"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/signstest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -345,6 +346,17 @@ func newLinkedGameClientWithSkillsShortcutsCrestsSeed(t *testing.T, skills *skil
 
 func newTestLivePlayer(t testing.TB, id int32, capture *testsupport.FrameCapture, delivery ...itemcontainer.Delivery) *livePlayer {
 	t.Helper()
+	return newTestLivePlayerWith(t, id, capture, func(_ *livePlayer, a *player.Assembly) {
+		if len(delivery) > 0 {
+			a.Inventory = itemcontainer.NewPlayerInventoryWithDelivery(id, testItemTemplates(), delivery[0], nil)
+		}
+	})
+}
+
+// newTestLivePlayerWith is newTestLivePlayer over the fake collaborators
+// adjust changes in p's assembly.
+func newTestLivePlayerWith(t testing.TB, id int32, capture *testsupport.FrameCapture, adjust func(p *livePlayer, a *player.Assembly)) *livePlayer {
+	t.Helper()
 	tmpl, ok := testTemplates(t).Get(0)
 	if !ok {
 		t.Fatal("missing test class template")
@@ -357,19 +369,12 @@ func newTestLivePlayer(t testing.TB, id int32, capture *testsupport.FrameCapture
 	}
 	ch.SetName("Player")
 	ch.SetResourceValues(player.Resources{MaxHP: 80, CurrentHP: 80, MaxMP: 30, CurrentMP: 30})
-	inv := itemcontainer.NewPlayerInventory(ch.ID, testItemTemplates())
-	if len(delivery) > 0 {
-		inv = itemcontainer.NewPlayerInventoryWithDelivery(ch.ID, testItemTemplates(), delivery[0], nil)
-	}
-	ch.AttachRuntime(tmpl, inv)
-
-	x, y, z := ch.Position()
-	live, err := creature.NewLive(location.Location{X: x, Y: y, Z: z}, tmpl.RunSpeed, testGeo{}, ch)
-	if err != nil {
-		t.Fatal(err)
-	}
-	live.SetQueue(idleQueue())
-	ch.Live = live
+	p := &livePlayer{Character: ch, session: capture.Send, visibilitySend: capture.Send}
+	playertest.Assemble(ch, func(a *player.Assembly) {
+		a.Template = tmpl
+		a.Inventory = itemcontainer.NewPlayerInventory(ch.ID, testItemTemplates())
+		adjust(p, a)
+	})
 	control := &testControllerSink{}
 	moveCtl, err := move.NewController(ch.Move(), ch, control, nil)
 	if err != nil {
@@ -379,7 +384,7 @@ func newTestLivePlayer(t testing.TB, id int32, capture *testsupport.FrameCapture
 	combat := ai.NewPlayerAttack(ch, moveCtl, attackCtl)
 	control.combat = combat
 
-	p := &livePlayer{Character: ch, session: capture.Send, attack: attackCtl, move: moveCtl, combat: combat, visibilitySend: capture.Send}
+	p.attack, p.move, p.combat = attackCtl, moveCtl, combat
 	access := (*admin.Data)(nil).Resolve(ch.AccessLevel)
 	p.rights.Grant(access)
 	return p

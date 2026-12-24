@@ -993,10 +993,9 @@ func newDetachFilterFixture(t *testing.T) detachFilterFixture {
 	}
 	gcl := newBareGameClientLink(t, GameClientLinkConfig{World: state, Combat: CombatConfig{PvPFlags: task.NewPvPFlags(task.DefaultPvPFlagOptions(), nil)}, Water: waterTask, Log: zerolog.Nop()})
 	ownFrames, seenFrames := &testsupport.FrameCapture{}, &testsupport.FrameCapture{}
-	live := newTestLivePlayer(t, 1, ownFrames)
+	live := newTestLivePlayerWith(t, 1, ownFrames, func(p *livePlayer, a *player.Assembly) { a.Holder = p })
 	observer := newTestLivePlayer(t, 2, seenFrames)
 	live.link, observer.link = gcl, gcl
-	live.Character.Attach(live.Live, live)
 	state.Spawn(live, 100, 0, 0, 0)
 	state.Spawn(observer, 200, 0, 0, 0)
 	waterTask.Add(live, time.Minute)

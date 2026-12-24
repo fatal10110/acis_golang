@@ -8,6 +8,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 )
 
 // departureProbe writes a fresh character through the registry's count of
@@ -22,7 +23,7 @@ type departureProbe struct {
 
 func (p *departureProbe) run() {
 	c := &player.Character{}
-	c.Configure(player.Runtime{ScriptRuns: p.r.ScriptRuns()})
+	playertest.Assemble(c, func(a *player.Assembly) { a.ScriptRuns = p.r.ScriptRuns() })
 	c.WhileAttached(func() {})
 	p.done = make(chan struct{})
 	go func() {

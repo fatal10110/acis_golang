@@ -28,8 +28,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -79,7 +79,7 @@ func TestLoadBaseline(t *testing.T) {
 	duration := envDuration(t, "ACIS_PERF_DURATION", 30*time.Second)
 
 	v := variantsFromEnv(t)
-	var geo move.Geo = gameservertest.Geo{}
+	var geo network.Geodata = gameservertest.Geo{}
 	if v.geo {
 		geo = loadGeo(t)
 	}

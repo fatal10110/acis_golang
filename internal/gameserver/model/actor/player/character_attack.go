@@ -70,12 +70,6 @@ func (w activeWeapon) grade() int {
 // region, or permissive (false) when no zone index is attached (e.g. in
 // tests).
 
-// AttachRuntime records the static template and restored inventory used by
-// live combat and visibility code. Call it before exposing c to the world.
-
-// Inventory returns the carried item collection attached by AttachRuntime,
-// or nil if the character has none yet.
-
 // SyncPosition moves this player's live world-grid presence to position.
 
 // SetLastKnownPosition records position and heading as this player's last
@@ -198,10 +192,6 @@ func (c *Character) BaseTemplate() *Template {
 	}
 	return c.template()
 }
-
-// SetBaseTemplate records the base class's template. Call it with
-// AttachRuntime before c is exposed to the world.
-func (c *Character) SetBaseTemplate(t *Template) { c.baseTemplate.Store(t) }
 
 func (c *Character) activeWeapon() activeWeapon {
 	if c.inventory == nil {

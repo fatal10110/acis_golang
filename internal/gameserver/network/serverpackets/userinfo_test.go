@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
@@ -24,7 +25,7 @@ func TestFrameCharInfoAndUserInfoWriteLiveSpeedMultipliers(t *testing.T) {
 	}
 	c := &player.Character{ID: 0x10000001, Race: player.RaceHuman}
 	c.SetName("Observer")
-	c.AttachRuntime(tmpl, nil)
+	playertest.Assemble(c, func(a *player.Assembly) { a.Template = tmpl })
 	c.AddStatFuncs([]effect.Mod{
 		{Stat: stat.RunSpeed, Op: effect.OpAdd, Value: 33},
 		{Stat: stat.PowerAttackSpeed, Op: effect.OpMul, Value: 1.2},
@@ -99,7 +100,7 @@ func liveStatsCharacter() *player.Character {
 		{ObjectID: 101, TemplateID: 3, Count: 1, Location: item.LocationPaperdoll, LocationData: itemcontainer.Chest},
 		{ObjectID: 102, TemplateID: 4, Count: 1, Location: item.LocationPaperdoll, LocationData: itemcontainer.LFinger},
 	})
-	c.AttachRuntime(tmpl, inv)
+	playertest.Assemble(c, func(a *player.Assembly) { a.Template, a.Inventory = tmpl, inv })
 	c.AddStatFuncs([]effect.Mod{
 		{Stat: stat.StatSTR, Op: effect.OpAdd, Value: 2},
 		{Stat: stat.PowerAttack, Op: effect.OpMul, Value: 1.2},
@@ -206,7 +207,9 @@ func TestFrameUserInfo_DwarfUsesDwarfInventoryLimit(t *testing.T) {
 func TestStorageLimitPacketsReportLiveInventoryLimit(t *testing.T) {
 	c := &player.Character{Race: player.RaceDwarf}
 	c.SetName("D")
-	c.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true}})})
+	playertest.Assemble(c, func(a *player.Assembly) {
+		a.Rules = player.NewRuleBook(player.Rules{InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true}})
+	})
 	c.AddStatFuncs([]effect.Mod{{Stat: stat.InvLim, Op: effect.OpAdd, Value: 1}})
 
 	storage := framePayload(t, FrameExStorageMaxCount(c.StorageLimits()))
@@ -217,6 +220,7 @@ func TestStorageLimitPacketsReportLiveInventoryLimit(t *testing.T) {
 	full := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: c.UserInfo()}))
 	plain := &player.Character{Race: player.RaceDwarf}
 	plain.SetName("D")
+	playertest.Assemble(plain, nil)
 	base := framePayload(t, FrameUserInfo(UserInfoSnapshot{Player: plain.UserInfo()}))
 	if len(full) != len(base) {
 		t.Fatalf("UserInfo lengths differ: %d vs %d", len(full), len(base))

@@ -85,7 +85,7 @@ func TestNewCharacterVitalsApplyBonusOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewCharacter() unexpected error: %v", err)
 	}
-	c.AttachRuntime(tmpl, nil)
+	c.attachRuntime(tmpl, nil)
 
 	res := c.ResourceValues()
 	if want := math.Trunc(tmpl.HPTable[0] * statbonus.CONBonus[tmpl.CON]); res.MaxHP != want {
@@ -131,7 +131,7 @@ func TestRestoreVitalsRebasesFromTemplate(t *testing.T) {
 		MaxCP: tmpl.CPTable[1] * statbonus.CONBonus[tmpl.CON], CurrentCP: 0,
 		MaxMP: finalMP, CurrentMP: finalMP / 2,
 	})
-	restored.AttachRuntime(tmpl, nil)
+	restored.attachRuntime(tmpl, nil)
 
 	restored.RestoreVitals(tmpl)
 
@@ -162,7 +162,7 @@ func TestRestoreVitalsRebasesFromTemplate(t *testing.T) {
 	}
 	recycled.CharLevel = 2
 	recycled.SetResourceValues(snapshot)
-	recycled.AttachRuntime(tmpl, nil)
+	recycled.attachRuntime(tmpl, nil)
 	recycled.RestoreVitals(tmpl)
 
 	if next := recycled.ResourceValues(); next != snapshot {
@@ -286,7 +286,7 @@ func TestRefreshWeightPenalty(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			inv := itemcontainer.NewPlayerInventory(1, item.NewTable([]*item.Template{{ID: 1, Kind: item.KindEtcItem, Weight: 1, Stackable: true, EtcItem: &item.EtcItemDetail{}}}))
 			c := &Character{}
-			c.AttachRuntime(&Template{CON: 20}, inv)
+			c.attachRuntime(&Template{CON: 20}, inv)
 			setRules(c, func(r *Rules) { r.WeightLimitMultiplier = 1 })
 			inv.AddNew(1, int(math.Ceil(float64(c.WeightLimit())*tc.ratio)), 1)
 			inv.UpdateWeight()
@@ -301,7 +301,7 @@ func TestRefreshWeightPenalty(t *testing.T) {
 func TestRefreshWeightPenaltyChangesOnlyOnBandChange(t *testing.T) {
 	inv := itemcontainer.NewPlayerInventory(1, item.NewTable([]*item.Template{{ID: 1, Kind: item.KindEtcItem, Weight: 1, Stackable: true, EtcItem: &item.EtcItemDetail{}}}))
 	c := &Character{}
-	c.AttachRuntime(&Template{CON: 20}, inv)
+	c.attachRuntime(&Template{CON: 20}, inv)
 	setRules(c, func(r *Rules) { r.WeightLimitMultiplier = 1 })
 	inv.AddNew(1, c.WeightLimit()/2, 1)
 	inv.UpdateWeight()
@@ -354,7 +354,7 @@ func TestWeightPenaltySpeedMultiplier(t *testing.T) {
 func TestAddLevelRefreshesWeightPenalty(t *testing.T) {
 	inv := itemcontainer.NewPlayerInventory(1, item.NewTable([]*item.Template{{ID: 1, Kind: item.KindEtcItem, Weight: 1, Stackable: true, EtcItem: &item.EtcItemDetail{}}}))
 	c := &Character{CharLevel: 1}
-	c.AttachRuntime(&Template{CON: 20}, inv)
+	c.attachRuntime(&Template{CON: 20}, inv)
 	setRules(c, func(r *Rules) { r.WeightLimitMultiplier = 1 })
 	inv.AddNew(1, c.WeightLimit(), 1) // full overload -> band 4
 	inv.UpdateWeight()
@@ -377,7 +377,7 @@ func TestAddLevelRefreshesWeightPenalty(t *testing.T) {
 func TestRefreshWeightPenaltyKeepsStateWhenLimitIsZero(t *testing.T) {
 	inv := itemcontainer.NewPlayerInventory(1, item.NewTable([]*item.Template{{ID: 1, Kind: item.KindEtcItem, Weight: 1, Stackable: true, EtcItem: &item.EtcItemDetail{}}}))
 	c := &Character{}
-	c.AttachRuntime(&Template{CON: 20}, inv)
+	c.attachRuntime(&Template{CON: 20}, inv)
 	setRules(c, func(r *Rules) { r.WeightLimitMultiplier = 1 })
 	inv.AddNew(1, c.WeightLimit(), 1)
 	inv.UpdateWeight()

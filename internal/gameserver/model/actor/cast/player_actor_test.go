@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -23,7 +24,7 @@ func TestPlayerResourcesAndInventory(t *testing.T) {
 	ch.SetResourceValues(player.Resources{MaxHP: 12, CurrentHP: 12, MaxMP: 7, CurrentMP: 7})
 	inv := itemcontainer.NewPlayerInventory(ch.ID, templates)
 	inv.AddNew(57, 5, 100)
-	ch.AttachRuntime(&player.Template{}, inv)
+	playertest.Assemble(ch, func(a *player.Assembly) { a.Inventory = inv })
 
 	ch.ConsumeMP(9)
 	ch.ConsumeHP(20)
@@ -174,7 +175,7 @@ func TestPlayerResourceAccessIsRaceFree(t *testing.T) {
 		ID: 1,
 	}
 	ch.SetResourceValues(player.Resources{MaxHP: 100000, CurrentHP: 100000, MaxMP: 100000, CurrentMP: 100000})
-	ch.AttachRuntime(&player.Template{}, nil)
+	playertest.Assemble(ch, nil)
 
 	const iterations = 1000
 	var wg sync.WaitGroup

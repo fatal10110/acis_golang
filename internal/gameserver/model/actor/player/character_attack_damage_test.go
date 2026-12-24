@@ -186,7 +186,7 @@ func TestReduceHPBreaksCastOnRawDamageNotCPAbsorbedRemainder(t *testing.T) {
 	c.SetResourceValues(Resources{MaxHP: 500, CurrentHP: 500, MaxCP: 200, CurrentCP: 200})
 	c.SetRollSource(func(int) int { return 42 })
 	spy := &spyCastController{casting: true, magic: true}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.ReduceHP(50, &reduceHPPlayableAttacker{}, modelskill.Definition{})
 

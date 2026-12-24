@@ -18,10 +18,12 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
+	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
 )
 
 // ---- from abort_test.go ----
@@ -373,9 +375,11 @@ func definitions(defs ...modelskill.Definition) *modelskill.Table {
 // events it emits.
 func newHealTargetPlayer(hp float64) (*player.Character, *event.Recorder) {
 	ch := &player.Character{ID: 1}
-	ch.SetResourceValues(player.Resources{MaxHP: 1000, CurrentHP: hp, MaxMP: 100, CurrentMP: 100})
+	// The base HP the constitution's bonus makes 1000, the fraction dropped:
+	// the fake's template has none, and an attribute reads as at least 1.
+	ch.SetResourceValues(player.Resources{MaxHP: 1000.5 / statbonus.CONBonus[1], CurrentHP: hp, MaxMP: 100, CurrentMP: 100})
 	rec := &event.Recorder{}
-	ch.Attach(nil, rec)
+	playertest.Assemble(ch, func(a *player.Assembly) { a.Holder = playertest.Listened(ch, rec) })
 	return ch, rec
 }
 

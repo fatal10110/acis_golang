@@ -66,9 +66,10 @@ func TestMoveLivePlayerCancelsEnchantBefore9900Reject(t *testing.T) {
 // == 0) rejection the caller already handles.
 func TestMoveLivePlayerRejectsZeroMoveSpeed(t *testing.T) {
 	frames := &testsupport.FrameCapture{}
-	live := newTestLivePlayer(t, 1, frames)
+	live := newTestLivePlayerWith(t, 1, frames, func(_ *livePlayer, a *player.Assembly) {
+		a.Rules = player.NewRuleBook(player.Rules{WeightLimitMultiplier: 1})
+	})
 
-	live.Character.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{WeightLimitMultiplier: 1})})
 	live.Character.Inventory().AddNew(9500, 100000, 999) // Heavy Ingot, weight 10 each
 	live.Character.Inventory().UpdateWeight()
 	live.Character.RefreshWeightPenalty()
@@ -93,9 +94,10 @@ func TestMoveLivePlayerRejectsZeroMoveSpeed(t *testing.T) {
 // selection and never receives EnchantResult.
 func TestMoveLivePlayerZeroSpeedKeepsActiveEnchant(t *testing.T) {
 	frames := &testsupport.FrameCapture{}
-	live := newTestLivePlayer(t, 1, frames)
+	live := newTestLivePlayerWith(t, 1, frames, func(_ *livePlayer, a *player.Assembly) {
+		a.Rules = player.NewRuleBook(player.Rules{WeightLimitMultiplier: 1})
+	})
 
-	live.Character.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{WeightLimitMultiplier: 1})})
 	live.Character.Inventory().AddNew(9500, 100000, 999) // Heavy Ingot, weight 10 each
 	live.Character.Inventory().UpdateWeight()
 	live.Character.RefreshWeightPenalty()

@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -170,6 +171,8 @@ type oraclePlayer struct {
 	// spawnProtected shows the blue team; hidden draws the character invisible
 	// to the viewer; revealed shows an invisible character to a game master.
 	spawnProtected, hidden, revealed bool
+	// mount is the body of the mount ridden, nil on foot.
+	mount *[2]float64
 }
 
 // oracleLive* are the values the live calculators answer for the template and
@@ -219,9 +222,12 @@ func newOraclePlayer(r int, v [10]int32, live bool) *oraclePlayer {
 		MaxCP: maxCP, CurrentCP: float64(f(8)) + 0.75,
 	})
 	if live {
-		c.AttachRuntime(tmpl, nil)
+		playertest.Assemble(c, func(a *player.Assembly) {
+			a.Template, a.BaseTemplate = tmpl, tmpl
+		})
+	} else {
+		c.SetBaseClass(c.BaseClassID(), tmpl)
 	}
-	c.SetBaseTemplate(tmpl)
 
 	o := &oraclePlayer{c: c, tmpl: tmpl, clan: ClanFields{
 		CrestID: rowField(v, 3), AllyID: rowField(v, 4), AllyCrestID: rowField(v, 5),
@@ -246,15 +252,23 @@ func newOraclePlayer(r int, v [10]int32, live bool) *oraclePlayer {
 }
 
 func (o *oraclePlayer) user() UserInfoSnapshot {
+	info := o.c.UserInfo()
+	if o.mount != nil {
+		info.CollisionRadius, info.CollisionHeight = o.mount[0], o.mount[1]
+	}
 	return UserInfoSnapshot{
-		Player: o.c.UserInfo(), Items: o.items, Clan: o.clan,
+		Player: info, Items: o.items, Clan: o.clan,
 		IsGM: o.gm, HeroAura: o.heroAura, SpawnProtectedTeam: o.spawnProtected,
 	}
 }
 
 func (o *oraclePlayer) char() CharInfoSnapshot {
+	info := o.c.CharInfo()
+	if o.mount != nil {
+		info.CollisionRadius, info.CollisionHeight = o.mount[0], o.mount[1]
+	}
 	return CharInfoSnapshot{
-		Player: o.c.CharInfo(), Items: o.items, Clan: o.clan,
+		Player: info, Items: o.items, Clan: o.clan,
 		HeroAura: o.heroAura, SpawnProtectedTeam: o.spawnProtected,
 		Hidden: o.hidden, Revealed: o.revealed,
 	}
@@ -273,10 +287,13 @@ var oracleMounts = fakeMountBodies{
 	12621: {rowDouble(0, 8), rowDouble(0, 9)},
 }
 
-// ride mounts the character on the mount npcID, whose body its collision then is.
+// ride mounts the character on the mount npcID, whose body its collision then
+// is. The character is a bare one, which resolves no mount's body itself:
+// TestPlayerFramesWriteBaseClassAndMountCollision covers that a live one does.
 func (o *oraclePlayer) ride(npcID int32) {
-	o.c.Configure(player.Runtime{Mounts: oracleMounts})
 	o.c.Mount(npcID, 0)
+	body := oracleMounts[npcID]
+	o.mount = &body
 }
 
 // subclass is ProbeCharacters.subclass over a live character: a class of
@@ -287,7 +304,7 @@ func (o *oraclePlayer) subclass() {
 	active.CollisionRadius, active.CollisionHeight = rowDouble(0, 6), rowDouble(0, 7)
 	active.CollisionRadiusFemale, active.CollisionHeightFemale = rowDouble(0, 8), rowDouble(0, 9)
 	o.c.SetClassID(oracleClassIDs[1])
-	o.c.AttachRuntime(&active, nil)
+	playertest.Assemble(o.c, func(a *player.Assembly) { a.Template = &active })
 }
 
 // unarmed is ProbeCharacters.unarmed: nothing in the right hand.

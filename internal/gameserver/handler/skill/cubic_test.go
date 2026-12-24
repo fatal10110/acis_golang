@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -34,7 +35,7 @@ func TestCubicHandlerAddsToSelfWhenSingleTarget(t *testing.T) {
 func TestCubicHandlerDelegatesServitorBranch(t *testing.T) {
 	caster := &player.Character{ID: 1}
 	rec := &event.Recorder{}
-	caster.Attach(nil, rec)
+	playertest.Assemble(caster, func(a *player.Assembly) { a.Holder = playertest.Listened(caster, rec) })
 
 	result := cubicHandler{}.UseResult(Cast{
 		Caster:  caster,

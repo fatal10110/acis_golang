@@ -48,7 +48,7 @@ func TestCharacterCrowdControlGettersTrackActiveEffectsAndClearOnRemoval(t *test
 
 func TestCharacterMovementDisabledTracksImmobilityNotFear(t *testing.T) {
 	c := &Character{ID: 1}
-	c.AttachRuntime(&Template{RunSpeed: 120, WalkSpeed: 80}, nil)
+	c.attachRuntime(&Template{RunSpeed: 120, WalkSpeed: 80}, nil)
 	if c.MovementDisabled() {
 		t.Fatal("MovementDisabled() = true on a fresh standing character")
 	}
@@ -106,7 +106,7 @@ func TestCharacterMovementDisabledTracksImmobilityNotFear(t *testing.T) {
 // movement gate: a player whose move speed is zero cannot move.
 func TestCharacterMovementDisabledAtZeroMoveSpeed(t *testing.T) {
 	c := &Character{ID: 1}
-	c.AttachRuntime(&Template{RunSpeed: 120, WalkSpeed: 0}, nil)
+	c.attachRuntime(&Template{RunSpeed: 120, WalkSpeed: 0}, nil)
 	attachTestLive(t, c)
 	c.SetRunning(true)
 	if c.MovementDisabled() {
@@ -269,7 +269,7 @@ func (m mountBodyTable) CollisionBody(npcID int32) (float64, float64, bool) {
 // class template's.
 func TestCharacterCollisionBodyFollowsMount(t *testing.T) {
 	c := liveCharacter(1, combatTemplate(), combatItems())
-	c.Configure(Runtime{Mounts: mountBodyTable{npcID: 12621, radius: 60, height: 80}})
+	c.configure(Runtime{Mounts: mountBodyTable{npcID: 12621, radius: 60, height: 80}})
 
 	if got, want := c.CollisionRadius(), 9.0; got != want {
 		t.Fatalf("unmounted CollisionRadius() = %v, want %v", got, want)

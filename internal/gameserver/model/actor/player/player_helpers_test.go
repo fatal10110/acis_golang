@@ -277,7 +277,7 @@ func liveCharacter(id int32, tmpl *Template, items *item.Table, equipped ...*ite
 	c.SetClassID(tmpl.ID)
 	c.SetBaseClassID(tmpl.ID)
 	c.SetResourceValues(Resources{MaxHP: 100, CurrentHP: 100, MaxMP: 30, CurrentMP: 30})
-	c.AttachRuntime(tmpl, restoredInventory(c.ID, items, equipped))
+	c.attachRuntime(tmpl, restoredInventory(c.ID, items, equipped))
 	c.SetRollSource(zeroRoll)
 	setRules(c, func(r *Rules) { r.PerfectShieldBlockRate = 5 })
 	return c

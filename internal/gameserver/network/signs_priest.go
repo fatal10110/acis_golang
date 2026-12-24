@@ -22,10 +22,6 @@ import (
 // sign-up it would otherwise lose, are written right behind the change. It
 // reports false when the command aborted, so that nothing more is sent.
 func (l *GameClientLink) sevenSignsBypass(live *livePlayer, f *npc.Folk, command string, dawn bool) bool {
-	if l.signsPriest == nil {
-		l.log.Debug().Str("command", command).Msg("bypass: seven signs priest without a Seven Signs state")
-		return true
-	}
 	classLevel, _ := player.ClassLevel(live.ClassID())
 	reply := l.signsPriest.Command(signspriest.Talker{
 		ObjectID:   live.ObjectID(),

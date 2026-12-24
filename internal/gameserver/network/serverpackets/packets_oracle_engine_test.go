@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -120,10 +121,12 @@ func addCharSelectedCases(m map[string]func() wire.Frame) {
 		v := row.v
 		m["CharSelected/"+row.name] = func() wire.Frame {
 			c := oracleCharSelectedCharacter(r)
-			c.AttachRuntime(&player.Template{
-				INT: oracleAttr(v[0] + 1), STR: oracleAttr(v[1] + 2), CON: oracleAttr(v[2] + 3),
-				MEN: oracleAttr(v[3] + 4), DEX: oracleAttr(v[4] + 5), WIT: oracleAttr(v[5] + 6),
-			}, nil)
+			playertest.Assemble(c, func(a *player.Assembly) {
+				a.Template = &player.Template{
+					INT: oracleAttr(v[0] + 1), STR: oracleAttr(v[1] + 2), CON: oracleAttr(v[2] + 3),
+					MEN: oracleAttr(v[3] + 4), DEX: oracleAttr(v[4] + 5), WIT: oracleAttr(v[5] + 6),
+				}
+			})
 			return FrameCharSelected(CharSelectedSnapshot{Player: c.SelectedInfo(), SessionID: v[2], GameTime: v[6] ^ v[7]})
 		}
 	}
@@ -134,7 +137,7 @@ func addCharSelectedCases(m map[string]func() wire.Frame) {
 		v := oracleRows[0].v
 		c := oracleCharSelectedCharacter(0)
 		tmpl := oracleLiveTemplate
-		c.AttachRuntime(&tmpl, nil)
+		playertest.Assemble(c, func(a *player.Assembly) { a.Template = &tmpl })
 		c.AddStatFuncs([]effect.Mod{
 			{Stat: stat.StatINT, Op: effect.OpAdd, Value: 3},
 			{Stat: stat.StatSTR, Op: effect.OpMul, Value: 1.5},

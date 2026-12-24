@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/skill/statbonus"
@@ -237,8 +238,7 @@ func TestGameClientLinkEnterWorldRebasesRestoredVitalBases(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload character: %v", err)
 	}
-	reloaded.AttachRuntime(tmpl, nil)
-	reloaded.RestoreVitals(tmpl)
+	playertest.Assemble(reloaded, func(a *player.Assembly) { a.Template = tmpl })
 
 	if next := reloaded.ResourceValues(); next.MaxHP != res.MaxHP || next.MaxMP != res.MaxMP || next.MaxCP != res.MaxCP ||
 		next.CurrentHP != res.CurrentHP || next.CurrentMP != res.CurrentMP || next.CurrentCP != res.CurrentCP {

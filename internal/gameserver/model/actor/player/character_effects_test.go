@@ -345,7 +345,7 @@ func TestAddRewardItemNotifiesTheUpdateHook(t *testing.T) {
 	c := &Character{ID: 1}
 	delivery := &rewardInventoryDelivery{}
 	inv := itemcontainer.NewPlayerInventoryWithDelivery(c.ID, templates, delivery, nil)
-	c.AttachRuntime(&Template{}, inv)
+	c.attachRuntime(&Template{}, inv)
 	rec := recordEvents(c)
 
 	if !c.AddRewardItem(57, 10, true, func() (int32, error) { return 0x30000001, nil }) {
