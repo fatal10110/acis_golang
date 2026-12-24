@@ -184,11 +184,26 @@ func (s *summonSink) emitCombat(ev event.Event) bool {
 		l.broadcastSummon(actor, func() wire.Frame {
 			return frames.SkillLaunched(actor.ObjectID(), e.SkillID, e.Level, e.TargetIDs)
 		})
-	case event.HitDamageApplied:
+	case event.HitDamageApplied, event.SkillLanded:
 		// The hit runs on the owner's queue: a PK kill it just made takes
 		// the owner's items off and resets its flag before anything else
-		// the hit sends.
+		// the hit sends, and before a skill's hit ends.
 		l.settleSummonOwnerPvPChanges(actor)
+	case event.SkillMessage:
+		// So it does before each message that follows the killing blow.
+		l.settleSummonOwnerPvPChanges(actor)
+		l.sendSummonSkillResult(actor, skillMessageResult(e))
+	case event.CastStarted:
+		// The owner, the only client a summon sends to, reads USE_S1 for
+		// each cast its summon starts.
+		if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
+			owner.SendFrame(serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageUseS1, int32(e.Skill.ID), int32(e.Skill.Level)))
+		}
+	case event.CastFailed:
+		// It reads why one failed too, as for a cast of its own.
+		if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
+			sendMagicCastFailureReason(owner, e.Skill, e.Reason)
+		}
 	case event.HitLanded:
 		l.combat.chance.AttackHit(actor, e)
 	case event.ShotsRechargeRequested:

@@ -229,6 +229,8 @@ type Controller struct {
 //     CASTING_INTERRUPTED once the owner's AI has moved on (a player's
 //     comes after its CastStopAck, which carries Broken too).
 //
+// An AIController over it reports its own casts' outcomes there too.
+//
 // A nil sink drops them all. The queue, the owning actor's, runs the
 // controller's scheduled launch, hit and finish callbacks; a scheduled cast
 // needs one.

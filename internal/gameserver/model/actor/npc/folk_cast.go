@@ -550,7 +550,8 @@ func (f *Folk) castFinished(e event.CastFinished) {
 
 // CastEvents returns the sink f's cast controller reports to: an abort
 // shows observers the cancel, an offensive cast that reached a target puts
-// f in its attack stance, and every cast end closes the desire behind it.
+// f in its attack stance, every cast end closes the desire behind it, and
+// the messages of its skills go on to the targets they name.
 func (f *Folk) CastEvents() event.Sink { return folkCastSink{f} }
 
 type folkCastSink struct{ f *Folk }
@@ -560,8 +561,8 @@ func (s folkCastSink) Emit(ev event.Event) {
 	switch e := ev.(type) {
 	case event.CastAborted:
 		f.BroadcastSkillCanceled()
-	case event.AttackStanceRequested:
-		f.emit(event.AttackStanceRequested{})
+	case event.AttackStanceRequested, event.SkillMessage:
+		f.emit(ev)
 	case event.CastFinished:
 		f.castFinished(e)
 	}

@@ -31,7 +31,8 @@ type hostileSink struct {
 	world  *world.State
 	stance AttackStanceTracker
 	h      *npc.Hostile
-	// link adds the crest to the NPC's view; nil adds none.
+	// link adds the crest to the NPC's view and carries the messages of its
+	// skills; nil adds none and drops them.
 	link *GameClientLink
 }
 
@@ -50,6 +51,10 @@ func (s *hostileSink) Emit(ev event.Event) {
 		s.broadcast(func() wire.Frame { return frames.SkillLaunched(h.ObjectID(), e.SkillID, e.Level, e.TargetIDs) })
 	case event.SkillCanceled:
 		s.broadcast(func() wire.Frame { return frames.SkillCanceled(e.ObjectID) })
+	case event.SkillMessage:
+		if s.link != nil {
+			s.link.sendNPCSkillMessage(e)
+		}
 	case event.Died:
 		s.broadcast(func() wire.Frame { return frames.Die(h.ObjectID(), h.Sweepable()) })
 		s.stopAttackStance()

@@ -3,6 +3,7 @@ package cast
 import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -14,14 +15,14 @@ import (
 // It runs on the caller's goroutine. No target, or a skill with no
 // definition, does nothing.
 func (a *AIController) CallSkill(target attackable.Combatant, ref modelskill.Ref) {
-	if a.Caster == nil || target == nil {
+	if a.caster == nil || target == nil {
 		return
 	}
 	def, ok := a.definition(ref)
 	if !ok {
 		return
 	}
-	caster, ok := a.Caster.(handlerskill.Creature)
+	caster, ok := a.caster.(handlerskill.Creature)
 	if !ok {
 		return
 	}
@@ -30,15 +31,7 @@ func (a *AIController) CallSkill(target attackable.Combatant, ref modelskill.Ref
 		return
 	}
 	tx, ty, tz := target.Position()
-	a.Caster.BroadcastSkillUse(target.ObjectID(), tx, ty, tz, int32(def.ID), int32(def.Level), def.HitTime, 0)
-	handlers := a.Effects
-	if a.OnHitResult != nil && handlers.Sink == nil {
-		handlers.Sink = func(message handlerskill.Message) {
-			a.OnHitResult(EffectResult{Messages: []handlerskill.Message{message}})
-		}
-	}
-	result := CallSkill(handlers, caster, actor, *def)
-	if a.OnHitResult != nil {
-		a.OnHitResult(result)
-	}
+	a.caster.BroadcastSkillUse(target.ObjectID(), tx, ty, tz, int32(def.ID), int32(def.Level), def.HitTime, 0)
+	CallSkill(a.effects, caster, actor, *def)
+	a.controller.emit(event.SkillLanded{})
 }

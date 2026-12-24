@@ -1,6 +1,7 @@
 package cast
 
 import (
+	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
@@ -13,6 +14,11 @@ type ConditionError struct {
 }
 
 func (*ConditionError) Error() string { return "cast: skill condition not met" }
+
+// TargetError is a cast refused by its skill's target conditions.
+type TargetError struct{ Rejection skilltarget.CastRejection }
+
+func (*TargetError) Error() string { return "cast: target condition not met" }
 
 // conditionGate is the optional Actor capability CanCast asks before paying
 // item costs: whether def's <cond> clauses hold against target. Player and

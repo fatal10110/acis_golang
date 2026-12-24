@@ -133,15 +133,7 @@ func (s FolkSpawner) spawn(inst *npc.Instance, loc location.Location, heading in
 		ctl := actorcast.NewController(actorcast.FolkActor{Folk: f}, f.CastEvents(), rt.Queue)
 		// A delete closes the NPC's queue without stopping its cast.
 		ctl.OutliveQueueClose()
-		f.SetCaster(ctl, &actorcast.AIController{
-			Controller:  ctl,
-			Definitions: s.Skills,
-			Effects:     s.CastEffects,
-			Caster:      f,
-			// Target-addressed messages, such as a restored resource, reach
-			// a player target whoever casts.
-			OnHitResult: s.CastEffects.OnHitResult,
-		})
+		f.SetCaster(ctl, actorcast.NewAIController(ctl, f, s.Skills, s.CastEffects))
 	}
 	alias := inst.Template.Alias
 	walksRoute := s.Walker != nil && alias != "" && s.Walker.HasRoute(alias, alias)

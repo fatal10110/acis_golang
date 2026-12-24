@@ -127,15 +127,16 @@ func FolkSinks(state *world.State, stance AttackStanceTracker) func(*npc.Folk) e
 	return func(f *npc.Folk) event.Sink { return &folkSink{world: state, stance: stance, f: f} }
 }
 
-// FolkSinks is the package FolkSinks whose sinks also carry out what a
-// clan hall manager's AI asks of l: its answers to the players it casts
-// support magic on.
+// FolkSinks is the package FolkSinks whose sinks also carry out what an
+// NPC's casts ask of l: the messages its skills' targets read, and a clan
+// hall manager's answers to the players it casts support magic on.
 func (l *GameClientLink) FolkSinks(state *world.State, stance AttackStanceTracker) func(*npc.Folk) event.Sink {
 	return func(f *npc.Folk) event.Sink { return &folkSink{world: state, stance: stance, f: f, link: l} }
 }
 
 // folkSink maps one civilian NPC's events to packets for its observers.
-// link, when set, carries out a clan hall manager's AI requests.
+// link, when set, carries the messages of its skills and carries out a clan
+// hall manager's AI requests.
 type folkSink struct {
 	world  *world.State
 	stance AttackStanceTracker
@@ -191,6 +192,10 @@ func (s *folkSink) Emit(ev event.Event) {
 		})
 	case event.SkillLaunched:
 		s.broadcast(func() wire.Frame { return frames.SkillLaunched(f.ObjectID(), e.SkillID, e.Level, e.TargetIDs) })
+	case event.SkillMessage:
+		if s.link != nil {
+			s.link.sendNPCSkillMessage(e)
+		}
 	case event.ShotRecharged:
 		broadcastInRadius(s.world, f, shotRechargeRadius, func() wire.Frame {
 			return frames.SkillUse(f.ObjectID(), e.At, f.ObjectID(), e.At, e.SkillID, 1, 0, 0, false)

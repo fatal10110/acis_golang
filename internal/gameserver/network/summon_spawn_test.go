@@ -9,7 +9,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
-	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -23,9 +22,9 @@ import (
 )
 
 // TestWireSummonAIForwardsManaFieldsToOwner pins the second half of issue
-// #2350's scope: a summon's OnHitResult copies ManaDamageMissed and
-// ManaDrains through to the owner alongside the existing
-// AttackFailed/Lethals/MagicResists fields, and still drops
+// #2350's scope: a summon's skill messages carry ManaDamageMissed and
+// ManaDrain through alongside the attack failure, lethal and magic resist
+// ones, and still drop
 // OpponentMPReduced (Manadam.java:72 gates it `creature instanceof Player`,
 // and a Summon isn't one).
 func TestWireSummonAIForwardsManaFieldsToOwner(t *testing.T) {
@@ -51,15 +50,13 @@ func TestWireSummonAIForwardsManaFieldsToOwner(t *testing.T) {
 	}
 
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop()})
-	aiController := l.wireSummonAI(servitor)
+	sink := l.wireSummonAI(servitor)
 
-	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []handlerskill.Message{
-			handlerskill.ManaDamageMissedMessage{},
-			handlerskill.ManaDrain{TargetID: 200, CasterName: "Servitor", MP: 15},
-			handlerskill.OpponentMPReducedMessage{MP: 999},
-		},
-	})
+	landSkill(sink,
+		handlerskill.ManaDamageMissedMessage{},
+		handlerskill.ManaDrain{TargetID: 200, CasterName: "Servitor", MP: 15},
+		handlerskill.OpponentMPReducedMessage{MP: 999},
+	)
 
 	ownerGot := ownerFrames.Frames()
 	if len(ownerGot) != 1 {
@@ -75,7 +72,7 @@ func TestWireSummonAIForwardsManaFieldsToOwner(t *testing.T) {
 }
 
 // TestWireSummonAIForwardsDodgeAndCounterattackToTarget pins issue #2353: a
-// summon's OnHitResult copies Dodges and Counterattacks through to
+// summon's Dodge and Counterattack messages go through to
 // sendSkillHandlerResult, which resolves the target-addressed messages
 // (AVOIDED_S1_ATTACK, COUNTERED_S1_ATTACK) by AttackerID/DefenderID
 // independent of the owner argument (Blow.java:49-50,85-86 gate those on
@@ -106,14 +103,12 @@ func TestWireSummonAIForwardsDodgeAndCounterattackToTarget(t *testing.T) {
 	}
 
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop()})
-	aiController := l.wireSummonAI(servitor)
+	sink := l.wireSummonAI(servitor)
 
-	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []handlerskill.Message{
-			handlerskill.Dodge{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
-			handlerskill.Counterattack{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
-		},
-	})
+	landSkill(sink,
+		handlerskill.Dodge{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
+		handlerskill.Counterattack{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
+	)
 
 	if ownerGot := ownerFrames.Frames(); len(ownerGot) != 0 {
 		t.Fatalf("owner frame count = %d, want 0 (summon is not a livePlayer attacker, caster-addressed halves must not forward)", len(ownerGot))
@@ -128,7 +123,7 @@ func TestWireSummonAIForwardsDodgeAndCounterattackToTarget(t *testing.T) {
 }
 
 // TestWireSummonAIForwardsOnlyUnconditionalResistedToOwner pins issue #2354:
-// a summon's OnHitResult must forward only the unconditional skill-level
+// a summon's skill messages must forward only the unconditional skill-level
 // Resisted entries (Mdam.java:69, Blow.java:74, Manadam.java:55 —
 // creature.sendPacket with no `instanceof Player` gate, reaching the owner
 // via Summon.sendPacket's unconditional forwarding). The generic per-effect
@@ -154,16 +149,14 @@ func TestWireSummonAIForwardsOnlyUnconditionalResistedToOwner(t *testing.T) {
 	}
 
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state, Log: zerolog.Nop()})
-	aiController := l.wireSummonAI(servitor)
+	sink := l.wireSummonAI(servitor)
 
-	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []handlerskill.Message{
-			handlerskill.AttackFailedMessage{},
-			handlerskill.Resisted{TargetName: "Orc", SkillID: 2, SkillLevel: 1},
-			handlerskill.Resisted{TargetName: "Orc", SkillID: 1, SkillLevel: 1, Unconditional: true},
-			handlerskill.ManaDamageMissedMessage{},
-		},
-	})
+	landSkill(sink,
+		handlerskill.AttackFailedMessage{},
+		handlerskill.Resisted{TargetName: "Orc", SkillID: 2, SkillLevel: 1},
+		handlerskill.Resisted{TargetName: "Orc", SkillID: 1, SkillLevel: 1, Unconditional: true},
+		handlerskill.ManaDamageMissedMessage{},
+	)
 
 	ownerGot := ownerFrames.Frames()
 	if len(ownerGot) != 3 {

@@ -16,13 +16,6 @@ import (
 type EffectHandlers struct {
 	Targets *skilltarget.Registry
 	Skills  *handlerskill.Registry
-	// OnHitResult, when set, is wired onto AIController.OnHitResult for a
-	// caster with no live connection of its own (a hostile NPC) so its
-	// target-addressed messages (MagicResist, ManaDrain, ...) still reach a
-	// real online target. It is threaded here rather than as its own
-	// constructor parameter because EffectHandlers is already the bundle
-	// carried from boot wiring down to the AIController that needs it.
-	OnHitResult func(EffectResult)
 	// Sink, when set, delivers each skill-handler message as the handler
 	// produces it, in place of EffectResult.Messages, so the message keeps
 	// its place among the frames the hit's own state changes send.

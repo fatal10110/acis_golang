@@ -302,6 +302,11 @@ func (h *Hostile) BroadcastSkillCanceled(objectID int32) {
 	h.emit(event.SkillCanceled{ObjectID: objectID})
 }
 
+// ReportSkillMessage passes on a message of the skill this NPC is landing.
+func (h *Hostile) ReportSkillMessage(ev event.SkillMessage) {
+	h.emit(ev)
+}
+
 // BroadcastDie reports this NPC's death, so clients play the corpse-fall
 // animation instead of leaving it standing until its corpse decays.
 func (h *Hostile) BroadcastDie() {

@@ -204,30 +204,8 @@ func (w *hostileWiring) NewCast() ai.CastController {
 	castController := actorcast.NewController(actorcast.HostileActor{Hostile: hostile}, &w.control, hostile.Queue())
 	// A delete closes the NPC's queue without stopping its cast.
 	castController.OutliveQueueClose()
-	return &hostileCast{AIController: actorcast.AIController{
-		Controller:  castController,
-		Definitions: w.castDefs,
-		Effects:     *w.castEffects,
-		Caster:      hostile,
-		// A packet sent to a non-Player, non-Summon-owner caster goes
-		// nowhere, so caster-addressed messages (ATTACK_FAILED,
-		// MISSED_TARGET, ...) still have no forward target here. But
-		// target-addressed messages (MagicResist, ManaDrain) are delivered
-		// by ID lookup against the real target independent of caster type,
-		// so OnHitResult is wired to the boot-provided delivery hook (issue
-		// #2350) rather than left unset.
-		OnHitResult: w.castEffects.OnHitResult,
-	}}
+	return actorcast.NewAIController(castController, hostile, w.castDefs, *w.castEffects)
 }
-
-// hostileCast is a hostile NPC's AI cast controller, holding the live cast
-// controller its damage and crowd control stop or break.
-type hostileCast struct {
-	actorcast.AIController
-}
-
-// CastControl returns the live cast controller.
-func (c *hostileCast) CastControl() npc.CastControl { return c.Controller }
 
 // newLiveHostile builds a live Hostile for inst, wiring a real movement
 // controller (over the Hostile's lifetime movement state), resolving their
@@ -295,7 +273,9 @@ func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *
 // hostileControl reacts to a live hostile NPC's controller events: it
 // re-evaluates the AI loop as soon as a swing or its hit animation
 // finishes, or a cast ends, rather than waiting for the next fixed AI tick,
-// and closes an aborted AI cast with its cancel animation. An arrival,
+// closes an aborted AI cast with its cancel animation, and passes on what
+// the targets of its skills are told. A cast that starts or fails tells
+// nobody more: an NPC has no client of its own. An arrival,
 // blocked or not, only settles the arrival state: the next intention step,
 // such as the swing at the end of a chase leg, waits for the next RunAI or
 // task.AITick.
@@ -370,6 +350,8 @@ func (c *hostileControl) Emit(ev event.Event) {
 		// only behind that same casting-now guard, for an NPC as for any
 		// other creature.
 		c.hostile.BroadcastSkillCanceled(c.hostile.ObjectID())
+	case event.SkillMessage:
+		c.hostile.ReportSkillMessage(e)
 	}
 }
 
