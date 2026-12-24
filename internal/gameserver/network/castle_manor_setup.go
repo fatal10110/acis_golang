@@ -1,55 +1,15 @@
 package network
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
-
-// manorMenu is a manor_menu_select command: the window asked for, the
-// castle (negative: the NPC's own) and whether the next period is shown.
-type manorMenu struct {
-	ask, state int
-	next       bool
-}
-
-// parseManorMenu reads the ask, state and time values from the first three
-// '&'-separated tokens of s, each value being what follows the token's
-// first '=' up to the next one. It reports false for a command short of a
-// token or value, or an ask or state that is no int.
-func parseManorMenu(s string) (manorMenu, bool) {
-	tokens := strings.FieldsFunc(s, func(r rune) bool { return r == '&' })
-	if len(tokens) < 3 {
-		return manorMenu{}, false
-	}
-	var values [3]string
-	for i := range values {
-		parts := strings.Split(tokens[i], "=")
-		for len(parts) > 0 && parts[len(parts)-1] == "" {
-			parts = parts[:len(parts)-1]
-		}
-		if len(parts) < 2 {
-			return manorMenu{}, false
-		}
-		values[i] = parts[1]
-	}
-	ask, err := strconv.ParseInt(values[0], 10, 32)
-	if err != nil {
-		return manorMenu{}, false
-	}
-	state, err := strconv.ParseInt(values[1], 10, 32)
-	if err != nil {
-		return manorMenu{}, false
-	}
-	return manorMenu{ask: int(ask), state: int(state), next: values[2] == "1"}, true
-}
 
 // bypassManorMenu answers a manor_menu_select command on the player's
 // target, at any distance and from any page: a manor manager's manor
@@ -74,9 +34,9 @@ func (l *GameClientLink) bypassManorMenu(live *livePlayer, command string) {
 		l.auctioneerBypass(live, f, command)
 	case npc.KindMerchant, npc.KindFisherman, npc.KindGatekeeper, npc.KindWarehouseKeeper, npc.KindCastleWarehouseKeeper, npc.KindDungeonGatekeeper, npc.KindCastleBlacksmith:
 		reply, file := l.folkReply(live, f, command)
-		if reply.Outcome == npc.BypassUnported {
+		if reply.Outcome == dialog.BypassUnported {
 			// No command of these dialogs reads a manor window.
-			reply.Outcome = npc.BypassRefused
+			reply.Outcome = dialog.BypassRefused
 		}
 		l.runFolkReply(live, f, command, reply, file)
 	}
@@ -103,19 +63,19 @@ func (l *GameClientLink) manorManagerMenu(live *livePlayer, f *npc.Folk, command
 	if l.refuseManorMaintenance(live) {
 		return
 	}
-	menu, ok := parseManorMenu(command)
+	menu, ok := dialog.ParseManorMenu(command)
 	if !ok {
 		return
 	}
-	castleID := menu.state
-	if menu.state < 0 {
+	castleID := menu.State
+	if menu.State < 0 {
 		c, _ := l.npcResidence(f.Instance)
 		if c == nil {
 			return
 		}
 		castleID = c.ID
 	}
-	switch menu.ask {
+	switch menu.Ask {
 	case 1:
 		l.manorSeedWindow(live, f, castleID)
 	case 2:
@@ -126,12 +86,12 @@ func (l *GameClientLink) manorManagerMenu(live *livePlayer, f *npc.Folk, command
 	case 9:
 		// The state names the crop; a manor that is off answers nothing.
 		if l.castleManor.Enabled() {
-			live.SendFrame(l.frameManorProcureCropDetail(int32(menu.state)))
+			live.SendFrame(l.frameManorProcureCropDetail(int32(menu.State)))
 		}
 	case 3:
-		live.SendFrame(l.frameManorSeedInfo(castleID, menu.next, false))
+		live.SendFrame(l.frameManorSeedInfo(castleID, menu.Next, false))
 	case 4:
-		live.SendFrame(l.frameManorCropInfo(castleID, menu.next, false))
+		live.SendFrame(l.frameManorCropInfo(castleID, menu.Next, false))
 	case 5:
 		live.SendFrame(serverpackets.FrameExShowManorDefaultInfo(false, l.manorSeeds().Crops()))
 	case 6:
@@ -156,7 +116,7 @@ func (l *GameClientLink) chamberlainManorMenu(live *livePlayer, f *npc.Folk, kin
 		l.sendFilePage(live, f.ObjectID(), page, l.setPage(page), 0)
 		return
 	}
-	l.chamberlainManorWindows(live, r, command)
+	l.chamberlainManorWindows(live, r, dialog.ChamberlainManorMenu(command))
 }
 
 // chamberlainManorWindows answers a chamberlain dialog's manor windows for
@@ -164,33 +124,28 @@ func (l *GameClientLink) chamberlainManorMenu(live *livePlayer, f *npc.Folk, kin
 // crops of a castle for a period, or the manor's crops, with the purchase
 // buttons hidden, and the seed and crop setting windows of the NPC's own
 // castle outside the approved period: the castle id the request names does
-// not open another castle's plan (#5148). A command that does not parse, or an unknown ask,
-// answers nothing, as specified; a link click leaves no client action
-// pending.
-func (l *GameClientLink) chamberlainManorWindows(live *livePlayer, r npc.ResidenceTalk, command string) {
+// not open another castle's plan (#5148). An unknown ask, or none, answers
+// nothing, as specified; a link click leaves no client action pending.
+func (l *GameClientLink) chamberlainManorWindows(live *livePlayer, r dialog.ResidenceTalk, menu dialog.ManorMenu) {
 	if l.refuseManorMaintenance(live) {
 		return
 	}
-	menu, ok := parseManorMenu(command[strings.IndexByte(command, '?')+1:])
-	if !ok {
-		return
-	}
-	castleID := menu.state
-	if menu.state == -1 {
+	castleID := menu.State
+	if menu.State == -1 {
 		castleID = r.CastleID
 	}
-	switch menu.ask {
+	switch menu.Ask {
 	case 3:
-		live.SendFrame(l.frameManorSeedInfo(castleID, menu.next, true))
+		live.SendFrame(l.frameManorSeedInfo(castleID, menu.Next, true))
 	case 4:
-		live.SendFrame(l.frameManorCropInfo(castleID, menu.next, true))
+		live.SendFrame(l.frameManorCropInfo(castleID, menu.Next, true))
 	case 5:
 		live.SendFrame(serverpackets.FrameExShowManorDefaultInfo(true, l.manorSeeds().Crops()))
 	case 7, 8:
 		switch {
 		case l.castleManor.IsManorApproved():
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageManorCannotBeSetUp))
-		case menu.ask == 7:
+		case menu.Ask == 7:
 			live.SendFrame(l.frameManorSeedSetting(r.CastleID))
 		default:
 			live.SendFrame(l.frameManorCropSetting(r.CastleID))

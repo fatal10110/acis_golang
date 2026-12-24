@@ -8,6 +8,7 @@ import (
 
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -130,10 +131,10 @@ func (l *GameClientLink) itemHolder(live *livePlayer) invops.Holder {
 // warehouseBypass runs a warehouse keeper's storage command for live at f.
 // It reports false when the command aborted, so that nothing more is
 // sent.
-func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply npc.BypassReply) bool {
+func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply dialog.BypassReply) bool {
 	freight := l.playerConfig().freight()
 	switch reply.Warehouse {
-	case npc.WithdrawPrivate:
+	case dialog.WithdrawPrivate:
 		wh := activatePrivateWarehouse(live)
 		if wh.Size() == 0 {
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNoItemDepositedInWH))
@@ -141,16 +142,16 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply np
 		}
 		l.sendWithdrawList(live, serverpackets.WarehousePrivate, wh.Items())
 		live.SendFrame(serverpackets.FrameActionFailed())
-	case npc.DepositPrivate:
+	case dialog.DepositPrivate:
 		live.SendFrame(serverpackets.FrameActionFailed())
 		activatePrivateWarehouse(live)
 		live.tempInventoryDisable()
 		l.sendDepositList(live, serverpackets.WarehousePrivate, true)
-	case npc.WithdrawClan:
+	case dialog.WithdrawClan:
 		l.clanWarehouseBypass(live, true)
-	case npc.DepositClan:
+	case dialog.DepositClan:
 		l.clanWarehouseBypass(live, false)
-	case npc.WithdrawFreight:
+	case dialog.WithdrawFreight:
 		if !freight.Allow {
 			return true
 		}
@@ -165,7 +166,7 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply np
 		town := freightLocation(f, freight)
 		activateFreight(live, own, town)
 		l.sendWithdrawList(live, serverpackets.WarehouseFreight, own.VisibleItems(town))
-	case npc.DepositFreight:
+	case dialog.DepositFreight:
 		if !freight.Allow {
 			return true
 		}
@@ -175,7 +176,7 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply np
 			return true
 		}
 		live.SendFrame(serverpackets.FramePackageToList(live.storage.accountChars))
-	case npc.FreightCharacter:
+	case dialog.FreightCharacter:
 		if !freight.Allow {
 			return true
 		}

@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import (
 	"strconv"
@@ -18,8 +18,8 @@ func (objectIDPages) Get(path string) (string, bool) {
 // subclass and third occupation pages are filled with the NPC's object id.
 func TestOlympiadNobleGatePagesObjectID(t *testing.T) {
 	t.Parallel()
-	manager := digitsFolk(t, "OlympiadManagerNpc", 31688)
-	id := strconv.Itoa(int(manager.ObjectID()))
+	manager := newSpeaker(t, "OlympiadManagerNpc", 31688)
+	id := strconv.Itoa(int(manager.objectID()))
 	for _, tc := range []struct {
 		name   string
 		talker Talker

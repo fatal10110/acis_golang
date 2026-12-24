@@ -1,22 +1,27 @@
-package npc
+package dialog
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+)
 
 type noPages struct{}
 
 func (noPages) Get(string) (string, bool) { return "", false }
 
-func digitsFolk(t *testing.T, kind string, id int) *Folk {
+// newSpeaker is the Speaker of a live civilian NPC of kind, template id.
+func newSpeaker(t *testing.T, kind string, id int) Speaker {
 	t.Helper()
-	inst, err := NewInstance(1, &Template{ID: id, TemplateID: id, Type: kind, Level: 1, HPMax: 100})
+	inst, err := npc.NewInstance(1, &npc.Template{ID: id, TemplateID: id, Type: kind, Level: 1, HPMax: 100})
 	if err != nil {
 		t.Fatalf("%s: new instance: %v", kind, err)
 	}
-	f, err := NewFolk(inst)
+	f, err := npc.NewFolk(inst)
 	if err != nil {
 		t.Fatalf("%s: new folk: %v", kind, err)
 	}
-	return f
+	return Of(inst, f)
 }
 
 // missingPage is the notice a dialog page absent from the pages reads as.
@@ -30,13 +35,13 @@ func missingPage(path string) string {
 // character takes two. Only ASCII digits read as a number.
 func TestBypassArgumentsCountUTF16Units(t *testing.T) {
 	t.Parallel()
-	merchant := digitsFolk(t, "Merchant", 30001)
-	adventurer := digitsFolk(t, "Adventurer", 31729)
-	smith := digitsFolk(t, "Trainer", 30300)
+	merchant := newSpeaker(t, "Merchant", 30001)
+	adventurer := newSpeaker(t, "Adventurer", 31729)
+	smith := newSpeaker(t, "Trainer", 30300)
 
 	for _, tc := range []struct {
 		name    string
-		f       *Folk
+		f       Speaker
 		command string
 		want    BypassReply
 	}{

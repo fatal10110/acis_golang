@@ -10,23 +10,22 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 )
 
-// festivalGuideBypass runs a festival guide's or witch's "Festival <val>"
-// command, or its "FestivalDesc <val>" one when desc is set, for live at f:
-// its messages, then its page, then the page's ActionFailed, then the
+// festivalGuideBypass runs cmd, a festival guide's or witch's own command,
+// for live at f: its messages, then its page, then the page's ActionFailed, then the
 // party expulsion it asks for. It reports false when the command aborted,
 // so that nothing more is sent.
-func (l *GameClientLink) festivalGuideBypass(live *livePlayer, f *npc.Folk, command string, val int, desc bool) bool {
+func (l *GameClientLink) festivalGuideBypass(live *livePlayer, f *npc.Folk, cmd festival.GuideCommand) bool {
 	guide, ok := festival.GuideOf(f.NpcID())
 	if !ok || l.festival == nil {
 		return false
 	}
 	var reply festival.GuideReply
-	if desc {
-		reply = l.festival.Description(guide, val)
+	if cmd.Description {
+		reply = l.festival.Description(guide, cmd.Val)
 	} else {
 		// "Festival 9" takes live out of its arena inside the call.
 		live.RunOnOwnQueue(func() {
-			reply = l.festival.Command(guide, l.festivalTalker(live), f.ObjectID(), val, command)
+			reply = l.festival.Command(guide, l.festivalTalker(live), f.ObjectID(), cmd)
 		})
 	}
 	if reply.Aborted {

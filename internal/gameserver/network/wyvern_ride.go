@@ -2,6 +2,7 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -14,7 +15,7 @@ import (
 // the shortage page and keeps its strider; a mount refused once the
 // crystals are gone, by a weapon that cannot be taken off, opens no page.
 // Each page releases the client.
-func (l *GameClientLink) rideWyvernAtNpc(live *livePlayer, f *npc.Folk, reply npc.BypassReply, file string) {
+func (l *GameClientLink) rideWyvernAtNpc(live *livePlayer, f *npc.Folk, reply dialog.BypassReply, file string) {
 	page, pageFile := reply.ShortHTML, reply.ShortFile
 	if destroyItemByItemID(live, item.CrystalB.ItemID(), reply.Count) {
 		live.Character.Dismount()
