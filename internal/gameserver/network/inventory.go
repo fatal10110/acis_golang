@@ -932,7 +932,7 @@ func (l *GameClientLink) broadcastLooks(live *livePlayer, items []*item.Instance
 	}
 	broadcastFrame(func() wire.Frame { return serverpackets.FramePcMorphInfo(live.Character.MorphInfo(*form)) }, func(send func(frameReceiver)) {
 		for o := range l.world.KnownPlayers(live) {
-			if receiver, ok := o.(frameReceiver); ok {
+			if receiver, ok := l.viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}

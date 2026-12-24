@@ -432,7 +432,7 @@ func (l *GameClientLink) broadcastLiveFrame(live *livePlayer, frame func() wire.
 			return
 		}
 		for o := range l.world.KnownPlayers(live) {
-			if receiver, ok := o.(frameReceiver); ok {
+			if receiver, ok := l.viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}

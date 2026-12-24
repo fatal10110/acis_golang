@@ -135,7 +135,8 @@ func (l *GameClientLink) broadcastRelations(live *livePlayer) {
 	}
 	for o := range l.world.KnownPlayers(live) {
 		if observer, ok := o.(*livePlayer); ok {
-			l.sendRelations(live, pet, observer, observer.BroadcastFrame)
+			receiver, _ := l.viewerOf(live, observer)
+			l.sendRelations(live, pet, observer, receiver.BroadcastFrame)
 		}
 	}
 }

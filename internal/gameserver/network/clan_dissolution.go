@@ -1,6 +1,7 @@
 package network
 
 import (
+	"slices"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
@@ -81,9 +82,10 @@ func (l *GameClientLink) DissolveDue(cl *clan.Clan) {
 // inventory (unequipAbsentLeaver). A member in the world is judged as still
 // in the clan, which has already left the table (ConditionActorIn): it keeps
 // its castle's circlet, and only a non-leader's Lord's Crown or a siegable
-// hall's item comes off. actor is the player whose queue the caller
-// runs on, nil for none; its own leave runs inline, every other member's
-// on its own queue.
+// hall's item comes off. The members leave one after another, so no leave's
+// frames land among another's: first actor, the player whose queue the caller
+// runs on, nil for none, inline; then each other member on its own queue,
+// which hands on to the next (leaveThen).
 func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool) {
 	now := time.Now()
 	out, ok := l.clanService().Destroy(cl, due, l.onlineCharacter, now)
@@ -126,19 +128,31 @@ func (l *GameClientLink) destroyClan(cl *clan.Clan, actor *livePlayer, due bool)
 	}
 	standing := player.ClanStanding{CastleID: cl.CastleID(), HallID: cl.HallID()}
 	l.destroyClanWarehouse(cl.ID())
-	for _, lv := range leavers {
-		onMemberQueue(actor, lv.live, func() {
-			leader := lv.m.ObjectID == out.LeaderID
-			as := standing
-			as.Leader = leader
-			l.leaveClan(lv.live, cl, lv.m, lv.live.ConditionActorIn(as), func() {
-				l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
-				if leader {
-					l.takeSiegeSkills(lv.live)
-				}
-			})
+	leave := func(lv leaver) {
+		leader := lv.m.ObjectID == out.LeaderID
+		as := standing
+		as.Leader = leader
+		l.leaveClan(lv.live, cl, lv.m, lv.live.ConditionActorIn(as), func() {
+			l.clanService().ApplyDispersed(lv.live.Character, lv.m, leader, now)
+			if leader {
+				l.takeSiegeSkills(lv.live)
+			}
 		})
 	}
+	if i := slices.IndexFunc(leavers, func(lv leaver) bool { return lv.live == actor }); i >= 0 {
+		leave(leavers[i])
+		leavers = slices.Delete(leavers, i, i+1)
+	}
+	var leaveNext func()
+	leaveNext = func() {
+		if len(leavers) == 0 {
+			return
+		}
+		lv := leavers[0]
+		leavers = leavers[1:]
+		leaveThen(lv.live, func() { leave(lv) }, leaveNext)
+	}
+	leaveNext()
 }
 
 // destroyClanWarehouse destroys every item in the warehouse of the

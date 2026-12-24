@@ -286,11 +286,12 @@ func (l *GameClientLink) onlineCharacter(id int32) *player.Character {
 }
 
 // requestOustPledgeMember expels the member live names from live's clan.
-// An expelled member online learns it on its own queue, where a castle's
-// clan first checks what it wears (leaveClan). One lingering after its
-// connection dropped leaves as an online one does, its client told nothing.
-// One not in the world keeps or returns what it wears as
-// unequipAbsentLeaver says.
+// An expelled member online leaves on its own queue, where a castle's
+// clan first checks what it wears (leaveClan); the clan's notices and live's
+// answers follow from there, behind what the leave shows (leaveThen). One
+// lingering after its connection dropped leaves as an online one does, its
+// client told nothing. One not in the world keeps or returns what it wears
+// as unequipAbsentLeaver says.
 func (l *GameClientLink) requestOustPledgeMember(live *livePlayer, req clientpackets.RequestOustPledgeMember) {
 	now := time.Now()
 	cl, m, refusal := l.clanService().Oust(live.Character, req.Name, l.onlineCharacter, l.clanMemberConnected, now)
@@ -314,24 +315,29 @@ func (l *GameClientLink) requestOustPledgeMember(live *livePlayer, req clientpac
 	if m.Online {
 		target, _ = l.livePlayerByID(m.ObjectID)
 	}
+	answer := func() {
+		l.broadcastToClan(cl, 0,
+			func() wire.Frame { return serverpackets.FramePledgeShowMemberListDelete(req.Name) },
+			func() wire.Frame {
+				return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageClanMemberS1Expelled, m.Name)
+			})
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSucceededInExpellingClanMember))
+		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageMustWaitBeforeAcceptingNewMember))
+		if target != nil {
+			target.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanMembershipTerminated))
+		}
+		// The players around the expelling member, not the expelled one, see
+		// their war tags refreshed.
+		l.refreshWarTags(live, cl)
+	}
 	if target == nil {
 		l.unequipAbsentLeaver(cl, m)
-	} else {
-		postLive(target, func() {
-			l.leaveClan(target, cl, m, target.ConditionActor(), func() { l.clanService().ApplyLeft(target.Character, m, now) })
-			target.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageClanMembershipTerminated))
-		})
+		answer()
+		return
 	}
-	l.broadcastToClan(cl, 0,
-		func() wire.Frame { return serverpackets.FramePledgeShowMemberListDelete(req.Name) },
-		func() wire.Frame {
-			return serverpackets.FrameSystemMessageString(serverpackets.SystemMessageClanMemberS1Expelled, m.Name)
-		})
-	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageSucceededInExpellingClanMember))
-	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageMustWaitBeforeAcceptingNewMember))
-	// The players around the expelling member, not the expelled one, see
-	// their war tags refreshed.
-	l.refreshWarTags(live, cl)
+	leaveThen(target, func() {
+		l.leaveClan(target, cl, m, target.ConditionActor(), func() { l.clanService().ApplyLeft(target.Character, m, now) })
+	}, answer)
 }
 
 // requestPledgeMemberList sends live its clan's rosters.

@@ -239,6 +239,10 @@ type livePlayer struct {
 	// actor's queue, and the frames held until they have run.
 	pvpChanges pendingPvPChanges
 
+	// clanBacklog keeps this player's broadcasts to its former clan mates
+	// behind the clan skill changes its graduation posted to their queues.
+	clanBacklog clanBacklog
+
 	// teleportMu serializes a teleport from its start through the position
 	// update with the Appearing that completes it. A summon-friend cast
 	// teleports this player from the caster's queue, while Appearing runs on
