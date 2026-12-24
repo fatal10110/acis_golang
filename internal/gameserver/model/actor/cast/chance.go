@@ -9,10 +9,8 @@ import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	sharedplayer "github.com/fatal10110/acis_golang/shared/model/actor/player"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
@@ -71,17 +69,8 @@ type chanceOwner interface {
 // skills that carry a chanceType are chance procs too. Other creatures know
 // none.
 type skillKnower interface {
-	SkillLevels() player.SkillLevels
+	SkillLevels() sharedplayer.SkillLevels
 }
-
-// The creatures that hold chance procs.
-var (
-	_ chanceOwner = (*player.Character)(nil)
-	_ skillKnower = (*player.Character)(nil)
-	_ chanceOwner = (*npc.Hostile)(nil)
-	_ chanceOwner = (*npc.Folk)(nil)
-	_ chanceOwner = (*summon.Actor)(nil)
-)
 
 // chanceCaster is the creature a triggered skill is cast by.
 type chanceCaster interface {

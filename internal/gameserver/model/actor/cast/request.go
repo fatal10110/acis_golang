@@ -4,7 +4,6 @@ import (
 	"time"
 
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -13,6 +12,32 @@ import (
 // Definitions resolves loaded skill definitions.
 type Definitions interface {
 	Definition(modelskill.Ref) (*modelskill.Definition, bool)
+}
+
+// PlayerCaster is the player a skill request is made for: its state decides
+// whether the request may start at all, and an accepted one turns it to its
+// target.
+type PlayerCaster interface {
+	LaunchCaster
+
+	// SkillLevel is the level the player knows skill id at, 0 for none.
+	SkillLevel(id int) int
+	CurrentLocation() location.Location
+	SetHeading(heading int)
+	// AcceptGroundTarget hands the recorded signet point to the accepted cast.
+	AcceptGroundTarget()
+	ClearRecentFakeDeath()
+
+	FakeDead() bool
+	Seated() bool
+	WearingFormalWear() bool
+	Fishing() bool
+	ObserverMode() bool
+	InDuel() bool
+
+	ActiveSiegeAttacker() bool
+	InCastleZone() bool
+	StrifeForbidsSummoning() bool
 }
 
 // StartHooks are the phase callbacks StartPlayerSkill / StartItemSkill
@@ -42,7 +67,7 @@ type StartHooks struct {
 type PlayerSkillRequest struct {
 	Now         time.Time
 	Controller  *Controller
-	Caster      *player.Character
+	Caster      PlayerCaster
 	Selected    world.Tracked
 	SkillID     int
 	Definitions Definitions
@@ -97,7 +122,7 @@ func StartPlayerSkill(req PlayerSkillRequest) (StartedSkill, error) {
 type ItemSkillRequest struct {
 	Now         time.Time
 	Controller  *Controller
-	Caster      *player.Character
+	Caster      PlayerCaster
 	Selected    world.Tracked
 	Skill       modelskill.Ref
 	Definitions Definitions
@@ -125,7 +150,7 @@ func StartItemSkill(req ItemSkillRequest) (StartedSkill, error) {
 // startResolvedSkill runs the shared target-resolution and cost/reuse start
 // sequence once a caller has already resolved def, regardless of whether
 // def came from the caster's own skill list or an item's attached skill.
-func startResolvedSkill(now time.Time, controller *Controller, caster *player.Character, selected world.Tracked, def *modelskill.Definition, ctrl bool, hooks StartHooks) (StartedSkill, error) {
+func startResolvedSkill(now time.Time, controller *Controller, caster PlayerCaster, selected world.Tracked, def *modelskill.Definition, ctrl bool, hooks StartHooks) (StartedSkill, error) {
 	var target Target
 	var rejection skilltarget.CastRejection
 	var ok bool
@@ -198,7 +223,7 @@ func stopForCast(def *modelskill.Definition, stopMovement func()) {
 
 // faceCastTarget orients the caster toward a non-self target after the
 // cast has been accepted.
-func faceCastTarget(caster *player.Character, target Target, def *modelskill.Definition) {
+func faceCastTarget(caster PlayerCaster, target Target, def *modelskill.Definition) {
 	if caster == nil || target == nil || def.HitTime <= 50 || target.ObjectID() == caster.ObjectID() {
 		return
 	}
@@ -209,7 +234,7 @@ func faceCastTarget(caster *player.Character, target Target, def *modelskill.Def
 // PlayerToggleRequest is one live player toggle-skill request after the
 // network packet has been decoded.
 type PlayerToggleRequest struct {
-	Caster      *player.Character
+	Caster      PlayerCaster
 	Selected    world.Tracked
 	SkillID     int
 	Definitions Definitions

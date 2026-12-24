@@ -6,19 +6,46 @@ import (
 
 	modelactor "github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// The live creatures the controller casts for, as they are.
+// The live creatures the controller casts for, as they are. The live player
+// that is a PlayerActor belongs to its connection, which asserts it.
 var (
 	_ Actor         = (*npc.Folk)(nil)
 	_ Actor         = (*npc.Hostile)(nil)
 	_ PlayableActor = (*summon.Actor)(nil)
+	_ PlayerActor   = castingPlayer{}
+	_ PlayerCaster  = (*player.Character)(nil)
 
 	_ npc.FolkCastAI = (*AIController)(nil)
 	_ AICaster       = (*npc.Folk)(nil)
 	_ SkillCaster    = (*npc.Folk)(nil)
+)
+
+// The kinds with a reaction must match its interface, or a landed skill
+// would silently skip them.
+var (
+	_ attackerRecorder = (*npc.Hostile)(nil)
+
+	_ attackedReactor = (*npc.Hostile)(nil)
+	_ attackedReactor = (*npc.Folk)(nil)
+	_ attackedReactor = (*player.Character)(nil)
+	_ attackedReactor = (*summon.Actor)(nil)
+
+	_ skillAttackedReactor = (*npc.Hostile)(nil)
+	_ skillAttackedReactor = (*npc.Folk)(nil)
+)
+
+// The creatures that hold chance procs.
+var (
+	_ chanceOwner = (*player.Character)(nil)
+	_ skillKnower = (*player.Character)(nil)
+	_ chanceOwner = (*npc.Hostile)(nil)
+	_ chanceOwner = (*npc.Folk)(nil)
+	_ chanceOwner = (*summon.Actor)(nil)
 )
 
 // TestOnlyNPCCastsKeepTheFinishPad pins NpcCast's finish timing: an NPC's cast

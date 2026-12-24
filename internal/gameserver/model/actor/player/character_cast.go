@@ -2,6 +2,7 @@ package player
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/creaturestat"
@@ -14,19 +15,11 @@ import (
 // skill handlers cast imports know the concrete player, so importing cast
 // here would cycle.
 type CastController interface {
-	CastingNow() bool
-	CurrentSkillIsMagic() bool
-	InterruptCast()
-	StopCast()
+	creature.CastControl
 	// CanAbortCast reports whether the active cast is still inside its
 	// interrupt window — the Esc cast-cancel path only fires at all when
 	// this is true.
 	CanAbortCast() bool
-	// InterruptCastOnDamage applies the damage-based cast-break rule to the
-	// live cast, using men/attackCancel/roll/immune resolved from the
-	// character taking the damage — these always come from the interrupted
-	// creature, never the attacker.
-	InterruptCastOnDamage(damage float64, men int, attackCancel func(float64) float64, roll int, immune bool) bool
 }
 
 // SetCastController wires c's live cast controller, called once by the
