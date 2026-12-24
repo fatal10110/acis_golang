@@ -3,9 +3,11 @@ package item
 import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/manor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
+	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -69,6 +71,19 @@ type ManorUser interface {
 	Target() world.Tracked
 }
 
+// sowTarget is an actor that can tell whether it may be sown: Seedable
+// reports a monster a manor seed may be sown on, and SpawnLocation the spawn
+// point that places it in a manor area.
+type sowTarget interface {
+	skilltarget.Actor
+	Seedable() bool
+	SpawnLocation() (location.Location, bool)
+}
+
+// Hostile NPCs, the only kind with monsters among them, are the only sow
+// targets; every other kind is unavailable for seeding.
+var _ sowTarget = (*npc.Hostile)(nil)
+
 // ResolveManorItem decides a seed or harvester use by user against the
 // user's current target.
 func ResolveManorItem(tmpl *modelitem.Template, user ManorUser, rules ManorRules, defs actorcast.Definitions) ManorUse {
@@ -93,7 +108,7 @@ func resolveSeed(tmpl *modelitem.Template, user ManorUser, rules ManorRules, def
 	if !rules.Allowed {
 		return ManorUse{Handled: true, Refusal: ManorSilent}
 	}
-	target, ok := user.Target().(skilltarget.Actor)
+	target, ok := user.Target().(sowTarget)
 	if !ok || !target.MonsterKind() {
 		return ManorUse{Handled: true, Refusal: ManorUnavailableForSeeding}
 	}
@@ -126,7 +141,7 @@ func resolveSeed(tmpl *modelitem.Template, user ManorUser, rules ManorRules, def
 
 // spawnArea is the manor area holding target's spawn point, wherever the
 // target stands now.
-func spawnArea(target skilltarget.Actor, areas *manor.AreaIndex) (manor.Area, bool) {
+func spawnArea(target sowTarget, areas *manor.AreaIndex) (manor.Area, bool) {
 	home, ok := target.SpawnLocation()
 	if !ok {
 		return manor.Area{}, false

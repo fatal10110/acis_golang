@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/inorder"
+	"github.com/fatal10110/acis_golang/internal/gameserver/access"
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/augment"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
@@ -57,7 +58,9 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/gameserver/partymatch"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/punish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/rename"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
@@ -443,15 +446,15 @@ type GameClientLink struct {
 	// friends.go.
 	relations  *relation.Manager
 	characters characterDirectory
-	// accessLevels stores the access levels admin commands change; nil
-	// keeps them in memory only.
-	accessLevels accessLevelStore
+	// access changes the access levels players play under.
+	access *access.Service
 	// characterEdits stores the character fields admin commands change at
 	// once; nil keeps them in memory only. See admin_set.go.
 	characterEdits characterEditStore
-	// punishments stores the chat bans and jail terms; nil keeps them in
-	// memory only. See punishment.go.
-	punishments punishmentStore
+	// punishments runs the chat bans and jail terms; see punishment.go.
+	punishments *punish.Service
+	// renames gives players other names.
+	renames *rename.Service
 	// macros persists each player's macro list; see macro.go.
 	macros macroStore
 	// bookmarks persists the game masters' //bk bookmarks; nil keeps them
@@ -703,13 +706,13 @@ type GameClientLinkConfig struct {
 	Characters characterDirectory
 	// AccessLevels stores the access levels admin commands change; nil
 	// keeps them in memory only and finds no offline character.
-	AccessLevels accessLevelStore
+	AccessLevels access.Store
 	// CharacterEdits stores the character fields admin commands change at
 	// once; nil keeps them in memory only.
 	CharacterEdits characterEditStore
 	// Punishments stores the chat bans and jail terms; nil keeps them in
 	// memory only and finds no offline character.
-	Punishments punishmentStore
+	Punishments punish.Store
 	// Petitions holds the petitions players send the game masters; nil
 	// starts with none and refuses every new one.
 	Petitions *petition.Manager
@@ -944,9 +947,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		duels:            duel.NewManager[*livePlayer](),
 		relations:        cfg.Relations,
 		characters:       cfg.Characters,
-		accessLevels:     cfg.AccessLevels,
 		characterEdits:   cfg.CharacterEdits,
-		punishments:      cfg.Punishments,
 		petitions:        cfg.Petitions,
 		flow:             newCharacterFlow(cfg.Flow),
 		belongings:       newBelongings(cfg.Belongings),
@@ -1019,6 +1020,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.announcements = cfg.Announcements
 	link.fences = cfg.Fences
 	link.clans = cfg.Clans
+	link.newCharacterEditServices(cfg)
 	link.castles = cfg.Castles
 	link.castleManor = cfg.CastleManor
 	link.sieges = cfg.Sieges

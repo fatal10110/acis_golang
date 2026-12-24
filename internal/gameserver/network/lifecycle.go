@@ -108,10 +108,7 @@ func (l *GameClientLink) closeLiveSessionState(live *livePlayer) request.CancelR
 	// A timed punishment stops with the session and keeps the time it had
 	// left, stored for the next login to resume; the character save below
 	// does not carry it.
-	if live.punishTimer != nil {
-		live.stopPunishTimer(true)
-		l.storePunishment(live)
-	}
+	l.punishments.Leave(live)
 	return canceledTrade
 }
 
@@ -126,7 +123,7 @@ func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
 	roster, skills, held, log := l.roster, l.skills, l.charSaves, l.log
 	character := live.Character
 	charState := live.characterSaveState()
-	l.gmOffLeaveState(live, &charState)
+	l.access.LeaveState(live, &charState)
 	if at, ok := l.festivalDeparture(live); ok {
 		charState.Location = at
 	}

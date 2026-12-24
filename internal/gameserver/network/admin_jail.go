@@ -6,9 +6,7 @@ import (
 	handleradmin "github.com/fatal10110/acis_golang/internal/gameserver/handler/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/restartpoint"
 	"github.com/fatal10110/acis_golang/shared/commons/textfmt"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
 // offlineChatBanMillis is the timer an offline chat ban given no minutes
@@ -40,7 +38,7 @@ func (l *GameClientLink) adminBanChat(gm, target *livePlayer, name string, minut
 			timer = offlineChatBanMillis
 		}
 		done := name + " is chat banned" + forMinutes(minutes)
-		l.reportOfflinePunishment(gm, name, true, player.PunishChat, timer, nil, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, true, func(objectID int32) { l.punishments.StoreChatBan(objectID, timer) }, done, func(target *livePlayer) {
 			l.banChat(gm, target, int32(timer/player.PunishmentMillis(1)), done)
 		})
 		return
@@ -52,7 +50,7 @@ func (l *GameClientLink) adminBanChat(gm, target *livePlayer, name string, minut
 		// checked against the stored punishment, not the one it left
 		// with, which a punishment stored meanwhile no longer matches
 		// (#5502).
-		l.replaceStoredPunishment(target.ObjectID(), player.PunishNone, player.PunishChat, player.PunishmentMillis(minutes), func(stored player.Punishment) {
+		l.punishments.ReplaceStored(target.ObjectID(), player.PunishNone, player.PunishChat, player.PunishmentMillis(minutes), func(stored player.Punishment) {
 			if stored != player.PunishNone {
 				sendText(gm, alreadyPunished(target.CharacterName(), stored))
 				return
@@ -66,7 +64,7 @@ func (l *GameClientLink) adminBanChat(gm, target *livePlayer, name string, minut
 // checked and changed in one step on target's queue, and tells gm done or
 // the punishment that kept it (#5129).
 func (l *GameClientLink) banChat(gm, target *livePlayer, minutes int32, done string) {
-	if l.punishIf(target, player.PunishNone, player.PunishChat, minutes) == player.PunishmentKept {
+	if l.punishments.PunishIf(target, player.PunishNone, player.PunishChat, minutes) == player.PunishmentKept {
 		kind, _ := target.Punishment()
 		sendText(gm, alreadyPunished(target.CharacterName(), kind))
 		return
@@ -86,7 +84,7 @@ func alreadyPunished(name string, kind player.Punishment) string {
 func (l *GameClientLink) adminUnbanChat(gm, target *livePlayer, name string) {
 	if target == nil {
 		done := name + "'s chat ban has been lifted."
-		l.reportOfflinePunishment(gm, name, false, player.PunishNone, 0, nil, done, func(target *livePlayer) {
+		l.reportOfflinePunishment(gm, name, false, l.punishments.StoreLift, done, func(target *livePlayer) {
 			l.liftChatBan(gm, target, done)
 		})
 		return
@@ -96,7 +94,7 @@ func (l *GameClientLink) adminUnbanChat(gm, target *livePlayer, name string) {
 		// Leaving: its punishment no longer changes, and the lift is
 		// stored after its logout saves, only over a stored chat ban: a
 		// jail term stored meanwhile stays (#5502).
-		l.replaceStoredPunishment(target.ObjectID(), player.PunishChat, player.PunishNone, 0, func(stored player.Punishment) {
+		l.punishments.ReplaceStored(target.ObjectID(), player.PunishChat, player.PunishNone, 0, func(stored player.Punishment) {
 			if stored != player.PunishChat {
 				sendText(gm, notChatBanned(target.CharacterName()))
 				return
@@ -109,7 +107,7 @@ func (l *GameClientLink) adminUnbanChat(gm, target *livePlayer, name string) {
 // liftChatBan lifts target's chat ban, checked and changed in one step on
 // target's queue, and tells gm done or that there was none to lift (#5129).
 func (l *GameClientLink) liftChatBan(gm, target *livePlayer, done string) {
-	if l.punishIf(target, player.PunishChat, player.PunishNone, 0) == player.PunishmentKept {
+	if l.punishments.PunishIf(target, player.PunishChat, player.PunishNone, 0) == player.PunishmentKept {
 		sendText(gm, notChatBanned(target.CharacterName()))
 		return
 	}
@@ -155,10 +153,9 @@ func (l *GameClientLink) adminJail(gm *livePlayer, line string) {
 		return
 	}
 	if target == nil {
-		at := restartpoint.JailPoint
 		timer, done := player.PunishmentMillis(minutes), name+" has been jailed"+forMinutes(minutes)
-		l.reportOfflinePunishment(gm, name, true, player.PunishJail, timer, &at, done, func(target *livePlayer) {
-			l.punish(target, player.PunishJail, int32(timer/player.PunishmentMillis(1)))
+		l.reportOfflinePunishment(gm, name, true, func(objectID int32) { l.punishments.StoreJail(objectID, timer) }, done, func(target *livePlayer) {
+			l.punishments.Punish(target, player.PunishJail, int32(timer/player.PunishmentMillis(1)))
 			sendText(gm, done)
 		})
 		return
@@ -185,10 +182,9 @@ func (l *GameClientLink) adminUnjail(gm *livePlayer, line string) {
 		target = adminTargetPlayer(gm, false)
 	}
 	if target == nil {
-		at := jailReleaseLocation
 		done := name + " has been unjailed."
-		l.reportOfflinePunishment(gm, name, false, player.PunishNone, 0, &at, done, func(target *livePlayer) {
-			l.punish(target, player.PunishNone, 0)
+		l.reportOfflinePunishment(gm, name, false, l.punishments.StoreRelease, done, func(target *livePlayer) {
+			l.punishments.Punish(target, player.PunishNone, 0)
 			sendText(gm, done)
 		})
 		return
@@ -197,18 +193,27 @@ func (l *GameClientLink) adminUnjail(gm *livePlayer, line string) {
 	sendText(gm, target.CharacterName()+" has been unjailed.")
 }
 
-// reportOfflinePunishment stores kind and timer as the punishment of the
-// offline character named name, moving it to at when at is set, and tells
-// gm done, or that no character has that name, once the name is looked up
-// off gm's queue (adminByName). A failed lookup is logged and answers
-// nothing. A session of the character found by its id, or one a
-// selection under way ends with, gets online instead, on its queue, which
-// applies the punishment the stored row would have given it and tells gm
-// what it did (#5502). ranked refuses a character above gm's access level,
-// as adminByName does.
-func (l *GameClientLink) reportOfflinePunishment(gm *livePlayer, name string, ranked bool, kind player.Punishment, timer int64, at *location.Location, done string, online func(*livePlayer)) {
+// punishTarget applies kind to the online target for minutes on target's
+// queue. A target already leaving the world gets the punishment stored
+// instead, after its logout saves, which its next login resumes
+// (punish.Service.StoreLeaving).
+func (l *GameClientLink) punishTarget(gm, target *livePlayer, kind player.Punishment, minutes int32) {
+	onPlayerOr(gm, target, func() { l.punishments.Punish(target, kind, minutes) }, func() {
+		l.punishments.StoreLeaving(target, kind, minutes)
+	})
+}
+
+// reportOfflinePunishment has store change the stored punishment of the
+// offline character named name, given its object id, and tells gm done, or
+// that no character has that name, once the name is looked up off gm's queue
+// (adminByName). A failed lookup is logged and answers nothing. A session of
+// the character found by its id, or one a selection under way ends with, gets
+// online instead, on its queue, which applies the punishment the stored row
+// would have given it and tells gm what it did (#5502). ranked refuses a
+// character above gm's access level, as adminByName does.
+func (l *GameClientLink) reportOfflinePunishment(gm *livePlayer, name string, ranked bool, store func(objectID int32), done string, online func(*livePlayer)) {
 	l.adminByName(gm, name, ranked, online, func(objectID int32) {
-		l.storePunishmentAt(objectID, kind, timer, at)
+		store(objectID)
 		sendText(gm, done)
 	}, func(found bool) {
 		if !found {

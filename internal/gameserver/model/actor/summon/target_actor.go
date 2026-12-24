@@ -6,7 +6,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -179,20 +178,3 @@ func actingPlayerID(c skilltarget.Actor) int32 {
 	}
 	return c.ObjectID()
 }
-
-// A summon is no chest, beast or manor monster, and its resurrection offer,
-// siege state and festival standing are its owner's, read through the
-// owner.
-func (a *Actor) Chest() bool                              { return false }
-func (a *Actor) Interacted() bool                         { return false }
-func (a *Actor) FeedableBeast() bool                      { return false }
-func (a *Actor) Seedable() bool                           { return false }
-func (a *Actor) SpawnLocation() (location.Location, bool) { return location.Location{}, false }
-func (a *Actor) ReviveOffer() (pending, forPet bool)      { return false, false }
-func (a *Actor) SiegeState() int32                        { return 0 }
-func (a *Actor) FestivalParticipant() bool                { return false }
-
-// A summon lists no attackers and answers no skill aggro; its reaction to
-// an attack is NotifyAttacked.
-func (a *Actor) RecordAttacker(attackable.Combatant)                       {}
-func (a *Actor) SkillAttacked(attackable.Combatant, modelskill.Definition) {}
