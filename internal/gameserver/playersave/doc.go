@@ -3,8 +3,12 @@
 // copied, on which persistence lane each write runs, in what order and under
 // which timeout; its callers only say when.
 //
-// Everything is copied on the player's queue, before the call returns. The
-// writes run on lanes, each in the order it was queued:
+// Rows are copied on the caller's queue, before the call returns: the
+// characters row with its subclasses, the skill state and the pets row. A
+// container's items are not: FlushContainer's job reads them when it runs, so
+// they must be in the container by then, and stay in it until then.
+//
+// The writes run on lanes, each in the order it was queued:
 //
 //   - The player's lane, in game (Autosave, Store): the writes held for the
 //     player, the characters row marked online with its subclasses, then the
@@ -15,6 +19,10 @@
 //     each. A freight held for another character goes on that character's lane.
 //   - The control item's lane: the pets row (Autosave, SavePet), in no order
 //     with the lane of the player who holds the item.
+//   - The lane of a pet container's OwnerID, the player who summoned the pet:
+//     the items of a pet that leaves the world (FlushContainer), in a job of
+//     its own. When the pet leaves with its player, that is after Leave's jobs
+//     and before those of FlushBelongings.
 //
 // Each of these writes lands whole or not at all, and a later one never waits
 // for an earlier one to succeed. So a process killed between two of them leaves

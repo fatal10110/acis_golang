@@ -197,9 +197,9 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
   snapshots built by the caller (under today's locks now; on the owner queue after Phase 2;
   inventory snapshots under `inv.mu`).
 - Autosave (`network/taskeffects.go:194`), detach (`network/lifecycle.go:35`), pet save
-  (`lifecycle.go:154`), item batching (`task/iteminstances.go`) and `flushItemPersistence` route
-  through it. Detach enqueues the final save then the offline-status write, in order → `saveMu`
-  deleted (closes #2263).
+  (`lifecycle.go:154`), item batching (`task/iteminstances.go`) and
+  `playersave.Service.FlushContainer` route through it. Detach enqueues the final save then the
+  offline-status write, in order → `saveMu` deleted (closes #2263).
 - Shutdown runs through fx stop hooks in reverse invoke order (`cmd/gameserver/main.go`
   `newGameServerAppOptions`): the game listener stops first, closing every connection, whose
   handler detaches its player and waits for that player's saves; then the hooks invoked after
