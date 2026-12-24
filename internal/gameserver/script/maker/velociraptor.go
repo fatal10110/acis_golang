@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Names of the timers the maker both starts and handles.
@@ -96,7 +96,7 @@ func velociraptorHooks(flag *intMemo) script.MakerHooks {
 
 // respawnOrSpawn brings in one NPC of ms: one out of the world back if
 // the spawn keeps any, else a new one.
-func respawnOrSpawn(ms spawn.GroupSpawn) {
+func respawnOrSpawn(ms npcmaker.GroupSpawn) {
 	if ms.Decayed() > 0 {
 		ms.Respawn()
 	} else {

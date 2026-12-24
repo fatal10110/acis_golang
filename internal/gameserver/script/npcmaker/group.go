@@ -1,8 +1,9 @@
-package spawn
+package npcmaker
 
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
 
@@ -12,7 +13,7 @@ import (
 // every hook.
 type Group interface {
 	// Maker is the npcmaker's declaration.
-	Maker() *Maker
+	Maker() *spawn.Maker
 	// Alive counts the group's NPCs in the world. An NPC that a respawn
 	// brought back after its spawn let it go (see GroupNPC.ScheduleRespawn)
 	// counts while it is in the world, until a DeleteAll, which leaves it
@@ -46,21 +47,11 @@ type Group interface {
 	Every(d time.Duration, fn func()) *sim.Ticker
 }
 
-// Locator is a spawn as the points it places its NPC at.
-type Locator interface {
-	// DrawSpawnLocation returns a point the spawn would place its NPC at
-	// now and the way it would face there: its one declared point, a
-	// weighted pick of its points with a random heading, or a new random
-	// point of its territory on every call. ok is false when the territory
-	// has no point to draw.
-	DrawSpawnLocation() (at Position, ok bool)
-}
-
 // GroupSpawn is one spawn entry of a Group and the NPCs it placed.
 type GroupSpawn interface {
-	Locator
+	spawn.Locator
 	// Entry is the spawn's declaration.
-	Entry() Entry
+	Entry() spawn.Entry
 	// Alias is the alias of the NPC template the entry names, which every
 	// NPC of the spawn has; empty when the template has none or is
 	// unknown.
@@ -98,7 +89,7 @@ type GroupSpawn interface {
 	// initialized, instead becomes alive at at with the template's base
 	// max HP and MP, and CheckAlive reports false. Any other spawn keeps
 	// no row: asking panics.
-	CheckAlive(at Position) bool
+	CheckAlive(at spawn.Position) bool
 	// SavedX returns the X a database-tracked spawn's row holds, leaving
 	// the row as it is: where the row last placed or saved its NPC alive,
 	// 0 for a row never initialized or one saved dead. Any other spawn

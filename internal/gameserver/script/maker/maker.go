@@ -9,6 +9,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Default is the maker of every npcmaker whose type has none of its own:
@@ -122,14 +123,14 @@ func Event() script.Maker {
 
 // eventListed reports whether the SpawnEvents list names g's EventName
 // memo.
-func eventListed(g spawn.Group) bool {
+func eventListed(g npcmaker.Group) bool {
 	return g.Listed(g.Maker().AIParams["EventName"])
 }
 
 // spawnMissing fills every spawn of g up to its total: a database-tracked
 // spawn through the maker's npc DB info hook, any other one NPC at a time
 // while the group is under its maximum.
-func spawnMissing(g spawn.Group) {
+func spawnMissing(g npcmaker.Group) {
 	for _, ms := range g.Spawns() {
 		if ms.Total() == ms.Spawned() {
 			continue

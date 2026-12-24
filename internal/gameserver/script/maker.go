@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/rs/zerolog"
 )
 
@@ -66,25 +66,25 @@ type MakerHooks struct {
 
 // MakerStart: the group starts.
 type MakerStart struct {
-	Group spawn.Group
+	Group npcmaker.Group
 }
 
 // MakerNPC: NPC of Spawn entered or left the world.
 type MakerNPC struct {
-	Group spawn.Group
-	Spawn spawn.GroupSpawn
-	NPC   spawn.GroupNPC
+	Group npcmaker.Group
+	Spawn npcmaker.GroupSpawn
+	NPC   npcmaker.GroupNPC
 }
 
 // MakerSpawn: the database-tracked Spawn is loaded.
 type MakerSpawn struct {
-	Group spawn.Group
-	Spawn spawn.GroupSpawn
+	Group npcmaker.Group
+	Spawn npcmaker.GroupSpawn
 }
 
 // MakerEvent: the maker script event Name, with its two arguments.
 type MakerEvent struct {
-	Group      spawn.Group
+	Group      npcmaker.Group
 	Name       string
 	Int1, Int2 int
 }
@@ -92,20 +92,20 @@ type MakerEvent struct {
 // MakerSiege: the siege of Castle, which Group's maker registered on,
 // changed to Status.
 type MakerSiege struct {
-	Group  spawn.Group
+	Group  npcmaker.Group
 	Castle *Castle
 	Status SiegeStatus
 }
 
 // MakerDoor: Door, which Group's maker registered on, opened or closed.
 type MakerDoor struct {
-	Group spawn.Group
+	Group npcmaker.Group
 	Door  *Door
 }
 
 // MakerTimer: the maker's timer Name came due.
 type MakerTimer struct {
-	Group spawn.Group
+	Group npcmaker.Group
 	Name  string
 }
 
@@ -246,7 +246,7 @@ func (r *Makers) Registered(aiType string) bool {
 }
 
 // New builds the maker of one npcmaker of type aiType.
-func (r *Makers) New(aiType string) spawn.Behavior {
+func (r *Makers) New(aiType string) npcmaker.Behavior {
 	ctor, ok := r.catalog[aiType]
 	if !ok {
 		ctor = r.fallback
@@ -266,23 +266,23 @@ type makerRun struct {
 	log    zerolog.Logger
 }
 
-func (r *makerRun) Start(g spawn.Group) {
+func (r *makerRun) Start(g npcmaker.Group) {
 	r.run(g, "onStart", func() { r.m.MakerHooks.Start(r.m, MakerStart{Group: g}) })
 }
 
-func (r *makerRun) NPCCreated(g spawn.Group, s spawn.GroupSpawn, npc spawn.GroupNPC) {
+func (r *makerRun) NPCCreated(g npcmaker.Group, s npcmaker.GroupSpawn, npc npcmaker.GroupNPC) {
 	r.run(g, "onNpcCreated", func() { r.m.MakerHooks.NPCCreated(r.m, MakerNPC{Group: g, Spawn: s, NPC: npc}) })
 }
 
-func (r *makerRun) NPCDeleted(g spawn.Group, s spawn.GroupSpawn, npc spawn.GroupNPC) {
+func (r *makerRun) NPCDeleted(g npcmaker.Group, s npcmaker.GroupSpawn, npc npcmaker.GroupNPC) {
 	r.run(g, "onNpcDeleted", func() { r.m.MakerHooks.NPCDeleted(r.m, MakerNPC{Group: g, Spawn: s, NPC: npc}) })
 }
 
-func (r *makerRun) NPCDBInfo(g spawn.Group, s spawn.GroupSpawn) {
+func (r *makerRun) NPCDBInfo(g npcmaker.Group, s npcmaker.GroupSpawn) {
 	r.run(g, "onNpcDBInfo", func() { r.m.MakerHooks.NPCDBInfo(r.m, MakerSpawn{Group: g, Spawn: s}) })
 }
 
-func (r *makerRun) ScriptEvent(g spawn.Group, name string, int1, int2 int) {
+func (r *makerRun) ScriptEvent(g npcmaker.Group, name string, int1, int2 int) {
 	if heard := r.m.world.Heard; heard != nil {
 		heard(g.Maker().Name, name, int1, int2)
 	}
@@ -291,13 +291,13 @@ func (r *makerRun) ScriptEvent(g spawn.Group, name string, int1, int2 int) {
 	})
 }
 
-func (r *makerRun) SiegeEvent(g spawn.Group, c *Castle, st SiegeStatus) {
+func (r *makerRun) SiegeEvent(g npcmaker.Group, c *Castle, st SiegeStatus) {
 	r.run(g, "onSiegeEvent", func() {
 		r.m.MakerHooks.SiegeEvent(r.m, MakerSiege{Group: g, Castle: c, Status: st})
 	})
 }
 
-func (r *makerRun) DoorEvent(g spawn.Group, d *Door) {
+func (r *makerRun) DoorEvent(g npcmaker.Group, d *Door) {
 	r.run(g, "onDoorEvent", func() {
 		r.m.MakerHooks.DoorEvent(r.m, MakerDoor{Group: g, Door: d})
 	})
@@ -305,7 +305,7 @@ func (r *makerRun) DoorEvent(g spawn.Group, d *Door) {
 
 // run calls fn, one hook invocation, recovering and logging a panic with
 // its stack; the next invocation runs as usual.
-func (r *makerRun) run(g spawn.Group, hook string, fn func()) {
+func (r *makerRun) run(g npcmaker.Group, hook string, fn func()) {
 	defer func() {
 		if p := recover(); p != nil {
 			r.log.Error().Str("maker", g.Maker().Name).Str("type", r.aiType).Str("hook", hook).Interface("panic", p).Str("stack", string(debug.Stack())).Msg("script: maker hook panicked")

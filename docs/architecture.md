@@ -233,7 +233,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | Castles and PvP | `castle`, `castlemanor`, `clanhall`, `siege`, `cursedweapon`, `hero`, `olympiad`, `raidpoint` |
 | Seven Signs | `sevensigns`, `festival`, `signspriest` |
 | Activities and NPC services | `boat`, `derby`, `fishing`, `fishchamp`, `lottery`, `gatekeeper`, `classmaster`, `schemebuffer` |
-| Scripts | `script` (engine), `script/catalog`, `script/quest`, `script/ai`, `script/feature`, `script/maker`, `script/task`, `script/teleport` |
+| Scripts | `script` (engine), `script/catalog`, `script/quest`, `script/ai`, `script/feature`, `script/maker`, `script/npcmaker` (what a maker script and the NPC population share), `script/task`, `script/teleport` |
 
 Outside the game server:
 

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Name of the timer the maker both starts and handles.
@@ -74,7 +74,7 @@ func UndeadBandmaster() script.Maker {
 // doors the TDoorName3 and TDoorName4 memos name, when declared, and runs
 // maker script event 1000, int2 1, on the hall's seven band npcmakers in
 // order.
-func bandmasterLost(m *script.Maker, g spawn.Group) {
+func bandmasterLost(m *script.Maker, g npcmaker.Group) {
 	if name := memoStringOr(g, "TDoorName3", "TDoorName3_default"); !strings.EqualFold(name, "TDoorName3_default") {
 		namedDoor(m, name).Open()
 	}
@@ -96,13 +96,13 @@ func bandmasterLost(m *script.Maker, g spawn.Group) {
 
 // armBandmasterTimer runs the maker's timer 1000 for g three seconds from
 // now.
-func armBandmasterTimer(m *script.Maker, g spawn.Group) {
+func armBandmasterTimer(m *script.Maker, g npcmaker.Group) {
 	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: bandmasterTimer}) })
 }
 
 // memoStringOr is the value the npcmaker's memo declares under key, def
 // when it declares none.
-func memoStringOr(g spawn.Group, key, def string) string {
+func memoStringOr(g npcmaker.Group, key, def string) string {
 	if v, ok := g.Maker().AIParams[key]; ok {
 		return v
 	}

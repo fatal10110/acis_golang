@@ -3,8 +3,8 @@ package maker
 import (
 	"strings"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // parentSpawnAllDefault is what a child maker key the memo does not
@@ -64,7 +64,7 @@ func ParentSpawnAll() script.Maker {
 
 // sendChildren runs script event name on each npcmaker the memo keys name,
 // in key order, skipping a key that names parentSpawnAllDefault.
-func sendChildren(g spawn.Group, keys []string, name string) {
+func sendChildren(g npcmaker.Group, keys []string, name string) {
 	for _, key := range keys {
 		target := memoStringOr(g, key, parentSpawnAllDefault)
 		if !strings.EqualFold(target, parentSpawnAllDefault) {

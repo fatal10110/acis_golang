@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script/maker"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/rs/zerolog"
 )
@@ -44,7 +45,7 @@ const savedXSpawnlist = `<?xml version="1.0" encoding="utf-8"?>
 type savedXLog struct {
 	mu     sync.Mutex
 	lines  []string
-	spawns map[string]spawn.GroupSpawn
+	spawns map[string]npcmaker.GroupSpawn
 }
 
 func (l *savedXLog) take() []string {
@@ -55,7 +56,7 @@ func (l *savedXLog) take() []string {
 	return out
 }
 
-func (l *savedXLog) spawn(makerName string) spawn.GroupSpawn {
+func (l *savedXLog) spawn(makerName string) npcmaker.GroupSpawn {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.spawns[makerName]
@@ -70,7 +71,7 @@ func (l *savedXLog) maker() script.Maker {
 		OnStart: func(m *script.Maker, e script.MakerStart) {
 			l.mu.Lock()
 			if l.spawns == nil {
-				l.spawns = map[string]spawn.GroupSpawn{}
+				l.spawns = map[string]npcmaker.GroupSpawn{}
 			}
 			l.spawns[e.Group.Maker().Name] = e.Group.Spawns()[0]
 			l.mu.Unlock()

@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // ManageTeleportDungeon is the maker of a dimensional rift room. Its
@@ -22,7 +23,7 @@ func ManageTeleportDungeon() script.Maker {
 	return script.Maker{MakerHooks: base.With(script.MakerHooks{
 		OnStart: func(_ *script.Maker, e script.MakerStart) {
 			g := e.Group
-			var def0 spawn.GroupSpawn
+			var def0 npcmaker.GroupSpawn
 			if alias, ok := g.Maker().AIParams["manager_npc_name"]; ok {
 				def0 = g.FindSpawn(alias)
 			}
@@ -102,7 +103,7 @@ type managerAlias struct {
 	declared bool
 }
 
-func managerOf(g spawn.Group) managerAlias {
+func managerOf(g npcmaker.Group) managerAlias {
 	alias, ok := g.Maker().AIParams["manager_npc_name"]
 	return managerAlias{alias: alias, declared: ok}
 }

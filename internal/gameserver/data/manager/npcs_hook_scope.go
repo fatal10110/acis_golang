@@ -1,7 +1,7 @@
 package manager
 
 import (
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
@@ -50,15 +50,15 @@ type hookGroup struct {
 
 // in returns g as a hook running in scope sees it; g itself for a nil
 // scope.
-func (g *makerGroup) in(scope *hookScope) spawn.Group {
+func (g *makerGroup) in(scope *hookScope) npcmaker.Group {
 	if scope == nil {
 		return g
 	}
 	return hookGroup{makerGroup: g, scope: scope}
 }
 
-func (h hookGroup) Spawns() []spawn.GroupSpawn { return h.spawns(h.scope) }
+func (h hookGroup) Spawns() []npcmaker.GroupSpawn { return h.spawns(h.scope) }
 
 func (h hookGroup) DeleteAll() { h.deleteAll(h.scope) }
 
-func (h hookGroup) FindSpawn(alias string) spawn.GroupSpawn { return h.findSpawn(alias, h.scope) }
+func (h hookGroup) FindSpawn(alias string) npcmaker.GroupSpawn { return h.findSpawn(alias, h.scope) }

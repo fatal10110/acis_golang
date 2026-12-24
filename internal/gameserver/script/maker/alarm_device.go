@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // Name of the timer the maker both starts and handles.
@@ -100,7 +100,7 @@ func AlarmDevice4() script.Maker {
 }
 
 // armAlarmTimer runs the maker's timer 2000 for g three seconds from now.
-func armAlarmTimer(m *script.Maker, g spawn.Group) {
+func armAlarmTimer(m *script.Maker, g npcmaker.Group) {
 	g.After(3000*time.Millisecond, func() { m.Timer(m, script.MakerTimer{Group: g, Name: alarmStartTimer}) })
 }
 
@@ -134,7 +134,7 @@ func alarmScriptEvent(m *script.Maker, e script.MakerEvent, count *intMemo) {
 // last NPC is gone, the maker runs its own script event 10008, sends the
 // first spawn's NPCs 10025 with the count again when resend is set, runs
 // 10008 on each of the named npcmakers in order, and sets its count to 0.
-func alarmDeviceLost(m *script.Maker, g spawn.Group, count *intMemo, resend bool, others ...string) {
+func alarmDeviceLost(m *script.Maker, g npcmaker.Group, count *intMemo, resend bool, others ...string) {
 	if g.Alive() != 0 {
 		return
 	}
@@ -151,7 +151,7 @@ func alarmDeviceLost(m *script.Maker, g spawn.Group, count *intMemo, resend bool
 }
 
 // firstSpawn is the group's first spawn; nil when it has none.
-func firstSpawn(g spawn.Group) spawn.GroupSpawn {
+func firstSpawn(g npcmaker.Group) npcmaker.GroupSpawn {
 	if s := g.Spawns(); len(s) > 0 {
 		return s[0]
 	}

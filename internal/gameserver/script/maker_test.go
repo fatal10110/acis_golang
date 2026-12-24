@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/rs/zerolog"
 )
@@ -49,16 +50,16 @@ func TestMakerHooksListsAgree(t *testing.T) {
 	}
 }
 
-// fakeGroup is a spawn.Group that only names its maker.
+// fakeGroup is a npcmaker.Group that only names its maker.
 type fakeGroup struct{ def *spawn.Maker }
 
 func (g fakeGroup) Maker() *spawn.Maker                        { return g.def }
 func (fakeGroup) Alive() int                                   { return 0 }
 func (fakeGroup) Held() bool                                   { return false }
 func (fakeGroup) Listed(string) bool                           { return false }
-func (fakeGroup) Spawns() []spawn.GroupSpawn                   { return nil }
+func (fakeGroup) Spawns() []npcmaker.GroupSpawn                { return nil }
 func (fakeGroup) DeleteAll()                                   {}
-func (fakeGroup) FindSpawn(string) spawn.GroupSpawn            { return nil }
+func (fakeGroup) FindSpawn(string) npcmaker.GroupSpawn         { return nil }
 func (fakeGroup) SendMakerEvent(string, string, int, int) bool { return false }
 func (fakeGroup) After(time.Duration, func())                  {}
 func (fakeGroup) Every(time.Duration, func()) *sim.Ticker      { return nil }

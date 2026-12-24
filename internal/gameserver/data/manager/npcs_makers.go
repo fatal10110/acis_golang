@@ -9,13 +9,14 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 )
 
 // MakerBehaviors builds the maker each npcmaker runs, by its maker type.
 type MakerBehaviors interface {
-	New(aiType string) spawn.Behavior
+	New(aiType string) npcmaker.Behavior
 }
 
 // SevenSigns is the Seven Signs state the ssq_* spawn groups follow.
@@ -34,12 +35,12 @@ var sevenSignsGroups = [...]string{
 }
 
 // makerGroup is one npcmaker of the spawn list in use, at run time
-// (spawn.Group).
+// (npcmaker.Group).
 type makerGroup struct {
 	n        *Npcs
 	def      *spawn.Maker
 	gen      int
-	behavior spawn.Behavior
+	behavior npcmaker.Behavior
 	// keys are, per entry, the slot keys the entry keeps, in creation
 	// order; seq numbers, per entry, the slots it has created. Both are
 	// guarded by n.mu.
@@ -167,12 +168,12 @@ func (g *makerGroup) Held() bool { return g.n.held(g.def) }
 
 func (g *makerGroup) Listed(event string) bool { return g.n.events.has(event) }
 
-func (g *makerGroup) Spawns() []spawn.GroupSpawn { return g.spawns(nil) }
+func (g *makerGroup) Spawns() []npcmaker.GroupSpawn { return g.spawns(nil) }
 
 // spawns returns the spawns of g as a hook running in scope sees them; a
 // nil scope for none.
-func (g *makerGroup) spawns(scope *hookScope) []spawn.GroupSpawn {
-	out := make([]spawn.GroupSpawn, len(g.def.Entries))
+func (g *makerGroup) spawns(scope *hookScope) []npcmaker.GroupSpawn {
+	out := make([]npcmaker.GroupSpawn, len(g.def.Entries))
 	for i := range out {
 		out[i] = groupSpawn{g: g, i: i, scope: scope}
 	}
@@ -285,7 +286,7 @@ func (g *makerGroup) deleteEntry(i int, scope *hookScope) {
 	}
 }
 
-// groupSpawn is one spawn entry of a makerGroup (spawn.GroupSpawn). A slot
+// groupSpawn is one spawn entry of a makerGroup (npcmaker.GroupSpawn). A slot
 // whose first NPC is still being placed is none of its NPCs yet.
 type groupSpawn struct {
 	g     *makerGroup
@@ -336,11 +337,11 @@ func (s groupSpawn) counts() (spawned, decayed int) {
 
 func (s groupSpawn) Persisted() bool { return s.Entry().DBName != "" }
 
-func (s groupSpawn) NPCs() []spawn.GroupNPC {
+func (s groupSpawn) NPCs() []npcmaker.GroupNPC {
 	n := s.g.n
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	out := make([]spawn.GroupNPC, 0, len(s.g.keys[s.i]))
+	out := make([]npcmaker.GroupNPC, 0, len(s.g.keys[s.i]))
 	for _, key := range s.g.keys[s.i] {
 		if !n.slot[key].spawning {
 			out = append(out, groupNPC{n: n, slot: n.slot[key], scope: s.scope})
@@ -376,7 +377,7 @@ func (s groupSpawn) ClearDBLoaded() {
 	}
 }
 
-// groupNPC is the NPC one spawn slot keeps (spawn.GroupNPC): the slot
+// groupNPC is the NPC one spawn slot keeps (npcmaker.GroupNPC): the slot
 // lives on across the NPC's respawns. slot is the slot as the NPC was
 // handed out: a respawn armed after its spawn dropped it brings it back as
 // an orphan slot.

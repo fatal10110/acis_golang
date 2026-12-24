@@ -2,7 +2,7 @@ package script
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script/npcmaker"
 )
 
 // The door operations of a maker (#3809): the door by name and the
@@ -26,7 +26,7 @@ func (m *Maker) Door(name string) *Door {
 // scripts watching the door and the makers registered before g, on the
 // goroutine that changed the door. Registering g again moves it last. A
 // door a reload builds keeps no registration.
-func (d *Door) AddMakerEvent(m *Maker, g spawn.Group) {
+func (d *Door) AddMakerEvent(m *Maker, g npcmaker.Group) {
 	if m.run == nil {
 		panic("script: a maker the registry did not build cannot register on a door")
 	}
