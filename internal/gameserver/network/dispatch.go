@@ -996,7 +996,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.recommendations = cfg.Recommendations
 	link.quests, link.scripts, link.journals = cfg.Quests, cfg.Scripts, cfg.Journals
 	link.memos = cfg.Memos
-	link.symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, link.nextObjectID)
+	link.symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, link.inventory, link.nextObjectID)
 	link.gatekeeper = gatekeeper.NewService(cfg.Teleports, cfg.InstantTeleports, cfg.FreeTeleport, cfg.TeleportClock)
 	link.gatekeeper.SetCastleSieges(link.castleBesieged)
 	if cfg.SevenSigns != nil {
@@ -1007,7 +1007,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		}
 		link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
 	}
-	link.craft = craft.NewService(cfg.Recipes, !cfg.PlayerConfig.CraftingDisabled, link.nextObjectID, cfg.CraftRoll)
+	link.craft = craft.NewService(cfg.Recipes, link.inventory, !cfg.PlayerConfig.CraftingDisabled, link.nextObjectID, cfg.CraftRoll)
 	link.augment = newAugmentService(cfg)
 	link.board = communityBoard{cfg: cfg.Board, mail: cfg.Mailbox, forums: cfg.Forums, favorites: cfg.Favorites, serverNews: cfg.ShowServerNews}
 	link.schemeBuffer = cfg.SchemeBuffer

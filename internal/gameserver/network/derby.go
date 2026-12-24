@@ -157,7 +157,7 @@ func (l *GameClientLink) giveDerbyTicket(live *livePlayer, buy *derby.Purchase, 
 		return
 	}
 	marks := itemcontainer.Marks{Enchant: buy.Race, CustomType1: buy.Lane, CustomType2: buy.Price / 100}
-	if ticket, err := inv.AddMarked(derby.TicketItemID, marks, ids.Next); ticket == nil {
+	if res, err := l.inventory.GiveMarked(inv, derby.TicketItemID, marks, ids.Next); res.Item == nil {
 		l.log.Error().Err(err).Msg("derby: create race ticket")
 		return
 	}
@@ -180,7 +180,7 @@ func (l *GameClientLink) redeemDerbyTicket(live *livePlayer, redeem *derby.Redem
 		return
 	}
 	count := inst.CountValue()
-	if inv.DestroyItem(inst, count) == nil {
+	if _, ok := l.inventory.Take(inv, inst, count); !ok {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotEnoughItems))
 		return
 	}

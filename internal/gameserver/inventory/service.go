@@ -383,14 +383,11 @@ func (s *Service) DestroyItemResult(inv *itemcontainer.Inventory, objectID int32
 	if failure := s.DestroyItemFailure(inv, objectID, count); failure != DestroyOK {
 		return Result{}, failure
 	}
-	inst := inv.ItemByObjectID(objectID)
-	st := inst.Snapshot()
-	wasEquipped := st.Equipped() && st.Count <= count
-	changed := unequipConsumed(inv, inst, wasEquipped)
-	if inv.DestroyItem(inst, count) == nil {
+	res, ok := s.Take(inv, inv.ItemByObjectID(objectID), count)
+	if !ok {
 		return Result{}, DestroyNoop
 	}
-	return Result{EquipmentChanged: wasEquipped, Changed: changed}, DestroyOK
+	return res.Result, DestroyOK
 }
 
 // unequipConsumed takes a worn item off the paperdoll ahead of the removal
