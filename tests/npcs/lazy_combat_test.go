@@ -139,7 +139,7 @@ func TestColdHostileFirstHitsFromTwoAttackers(t *testing.T) {
 	reach := func(target, attacker *npc.Hostile) {
 		brain := target.AI()
 		brain.AddDamageHate(attacker, 10, 10)
-		brain.AddHate(attacker, 5)
+		brain.Hates().Add(attacker, 5)
 		brain.AddAttackDesire(attacker, 10)
 	}
 	// reference is reached by one attacker after the other.

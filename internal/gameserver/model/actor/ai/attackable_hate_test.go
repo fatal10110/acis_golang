@@ -18,7 +18,7 @@ func TestAttackableAISetBackToPeaceClearsCombatState(t *testing.T) {
 	ai := NewAttackable(owner, move, &recordingAttack{canAttack: true})
 
 	addAttackHate(ai, target, 5, 20)
-	ai.AddHate(target, 30)
+	ai.Hates().Add(target, 30)
 	ai.RunAI()
 
 	if got := ai.CurrentIntention(); got != IntentionAttack {
@@ -104,7 +104,7 @@ func TestAttackableAIReduceAllAggroHateKeepsAttackWhenSkillHateRemains(t *testin
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{canAttack: true})
 
 	addAttackHate(ai, target, 0, 5)
-	ai.AddHate(target, 50)
+	ai.Hates().Add(target, 50)
 	ai.RunAI()
 	if got := ai.CurrentIntention(); got != IntentionAttack {
 		t.Fatalf("CurrentIntention() before decay = %v, want %v", got, IntentionAttack)
