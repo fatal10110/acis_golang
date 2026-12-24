@@ -124,7 +124,7 @@ func TestNurka2WalksByTheSiegeDate(t *testing.T) {
 				}
 				var walks []actorai.Desire
 				for _, d := range nurka.AI().Desires().Snapshot() {
-					if d.Kind == actorai.IntentionMoveTo {
+					if d.Kind() == actorai.IntentionMoveTo {
 						walks = append(walks, d)
 					}
 				}

@@ -110,11 +110,11 @@ func TestControlDisablersReportFailedRollToPlayer(t *testing.T) {
 			target := &skillTarget{name: "Victim", effects: newTestList(nil), skillSuccessOK: true, skillSuccessChance: chanceOf(0)}
 			def := modelskill.Definition{ID: 44, Level: 7, SkillType: modelskill.SkillType(skillType)}
 			result, ok := NewDefaultRegistry().UseResult(Cast{Caster: caster, Skill: def, Targets: []Actor{target}})
-			if !ok || len(result.Resisted) != 1 || result.Resisted[0] != (Resisted{TargetName: "Victim", SkillID: 44, SkillLevel: 1}) {
-				t.Fatalf("UseResult() = %+v, %t; want one level-1 resisted message", result.Resisted, ok)
+			if !ok || len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0] != (Resisted{TargetName: "Victim", SkillID: 44, SkillLevel: 1}) {
+				t.Fatalf("UseResult() = %+v, %t; want one level-1 resisted message", messagesOf[Resisted](result), ok)
 			}
-			if len(result.Messages) != 1 || result.Messages[0] != result.Resisted[0] {
-				t.Fatalf("Messages = %+v, want the resisted message in order", result.Messages)
+			if len(result.Messages) != 1 {
+				t.Fatalf("Messages = %+v, want the resisted message alone", result.Messages)
 			}
 		})
 	}
@@ -143,21 +143,21 @@ func TestDisablersReportFailedRollAtCastLevel(t *testing.T) {
 
 			result, ok := NewDefaultRegistry().UseResult(Cast{Caster: &skillTarget{isPlayer: true}, Skill: def, Targets: targets(true)})
 			want := []Resisted{{TargetName: "First", SkillID: 1380, SkillLevel: 7}, {TargetName: "Second", SkillID: 1380, SkillLevel: 7}}
-			if !ok || !slices.Equal(result.Resisted, want) {
-				t.Fatalf("player caster, failed rolls: Resisted = %+v, handled = %t; want %+v", result.Resisted, ok, want)
+			if !ok || !slices.Equal(messagesOf[Resisted](result), want) {
+				t.Fatalf("player caster, failed rolls: Resisted = %+v, handled = %t; want %+v", messagesOf[Resisted](result), ok, want)
 			}
 			if len(result.Messages) != 2 || result.Messages[0] != any(want[0]) || result.Messages[1] != any(want[1]) {
 				t.Fatalf("player caster, failed rolls: Messages = %+v, want the resists in target order", result.Messages)
 			}
 
 			result, _ = NewDefaultRegistry().UseResult(Cast{Caster: &skillTarget{isPlayer: true}, Skill: def, Targets: targets(false)})
-			if len(result.Resisted) != 0 || len(result.Messages) != 0 {
-				t.Fatalf("player caster, landed rolls: Resisted = %+v, Messages = %+v; want none", result.Resisted, result.Messages)
+			if len(messagesOf[Resisted](result)) != 0 || len(result.Messages) != 0 {
+				t.Fatalf("player caster, landed rolls: Resisted = %+v, Messages = %+v; want none", messagesOf[Resisted](result), result.Messages)
 			}
 
 			result, _ = NewDefaultRegistry().UseResult(Cast{Caster: &skillTarget{}, Skill: def, Targets: targets(true)})
-			if len(result.Resisted) != 0 || len(result.Messages) != 0 {
-				t.Fatalf("NPC caster, failed rolls: Resisted = %+v, Messages = %+v; want none", result.Resisted, result.Messages)
+			if len(messagesOf[Resisted](result)) != 0 || len(result.Messages) != 0 {
+				t.Fatalf("NPC caster, failed rolls: Resisted = %+v, Messages = %+v; want none", messagesOf[Resisted](result), result.Messages)
 			}
 		})
 	}
@@ -199,8 +199,8 @@ func TestControlDisablersDoNotReportFailedRollForNPCCaster(t *testing.T) {
 	caster := &skillTarget{}
 	target := &skillTarget{effects: newTestList(nil), skillSuccessOK: true, skillSuccessChance: chanceOf(0)}
 	result, ok := NewDefaultRegistry().UseResult(Cast{Caster: caster, Skill: modelskill.Definition{ID: 44, Level: 7, SkillType: "STUN"}, Targets: []Actor{target}})
-	if !ok || len(result.Resisted) != 0 {
-		t.Fatalf("UseResult() = %+v, %t; want no player-only resist", result.Resisted, ok)
+	if !ok || len(messagesOf[Resisted](result)) != 0 {
+		t.Fatalf("UseResult() = %+v, %t; want no player-only resist", messagesOf[Resisted](result), ok)
 	}
 }
 
@@ -211,8 +211,8 @@ func TestReflectedStunReportsResistedCasterAsTarget(t *testing.T) {
 	result, ok := NewDefaultRegistry().UseResult(Cast{
 		Caster: caster, Skill: modelskill.Definition{ID: 44, Level: 7, SkillType: "STUN"}, Targets: []Actor{target},
 	})
-	if !ok || len(result.Resisted) != 1 || result.Resisted[0] != (Resisted{TargetName: "Caster", SkillID: 44, SkillLevel: 1}) {
-		t.Fatalf("Resisted = %+v, handled = %t; want reflected caster named at level 1", result.Resisted, ok)
+	if !ok || len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0] != (Resisted{TargetName: "Caster", SkillID: 44, SkillLevel: 1}) {
+		t.Fatalf("Resisted = %+v, handled = %t; want reflected caster named at level 1", messagesOf[Resisted](result), ok)
 	}
 }
 

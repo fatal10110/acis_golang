@@ -135,7 +135,7 @@ func i6bCharacter(t *testing.T, w *individual6World) *player.Character {
 // weight.
 func i6bCastWeighs(h *npc.Hostile, id modelskill.ID, target int32, weight float64) bool {
 	d, ok := castDesireOf(h, id)
-	return ok && d.Weight == weight && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target
+	return ok && d.Weight == weight && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target
 }
 
 // moveNextTo puts the character dx, dy from h.
@@ -270,7 +270,7 @@ func TestPartyLeaderWizardStoneBuffsAndCursesAround(t *testing.T) {
 	w.srv.InstallNPCCastSeam(t, broke, i6bStoneSkills(100000))
 	w.onQueue(t, broke, func() { script.NPCOf(broke).SetTopDesireTarget(script.NPCOf(foe)) })
 	w.hit(t, broke, 10)
-	if d, ok := desire(broke, actorai.IntentionAttack); broke.Scratch().Int(npc.IntAI0) != 1 || !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if d, ok := desire(broke, actorai.IntentionAttack); broke.Scratch().Int(npc.IntAI0) != 1 || !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("stone short of MP: int slot 0 %d, attack desire %+v (%v); want 1 and the character attacked", broke.Scratch().Int(npc.IntAI0), d, ok)
 	}
 	if d, ok := castDesireOf(broke, i6bRangeDebuffID); ok {
@@ -578,7 +578,7 @@ func TestPartyLeaderWizardHereticKeepsHomeAndCallsForHelp(t *testing.T) {
 	listener := w.spawn(t, plwListenerID, 1500, 100)
 	w.srv.InstallNPCCastSeam(t, h, i6bCurseSkills())
 	home := script.NPCOf(h).SpawnLocation()
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("heretic move desire after spawning = %+v (%v), want weight 30 to %d,%d", d, ok, home.X, home.Y)
 	}
 
@@ -607,7 +607,7 @@ func TestPartyLeaderWizardHereticKeepsHomeAndCallsForHelp(t *testing.T) {
 		t.Fatalf("setup: move desire after the desires were dropped = %+v", d)
 	}
 	w.ticks(t, 2)
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("heretic move desire with nothing to do = %+v (%v), want weight 30 to %d,%d", d, ok, home.X, home.Y)
 	}
 }
@@ -725,7 +725,7 @@ func TestPartyLeaderWizardHereticWalksHomeFromOutside(t *testing.T) {
 	if h.InTerritory() {
 		t.Fatal("setup: the walk ended inside the territory")
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30+100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30+100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after arriving outside = %+v (%v), want its standing walk home (30) raised by 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 	if got := w.hateListOf(h); got != 0 {

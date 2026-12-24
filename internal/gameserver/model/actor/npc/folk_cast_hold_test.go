@@ -3,6 +3,7 @@ package npc
 import (
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -32,8 +33,8 @@ func TestFolkCastDesireHoldNeedsReach(t *testing.T) {
 			if got := r.f.cast.desires.Len(); got != tc.want {
 				t.Fatalf("queued desires = %d, want %d", got, tc.want)
 			}
-			if d, ok := r.f.cast.desires.Peek(); ok && d.MoveToTarget != tc.move {
-				t.Fatalf("desire MoveToTarget = %v, want %v", d.MoveToTarget, tc.move)
+			if d, ok := r.f.cast.desires.Peek(); ok && ai.MovesToTarget(d.Action) != tc.move {
+				t.Fatalf("desire MoveToTarget = %v, want %v", ai.MovesToTarget(d.Action), tc.move)
 			}
 		})
 	}

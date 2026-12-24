@@ -167,7 +167,7 @@ func (w *fsWorld) wantSpiritPress(t *testing.T, when string, h *npc.Hostile, id 
 func (w *fsWorld) wantSpiritOn(t *testing.T, when string, h *npc.Hostile, id modelskill.ID) {
 	t.Helper()
 	me := w.player.ObjectID()
-	if d, ok := castDesireOf(h, id); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me || d.Weight <= 0 || d.Weight > 1000000 {
+	if d, ok := castDesireOf(h, id); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me || d.Weight <= 0 || d.Weight > 1000000 {
 		t.Fatalf("%s: cast desire of %d = %+v, %v, want one on the character", when, id, d, ok)
 	}
 	if d, ok := attackDesireOn(h, me); !ok || d.Weight <= 0 {
@@ -179,7 +179,7 @@ func (w *fsWorld) wantSpiritOn(t *testing.T, when string, h *npc.Hostile, id mod
 func wantNoPress(t *testing.T, when string, h *npc.Hostile) {
 	t.Helper()
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast || d.Kind == actorai.IntentionAttack {
+		if d.Kind() == actorai.IntentionCast || d.Kind() == actorai.IntentionAttack {
 			t.Fatalf("%s: desire %+v, want no cast or attack", when, d)
 		}
 	}
@@ -202,7 +202,7 @@ func TestPortraitSpiritsWanderUntilMasterless(t *testing.T) {
 			w := bootTombSpirits(t, nil)
 			needsDrivenClock(t, w.srv)
 			h := w.spirit(t, id, 300)
-			if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 5 || d.Timer != 200 {
+			if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 5 || d.Action.(actorai.WanderAction).PeriodSeconds != 200 {
 				t.Fatalf("wander desire = %+v, %v, want timer 200, weight 5", d, ok)
 			}
 			n := script.NPCOf(h)

@@ -74,14 +74,14 @@ func TestKetraSoldierPetrifiesAnAllysSummon(t *testing.T) {
 	var got actorai.Desire
 	srv.AdvanceUntil(t, "the footman's petrify desire", func() bool {
 		for _, d := range footman.AI().Desires().Snapshot() {
-			if d.Kind == actorai.IntentionCast && d.Skill.ID == 4515 {
+			if d.Kind() == actorai.IntentionCast && d.Action.(actorai.CastAction).Skill.ID == 4515 {
 				got = d
 				return true
 			}
 		}
 		return false
 	})
-	if got.FinalTarget == nil || got.FinalTarget.ObjectID() != petActor.ObjectID() || got.Weight != 1000000 || !got.MoveToTarget {
+	if got.FinalTarget() == nil || got.FinalTarget().ObjectID() != petActor.ObjectID() || got.Weight != 1000000 || !actorai.MovesToTarget(got.Action) {
 		t.Fatalf("petrify desire = %+v, want on the wolf %d at 1000000, walking to it", got, petActor.ObjectID())
 	}
 	if hate := footman.AggroHate(petActor); hate != 0 {

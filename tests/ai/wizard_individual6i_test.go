@@ -164,7 +164,7 @@ func (w *individual6World) i6iForget(t *testing.T, h *npc.Hostile) {
 // none.
 func i6iFlee(h *npc.Hostile, target int32) float64 {
 	d, ok := desire(h, actorai.IntentionFlee)
-	if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target {
+	if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target {
 		return 0
 	}
 	return d.Weight
@@ -535,7 +535,7 @@ func TestWizardHereticsEngageAndAnswerCalls(t *testing.T) {
 				t.Fatalf("int slot 4 after event 10035 = %d, want 0", got)
 			}
 			d, ok := desire(n, actorai.IntentionMoveTo)
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after event 10035 = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 			}
 
@@ -619,7 +619,7 @@ func TestWizardHereticsWalkHomeFromOutside(t *testing.T) {
 					}
 					return
 				}
-				if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+				if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 					t.Fatalf("move desire after arriving outside = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 				}
 			})

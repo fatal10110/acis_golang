@@ -213,7 +213,7 @@ func TestScriptSocialDesireRefusedWhileAISleeps(t *testing.T) {
 		}
 		monster.AddSocialDesire(2, 1000, 50)
 		for _, d := range hostile.AI().Desires().Snapshot() {
-			if d.Kind == ai.IntentionSocial {
+			if d.Kind() == ai.IntentionSocial {
 				t.Fatal("social desire queued on a dead monster")
 			}
 		}

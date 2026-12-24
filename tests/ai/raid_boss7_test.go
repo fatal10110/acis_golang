@@ -652,7 +652,7 @@ func TestRaidPrivateArcherRunsFromACloseHit(t *testing.T) {
 	}
 	w.srv.Advance(t, 100*time.Millisecond)
 	d, ok := flees()
-	if !ok || d.Weight != 10000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Weight != 10000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("flee desire 2 s after the hit = %+v (%v), want from the character at 10000", d, ok)
 	}
 	if got := ind1Slot(archer, script.SlotIntAI2); got != 0 {

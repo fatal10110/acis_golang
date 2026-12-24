@@ -182,14 +182,14 @@ func archangelsByIndex(t *testing.T, w *baiumWorld) map[int32]*npc.Hostile {
 func desiresOn(h *npc.Hostile, target attackable.Combatant) []string {
 	var out []string
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.FinalTarget == nil || d.FinalTarget.ObjectID() != target.ObjectID() {
+		if d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target.ObjectID() {
 			continue
 		}
-		switch d.Kind {
+		switch d.Kind() {
 		case actorai.IntentionAttack:
 			out = append(out, fmt.Sprintf("attack=%g", d.Weight))
 		case actorai.IntentionCast:
-			out = append(out, fmt.Sprintf("cast %d=%g", d.Skill.ID, d.Weight))
+			out = append(out, fmt.Sprintf("cast %d=%g", d.Action.(actorai.CastAction).Skill.ID, d.Weight))
 		}
 	}
 	slices.Sort(out)

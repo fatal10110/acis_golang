@@ -342,13 +342,13 @@ func TestWizardUseSkillHoldsItsGround(t *testing.T) {
 
 	w.hit(t, c, 10)
 	d, ok := desire(c, actorai.IntentionCast)
-	if !ok || d.Skill.ID != wusMagic1 || d.Weight != 1000000000 || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != wusMagic1 || d.Weight != 1000000000 || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("holding caster's cast desire = %+v (%v), want skill %d on the character at 1e9, not moving", d, ok, wusMagic1)
 	}
 
 	w.hit(t, p, 10)
 	a, ok := attackOn(p, w.player)
-	if !ok || a.Weight != 1000 || a.MoveToTarget {
+	if !ok || a.Weight != 1000 || actorai.MovesToTarget(a.Action) {
 		t.Fatalf("attack desire of the wizard that cannot pay = %+v (%v), want 1000, not moving", a, ok)
 	}
 	if got := ind1Slot(p, script.SlotIntAI4); got != 1 {
@@ -360,7 +360,7 @@ func TestWizardUseSkillHoldsItsGround(t *testing.T) {
 	}
 	w.hit(t, p, 10)
 	a, ok = attackOn(p, w.player)
-	if !ok || a.Weight != 10 || a.MoveToTarget {
+	if !ok || a.Weight != 10 || actorai.MovesToTarget(a.Action) {
 		t.Fatalf("attack desire after the hit off its skills = %+v (%v), want 10, not moving", a, ok)
 	}
 }

@@ -147,7 +147,7 @@ func ind2bDamageHate(damage int, maxHP float64) float64 {
 func ind2bWantHold(t *testing.T, when string, h *npc.Hostile, kind actorai.Intention, target int32, weight float64) {
 	t.Helper()
 	d, ok := desire(h, kind)
-	if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target || d.Weight != weight || d.MoveToTarget {
+	if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target || d.Weight != weight || actorai.MovesToTarget(d.Action) {
 		t.Fatalf("%s: %v desire = %+v (%v), want weight %v on %d, held in place", when, kind, d, ok, weight, target)
 	}
 }
@@ -156,7 +156,7 @@ func ind2bWantHold(t *testing.T, when string, h *npc.Hostile, kind actorai.Inten
 // closes in on its target, and whether h has one at all.
 func ind2bAttackMoves(h *npc.Hostile) (moves, ok bool) {
 	if d, queued := desire(h, actorai.IntentionAttack); queued {
-		return d.MoveToTarget, true
+		return actorai.MovesToTarget(d.Action), true
 	}
 	if h.AI().CurrentIntention() == actorai.IntentionAttack {
 		return h.AI().CurrentIntentionMovesToTarget(), true
@@ -536,7 +536,7 @@ func TestWarriorHereticSelfRangePhysicalFollowsScriptEvents(t *testing.T) {
 		t.Fatalf("attack desire after event 10035 = %+v, want none", d)
 	}
 	home := script.NPCOf(n).SpawnLocation()
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after event 10035 = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 
@@ -648,7 +648,7 @@ func TestWarriorHereticSelfRangePhysicalWalksHomeFromOutside(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 			}
 		})

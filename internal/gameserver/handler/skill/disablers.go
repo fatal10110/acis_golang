@@ -144,7 +144,7 @@ func (l landing) lands(cast Cast, effected Creature, level int) bool {
 	}
 	if !succeeded {
 		if _, player := asPlayer(cast.Caster); player {
-			appendResisted(cast.resisted, effected, cast.Skill, level, false)
+			cast.record(resistedReport(effected, cast.Skill, level, false))
 		}
 	}
 	return succeeded

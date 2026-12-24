@@ -125,7 +125,7 @@ func (f *Folk) AddPickUpDesire(itemObjectID int32, weight float64) {
 	if itemObjectID == 0 {
 		return
 	}
-	f.cast.desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionPickUp, ItemObjectID: itemObjectID, Weight: weight, QueuedAt: f.now()})
+	f.cast.desires.AddOrUpdate(ai.Desire{Action: ai.PickUpAction{ItemObjectID: itemObjectID}, Weight: weight, QueuedAt: f.now()})
 }
 
 // thinkPickUp is the pick-up step, under brain: an f that cannot act, or
@@ -134,11 +134,11 @@ func (f *Folk) AddPickUpDesire(itemObjectID int32, weight float64) {
 // cannot move. Within range f
 // picks the item up, with brain released, then drops the desire of its
 // current intention as it stands after the picked-item hooks.
-func (f *Folk) thinkPickUp(d *ai.Desire) {
+func (f *Folk) thinkPickUp(cur ai.PickUpAction) {
 	if f.denyAIAction() {
 		return
 	}
-	ground, ok := pickUpTarget(f.world, f, d.ItemObjectID)
+	ground, ok := pickUpTarget(f.world, f, cur.ItemObjectID)
 	if !ok {
 		return
 	}
@@ -148,7 +148,7 @@ func (f *Folk) thinkPickUp(d *ai.Desire) {
 		}
 		return
 	}
-	if f.pickUpUnlocked(d.ItemObjectID) {
+	if f.pickUpUnlocked(cur.ItemObjectID) {
 		f.clearCurrentDesire()
 	}
 }

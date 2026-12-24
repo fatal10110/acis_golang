@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -41,7 +42,7 @@ func TestNPCSkillFinishedHook(t *testing.T) {
 				mu.Unlock()
 				var desires []modelskill.ID
 				for _, d := range h.AI().Desires().Snapshot() {
-					desires = append(desires, d.Skill.ID)
+					desires = append(desires, d.Action.(ai.CastAction).Skill.ID)
 				}
 				line := fmt.Sprintf("npc=%d skill=%d-%d target=%T:%d success=%v desires=%v casting=%v",
 					e.NPC.ObjectID(), e.Skill.ID, e.Skill.Level, e.Creature, e.Creature.ObjectID(), e.Success, desires, h.CastingNow())

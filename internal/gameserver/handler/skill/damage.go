@@ -150,11 +150,10 @@ func (pdamHandler) UseResult(cast Cast) Result {
 			continue
 		}
 		if in.Evaded {
-			result.Dodges = append(result.Dodges, Dodge{
+			result.record(Dodge{
 				AttackerID: counterattackObjectID(cast.Caster), AttackerName: actorName(cast.Caster),
 				DefenderID: counterattackObjectID(target), DefenderName: actorName(target),
 			})
-			result.record(result.Dodges[len(result.Dodges)-1])
 			continue
 		}
 		applyPdamEffects(cast, obj, in.Shield, &result)
@@ -166,7 +165,6 @@ func (pdamHandler) UseResult(cast Cast) Result {
 			}
 			applyLethalHit(cast, cast.Skill, target, &result)
 		} else {
-			result.AttackFailed++
 			result.record(AttackFailedMessage{})
 		}
 	}
@@ -237,11 +235,10 @@ func (chargeDamHandler) UseResult(cast Cast) Result {
 			continue
 		}
 		if in.Evaded {
-			result.Dodges = append(result.Dodges, Dodge{
+			result.record(Dodge{
 				AttackerID: counterattackObjectID(cast.Caster), AttackerName: actorName(cast.Caster),
 				DefenderID: counterattackObjectID(target), DefenderName: actorName(target),
 			})
-			result.record(result.Dodges[len(result.Dodges)-1])
 			continue
 		}
 		applyChargeDamEffects(cast, obj, in.Shield, &result)
@@ -523,13 +520,12 @@ func (blowHandler) UseResult(cast Cast) Result {
 			continue
 		}
 		if in.Evaded {
-			result.Dodges = append(result.Dodges, Dodge{
+			result.record(Dodge{
 				AttackerID:   counterattackObjectID(cast.Caster),
 				AttackerName: actorName(cast.Caster),
 				DefenderID:   counterattackObjectID(target),
 				DefenderName: actorName(target),
 			})
-			result.record(result.Dodges[len(result.Dodges)-1])
 			continue
 		}
 		if in.Landed {
@@ -574,13 +570,12 @@ func applyPhysicalSkillCounter(cast Cast, target damageTarget, damage, counter f
 		return false
 	}
 	if result != nil {
-		result.Counterattacks = append(result.Counterattacks, Counterattack{
+		result.record(Counterattack{
 			AttackerID:   counterattackObjectID(cast.Caster),
 			AttackerName: actorName(cast.Caster),
 			DefenderID:   counterattackObjectID(target),
 			DefenderName: actorName(target),
 		})
-		result.record(result.Counterattacks[len(result.Counterattacks)-1])
 	}
 	if cast.Caster != nil {
 		damage *= counter / 100
@@ -602,11 +597,22 @@ func truncDamage(damage float64) int {
 }
 
 // recordDamage records attacker's damage feedback against target at its
-// position among the cast's other messages. Only a player or a summon
-// reports damage, and a summon stays silent against its own owner.
+// position among the cast's other messages.
 func recordDamage(result *Result, attacker, target Actor, amount int, mcrit, pcrit bool) {
-	if result == nil || attacker == nil || target == nil {
+	if result == nil {
 		return
+	}
+	if m, ok := damageReport(attacker, target, amount, mcrit, pcrit); ok {
+		result.record(m)
+	}
+}
+
+// damageReport is attacker's damage feedback against target. Only a player
+// or a summon reports damage, and a summon stays silent against its own
+// owner.
+func damageReport(attacker, target Actor, amount int, mcrit, pcrit bool) (Damage, bool) {
+	if attacker == nil || target == nil {
+		return Damage{}, false
 	}
 	m := Damage{TargetID: target.ObjectID(), Amount: int32(amount), MagicCrit: mcrit, PhysicalCrit: pcrit}
 	switch attacker.Kind() {
@@ -615,20 +621,20 @@ func recordDamage(result *Result, attacker, target Actor, amount int, mcrit, pcr
 	case actor.KindSummon:
 		s, ok := attacker.(damageSummon)
 		if !ok || s.OwnerID() == 0 || s.OwnerID() == target.ObjectID() {
-			return
+			return Damage{}, false
 		}
 		m.RecipientID, m.Source = s.OwnerID(), DamageByServitor
 		if s.IsPet() {
 			m.Source = DamageByPet
 		}
 	default:
-		return
+		return Damage{}, false
 	}
 	if c, ok := asCreature(target); ok && c.Invul() {
 		m.Blocked = true
 		m.Petrified = c.Paralyzed()
 	}
-	result.record(m)
+	return m, true
 }
 
 func counterattackObjectID(obj Actor) int32 {
@@ -661,7 +667,6 @@ func reportMagicFailure(cast Cast, target Actor, failure formulas.MagicFailure, 
 			result.record(DrainHalfSucceededMessage{})
 			break
 		}
-		result.AttackFailed++
 		result.record(AttackFailedMessage{})
 	case formulas.MagicFailureFull:
 		// This send is gated on a Player attacker — unlike
@@ -670,12 +675,11 @@ func reportMagicFailure(cast Cast, target Actor, failure formulas.MagicFailure, 
 		appendResisted(result, target, cast.Skill, cast.Skill.Level, false)
 	}
 	if target.Kind() == actor.KindPlayer {
-		result.MagicResists = append(result.MagicResists, MagicResist{
+		result.record(MagicResist{
 			TargetID:     target.ObjectID(),
 			AttackerName: actorName(cast.Caster),
 			Drain:        drain,
 		})
-		result.record(result.MagicResists[len(result.MagicResists)-1])
 	}
 }
 
@@ -685,20 +689,23 @@ func reportMagicFailure(cast Cast, target Actor, failure formulas.MagicFailure, 
 func deliverMagicFailure(caster Creature, target Actor, def modelskill.Definition, failure formulas.MagicFailure) {
 	var result Result
 	reportMagicFailure(Cast{Caster: caster, Skill: def}, target, failure, &result)
-	if n, ok := asPlayer(caster); ok {
-		for i := 0; i < result.AttackFailed; i++ {
-			n.NotifyAttackFailed()
+	for _, message := range result.Messages {
+		switch m := message.(type) {
+		case AttackFailedMessage:
+			if n, ok := asPlayer(caster); ok {
+				n.NotifyAttackFailed()
+			}
+		case Resisted:
+			if n, ok := asPlayer(caster); ok {
+				n.NotifyResistedSkill(m.TargetName, m.SkillID, m.SkillLevel)
+			}
+		case MagicResist:
+			if n, ok := asPlayer(target); ok {
+				n.NotifyResistedMagic(m.AttackerName)
+			}
 		}
-	}
-	if n, ok := asPlayer(caster); ok {
-		for _, r := range result.Resisted {
-			n.NotifyResistedSkill(r.TargetName, r.SkillID, r.SkillLevel)
-		}
-	}
-	if n, ok := asPlayer(target); ok {
-		for _, r := range result.MagicResists {
-			n.NotifyResistedMagic(r.AttackerName)
-		}
+		// A drain's half failure is the only other kind reported here, and
+		// no signet ticks a DRAIN skill.
 	}
 }
 
@@ -710,16 +717,12 @@ func deliverDamage(caster Creature, target Actor, amount int, mcrit bool) {
 	if !ok {
 		return
 	}
-	var result Result
-	recordDamage(&result, caster, target, amount, mcrit, false)
-	for _, m := range result.Messages {
-		if d, ok := m.(Damage); ok {
-			n.NotifySkillDamage(d.TargetID, int(d.Amount), d.MagicCrit, d.Blocked, d.Petrified)
-		}
+	if d, ok := damageReport(caster, target, amount, mcrit, false); ok {
+		n.NotifySkillDamage(d.TargetID, int(d.Amount), d.MagicCrit, d.Blocked, d.Petrified)
 	}
 }
 
-// appendResisted records the caster-facing resisted-your-skill report for
+// resistedReport is the caster-facing resisted-your-skill report for
 // target. The name is taken from whatever name the target exposes and is
 // never gated on being non-empty: every resist report is built from the
 // target creature's name unconditionally, and the datapack
@@ -729,12 +732,17 @@ func deliverDamage(caster Creature, target Actor, amount int, mcrit bool) {
 // level is the skill level written into the message: most producers write
 // the cast level, but Mdam writes only the skill id, so its message always
 // carries level 1.
+func resistedReport(target Actor, def modelskill.Definition, level int, unconditional bool) Resisted {
+	return Resisted{TargetName: actorName(target), SkillID: def.ID, SkillLevel: level, Unconditional: unconditional}
+}
+
+// appendResisted records target's resisted-your-skill report (see
+// resistedReport).
 func appendResisted(result *Result, target Actor, def modelskill.Definition, level int, unconditional bool) {
 	if result == nil {
 		return
 	}
-	result.Resisted = append(result.Resisted, Resisted{TargetName: actorName(target), SkillID: def.ID, SkillLevel: level, Unconditional: unconditional})
-	result.record(result.Resisted[len(result.Resisted)-1])
+	result.record(resistedReport(target, def, level, unconditional))
 }
 
 // appendResistedCount records count per-effect-template resists produced by
@@ -870,13 +878,11 @@ func (manaDamageHandler) UseResult(cast Cast) Result {
 		in, ok := target.ManaDamageInput(cast.Caster, cast.Skill)
 		if !ok {
 			if target.Invulnerable() || target.Invul() {
-				result.ManaDamageMissed++
 				result.record(ManaDamageMissedMessage{})
 			}
 			continue
 		}
 		if !in.Affected {
-			result.ManaDamageMissed++
 			result.record(ManaDamageMissedMessage{})
 			continue
 		}
@@ -912,15 +918,13 @@ func (manaDamageHandler) UseResult(cast Cast) Result {
 			}
 		}
 		if obj.Kind() == actor.KindPlayer {
-			result.ManaDrains = append(result.ManaDrains, ManaDrain{
+			result.record(ManaDrain{
 				TargetID:   obj.ObjectID(),
 				CasterName: actorName(cast.Caster),
 				MP:         commons.TruncInt32Sat(mp),
 			})
-			result.record(result.ManaDrains[len(result.ManaDrains)-1])
 		}
 		if cast.Caster != nil && cast.Caster.Kind() == actor.KindPlayer {
-			result.OpponentMPReduced = append(result.OpponentMPReduced, commons.TruncInt32Sat(mp))
 			result.record(OpponentMPReducedMessage{MP: commons.TruncInt32Sat(mp)})
 		}
 	}
@@ -950,11 +954,10 @@ func applyLethalHit(cast Cast, def modelskill.Definition, obj Actor, result *Res
 	if outcome != formulas.LethalNone {
 		target.ApplyLethalOutcome(outcome, cast.Caster, def)
 		if result != nil {
-			result.Lethals = append(result.Lethals, Lethal{
+			result.record(Lethal{
 				AttackerID: counterattackObjectID(cast.Caster),
 				TargetID:   counterattackObjectID(obj),
 			})
-			result.record(result.Lethals[len(result.Lethals)-1])
 		}
 	}
 }

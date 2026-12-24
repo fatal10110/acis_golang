@@ -234,7 +234,7 @@ func TestGuardStandWalksBackToItsPost(t *testing.T) {
 	// An NPC first idles on its second cycle; the cycle after acts on what
 	// its hook queued.
 	w.ticks(t, 2)
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location != hHome {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location != hHome {
 		t.Fatalf("town guard off its post move desire = %+v (%v), want weight 30 to %+v", d, ok, hHome)
 	}
 	if d, ok := desire(h, actorai.IntentionWander); ok {
@@ -259,7 +259,7 @@ func TestGuardStandWalksBackToItsPost(t *testing.T) {
 	}
 	w.srv.Settle(t)
 	w.srv.ReadQueued(t, w.srv.Client)
-	if d, ok := desire(h, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Timer != 40 {
+	if d, ok := desire(h, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Action.(actorai.NothingAction).Timer != 40 {
 		t.Fatalf("town guard on its post do-nothing desire = %+v (%v), want timer 40, weight 30", d, ok)
 	}
 	w.ticks(t, 1)
@@ -284,7 +284,7 @@ func TestGuardMoveAroundWanders(t *testing.T) {
 	f := w.spawnFolk(t, moveAroundFolkID, 700, 300)
 
 	w.ticks(t, 2)
-	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 5 || d.Timer != 5 {
+	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 5 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("town guard wander desire = %+v (%v), want timer 5, weight 5", d, ok)
 	}
 	w.ticks(t, 1)
@@ -310,7 +310,7 @@ func TestGuardTimerPlaysSocial(t *testing.T) {
 	f := w.spawnFolk(t, standFolkID, 700, 300)
 
 	w.srv.Advance(t, 10*time.Second)
-	if d, ok := desire(h, actorai.IntentionSocial); !ok || d.Weight != 50 || d.Timer != 92*1000/30 {
+	if d, ok := desire(h, actorai.IntentionSocial); !ok || d.Weight != 50 || d.Action.(actorai.SocialAction).HoldMillis != 92*1000/30 {
 		t.Fatalf("town guard social desire = %+v (%v), want timer %d, weight 50", d, ok, 92*1000/30)
 	}
 	frames := append(w.srv.ReadQueued(t, w.srv.Client), w.ticks(t, 2)...)

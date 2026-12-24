@@ -78,11 +78,11 @@ func TestManaDamageHandlerReportsSystemMessages(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult ok = false")
 		}
-		if result.ManaDamageMissed != 1 {
-			t.Fatalf("ManaDamageMissed = %d, want 1", result.ManaDamageMissed)
+		if len(messagesOf[ManaDamageMissedMessage](result)) != 1 {
+			t.Fatalf("ManaDamageMissed = %d, want 1", len(messagesOf[ManaDamageMissedMessage](result)))
 		}
-		if len(result.ManaDrains) != 0 || len(result.OpponentMPReduced) != 0 {
-			t.Fatalf("missed target must not drain or reduce: drains=%v reduced=%v", result.ManaDrains, result.OpponentMPReduced)
+		if len(messagesOf[ManaDrain](result)) != 0 || len(messagesOf[OpponentMPReducedMessage](result)) != 0 {
+			t.Fatalf("missed target must not drain or reduce: drains=%v reduced=%v", messagesOf[ManaDrain](result), messagesOf[OpponentMPReducedMessage](result))
 		}
 	})
 
@@ -97,11 +97,11 @@ func TestManaDamageHandlerReportsSystemMessages(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult ok = false")
 		}
-		if result.ManaDamageMissed != 1 {
-			t.Fatalf("ManaDamageMissed = %d, want 1", result.ManaDamageMissed)
+		if len(messagesOf[ManaDamageMissedMessage](result)) != 1 {
+			t.Fatalf("ManaDamageMissed = %d, want 1", len(messagesOf[ManaDamageMissedMessage](result)))
 		}
-		if len(result.ManaDrains) != 0 || len(result.OpponentMPReduced) != 0 {
-			t.Fatalf("invulnerable target must not drain or reduce: drains=%v reduced=%v", result.ManaDrains, result.OpponentMPReduced)
+		if len(messagesOf[ManaDrain](result)) != 0 || len(messagesOf[OpponentMPReducedMessage](result)) != 0 {
+			t.Fatalf("invulnerable target must not drain or reduce: drains=%v reduced=%v", messagesOf[ManaDrain](result), messagesOf[OpponentMPReducedMessage](result))
 		}
 		if target.mp != 100 {
 			t.Fatalf("invulnerable target mp = %v, want unchanged 100", target.mp)
@@ -117,15 +117,15 @@ func TestManaDamageHandlerReportsSystemMessages(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult ok = false")
 		}
-		if len(result.ManaDrains) != 1 {
-			t.Fatalf("ManaDrains = %v, want 1 entry", result.ManaDrains)
+		if len(messagesOf[ManaDrain](result)) != 1 {
+			t.Fatalf("ManaDrains = %v, want 1 entry", messagesOf[ManaDrain](result))
 		}
-		drain := result.ManaDrains[0]
+		drain := messagesOf[ManaDrain](result)[0]
 		if drain.TargetID != 42 || drain.CasterName != "Caster" || drain.MP <= 0 {
 			t.Fatalf("ManaDrain = %+v, unexpected", drain)
 		}
-		if len(result.OpponentMPReduced) != 1 || result.OpponentMPReduced[0] != drain.MP {
-			t.Fatalf("OpponentMPReduced = %v, want [%v]", result.OpponentMPReduced, drain.MP)
+		if len(messagesOf[OpponentMPReducedMessage](result)) != 1 || messagesOf[OpponentMPReducedMessage](result)[0].MP != drain.MP {
+			t.Fatalf("OpponentMPReduced = %v, want [%v]", messagesOf[OpponentMPReducedMessage](result), drain.MP)
 		}
 	})
 
@@ -137,11 +137,11 @@ func TestManaDamageHandlerReportsSystemMessages(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult ok = false")
 		}
-		if len(result.ManaDrains) != 0 {
-			t.Fatalf("ManaDrains = %v, want none for non-player target", result.ManaDrains)
+		if len(messagesOf[ManaDrain](result)) != 0 {
+			t.Fatalf("ManaDrains = %v, want none for non-player target", messagesOf[ManaDrain](result))
 		}
-		if len(result.OpponentMPReduced) != 1 {
-			t.Fatalf("OpponentMPReduced = %v, want 1 entry (player caster)", result.OpponentMPReduced)
+		if len(messagesOf[OpponentMPReducedMessage](result)) != 1 {
+			t.Fatalf("OpponentMPReduced = %v, want 1 entry (player caster)", messagesOf[OpponentMPReducedMessage](result))
 		}
 	})
 
@@ -154,11 +154,11 @@ func TestManaDamageHandlerReportsSystemMessages(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult ok = false")
 		}
-		if len(result.ManaDrains) != 1 {
-			t.Fatalf("ManaDrains = %v, want 1 entry", result.ManaDrains)
+		if len(messagesOf[ManaDrain](result)) != 1 {
+			t.Fatalf("ManaDrains = %v, want 1 entry", messagesOf[ManaDrain](result))
 		}
-		if len(result.OpponentMPReduced) != 0 {
-			t.Fatalf("OpponentMPReduced = %v, want none (non-player caster)", result.OpponentMPReduced)
+		if len(messagesOf[OpponentMPReducedMessage](result)) != 0 {
+			t.Fatalf("OpponentMPReduced = %v, want none (non-player caster)", messagesOf[OpponentMPReducedMessage](result))
 		}
 	})
 }
@@ -204,8 +204,8 @@ func TestMdamHalfFailureHalvesDamageAndReportsAttackFailed(t *testing.T) {
 	if !ok {
 		t.Fatal("UseResult() handled = false, want true for MDAM")
 	}
-	if result.AttackFailed != 1 {
-		t.Fatalf("AttackFailed = %d, want 1", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 1 {
+		t.Fatalf("AttackFailed = %d, want 1", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if !almost(target.hp, 2000-364) {
 		t.Fatalf("MDAM half-fail hp = %v, want %v", target.hp, 2000-364)
@@ -230,8 +230,8 @@ func TestMdamFullFailureFlattensDamage(t *testing.T) {
 	if !ok {
 		t.Fatal("UseResult() handled = false, want true for MDAM")
 	}
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if !almost(target.hp, 1999) {
 		t.Fatalf("MDAM full-fail hp = %v, want 1999", target.hp)
@@ -257,8 +257,8 @@ func TestMdamPerfectShieldDealsOneAndSkipsFailureFeedback(t *testing.T) {
 	if !ok {
 		t.Fatal("UseResult() handled = false, want true for MDAM")
 	}
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0 on perfect shield", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0 on perfect shield", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if !almost(target.hp, 1999) {
 		t.Fatalf("MDAM perfect-shield hp = %v, want 1999", target.hp)
@@ -297,8 +297,8 @@ func TestMdamReusesResolvedShieldForEffectLanding(t *testing.T) {
 	if !almost(target.hp, 1999) {
 		t.Fatalf("MDAM perfect-shield hp = %v, want 1999", target.hp)
 	}
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0", len(messagesOf[AttackFailedMessage](result)))
 	}
 }
 
@@ -312,8 +312,8 @@ func TestPdamReportsDodgeWithoutDealingDamage(t *testing.T) {
 	}
 
 	result, _ := registry.UseResult(Cast{Caster: caster, Skill: modelskill.Definition{SkillType: "PDAM"}, Targets: []Actor{target}})
-	if target.hp != 1000 || len(result.Dodges) != 1 {
-		t.Fatalf("PDAM dodge = hp %v, dodges %d; want hp 1000 and one dodge", target.hp, len(result.Dodges))
+	if target.hp != 1000 || len(messagesOf[Dodge](result)) != 1 {
+		t.Fatalf("PDAM dodge = hp %v, dodges %d; want hp 1000 and one dodge", target.hp, len(messagesOf[Dodge](result)))
 	}
 }
 
@@ -482,10 +482,10 @@ func TestManadamStopsSleepBeforeTheDrainMessages(t *testing.T) {
 	e.Effected = target
 	target.effects.Add(e)
 
-	var streamed []any
+	var streamed []Message
 	result, ok := registry.UseResult(Cast{
 		Caster: caster, Skill: modelskill.Definition{SkillType: "MANADAM"}, Targets: []Actor{target},
-		Sink: func(message any) {
+		Sink: func(message Message) {
 			if n := len(target.effects.All()); n != 0 {
 				t.Errorf("%T delivered while the target still has %d effects, want Sleep stopped first", message, n)
 			}
@@ -593,8 +593,8 @@ func TestReflectedDamageSkillReportsResistToTheReflector(t *testing.T) {
 				},
 				Targets: []Actor{reflector},
 			})
-			if len(result.Resisted) != 0 {
-				t.Fatalf("caster-facing Resisted = %+v, want none", result.Resisted)
+			if len(messagesOf[Resisted](result)) != 0 {
+				t.Fatalf("caster-facing Resisted = %+v, want none", messagesOf[Resisted](result))
 			}
 			want := []Resisted{{TargetName: "Caster", SkillID: 7, SkillLevel: 20}}
 			if !slices.Equal(reflector.resistNotices, want) {

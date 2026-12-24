@@ -57,8 +57,8 @@ func castBeforeFirstCycle(t *testing.T) (*Attackable, *recordingMove, *recording
 	cast := &recordingCast{canAttempt: true, canCast: true}
 	brain := NewAttackable(owner, move, &recordingAttack{})
 	brain.SetCastController(cast)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: attacker, Weight: 1})
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 10})
+	brain.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: attacker}, Weight: 1})
+	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 10})
 	brain.AddMoveToDesire(location.Location{X: 300}, 5)
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
@@ -86,7 +86,7 @@ func TestCastEndBeforeFirstCycleTakesUpNoQueuedWalk(t *testing.T) {
 	if move.moveTo != (location.Location{}) || cast.castCalls != 1 {
 		t.Fatalf("after the cast end: walk %v, casts %d; want no walk and no new cast", move.moveTo, cast.castCalls)
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionMoveTo, Location: location.Location{X: 300}}) {
+	if !brain.Desires().Has(MoveToAction{Location: location.Location{X: 300}}) {
 		t.Fatal("walk desire gone after the cast end, want it still queued")
 	}
 }
@@ -116,7 +116,7 @@ func TestFinishedSwingTakesNoRouteStep(t *testing.T) {
 	route := &recordingRoute{}
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	brain.SetRoute(route)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: attacker, Weight: 1})
+	brain.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: attacker}, Weight: 1})
 	brain.AddMoveRouteDesire("route", 10)
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)

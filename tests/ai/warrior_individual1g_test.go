@@ -138,7 +138,7 @@ func ind1gWantEat(t *testing.T, when string, h *npc.Hostile, timer int) {
 	if !ok && h.AI().CurrentIntention() == actorai.IntentionSocial {
 		return
 	}
-	if !ok || d.ItemObjectID != 1 || d.Timer != timer || d.Weight != 200 {
+	if !ok || d.Action.(actorai.SocialAction).ID != 1 || d.Action.(actorai.SocialAction).HoldMillis != timer || d.Weight != 200 {
 		t.Fatalf("%s: social desire = %+v (%v), want social 1 for %d, weight 200", when, d, ok, timer)
 	}
 }

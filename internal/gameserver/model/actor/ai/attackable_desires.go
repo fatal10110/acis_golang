@@ -43,13 +43,9 @@ func (a *Attackable) AddCastDesire(target attackable.Combatant, ref skill.Ref, w
 	if desires.mergeCast(final, ref, weight) {
 		return
 	}
-	desires.AddOrUpdate(&Desire{
-		Kind:         IntentionCast,
-		FinalTarget:  final,
-		Skill:        ref,
-		MoveToTarget: moveToTarget,
-		Weight:       weight,
-		QueuedAt:     a.now(),
+	desires.AddOrUpdate(Desire{
+		Action: CastAction{Target: final, Skill: ref, MoveToTarget: moveToTarget},
+		Weight: weight, QueuedAt: a.now(),
 	})
 }
 
@@ -74,12 +70,7 @@ func InCastReach(self, target body, castRange int) bool {
 // weight, its chain firing every timer seconds; an equal desire already
 // queued gains the weight instead.
 func (a *Attackable) AddWanderDesire(timer int, weight float64) {
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:     IntentionWander,
-		Timer:    timer,
-		Weight:   weight,
-		QueuedAt: a.now(),
-	})
+	a.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: timer}, Weight: weight, QueuedAt: a.now()})
 }
 
 // AddDoNothingDesire queues a request to keep still with weight; an equal
@@ -88,12 +79,7 @@ func (a *Attackable) AddWanderDesire(timer int, weight float64) {
 // keeps the idle follow and wander away. Its weight decays with the AI
 // clock. timer is carried with the desire but times nothing.
 func (a *Attackable) AddDoNothingDesire(timer int, weight float64) {
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:     IntentionNothing,
-		Timer:    timer,
-		Weight:   weight,
-		QueuedAt: a.now(),
-	})
+	a.Desires().AddOrUpdate(Desire{Action: NothingAction{Timer: timer}, Weight: weight, QueuedAt: a.now()})
 }
 
 // AddFleeDesire queues a request to run distance away from target with
@@ -107,13 +93,9 @@ func (a *Attackable) AddFleeDesire(target attackable.Combatant, distance int, we
 		return
 	}
 	x, y, z := a.actor.Position()
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:        IntentionFlee,
-		FinalTarget: target,
-		Location:    location.Location{X: x, Y: y, Z: z},
-		Distance:    distance,
-		Weight:      weight,
-		QueuedAt:    a.now(),
+	a.Desires().AddOrUpdate(Desire{
+		Action: FleeAction{Target: target, Start: location.Location{X: x, Y: y, Z: z}, Distance: distance},
+		Weight: weight, QueuedAt: a.now(),
 	})
 }
 
@@ -145,11 +127,8 @@ func (a *Attackable) AddSocialDesire(id, timer int, weight float64) {
 	if a.actor.AISleeping() {
 		return
 	}
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:         IntentionSocial,
-		ItemObjectID: int32(id),
-		Timer:        timer,
-		Weight:       weight,
-		QueuedAt:     a.now(),
+	a.Desires().AddOrUpdate(Desire{
+		Action: SocialAction{ID: int32(id), HoldMillis: timer},
+		Weight: weight, QueuedAt: a.now(),
 	})
 }

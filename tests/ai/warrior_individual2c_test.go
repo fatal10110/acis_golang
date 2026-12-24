@@ -596,7 +596,7 @@ func TestAgit02DoomWarriorAgitAnswersItsFlag(t *testing.T) {
 			w.ticks(t, 8)
 			w.onQueue(t, member, func() { member.AI().Desires().Clear() })
 			w.hit(t, victim, 10)
-			if d, ok := ind1Casts(member)[ind2cBuffSkill]; ok && d.FinalTarget != nil && d.FinalTarget.ObjectID() == victim.ObjectID() {
+			if d, ok := ind1Casts(member)[ind2cBuffSkill]; ok && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == victim.ObjectID() {
 				t.Fatalf("member buffs the hit warrior: %+v", d)
 			}
 			if row.flag != 0 {

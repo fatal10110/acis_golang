@@ -296,7 +296,7 @@ func TestWizardRangeDDCurseStoneStrikesAndPetrifies(t *testing.T) {
 		w.onQueue(t, h, func() { script.NPCOf(h).SetTopDesireTarget(script.NPCOf(foe)) })
 		w.hit(t, h, 10)
 		d, ok := castDesireOf(h, i6gRangeDD)
-		if row.want != ok || (ok && (d.Weight != 1000000 || d.FinalTarget.ObjectID() != me)) {
+		if row.want != ok || (ok && (d.Weight != 1000000 || d.FinalTarget().ObjectID() != me)) {
 			t.Fatalf("draw %d: range DD desire = %+v (%v), want %v on the character, weight 1000000", row.draw, d, ok, row.want)
 		}
 	}
@@ -501,7 +501,7 @@ func TestWizardHallDDMagic2AggressiveAnswersGuardEvents(t *testing.T) {
 	w.onQueue(t, h, func() { h.AI().Desires().Clear() })
 	w.sendEvent6d(t, h, 0, 10042, me)
 	d, ok := desire(h, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 10000000 || d.Location.X != w.at.X || d.Location.Y != w.at.Y {
+	if !ok || d.Weight != 10000000 || d.Action.(actorai.MoveToAction).Location.X != w.at.X || d.Action.(actorai.MoveToAction).Location.Y != w.at.Y {
 		t.Fatalf("walk desire after event 10042 = %+v (%v), want weight 10000000 to %d,%d", d, ok, w.at.X, w.at.Y)
 	}
 

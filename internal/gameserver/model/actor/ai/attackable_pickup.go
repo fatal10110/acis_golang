@@ -18,12 +18,7 @@ func (a *Attackable) AddPickUpDesire(itemObjectID int32, weight float64) {
 	if itemObjectID == 0 {
 		return
 	}
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:         IntentionPickUp,
-		ItemObjectID: itemObjectID,
-		Weight:       weight,
-		QueuedAt:     a.now(),
-	})
+	a.Desires().AddOrUpdate(Desire{Action: PickUpAction{ItemObjectID: itemObjectID}, Weight: weight, QueuedAt: a.now()})
 }
 
 // thinkPickUp is the pick-up step. An actor that cannot act, or whose item
@@ -33,11 +28,11 @@ func (a *Attackable) AddPickUpDesire(itemObjectID int32, weight float64) {
 // its current intention as it stands after that turn. The walk heads
 // straight for the item with path-finding off: a wall on the line stops it
 // blocked short of the item.
-func (a *Attackable) thinkPickUp() {
+func (a *Attackable) thinkPickUp(pickUp PickUpAction) {
 	if a.actor.DenyAIAction() {
 		return
 	}
-	id := a.current.itemObjectID
+	id := pickUp.ItemObjectID
 	at, ok := a.actor.PickUpTarget(id)
 	if !ok {
 		return

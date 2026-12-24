@@ -23,13 +23,7 @@ import (
 // for that behavior in isolation).
 func addAttackHate(ai *Attackable, attacker attackable.Combatant, damage, hate float64) {
 	ai.AddDamageHate(attacker, damage, hate)
-	ai.Desires().AddOrUpdate(&Desire{
-		Kind:         IntentionAttack,
-		FinalTarget:  attacker,
-		Weight:       hate,
-		QueuedAt:     time.Now(),
-		MoveToTarget: true,
-	})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: attacker, MoveToTarget: true}, Weight: hate, QueuedAt: time.Now()})
 }
 
 // pastFirstCycle runs a fresh brain's first periodic cycle on an empty
@@ -53,7 +47,7 @@ func tickThinkIdle(ai *Attackable) error {
 }
 
 func thinkWanderOnce(ai *Attackable) error {
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionWander, Timer: 5, Weight: 5})
+	ai.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: 5}, Weight: 5})
 	return ai.RunAI()
 }
 

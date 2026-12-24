@@ -88,7 +88,7 @@ func harvestCast(caster Creature, target Actor) Cast {
 	return Cast{Caster: caster, Skill: modelskill.Definition{SkillType: "HARVEST"}, Targets: []Actor{target}}
 }
 
-func manorMessages(t *testing.T, r *Registry, cast Cast) []any {
+func manorMessages(t *testing.T, r *Registry, cast Cast) []Message {
 	t.Helper()
 	result, ok := r.UseResult(cast)
 	if !ok {
@@ -107,7 +107,7 @@ func TestSowMarksSeededOrAnswersFailedRoll(t *testing.T) {
 		target := freshMonster(10)
 		got := manorMessages(t, registry, sowCast(caster, target))
 		switch {
-		case slices.Equal(got, []any{SeedSown}):
+		case slices.Equal(got, []Message{SeedSown}):
 			if !target.state.Seeded() {
 				t.Fatal("SeedSown reported on an unsown target")
 			}
@@ -115,7 +115,7 @@ func TestSowMarksSeededOrAnswersFailedRoll(t *testing.T) {
 				t.Fatalf("sower's own harvest claim = %v, want claimed", claim)
 			}
 			return
-		case slices.Equal(got, []any{SeedNotSown}):
+		case slices.Equal(got, []Message{SeedNotSown}):
 			if target.state.Seeded() {
 				t.Fatal("SeedNotSown reported on a sown target")
 			}
@@ -132,7 +132,7 @@ func TestSowAlreadySownTargetKeepsSower(t *testing.T) {
 	target.state.Sow(3, darkCoda)
 
 	got := manorMessages(t, registry, sowCast(&manorFakePlayer{id: 7, level: 10}, target))
-	if !slices.Equal(got, []any{SeedAlreadySown}) {
+	if !slices.Equal(got, []Message{SeedAlreadySown}) {
 		t.Fatalf("messages = %v, want [SeedAlreadySown]", got)
 	}
 	if claim := target.state.ClaimHarvest(3, nil); claim != npc.HarvestClaimed {
@@ -174,19 +174,19 @@ func TestHarvestGates(t *testing.T) {
 		name      string
 		target    *manorFakeTarget
 		party     []int32
-		want      []any
+		want      []Message
 		wantCrops int
 	}{
-		{"non-monster", &manorFakeTarget{level: 10, state: &npc.SeedState{}}, nil, []any{HarvestTargetNotSown}, 0},
-		{"never sown", freshMonster(10), nil, []any{HarvestTargetNotSown}, 0},
+		{"non-monster", &manorFakeTarget{level: 10, state: &npc.SeedState{}}, nil, []Message{HarvestTargetNotSown}, 0},
+		{"never sown", freshMonster(10), nil, []Message{HarvestTargetNotSown}, 0},
 		{"already harvested", func() *manorFakeTarget {
 			target := sownBy(7)
 			target.state.ClaimHarvest(7, nil)
 			return target
-		}(), nil, []any{HarvestFailed}, 0},
-		{"stranger's crop", sownBy(3), nil, []any{HarvestNotAuthorized}, 0},
-		{"own crop", sownBy(7), nil, []any{CropHarvested{CropID: 5073, Count: 3}}, 3},
-		{"party member's crop", sownBy(3), []int32{3}, []any{CropHarvested{CropID: 5073, Count: 3}}, 3},
+		}(), nil, []Message{HarvestFailed}, 0},
+		{"stranger's crop", sownBy(3), nil, []Message{HarvestNotAuthorized}, 0},
+		{"own crop", sownBy(7), nil, []Message{CropHarvested{CropID: 5073, Count: 3}}, 3},
+		{"party member's crop", sownBy(3), []int32{3}, []Message{CropHarvested{CropID: 5073, Count: 3}}, 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// cropRate 3 stands in for RateDropManor; the levels are within

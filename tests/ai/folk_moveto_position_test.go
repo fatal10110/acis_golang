@@ -50,7 +50,7 @@ func TestFolkMoveToItsStandingPositionFinishesInPlace(t *testing.T) {
 	if x, y, z := f.Position(); (location.Location{X: x, Y: y, Z: z}) != here || f.Heading() != home.Heading {
 		t.Fatalf("folk at %d,%d,%d heading %d, want its spawn point %+v", x, y, z, f.Heading(), home)
 	}
-	walk := &ai.Desire{Kind: ai.IntentionMoveTo, Location: here}
+	walk := ai.MoveToAction{Location: here}
 
 	n.AddMoveToDesire(home, 1e6)
 	if moves := framesOf(cycle(t, srv), serverpackets.OpcodeMoveToLocation, f.ObjectID()); len(moves) != 0 {

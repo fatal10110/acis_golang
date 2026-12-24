@@ -114,7 +114,7 @@ func TestWarriorUseSkillHoldsItsGround(t *testing.T) {
 
 	w.hit(t, h, 10)
 	d, ok := desire(h, actorai.IntentionCast)
-	if !ok || d.Skill.ID != wusMagic1 || d.Weight != 1000000000 || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != wusMagic1 || d.Weight != 1000000000 || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("holding warrior's cast desire = %+v (%v), want skill %d on the character at 1e9, not moving", d, ok, wusMagic1)
 	}
 }

@@ -522,9 +522,9 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	// fire for a Summon at all — but Mdam, Blow, Manadam and charge-damage
 	// skills send S1_RESISTED_YOUR_S2 unconditionally for the skill's own
 	// effect-landing resist, so that subset (Resisted.Unconditional) is
-	// forwarded below
-	// alongside AttackFailed/Lethals/MagicResists/ManaDamageMissed/ManaDrains
-	// (ManaDrains is itself gated on a Player target, independent of caster
+	// forwarded below alongside AttackFailedMessage, Lethal, MagicResist,
+	// ManaDamageMissedMessage and ManaDrain
+	// (ManaDrain is itself gated on a Player target, independent of caster
 	// type), but YOUR_OPPONENTS_MP_WAS_REDUCED_BY_S1 is gated on a Player
 	// caster and stays unforwarded; a
 	// hostile NPC caster routes through DeliverHitResult (nil live) instead:
@@ -532,7 +532,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	// target-addressed ones still reach an online target (issue #2350).
 	// AVOIDED_S1_ATTACK and COUNTERED_S1_ATTACK (Blow) are
 	// gated on the *target* being a Player, independent of caster type, so
-	// Dodges/Counterattacks are forwarded here too; sendSkillHandlerResult
+	// Dodge and Counterattack are forwarded here too; sendSkillHandlerResult
 	// resolves attacker/defender by ID regardless of the live argument, so
 	// the caster-addressed halves (S1_DODGES_ATTACK,
 	// S1_PERFORMING_COUNTERATTACK) still correctly stay dropped since the
@@ -584,7 +584,7 @@ func (l *GameClientLink) sendSummonSkillResultVia(send frameSender, actor *summo
 	// Manadam and charge damage — no Player gate) reach the owner through
 	// the summon's unconditional forwarding; the generic per-effect resist
 	// is gated on a Player effector and never fires for a Summon caster.
-	var messages []any
+	var messages []handlerskill.Message
 	for _, message := range result.Messages {
 		switch m := message.(type) {
 		case handlerskill.Resisted:
@@ -593,6 +593,9 @@ func (l *GameClientLink) sendSummonSkillResultVia(send frameSender, actor *summo
 			}
 		case handlerskill.OpponentMPReducedMessage:
 			// This caster-only message does not reach a summon's owner.
+		case handlerskill.ChanceConditionFailed, handlerskill.ChanceWeaponNotAllowed, handlerskill.WeaponSkillActivated:
+			// Only a player caster hears these, and a summon, which knows no
+			// passive chance skills, never raises one.
 		default:
 			messages = append(messages, message)
 		}

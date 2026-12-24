@@ -358,7 +358,7 @@ func TestHallKeeperTurnsOnACleric(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() || d.Weight != 200000 {
+			if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() || d.Weight != 200000 {
 				t.Fatalf("attack desire after the cleric's spell = %+v (%v), want the caster alone at 200000", d, ok)
 			}
 			if got := n.AggroHate(w.player); got != 200000 {
@@ -864,14 +864,14 @@ func TestFleeRunsFromItsAttacker(t *testing.T) {
 	w := bootIndividual1b(t, raidBoot{opts: []gameservertest.Option{gameservertest.WithMaxDriftRange(250)}}, warriorTemplate(fleeID, nil))
 	n := w.spawn(t, fleeID, 100, 0)
 	w.ticks(t, 2)
-	if d, ok := desire(n, actorai.IntentionWander); !ok || d.Weight != 20 || d.Timer != 5 {
+	if d, ok := desire(n, actorai.IntentionWander); !ok || d.Weight != 20 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("wander desire = %+v (%v), want timer 5, weight 20", d, ok)
 	}
 
 	w.clear(t, n)
 	w.hit(t, n, 10)
 	d, ok := desire(n, actorai.IntentionFlee)
-	if !ok || d.Distance != 250 || d.Weight != 30 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.FleeAction).Distance != 250 || d.Weight != 30 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("flee desire = %+v (%v), want a 250 run from the character, weight 30", d, ok)
 	}
 	if d, ok := desire(n, actorai.IntentionAttack); ok {

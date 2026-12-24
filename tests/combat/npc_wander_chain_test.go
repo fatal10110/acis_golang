@@ -93,7 +93,7 @@ func TestStunnedMonsterWanderHitEndsChain(t *testing.T) {
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() after the stun = %v, want %v kept", got, ai.IntentionWander)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if !hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire left the queue after the stun, want it kept")
 	}
 

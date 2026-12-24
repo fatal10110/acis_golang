@@ -130,7 +130,7 @@ func bootWizard(t *testing.T) (*warriorWorld, *npc.Hostile) {
 // target.
 func ddCastOn(h *npc.Hostile, target attackable.Combatant) (actorai.Desire, bool) {
 	d, ok := desire(h, actorai.IntentionCast)
-	return d, ok && d.Skill.ID == wizardDDID && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target.ObjectID()
+	return d, ok && d.Action.(actorai.CastAction).Skill.ID == wizardDDID && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target.ObjectID()
 }
 
 // magicSkillUses returns the MagicSkillUse frames h cast wizardDDID with,

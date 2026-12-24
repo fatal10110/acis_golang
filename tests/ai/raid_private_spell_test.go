@@ -84,7 +84,7 @@ func TestRaidPrivateCursesOverLevelledCaster(t *testing.T) {
 		return ok
 	})
 	d, _ := desire(private, actorai.IntentionCast)
-	if d.Skill.ID != raidCurseID || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d.Action.(actorai.CastAction).Skill.ID != raidCurseID || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("raid private cast desire = %+v, want its raid curse on the character, weight 1000000", d)
 	}
 }

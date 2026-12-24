@@ -112,7 +112,7 @@ func wantsOwner(t *testing.T, h *npc.Hostile, founder attackable.Combatant) {
 		t.Fatalf("gatekeeper int slot 0 = %d, want 1", got)
 	}
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.FinalTarget != nil && d.FinalTarget.ObjectID() == founder.ObjectID() && d.Weight == 1000 {
+		if d.FinalTarget() != nil && d.FinalTarget().ObjectID() == founder.ObjectID() && d.Weight == 1000 {
 			return
 		}
 	}

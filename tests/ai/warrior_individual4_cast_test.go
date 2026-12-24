@@ -179,7 +179,7 @@ func TestPartyPrivateHereticCastCurseFollowsItsMastersCalls(t *testing.T) {
 		t.Fatalf("attack desire after event 10035 = %+v, want none", d)
 	}
 	home := script.NPCOf(heretic).SpawnLocation()
-	if d, ok := desire(heretic, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(heretic, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after event 10035 = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 
@@ -308,7 +308,7 @@ func TestPartyPrivateHereticCastCurseWalksHomeFromOutside(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 			}
 		})

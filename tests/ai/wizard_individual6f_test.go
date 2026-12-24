@@ -135,7 +135,7 @@ func i6fWantCasts(t *testing.T, when string, h *npc.Hostile, want map[modelskill
 	got := ind1Casts(h)
 	for id, c := range want {
 		d, ok := got[id]
-		if !ok || d.Weight != c.weight || d.FinalTarget == nil || d.FinalTarget.ObjectID() != c.target || d.MoveToTarget == c.held {
+		if !ok || d.Weight != c.weight || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != c.target || actorai.MovesToTarget(d.Action) == c.held {
 			t.Errorf("%s: npc %d cast desire of skill %d = %+v (%v), want weight %v on %d held %v", when, h.NpcID(), id, d, ok, c.weight, c.target, c.held)
 		}
 	}
@@ -264,7 +264,7 @@ func TestWizardHereticPriestKeepsHomeAndCallsForHelp(t *testing.T) {
 	h := w.i6fArmed(t, i6fPriestID, 1500, 0)
 	listener := w.spawn(t, plwListenerID, 1500, 100)
 	home := script.NPCOf(h).SpawnLocation()
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after spawning = %+v (%v), want weight 30 to %d,%d", d, ok, home.X, home.Y)
 	}
 
@@ -279,7 +279,7 @@ func TestWizardHereticPriestKeepsHomeAndCallsForHelp(t *testing.T) {
 		h.AI().Desires().Clear()
 	})
 	w.ticks(t, 2)
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire with nothing to do = %+v (%v), want weight 30 to %d,%d", d, ok, home.X, home.Y)
 	}
 	if d, ok := desire(h, actorai.IntentionWander); ok {
@@ -327,7 +327,7 @@ func TestWizardHereticPriestAnswersHits(t *testing.T) {
 			})
 			w.hit(t, h, 10)
 			i6fWantCasts(t, "given up", h, nil)
-			if d, ok := desire(h, actorai.IntentionAttack); !ok || d.Weight != 125 || d.FinalTarget.ObjectID() != me || d.MoveToTarget == hold {
+			if d, ok := desire(h, actorai.IntentionAttack); !ok || d.Weight != 125 || d.FinalTarget().ObjectID() != me || actorai.MovesToTarget(d.Action) == hold {
 				t.Fatalf("given up attack desire = %+v (%v), want weight 125 on the character held %v", d, ok, hold)
 			}
 
@@ -347,7 +347,7 @@ func TestWizardHereticPriestAnswersHits(t *testing.T) {
 					}
 					continue
 				}
-				if !ok || d.FinalTarget.ObjectID() != me || d.MoveToTarget == hold {
+				if !ok || d.FinalTarget().ObjectID() != me || actorai.MovesToTarget(d.Action) == hold {
 					t.Fatalf("priest short of MP attack desire = %+v (%v), want one on the character held %v", d, ok, hold)
 				}
 				if !hold && d.Weight != 1000 {
@@ -605,7 +605,7 @@ func TestWizardHereticPriestWalksHomeFromOutside(t *testing.T) {
 			}
 			heard := slices.Contains(says(frames, n.ObjectID()), "event 10035 0")
 			d, ok := desire(h, actorai.IntentionMoveTo)
-			homeward := ok && d.Location.X == home.X && d.Location.Y == home.Y
+			homeward := ok && d.Action.(actorai.MoveToAction).Location.X == home.X && d.Action.(actorai.MoveToAction).Location.Y == home.Y
 			hate := h.AI().Hates().Hate(w.player)
 			if hold {
 				if heard || hate != 100 || (homeward && d.Weight != 30) {
@@ -650,7 +650,7 @@ func TestWizardHereticPriestSeesShortOfMP(t *testing.T) {
 		t.Fatalf("priest short of MP int slot 0 = %d, want 1 (spells given up)", got)
 	}
 	d, ok := desire(h, actorai.IntentionAttack)
-	if !ok || d.Weight != 1000 || d.FinalTarget.ObjectID() != me || !d.MoveToTarget {
+	if !ok || d.Weight != 1000 || d.FinalTarget().ObjectID() != me || !actorai.MovesToTarget(d.Action) {
 		t.Fatalf("priest short of MP attack desire = %+v (%v), want weight 1000 on the character closing in", d, ok)
 	}
 	i6fWantCasts(t, "after it saw the character", h, nil)

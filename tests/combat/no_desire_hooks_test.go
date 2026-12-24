@@ -228,22 +228,20 @@ func noDesireScenario(t *testing.T, opts ...gameservertest.Option) {
 	if got := log.take(); !slices.Equal(got, want) {
 		t.Fatalf("hooks on the second cycle =\n  %s\nwant\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
 	}
-	for name, wantDesire := range map[string]*ai.Desire{
-		"stander":   nil,
-		"boundPriv": nil,
-		"wanderer":  {Kind: ai.IntentionWander, Timer: 7, Weight: 9},
-		"unbound":   nil,
-		"freePriv":  nil,
+	for name, wantDesire := range map[string]ai.Desire{
+		"stander":   {},
+		"boundPriv": {},
+		"wanderer":  {Action: ai.WanderAction{PeriodSeconds: 7}, Weight: 9},
+		"unbound":   {},
+		"freePriv":  {},
 	} {
 		d, ok := hostiles[name].AI().Desires().Peek()
 		switch {
-		case wantDesire == nil && ok:
+		case wantDesire.Action == nil && ok:
 			t.Errorf("%s queued %+v after its idle, want nothing: the behavior queued nothing", name, d)
-		case wantDesire != nil && !ok:
+		case wantDesire.Action != nil && !ok:
 			t.Errorf("%s queued nothing after its idle, want %+v", name, wantDesire)
-		case wantDesire != nil && (d.Kind != wantDesire.Kind || d.Timer != wantDesire.Timer ||
-			(wantDesire.Kind != ai.IntentionFollow && d.Weight != wantDesire.Weight) ||
-			(wantDesire.FinalTarget != nil && (d.FinalTarget == nil || d.FinalTarget.ObjectID() != wantDesire.FinalTarget.ObjectID()))):
+		case d.Action != wantDesire.Action || d.Weight != wantDesire.Weight:
 			t.Errorf("%s queued %+v after its idle, want %+v", name, d, wantDesire)
 		}
 	}

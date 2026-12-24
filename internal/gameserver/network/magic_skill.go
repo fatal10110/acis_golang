@@ -976,9 +976,9 @@ func (l *GameClientLink) HostileCastEffects() actorcast.EffectHandlers {
 // pending for live: a PK kill the hit just made takes its items off and
 // resets its flag before the message that follows the killing blow.
 func (l *GameClientLink) playerMessageSink(live *livePlayer, onStatus func()) skillhandler.MessageSink {
-	return func(message any) {
+	return func(message skillhandler.Message) {
 		l.settlePvPChanges(live)
-		if l.sendSkillHandlerResult(live, actorcast.EffectResult{Messages: []any{message}}) && onStatus != nil {
+		if l.sendSkillHandlerResult(live, actorcast.EffectResult{Messages: []skillhandler.Message{message}}) && onStatus != nil {
 			onStatus()
 		}
 	}
@@ -1163,6 +1163,20 @@ func (l *GameClientLink) sendSkillHandlerResultVia(send frameSender, live *liveP
 			if live != nil {
 				send(live, serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageYourOpponentsMPWasReducedByS1, m.MP))
 			}
+		case skillhandler.ChanceConditionFailed:
+			if live != nil {
+				sendSkillConditionFailureVia(send, live, m.Clause, m.Skill.ID)
+			}
+		case skillhandler.ChanceWeaponNotAllowed:
+			if live != nil {
+				send(live, serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageS1CannotBeUsed, int32(m.Skill.ID), int32(m.Skill.Level)))
+			}
+		case skillhandler.WeaponSkillActivated:
+			if live != nil {
+				send(live, serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageS1HasBeenActivated, int32(m.Skill.ID), int32(m.Skill.Level)))
+			}
+		default:
+			l.log.Error().Type("type", message).Msg("skill message of an unknown kind not sent")
 		}
 	}
 	return statusSent
