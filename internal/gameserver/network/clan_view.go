@@ -183,8 +183,14 @@ func framePledgeHeader(info clan.Info) wire.Frame {
 // onlineClanMembers returns cl's members in the world, except exceptID,
 // leaving out a member whose connection dropped while it lingers there.
 func (l *GameClientLink) onlineClanMembers(cl *clan.Clan, exceptID int32) []*livePlayer {
+	return l.connectedPlayers(cl.OnlineMemberIDs(), exceptID)
+}
+
+// connectedPlayers returns those of ids, exceptID left out, in the world with
+// their client.
+func (l *GameClientLink) connectedPlayers(ids []int32, exceptID int32) []*livePlayer {
 	var out []*livePlayer
-	for _, id := range cl.OnlineMemberIDs() {
+	for _, id := range ids {
 		if id == exceptID {
 			continue
 		}

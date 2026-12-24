@@ -1,8 +1,6 @@
 package network
 
 import (
-	"context"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -34,13 +32,13 @@ func (l *GameClientLink) classMasterBypass(live *livePlayer, f *npc.Folk, comman
 	case classmaster.CommandBecomeNoble:
 		noble := live.IsNoble()
 		if !noble {
-			l.makeNoble(live)
+			l.promoter(live).MakeNoble(live.Character, live)
 			live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
 		}
 		page := classmaster.NoblePage(pages, f.NpcID(), noble)
 		l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 	case classmaster.CommandLearnSkills:
-		l.rewardLiveSkills(live)
+		l.promoter(live).RewardSkills(live.Character, live)
 	}
 	return true
 }
@@ -88,7 +86,7 @@ func (l *GameClientLink) classMasterTransfer(live *livePlayer, classID int) (cha
 	for _, it := range job.Reward {
 		live.AddCreatedItem(it.ID, it.Count, l.nextObjectID)
 	}
-	if l.changeOccupation(live, classID, tmpl) && !live.SubclassActive() {
+	if l.promoter(live).ChangeOccupation(live.Character, live, classID, tmpl) && !live.SubclassActive() {
 		l.setLiveBaseClass(live, classID, tmpl)
 	}
 	live.RefreshHennaStats()
@@ -102,24 +100,4 @@ func (l *GameClientLink) classMasterTransfer(live *livePlayer, classID int) (cha
 // is told so.
 func payClassMasterItem(live *livePlayer, it classmaster.Item) bool {
 	return destroyItemByItemID(live, it.ID, it.Count)
-}
-
-// makeNoble grants live noblesse status: the noble skills, the skill list
-// and UserInfo showing them, and the status stored at once.
-func (l *GameClientLink) makeNoble(live *livePlayer) {
-	live.SetNoble(true)
-	l.giveNobleSkills(live.Character)
-	live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
-	live.SendFrame(serverpackets.FrameUserInfo(l.userInfoSnapshot(live)))
-	if l.roster == nil {
-		return
-	}
-	// Held as a GM's change of the status is, so the two land in order.
-	saved := l.savedSince(live.ObjectID())
-	l.holdRowWrite(live.ObjectID(), "store noblesse", func(ctx context.Context, ownerID int32) error {
-		if saved() {
-			return nil
-		}
-		return l.roster.SaveNoble(ctx, ownerID, true)
-	})
 }
