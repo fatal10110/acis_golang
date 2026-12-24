@@ -40,7 +40,7 @@ func TestBossZoneLastPlayableOutSendsFightingRaidHome(t *testing.T) {
 			victim := obj.(attackable.Combatant)
 
 			raid.AddDamageHate(victim, 10, 50)
-			raid.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim, Weight: 50})
+			raid.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.AttackAction{Target: victim}, Weight: 50})
 			if tc.castHate {
 				raid.AI().Hates().Add(victim, 30)
 			}

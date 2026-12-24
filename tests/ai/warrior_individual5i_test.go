@@ -248,7 +248,7 @@ func (w *ind1World) ind5iFlee(t *testing.T, h *npc.Hostile, line int) {
 	if got, want := says(frames, h.ObjectID()), []string{script.NpcString(ind5iLine(line))}; !slices.Equal(got, want) {
 		t.Fatalf("runner lines = %q, want %q", got, want)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 100000000 || d.Location.X != 240 || d.Location.Y != 20 || d.Location.Z != 30 {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 100000000 || d.Action.(actorai.MoveToAction).Location.X != 240 || d.Action.(actorai.MoveToAction).Location.Y != 20 || d.Action.(actorai.MoveToAction).Location.Z != 30 {
 		t.Fatalf("running move desire = %+v (%v), want 240,20,30 with weight 100000000", d, ok)
 	}
 }
@@ -274,7 +274,7 @@ func (w *ind1World) ind5iArrive(t *testing.T, h *npc.Hostile) {
 	if got := ind1Slot(h, script.SlotIntAI0); got != 2 {
 		t.Fatalf("runner i_ai0 at its flee point = %d, want 2", got)
 	}
-	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Timer != 5 {
+	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("runner at its flee point wander desire = %+v (%v), want timer 5 and weight 50", d, ok)
 	}
 	if got, want := w.heard.take(), []string{fmt.Sprintf("event=10000 arg1=%d arg2=0", w.player.ObjectID())}; !slices.Equal(got, want) {
@@ -309,7 +309,7 @@ func TestRunAwayToClanRunsCallsItsKinAndHeadsHome(t *testing.T) {
 	if d, ok := desire(h, actorai.IntentionWander); ok {
 		t.Fatalf("runner still wants to wander: %+v", d)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 1000000 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 1000000 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("runner move desire after its timer = %+v (%v), want its spawn point %d,%d with weight 1000000", d, ok, home.X, home.Y)
 	}
 	if ind5gAttackWeight(h, w.player.ObjectID()) == 0 {
@@ -320,7 +320,7 @@ func TestRunAwayToClanRunsCallsItsKinAndHeadsHome(t *testing.T) {
 	if got := ind1Slot(h, script.SlotIntAI0); got != 0 {
 		t.Fatalf("runner i_ai0 back home = %d, want 0", got)
 	}
-	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 1000 || d.Timer != 5 {
+	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 1000 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("runner back home wander desire = %+v (%v), want timer 5 and weight 1000", d, ok)
 	}
 }
@@ -341,7 +341,7 @@ func TestRunAwayToClanHealedGivesUpTheRun(t *testing.T) {
 		t.Fatalf("healed runner i_ai0 after its timer = %d, want 0", got)
 	}
 	got := h.AI().Desires().Snapshot()
-	if len(got) != 1 || got[0].Kind != actorai.IntentionMoveTo || got[0].Weight != 50 || got[0].Location.X != home.X || got[0].Location.Y != home.Y {
+	if len(got) != 1 || got[0].Kind() != actorai.IntentionMoveTo || got[0].Weight != 50 || got[0].Action.(actorai.MoveToAction).Location.X != home.X || got[0].Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("healed runner desires = %+v, want only its spawn point %d,%d with weight 50", got, home.X, home.Y)
 	}
 }
@@ -372,7 +372,7 @@ func TestRunAwayToClanWalksOnAfterADetour(t *testing.T) {
 	if got := ind1Slot(h, script.SlotIntAI0); got != 1 {
 		t.Fatalf("runner i_ai0 after a detour = %d, want 1 (running)", got)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 100000000 || d.Location.X != 240 || d.Location.Y != 20 || d.Location.Z != 30 {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 100000000 || d.Action.(actorai.MoveToAction).Location.X != 240 || d.Action.(actorai.MoveToAction).Location.Y != 20 || d.Action.(actorai.MoveToAction).Location.Z != 30 {
 		t.Fatalf("running move desire after a detour = %+v (%v), want 240,20,30 with weight 100000000", d, ok)
 	}
 	if got := w.heard.take(); len(got) != 0 {
@@ -660,8 +660,8 @@ func TestSlowType1SwitchesAndSlows(t *testing.T) {
 	w.draws.set(99, 79)
 	w.hit(t, near, 16)
 	for _, d := range near.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() != me {
-			t.Fatalf("attack desire on %d kept after the switch", d.FinalTarget.ObjectID())
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() != me {
+			t.Fatalf("attack desire on %d kept after the switch", d.FinalTarget().ObjectID())
 		}
 	}
 	if got := ind5gAttackWeight(near, me); got != 16.0/8*30+16.0/8*100 {

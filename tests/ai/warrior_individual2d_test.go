@@ -855,7 +855,7 @@ func TestWarriorCorpseVampireMobHateBlastsNearAttackers(t *testing.T) {
 	}
 	w.clear(t, idle)
 	w.hit(t, victim, 1)
-	if c, ok := ind1Casts(attacking)[ind2dDD2Skill]; !ok || c.Weight != 1000000 || c.FinalTarget == nil || c.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if c, ok := ind1Casts(attacking)[ind2dDD2Skill]; !ok || c.Weight != 1000000 || c.FinalTarget() == nil || c.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("attacking member's second DD magic desire = %+v (%v), want weight 1000000 on the character", c, ok)
 	}
 	if hasCast(idle, ind2dDD2Skill) {

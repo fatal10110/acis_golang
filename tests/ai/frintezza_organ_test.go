@@ -213,11 +213,11 @@ func (w *frWorld) onFolkQueue(t *testing.T, f *npc.Folk, fn func()) {
 func folkDesires(f *npc.Folk) []string {
 	var out []string
 	for _, d := range f.Desires().Snapshot() {
-		switch d.Kind {
+		switch d.Kind() {
 		case actorai.IntentionAttack:
-			out = append(out, fmt.Sprintf("attack>%d=%v", d.FinalTarget.ObjectID(), d.Weight))
+			out = append(out, fmt.Sprintf("attack>%d=%v", d.FinalTarget().ObjectID(), d.Weight))
 		case actorai.IntentionCast:
-			out = append(out, fmt.Sprintf("%d-%d>%d=%v", d.Skill.ID, d.Skill.Level, d.FinalTarget.ObjectID(), d.Weight))
+			out = append(out, fmt.Sprintf("%d-%d>%d=%v", d.Action.(actorai.CastAction).Skill.ID, d.Action.(actorai.CastAction).Skill.Level, d.FinalTarget().ObjectID(), d.Weight))
 		}
 	}
 	slices.Sort(out)

@@ -333,10 +333,10 @@ func TestValakasResumesItsFight(t *testing.T) {
 func valakasCastLevels(h *npc.Hostile, roles map[int32]string) []string {
 	var out []string
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind != actorai.IntentionCast || d.FinalTarget == nil {
+		if d.Kind() != actorai.IntentionCast || d.FinalTarget() == nil {
 			continue
 		}
-		out = append(out, fmt.Sprintf("%d-%d@%s=%v", d.Skill.ID, d.Skill.Level, roles[d.FinalTarget.ObjectID()], d.Weight))
+		out = append(out, fmt.Sprintf("%d-%d@%s=%v", d.Action.(actorai.CastAction).Skill.ID, d.Action.(actorai.CastAction).Skill.Level, roles[d.FinalTarget().ObjectID()], d.Weight))
 	}
 	slices.Sort(out)
 	return out
@@ -547,7 +547,7 @@ func TestValakasFliesAndReadiesItsRearAttack(t *testing.T) {
 	})
 	flee := location.Location{X: 212896, Y: -114592, Z: -1636}
 	d, ok := desire(boss, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 100000000 || d.Location != flee {
+	if !ok || d.Weight != 100000000 || d.Action.(actorai.MoveToAction).Location != flee {
 		t.Fatalf("Valakas's move desire = %+v (%v), want %v with 100000000", d, ok, flee)
 	}
 	if _, ok := desire(boss, actorai.IntentionAttack); ok {

@@ -394,7 +394,7 @@ func TestAgit02DoomServantAgitAnswersItsFlag(t *testing.T) {
 			if want := 10.0 / float64(member.MaxHP()) / 0.05 * 100; hate != want {
 				t.Fatalf("member hate = %v, want %v (10 of its %d hit points)", hate, want, member.MaxHP())
 			}
-			if cast.Weight != 1000000 || cast.MoveToTarget || cast.FinalTarget == nil || cast.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if cast.Weight != 1000000 || actorai.MovesToTarget(cast.Action) || cast.FinalTarget() == nil || cast.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("member DD magic desire = %+v, want weight 1000000 on the character, held in place", cast)
 			}
 		})
@@ -512,7 +512,7 @@ func TestWarriorCastDDMagicSelfBuffBuffsItself(t *testing.T) {
 	w.onQueue(t, n, func() { n.AI().Desires().Clear() })
 	w.hit(t, n, 10)
 	casts := ind1Casts(n)
-	if d, ok := casts[ind2SelfBuffSkill]; !ok || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != self {
+	if d, ok := casts[ind2SelfBuffSkill]; !ok || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != self {
 		t.Fatalf("self buff desire after an idle hit = %+v (%v), want weight 1000000 on itself", d, ok)
 	}
 
@@ -583,7 +583,7 @@ func TestWarriorCastDDMagicSelfBuffAggressiveBuffsOnSight(t *testing.T) {
 
 	w.moveCharacter(t, n, -150, 0)
 	w.ticks(t, 1)
-	if d, ok := ind1Casts(n)[ind2SelfBuffSkill]; !ok || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != n.ObjectID() {
+	if d, ok := ind1Casts(n)[ind2SelfBuffSkill]; !ok || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != n.ObjectID() {
 		t.Fatalf("self buff desire on sight = %+v (%v), want weight 1000000 on itself", d, ok)
 	}
 	if got := n.AggroHate(w.player); got != 200 {

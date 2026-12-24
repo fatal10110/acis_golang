@@ -286,7 +286,7 @@ func castsOf(frames [][]byte, h *npc.Hostile, id modelskill.ID) []int32 {
 // has one.
 func castDesire(h *npc.Hostile, id modelskill.ID) (actorai.Desire, bool) {
 	d, ok := desire(h, actorai.IntentionCast)
-	return d, ok && d.Skill.ID == id
+	return d, ok && d.Action.(actorai.CastAction).Skill.ID == id
 }
 
 // hates fails unless each guard hates the character by the weight given.
@@ -322,7 +322,7 @@ func TestGludioHoldGuardsAttackWhoeverHitsTheirClan(t *testing.T) {
 	w.hit(t, knight, siegeTwentieth)
 	w.hates(t, "after the knight's hit", map[*npc.Hostile]float64{knight: 150, court: 50, bow: 50}, names)
 	for h, name := range names {
-		if d, ok := desire(h, actorai.IntentionAttack); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+		if d, ok := desire(h, actorai.IntentionAttack); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 			t.Errorf("%s attack desire = %+v, %v, want one on the character", name, d, ok)
 		}
 	}
@@ -349,7 +349,7 @@ func TestGludioHoldRunsFromAnAttackerAbove(t *testing.T) {
 
 	w.hit(t, knight, siegeTwentieth)
 	d, ok := desire(knight, actorai.IntentionFlee)
-	if !ok || d.Distance != 150 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.FleeAction).Distance != 150 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("knight flee desire = %+v, %v, want a 150 run from the character", d, ok)
 	}
 	if d, ok := desire(knight, actorai.IntentionAttack); ok {
@@ -453,7 +453,7 @@ func TestGludioHoldWalksBackToItsPost(t *testing.T) {
 	// An NPC first idles on its second cycle; the cycle after acts on what
 	// its hook queued.
 	w.ticks(t, 2)
-	if d, ok := desire(knight, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location != home {
+	if d, ok := desire(knight, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location != home {
 		t.Fatalf("knight off its post move desire = %+v (%v), want weight 30 to %+v", d, ok, home)
 	}
 	frames := w.ticks(t, 1)
@@ -471,7 +471,7 @@ func TestGludioHoldWalksBackToItsPost(t *testing.T) {
 	if got := positionOf(knight); got != home {
 		t.Fatalf("knight stands at %+v, want its post %+v", got, home)
 	}
-	if d, ok := desire(knight, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Timer != 40 {
+	if d, ok := desire(knight, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Action.(actorai.NothingAction).Timer != 40 {
 		t.Fatalf("knight on its post do-nothing desire = %+v (%v), want timer 40, weight 30", d, ok)
 	}
 }
@@ -602,7 +602,7 @@ func TestGludioClericsHealAHurtClanMate(t *testing.T) {
 		move bool
 	}{"cleric": {cleric, true}, "standing cleric": {stand, false}} {
 		d, ok := castDesire(c.h, siegeHealID)
-		if !ok || d.Weight != 1000000 || d.MoveToTarget != c.move || d.FinalTarget == nil || d.FinalTarget.ObjectID() != knight.ObjectID() {
+		if !ok || d.Weight != 1000000 || actorai.MovesToTarget(d.Action) != c.move || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != knight.ObjectID() {
 			t.Fatalf("%s heal desire = %+v, %v, want one on the knight, weight 1000000, walking %v", name, d, ok, c.move)
 		}
 	}
@@ -652,7 +652,7 @@ func TestGludioWizardStandCastsAtWhatItSees(t *testing.T) {
 
 	frames := w.ticks(t, 1)
 	d, ok := castDesire(wizard, siegeDDMagicID)
-	if !ok || d.Weight != 1000000 || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Weight != 1000000 || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("wizard DD magic desire = %+v, %v, want one on the character from where it stands, weight 1000000", d, ok)
 	}
 	w.srv.AdvanceUntil(t, "the wizard's DD magic", func() bool {
@@ -688,7 +688,7 @@ func TestGludioWizardStandAnswersAClanCall(t *testing.T) {
 			if ok != c.want {
 				t.Fatalf("wizard DD magic desire = %+v, %v, want %v", d, ok, c.want)
 			}
-			if ok && (d.Weight != 1000000 || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID()) {
+			if ok && (d.Weight != 1000000 || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID()) {
 				t.Fatalf("wizard DD magic desire = %+v, want one on the character from where it stands, weight 1000000", d)
 			}
 		})

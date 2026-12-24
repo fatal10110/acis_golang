@@ -220,7 +220,7 @@ func TestQueenAntWandersSocially(t *testing.T) {
 	})
 	w.srv.Advance(t, 10*time.Second)
 	d, ok := desire(queen, actorai.IntentionSocial)
-	if !ok || d.Weight != 30 || d.ItemObjectID != 3 || d.Timer != 1666 {
+	if !ok || d.Weight != 30 || d.Action.(actorai.SocialAction).ID != 3 || d.Action.(actorai.SocialAction).HoldMillis != 1666 {
 		t.Fatalf("wandering queen social desire = %+v, %v, want action 3 for 1666 at weight 30", d, ok)
 	}
 }
@@ -320,7 +320,7 @@ func TestQueenAntNursesFollowOrWander(t *testing.T) {
 	w.ticks(t, 2)
 	for _, n := range nurses {
 		d, ok := desire(n, actorai.IntentionFollow)
-		if !ok || d.Weight != 20 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != queen.ObjectID() {
+		if !ok || d.Weight != 20 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != queen.ObjectID() {
 			t.Fatalf("nurse %d follow desire = %+v, %v, want the queen at weight 20", n.ObjectID(), d, ok)
 		}
 	}
@@ -331,7 +331,7 @@ func TestQueenAntNursesFollowOrWander(t *testing.T) {
 	}
 	w.ticks(t, 2)
 	for _, n := range nurses {
-		if d, ok := desire(n, actorai.IntentionWander); !ok || d.Weight != 20 || d.Timer != 40 {
+		if d, ok := desire(n, actorai.IntentionWander); !ok || d.Weight != 20 || d.Action.(actorai.WanderAction).PeriodSeconds != 40 {
 			t.Fatalf("nurse %d wander desire = %+v, %v, want timer 40 at weight 20", n.ObjectID(), d, ok)
 		}
 	}

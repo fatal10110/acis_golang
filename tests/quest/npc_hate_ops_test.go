@@ -42,7 +42,7 @@ func TestNPCHateAndDesireOps(t *testing.T) {
 	seed := func() {
 		na.AddAttackDesire(nb, 100)
 		na.HateList().Add(nb, 50)
-		desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionCast, FinalTarget: b, Weight: 10})
+		desires.AddOrUpdate(ai.Desire{Action: ai.CastAction{Target: b}, Weight: 10})
 		na.AddWanderDesire(5, 20)
 	}
 

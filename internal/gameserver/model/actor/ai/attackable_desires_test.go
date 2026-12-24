@@ -24,7 +24,7 @@ func castDesireAI(t *testing.T) (*Attackable, *fakeActor, *recordingCast) {
 
 func queuedCast(brain *Attackable, target attackable.Combatant) (Desire, bool) {
 	for _, d := range brain.Desires().Snapshot() {
-		if d.Kind == IntentionCast && sameCombatant(d.FinalTarget, target) {
+		if d.Kind() == IntentionCast && sameCombatant(d.FinalTarget(), target) {
 			return d, true
 		}
 	}
@@ -46,7 +46,7 @@ func TestAddCastDesireChecksConditionsOnlyWhenAsked(t *testing.T) {
 	if !ok {
 		t.Fatal("an unchecked cast desire was refused for failing gates it skips")
 	}
-	if d.Skill != desireRef || d.Weight != 10 || !d.MoveToTarget {
+	if d.Action.(CastAction).Skill != desireRef || d.Weight != 10 || !MovesToTarget(d.Action) {
 		t.Fatalf("queued cast = %+v, want skill %v, weight 10, moving", d, desireRef)
 	}
 }
@@ -74,7 +74,7 @@ func TestAddCastDesireHoldNeedsTargetInReach(t *testing.T) {
 			if ok != tt.queued {
 				t.Fatalf("hold cast desire at x=%d queued = %v, want %v", tt.x, ok, tt.queued)
 			}
-			if ok && d.MoveToTarget {
+			if ok && MovesToTarget(d.Action) {
 				t.Fatal("hold cast desire queued as moving to its target")
 			}
 		})
@@ -132,11 +132,10 @@ func TestAddAttackDesireDamageRecordsDamageAndHate(t *testing.T) {
 	if len(threats) != 1 || threats[0].Damage != 1 || threats[0].Hate != 200 {
 		t.Fatalf("threats = %+v, want one entry of damage 1, hate 200", threats)
 	}
-	d, ok := brain.Desires().NonMovingAttack(attacker)
-	if ok {
-		t.Fatalf("attack desire = %+v queued holding, want moving", d)
+	if brain.Desires().NonMovingAttack(attacker) {
+		t.Fatal("attack desire queued holding, want moving")
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: attacker}) {
+	if !brain.Desires().Has(AttackAction{Target: attacker}) {
 		t.Fatal("no attack desire queued")
 	}
 }
@@ -255,7 +254,7 @@ func TestScriptDesiresQueueConcurrently(t *testing.T) {
 
 	weights := map[Intention]float64{}
 	for _, d := range brain.Desires().Snapshot() {
-		weights[d.Kind] += d.Weight
+		weights[d.Kind()] += d.Weight
 	}
 	want := map[Intention]float64{IntentionNothing: 10 * workers, IntentionFollow: 5 * workers, IntentionWander: workers}
 	for kind, w := range want {

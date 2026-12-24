@@ -255,10 +255,10 @@ func wantAntharasFrames(t *testing.T, step string, frames [][]byte, roles map[in
 func antharasCasts(h *npc.Hostile, roles map[int32]string) []string {
 	var out []string
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind != actorai.IntentionCast || d.FinalTarget == nil {
+		if d.Kind() != actorai.IntentionCast || d.FinalTarget() == nil {
 			continue
 		}
-		out = append(out, fmt.Sprintf("%d@%s=%v", d.Skill.ID, roles[d.FinalTarget.ObjectID()], d.Weight))
+		out = append(out, fmt.Sprintf("%d@%s=%v", d.Action.(actorai.CastAction).Skill.ID, roles[d.FinalTarget().ObjectID()], d.Weight))
 	}
 	slices.Sort(out)
 	return out
@@ -348,7 +348,7 @@ func TestAntharasResumesItsWait(t *testing.T) {
 		"S TeleportToLocation obj=antharas loc=185452,114835,-8221 fast=0",
 		"S PlaySound type=1 file=BS02_A bind=1 obj=antharas loc=185452,114835,-8221 delay=0")
 	d, ok := desire(boss, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 100000 || d.Location != (location.Location{X: 181911, Y: 114835, Z: -7678}) {
+	if !ok || d.Weight != 100000 || d.Action.(actorai.MoveToAction).Location != (location.Location{X: 181911, Y: 114835, Z: -7678}) {
 		t.Fatalf("Antharas's move desire = %+v (%v), want 181911,114835,-7678 with 100000", d, ok)
 	}
 	if got := antharasDBValue(t, w); got != 2 {
@@ -366,7 +366,7 @@ func TestAntharasResumesItsMoveIn(t *testing.T) {
 		t.Fatalf("Antharas stands at %s, want %s", got, want)
 	}
 	d, ok := desire(boss, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 100000 || d.Location != (location.Location{X: 181911, Y: 114835, Z: -7678}) {
+	if !ok || d.Weight != 100000 || d.Action.(actorai.MoveToAction).Location != (location.Location{X: 181911, Y: 114835, Z: -7678}) {
 		t.Fatalf("Antharas's move desire = %+v (%v), want 181911,114835,-7678 with 100000", d, ok)
 	}
 	if got := antharasDBValue(t, w); got != 2 {
@@ -438,8 +438,8 @@ func antharasAwakens(t *testing.T, hero bool) {
 	wantAntharasFrames(t, "+10 s", w.advance(t, 10*time.Second), roles, "S SpecialCamera obj=antharas shot=3700,0,-3,0,10000,0,0,0,0")
 	var socials []string
 	for _, d := range boss.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionSocial {
-			socials = append(socials, fmt.Sprintf("%d/%d=%v", d.ItemObjectID, d.Timer, d.Weight))
+		if d.Kind() == actorai.IntentionSocial {
+			socials = append(socials, fmt.Sprintf("%d/%d=%v", d.Action.(actorai.SocialAction).ID, d.Action.(actorai.SocialAction).HoldMillis, d.Weight))
 		}
 	}
 	slices.Sort(socials)

@@ -31,19 +31,19 @@ func TestAttackableAITickDecaysCastAndNothingDesireWeights(t *testing.T) {
 	owner := actor(1)
 	target := actor(2)
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 70000})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionNothing, Weight: 1})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 70000})
+	ai.Desires().AddOrUpdate(Desire{Action: NothingAction{}, Weight: 1})
 
 	tickDecay(ai)
 	tickDecay(ai)
 	got, ok := ai.Desires().Peek()
-	if !ok || got.Kind != IntentionCast || got.Weight != 70000 {
+	if !ok || got.Kind() != IntentionCast || got.Weight != 70000 {
 		t.Fatalf("Peek after two ticks = (%v, %v), want CAST 70000", got, ok)
 	}
 
 	tickDecay(ai)
 	got, ok = ai.Desires().Peek()
-	if !ok || got.Kind != IntentionCast {
+	if !ok || got.Kind() != IntentionCast {
 		t.Fatalf("Peek after third tick = (%v, %v), want CAST", got, ok)
 	}
 	if math.Abs(got.Weight-4000) > 0.000001 {
@@ -51,7 +51,7 @@ func TestAttackableAITickDecaysCastAndNothingDesireWeights(t *testing.T) {
 	}
 	ai.Desires().RemoveKind(IntentionCast)
 	got, ok = ai.Desires().Peek()
-	if !ok || got.Kind != IntentionNothing {
+	if !ok || got.Kind() != IntentionNothing {
 		t.Fatalf("Peek NOTHING after CAST removed = (%v, %v), want NOTHING", got, ok)
 	}
 	if math.Abs(got.Weight-0.5) > 0.000001 {
@@ -63,7 +63,7 @@ func TestAttackableAITickDropsCastDesireBelowDecayAmount(t *testing.T) {
 	owner := actor(1)
 	target := actor(2)
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 50000})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 50000})
 
 	tickDecay(ai)
 	tickDecay(ai)
@@ -81,7 +81,7 @@ func TestAttackableRunAIPrunesZeroWeightCastDesire(t *testing.T) {
 	cast := &recordingCast{canAttempt: true, canCast: true}
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	ai.SetCastController(cast)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 0})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 0})
 
 	ai.RunAI()
 
@@ -103,7 +103,7 @@ func TestAttackableRunAIPrunesCastWhenHPMPDisabledFails(t *testing.T) {
 	cast := &recordingCast{canAttempt: true, canCast: true, hpMpFail: true}
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	ai.SetCastController(cast)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 100})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 100})
 
 	ai.RunAI()
 
@@ -134,7 +134,7 @@ func TestAttackableRunAIPrunesAttackDesireBeyond1500(t *testing.T) {
 	if strike.target != near {
 		t.Fatalf("attacked target = %v, want nearer attacker (far desire pruned)", strike.target)
 	}
-	if ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: far}) {
+	if ai.Desires().Has(AttackAction{Target: far}) {
 		t.Fatal("far ATTACK desire still queued")
 	}
 }
@@ -179,7 +179,7 @@ func TestAttackableRunAIKeepsFarAttackWhenOutOfControl(t *testing.T) {
 
 			ai.RunAI()
 
-			if !ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: far}) {
+			if !ai.Desires().Has(AttackAction{Target: far}) {
 				t.Fatal("far ATTACK desire pruned while out of control")
 			}
 			if got := ai.CurrentIntention(); got != IntentionIdle {
@@ -274,7 +274,7 @@ func TestAttackableRunAIDropsCurrentAttackWhenTargetMovesBeyond1500(t *testing.T
 	if got := ai.CurrentIntention(); got != IntentionIdle {
 		t.Fatalf("CurrentIntention() = %v, want %v", got, IntentionIdle)
 	}
-	if ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if ai.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("ATTACK desire still queued after target moved beyond 1500")
 	}
 }

@@ -46,7 +46,7 @@ func TestFolkBehaviorReadsAndStopsItsHate(t *testing.T) {
 	player := characterOf(t, srv)
 	f := srv.SpawnFolkNPCAt(t, folkFighterTemplate(folkPatrolID), location.Location{X: at.X + 40, Y: at.Y, Z: at.Z})
 	srv.ReadQueued(t, srv.Client)
-	onPlayer := &actorai.Desire{Kind: actorai.IntentionAttack, FinalTarget: player}
+	onPlayer := actorai.AttackAction{Target: player}
 
 	hitFolk(t, srv, f, player, 10)
 	if got, want := log.take(), []string{fmt.Sprintf("ATTACKED damage=10 hated=%d", player.ObjectID())}; !slices.Equal(got, want) {

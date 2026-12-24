@@ -78,7 +78,7 @@ func (w *frWorld) scoreMe(t *testing.T, h *npc.Hostile, score int32) {
 func frCastDesires(h *npc.Hostile) []string {
 	var out []string
 	for _, d := range ind8Desires(h, actorai.IntentionCast) {
-		out = append(out, fmt.Sprintf("%d-%d>%d=%v", d.Skill.ID, d.Skill.Level, d.FinalTarget.ObjectID(), d.Weight))
+		out = append(out, fmt.Sprintf("%d-%d>%d=%v", d.Action.(actorai.CastAction).Skill.ID, d.Action.(actorai.CastAction).Skill.Level, d.FinalTarget().ObjectID(), d.Weight))
 	}
 	slices.Sort(out)
 	return out

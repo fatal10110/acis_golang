@@ -102,8 +102,8 @@ func TestNPCCastByType(t *testing.T) {
 	gate.refuse = false
 	n.CastByType(n, npc.SkillTypeBuff, 1000000)
 	d, ok := f.Desires().Peek()
-	if !ok || d.Kind != ai.IntentionCast || d.Skill != ref || d.Weight != 1000000 || !d.MoveToTarget ||
-		d.FinalTarget != attackable.Combatant(f) {
+	if !ok || d.Kind() != ai.IntentionCast || d.Action.(ai.CastAction).Skill != ref || d.Weight != 1000000 || !ai.MovesToTarget(d.Action) ||
+		d.FinalTarget() != attackable.Combatant(f) {
 		t.Fatalf("queued desire = %+v, %v", d, ok)
 	}
 }

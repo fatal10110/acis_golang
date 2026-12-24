@@ -44,10 +44,7 @@ func bootNPCDesireCasterWith(t *testing.T, magic bool) (*gameservertest.Server, 
 	}, defs)
 	drainUntilQuiet(t, srv.Client)
 	firstCycleOnNPCQueue(t, hostile)
-	hostile.AI().Desires().AddOrUpdate(&ai.Desire{
-		Kind: ai.IntentionCast, FinalTarget: hostile, Skill: npcDesiredRef,
-		Weight: 1_000_000, QueuedAt: hostile.Now(),
-	})
+	hostile.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.CastAction{Target: hostile, Skill: npcDesiredRef}, Weight: 1_000_000, QueuedAt: hostile.Now()})
 	return srv, hostile
 }
 
@@ -74,7 +71,7 @@ func thinkOnNPCQueue(t *testing.T, hostile *npc.Hostile) {
 }
 
 func hasCastDesire(hostile *npc.Hostile) bool {
-	return hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionCast, FinalTarget: hostile, Skill: npcDesiredRef})
+	return hostile.AI().Desires().Has(ai.CastAction{Target: hostile, Skill: npcDesiredRef})
 }
 
 // assertNoRecast fails if a further think starts the desired skill again.

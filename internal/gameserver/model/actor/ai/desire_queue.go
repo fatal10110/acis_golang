@@ -23,7 +23,7 @@ const maxDesires = 50
 // AddOrUpdate reads nothing from it and changes nothing.
 type DesireQueue struct {
 	mu      sync.RWMutex
-	desires []*Desire
+	desires []Desire
 }
 
 // NewDesireQueue returns an empty DesireQueue.
@@ -31,18 +31,19 @@ func NewDesireQueue() *DesireQueue {
 	return &DesireQueue{}
 }
 
-// AddOrUpdate adds desire to the queue. If an already-queued Desire is
-// Equal to it, desire's weight is folded into that existing entry in place
-// and desire itself is discarded, so a repeated request accumulates weight
-// instead of growing the queue. Otherwise desire is appended, unless the
-// queue is already at its capacity, in which case it is silently dropped.
-func (q *DesireQueue) AddOrUpdate(desire *Desire) {
+// AddOrUpdate adds desire, whose Action must be set, to the queue. If a
+// queued Desire already requests the same action, desire's weight is folded
+// into that entry in place and desire itself is discarded, so a repeated
+// request accumulates weight instead of growing the queue. Otherwise desire
+// is appended, unless the queue is already at its capacity, in which case it
+// is silently dropped.
+func (q *DesireQueue) AddOrUpdate(desire Desire) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
 	merged := false
-	for _, d := range q.desires {
-		if d.Equal(desire) {
+	for i := range q.desires {
+		if d := &q.desires[i]; d.Action.requests(desire.Action) {
 			d.addWeight(desire.Weight)
 			merged = true
 		}
@@ -53,16 +54,17 @@ func (q *DesireQueue) AddOrUpdate(desire *Desire) {
 	q.desires = append(q.desires, desire)
 }
 
-// mergeCast folds weight into every queued cast Desire aimed at final with
-// ref, as AddOrUpdate folds an Equal cast desire, and reports whether one
-// was queued. Nothing is added when none was.
+// mergeCast folds weight into every queued cast of ref on final, as
+// AddOrUpdate folds a repeated cast desire, and reports whether one was
+// queued. Nothing is added when none was, and nothing is allocated.
 func (q *DesireQueue) mergeCast(final attackable.Combatant, ref skill.Ref, weight float64) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
 	merged := false
-	for _, d := range q.desires {
-		if d.Kind == IntentionCast && d.Skill == ref && sameCombatant(d.FinalTarget, final) {
+	for i := range q.desires {
+		d := &q.desires[i]
+		if cast, ok := d.Action.(CastAction); ok && cast.sameCast(final, ref) {
 			d.addWeight(weight)
 			merged = true
 		}
@@ -70,27 +72,27 @@ func (q *DesireQueue) mergeCast(final attackable.Combatant, ref skill.Ref, weigh
 	return merged
 }
 
-// Peek returns the queued Desire with the highest weight. ok is false if
-// the queue is empty. Ties resolve to whichever entry the scan reaches
-// first.
-func (q *DesireQueue) Peek() (desire *Desire, ok bool) {
+// Peek returns a copy of the queued Desire with the highest weight. ok is
+// false if the queue is empty. Ties resolve to whichever entry the scan
+// reaches first.
+func (q *DesireQueue) Peek() (desire Desire, ok bool) {
 	if q == nil {
-		return nil, false
+		return Desire{}, false
 	}
 	q.mu.RLock()
 	defer q.mu.RUnlock()
 
 	if len(q.desires) == 0 {
-		return nil, false
+		return Desire{}, false
 	}
 
-	best := q.desires[0]
-	for _, d := range q.desires[1:] {
-		if d.Weight > best.Weight {
+	best := &q.desires[0]
+	for i := range q.desires[1:] {
+		if d := &q.desires[i+1]; d.Weight > best.Weight {
 			best = d
 		}
 	}
-	return best, true
+	return *best, true
 }
 
 // DecreaseWeightByType subtracts amount from the weight of every queued
@@ -103,17 +105,12 @@ func (q *DesireQueue) DecreaseWeightByType(kind Intention, amount float64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
-	kept := q.desires[:0]
-	for _, d := range q.desires {
-		if d.Kind == kind {
-			if d.Weight-amount < 0 {
-				continue
-			}
+	q.removeLocked(func(d Desire) bool { return d.Kind() == kind && d.Weight-amount < 0 })
+	for i := range q.desires {
+		if d := &q.desires[i]; d.Kind() == kind {
 			d.Weight -= amount
 		}
-		kept = append(kept, d)
 	}
-	q.desires = kept
 }
 
 // Remove drops queued Desires of kind aimed at target.
@@ -124,8 +121,8 @@ func (q *DesireQueue) Remove(kind Intention, target attackable.Combatant) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
-	q.removeLocked(func(d *Desire) bool {
-		return d.Kind == kind && sameCombatant(d.FinalTarget, target)
+	q.removeLocked(func(d Desire) bool {
+		return d.Kind() == kind && sameCombatant(d.FinalTarget(), target)
 	})
 }
 
@@ -137,24 +134,28 @@ func (q *DesireQueue) RemoveKind(kind Intention) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
-	q.removeLocked(func(d *Desire) bool {
-		return d.Kind == kind
+	q.removeLocked(func(d Desire) bool {
+		return d.Kind() == kind
 	})
 }
 
-func (q *DesireQueue) removeLocked(drop func(*Desire) bool) {
-	kept := q.desires[:0]
-	for _, d := range q.desires {
-		if drop(d) {
-			continue
-		}
-		kept = append(kept, d)
+// removeLocked drops every queued Desire for which drop returns true.
+// Callers hold mu.
+func (q *DesireQueue) removeLocked(drop func(Desire) bool) {
+	q.desires = slices.DeleteFunc(q.desires, drop)
+}
+
+// RemoveRequest drops every queued Desire that requests the same action as
+// action, as AddOrUpdate matches them. A nil action drops nothing.
+func (q *DesireQueue) RemoveRequest(action Action) {
+	if action == nil {
+		return
 	}
-	q.desires = kept
+	q.RemoveIf(func(d Desire) bool { return d.Action.requests(action) })
 }
 
 // RemoveIf drops every queued Desire for which drop returns true.
-func (q *DesireQueue) RemoveIf(drop func(*Desire) bool) {
+func (q *DesireQueue) RemoveIf(drop func(Desire) bool) {
 	if q == nil {
 		return
 	}
@@ -163,75 +164,46 @@ func (q *DesireQueue) RemoveIf(drop func(*Desire) bool) {
 	q.removeLocked(drop)
 }
 
-// hasKind reports whether any queued Desire has the given kind.
-func (q *DesireQueue) hasKind(kind Intention) bool {
-	if q == nil {
-		return false
-	}
-	q.mu.RLock()
-	defer q.mu.RUnlock()
-	for _, d := range q.desires {
-		if d.Kind == kind {
-			return true
-		}
-	}
-	return false
+// HasKind reports whether any queued Desire has the given kind.
+func (q *DesireQueue) HasKind(kind Intention) bool {
+	return q.anyMatch(func(d Desire) bool { return d.Kind() == kind })
 }
 
-// HasKind reports whether any queued Desire has the given kind.
-func (q *DesireQueue) HasKind(kind Intention) bool { return q.hasKind(kind) }
+// Has reports whether a queued Desire requests the same action as action, as
+// AddOrUpdate matches them. None matches a nil action.
+func (q *DesireQueue) Has(action Action) bool {
+	return action != nil && q.anyMatch(func(d Desire) bool { return d.Action.requests(action) })
+}
 
-// AnyMatch reports whether a queued Desire matches. match runs under the
+// HoldsFlee reports whether the very desire flee was taken up from is still
+// queued: same target, start and distance. A later flee from the same
+// target, queued once that desire is gone, starts elsewhere and is another
+// one.
+func (q *DesireQueue) HoldsFlee(flee FleeAction) bool {
+	return q.anyMatch(func(d Desire) bool {
+		queued, ok := d.Action.(FleeAction)
+		return ok && continues(flee, queued) && queued.Distance == flee.Distance
+	})
+}
+
+// NonMovingAttack reports whether an attack on target that does not move to
+// it is queued.
+func (q *DesireQueue) NonMovingAttack(target attackable.Combatant) bool {
+	return q.anyMatch(func(d Desire) bool {
+		attack, ok := d.Action.(AttackAction)
+		return ok && !attack.MoveToTarget && sameCombatant(attack.Target, target)
+	})
+}
+
+// anyMatch reports whether a queued Desire matches. match runs under the
 // queue's read lock and must not call back into the queue.
-func (q *DesireQueue) AnyMatch(match func(*Desire) bool) bool { return q.anyMatch(match) }
-
-// anyMatch reports whether a queued Desire matches.
-func (q *DesireQueue) anyMatch(match func(*Desire) bool) bool {
+func (q *DesireQueue) anyMatch(match func(Desire) bool) bool {
 	if q == nil {
 		return false
 	}
 	q.mu.RLock()
 	defer q.mu.RUnlock()
 	return slices.ContainsFunc(q.desires, match)
-}
-
-// Has reports whether a queued Desire is Equal to probe.
-func (q *DesireQueue) Has(probe *Desire) bool {
-	if q == nil {
-		return false
-	}
-	if probe == nil {
-		return false
-	}
-	q.mu.RLock()
-	defer q.mu.RUnlock()
-	for _, d := range q.desires {
-		if d.Equal(probe) {
-			return true
-		}
-	}
-	return false
-}
-
-// NonMovingAttack returns the queued ATTACK Desire aimed at target whose
-// MoveToTarget is false, if one is queued. Equivalent to finding the first
-// ATTACK desire for target and then checking that it does not move to its
-// target: a matching desire with MoveToTarget true is
-// treated the same as no match, since callers only act on the non-moving
-// case.
-func (q *DesireQueue) NonMovingAttack(target attackable.Combatant) (*Desire, bool) {
-	if q == nil {
-		return nil, false
-	}
-	q.mu.RLock()
-	defer q.mu.RUnlock()
-
-	for _, d := range q.desires {
-		if d.Kind == IntentionAttack && !d.MoveToTarget && sameCombatant(d.FinalTarget, target) {
-			return d, true
-		}
-	}
-	return nil, false
 }
 
 // Len returns the number of Desires currently queued.

@@ -13,15 +13,15 @@ import (
 func TestAttackableCycleRunsWhileAttackingOrCasting(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
-		desire  func(owner, target *fakeActor) *Desire
+		desire  func(owner, target *fakeActor) Desire
 		current Intention
 		want    int
 	}{
-		{"attack", func(_, target *fakeActor) *Desire {
-			return &Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 20}
+		{"attack", func(_, target *fakeActor) Desire {
+			return Desire{Action: AttackAction{Target: target}, Weight: 20}
 		}, IntentionAttack, 1},
-		{"cast", func(owner, _ *fakeActor) *Desire {
-			return &Desire{Kind: IntentionCast, FinalTarget: owner, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 10}
+		{"cast", func(owner, _ *fakeActor) Desire {
+			return Desire{Action: CastAction{Target: owner, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 10}
 		}, IntentionCast, 1},
 		{"idle", nil, IntentionIdle, 0},
 	} {

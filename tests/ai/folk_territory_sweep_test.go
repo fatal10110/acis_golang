@@ -62,7 +62,7 @@ func (p *sweepPatrol) hated(t *testing.T, when string, want bool) {
 	t.Helper()
 	c, ok := p.f.MostHated()
 	hates := ok && c.ObjectID() == p.player.ObjectID()
-	desire := p.f.Desires().Has(&actorai.Desire{Kind: actorai.IntentionAttack, FinalTarget: p.player})
+	desire := p.f.Desires().Has(actorai.AttackAction{Target: p.player})
 	if hates != want || desire != want {
 		t.Fatalf("%s: hates the character = %v, attack desire on it = %v; want both %v", when, hates, desire, want)
 	}

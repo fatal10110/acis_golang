@@ -81,20 +81,20 @@ func (f *Folk) landHallBuff() {
 // only tells the player so; otherwise it acts on the desire as any NPC
 // does and tells the player the magic was cast. Either answer carries the
 // manager's MP.
-func (f *Folk) supportCast(d *ai.Desire) {
+func (f *Folk) supportCast(cast ai.CastAction) {
 	castAI := f.cast.castAI
-	if !castAI.CanAttempt(d.FinalTarget, d.Skill) {
+	if !castAI.CanAttempt(cast.Target, cast.Skill) {
 		return
 	}
-	noMana := f.MPValue() < float64(castAI.SkillMP(d.Skill))
+	noMana := f.MPValue() < float64(castAI.SkillMP(cast.Skill))
 	if !noMana {
-		f.castOn(d)
+		f.castOn(cast)
 	}
-	f.emit(event.HallSupportCast{PlayerID: d.FinalTarget.ObjectID(), NoMana: noMana, MP: int(f.MPValue())})
+	f.emit(event.HallSupportCast{PlayerID: cast.Target.ObjectID(), NoMana: noMana, MP: int(f.MPValue())})
 }
 
-// castsSupport reports whether f's desire d is a clan hall manager's
+// castsSupport reports whether f's cast is a clan hall manager's
 // support magic on a player.
-func (f *Folk) castsSupport(d *ai.Desire) bool {
-	return d.FinalTarget != nil && d.FinalTarget.Kind() == actor.KindPlayer && f.ClanHallManager()
+func (f *Folk) castsSupport(cast ai.CastAction) bool {
+	return cast.Target != nil && cast.Target.Kind() == actor.KindPlayer && f.ClanHallManager()
 }

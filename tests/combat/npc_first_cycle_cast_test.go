@@ -41,10 +41,7 @@ func TestCastEndBeforeFirstCycleTakesUpNoQueuedWalk(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	ref := modelskill.Ref{ID: firstCycleBuff, Level: 1}
-	monster.AI().Desires().AddOrUpdate(&ai.Desire{
-		Kind: ai.IntentionCast, FinalTarget: monster, Skill: ref,
-		Weight: 1_000_000, QueuedAt: monster.Now(),
-	})
+	monster.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.CastAction{Target: monster, Skill: ref}, Weight: 1_000_000, QueuedAt: monster.Now()})
 	dest := location.Location{X: home.X + 200, Y: home.Y, Z: home.Z}
 	if !monster.AI().AddMoveToDesire(dest, 50) {
 		t.Fatal("AddMoveToDesire() = false, want the walk queued")
@@ -60,7 +57,7 @@ func TestCastEndBeforeFirstCycleTakesUpNoQueuedWalk(t *testing.T) {
 	monster.AI().Desires().Remove(ai.IntentionAttack, player)
 
 	srv.AdvanceUntil(t, "the monster's cast finishing", func() bool { return !monster.AI().CastController().CastingNow() })
-	walk := &ai.Desire{Kind: ai.IntentionMoveTo, Location: dest}
+	walk := ai.MoveToAction{Location: dest}
 	for _, frame := range c.ReadQueued() {
 		if frame[0] == serverpackets.OpcodeMoveToLocation {
 			t.Fatal("the cast end set off on the queued walk before the first cycle")

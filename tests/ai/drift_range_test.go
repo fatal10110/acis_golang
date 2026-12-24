@@ -119,7 +119,7 @@ func TestMaxDriftRangeIsTheFleeDistance(t *testing.T) {
 			w.hit(t, h, 10)
 			w.srv.Advance(t, 10*time.Second)
 			d, ok := desire(h, actorai.IntentionFlee)
-			if !ok || d.Distance != row.want {
+			if !ok || d.Action.(actorai.FleeAction).Distance != row.want {
 				t.Fatalf("flee desire = %+v (%v), want one %d far", d, ok, row.want)
 			}
 		})

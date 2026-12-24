@@ -68,8 +68,8 @@ func siegeSkillfulNPCSkills() *modelskill.Table {
 func castDesires(h *npc.Hostile) map[modelskill.ID]actorai.Desire {
 	out := map[modelskill.ID]actorai.Desire{}
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast {
-			out[d.Skill.ID] = d
+		if d.Kind() == actorai.IntentionCast {
+			out[d.Action.(actorai.CastAction).Skill.ID] = d
 		}
 	}
 	return out
@@ -85,7 +85,7 @@ func wantCasts(t *testing.T, when, name string, h *npc.Hostile, want map[modelsk
 	}
 	for id, target := range want {
 		d, ok := got[id]
-		if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target || d.Weight != 1000000 || !d.MoveToTarget {
+		if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target || d.Weight != 1000000 || !actorai.MovesToTarget(d.Action) {
 			t.Fatalf("%s: %s cast desire of %d = %+v, %v, want one on %d, weight 1000000, walking", when, name, id, d, ok, target)
 		}
 	}
@@ -270,7 +270,7 @@ func TestGludioSwordGuardUseSkillShoutsAtWhatItSees(t *testing.T) {
 			if got := shouts(t, frames, guard.ObjectID()); !slices.Equal(got, c.want) {
 				t.Fatalf("sword guard shouts = %q, want %q", got, c.want)
 			}
-			if d, ok := desire(guard, actorai.IntentionAttack); !ok || d.Weight != 200 || !d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if d, ok := desire(guard, actorai.IntentionAttack); !ok || d.Weight != 200 || !actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("sword guard attack desire = %+v, %v, want one on the character, weight 200", d, ok)
 			}
 		})

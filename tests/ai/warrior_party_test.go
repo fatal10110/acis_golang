@@ -166,7 +166,7 @@ func TestPartyLeaderLeadsPrivatesUntilItDies(t *testing.T) {
 	w.ticks(t, 2)
 	for _, p := range privates {
 		d, ok := desire(p, actorai.IntentionFollow)
-		if !ok || d.Weight != 50 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != leader.ObjectID() {
+		if !ok || d.Weight != 50 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != leader.ObjectID() {
 			t.Fatalf("private %d follow desire = %+v (%v), want its leader with weight 50", p.ObjectID(), d, ok)
 		}
 	}
@@ -187,7 +187,7 @@ func TestPartyLeaderLeadsPrivatesUntilItDies(t *testing.T) {
 	}
 	w.ticks(t, 2)
 	for _, p := range privates {
-		if d, ok := desire(p, actorai.IntentionWander); !ok || d.Weight != 5 || d.Timer != 5 {
+		if d, ok := desire(p, actorai.IntentionWander); !ok || d.Weight != 5 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 			t.Fatalf("masterless private %d wander desire = %+v (%v), want timer 5, weight 5", p.ObjectID(), d, ok)
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -77,7 +78,7 @@ func TestScriptCastDesireRefusals(t *testing.T) {
 
 	queued := func(id modelskill.ID) bool {
 		for _, d := range caster.AI().Desires().Snapshot() {
-			if d.Skill.ID == id {
+			if d.Action.(ai.CastAction).Skill.ID == id {
 				return true
 			}
 		}

@@ -194,8 +194,8 @@ func ind1Slot(h *npc.Hostile, slot script.IntSlot) int32 { return script.NPCOf(h
 func ind1Casts(h *npc.Hostile) map[modelskill.ID]actorai.Desire {
 	out := map[modelskill.ID]actorai.Desire{}
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast {
-			out[d.Skill.ID] = d
+		if d.Kind() == actorai.IntentionCast {
+			out[d.Action.(actorai.CastAction).Skill.ID] = d
 		}
 	}
 	return out
@@ -208,7 +208,7 @@ func (w *ind1World) wantCasts(t *testing.T, when string, h *npc.Hostile, want ma
 	got := ind1Casts(h)
 	for id, c := range want {
 		d, ok := got[id]
-		if !ok || d.Weight != c.weight || d.FinalTarget == nil || d.FinalTarget.ObjectID() != c.target {
+		if !ok || d.Weight != c.weight || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != c.target {
 			t.Errorf("%s: cast desire of skill %d = %+v (%v), want weight %v on %d", when, id, d, ok, c.weight, c.target)
 		}
 	}
@@ -596,7 +596,7 @@ func TestRamphoPrimevalWalksHomeAndCallsTheLair(t *testing.T) {
 	spawnX, spawnY, _ := n.Position()
 	w.teleport(t, n, 200, 0)
 	w.ticks(t, 2)
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != spawnX || d.Location.Y != spawnY {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != spawnX || d.Action.(actorai.MoveToAction).Location.Y != spawnY {
 		t.Fatalf("move desire = %+v (%v), want weight 30 to %d,%d", d, ok, spawnX, spawnY)
 	}
 	if got := w.heard.take(); len(got) != 0 {

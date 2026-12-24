@@ -265,7 +265,7 @@ func TestBenomSiegeMovesItToItsThrone(t *testing.T) {
 	w.srv.Advance(t, 115*time.Second)
 	wantBenomAt(t, "2 minutes after script event 10100, draw 0 of 2", h, benomThrone)
 	d, ok := desire(h, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 1000000 || d.Location.X != benomThrone.X || d.Location.Y != benomThrone.Y {
+	if !ok || d.Weight != 1000000 || d.Action.(actorai.MoveToAction).Location.X != benomThrone.X || d.Action.(actorai.MoveToAction).Location.Y != benomThrone.Y {
 		t.Fatalf("move desire 2 minutes after script event 10100 = %+v (%v), want the throne at 1000000", d, ok)
 	}
 

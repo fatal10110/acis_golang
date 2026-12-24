@@ -120,7 +120,7 @@ func TestAttackablePickUpOfGoneItemStaysQueued(t *testing.T) {
 	if len(move.walks) != 0 || len(owner.picked) != 0 {
 		t.Fatalf("walks %v, picked %v; want neither", move.walks, owner.picked)
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionPickUp, ItemObjectID: 9001}) {
+	if !brain.Desires().Has(PickUpAction{ItemObjectID: 9001}) {
 		t.Fatal("the pick-up desire left the queue")
 	}
 }

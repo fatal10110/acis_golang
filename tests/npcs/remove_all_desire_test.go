@@ -35,7 +35,7 @@ func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 		drainFrames(t, w.c)
 		h.AI().Threats().AddDamage(target, 0, 100)
 		h.AI().Hates().Add(target, 50)
-		h.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionCast, FinalTarget: target, Weight: 10})
+		h.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.CastAction{Target: target}, Weight: 10})
 		if !h.IsMoving() {
 			t.Fatal("NPC is not walking home")
 		}
@@ -63,7 +63,7 @@ func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 			t.Fatal("walker is not walking its route")
 		}
 		f.Aggro().AddDamage(target, 0, 100)
-		f.Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionFollow, FinalTarget: target, Weight: 10})
+		f.Desires().AddOrUpdate(ai.Desire{Action: ai.FollowAction{Target: target}, Weight: 10})
 
 		script.NPCOf(f).RemoveAllDesire()
 		frames := drainFrames(t, w.c)

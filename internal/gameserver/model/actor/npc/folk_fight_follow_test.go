@@ -166,14 +166,13 @@ func newFolkFollowRig(t *testing.T) *folkFollowRig {
 
 // follow queues a follow desire on target, makes it current and takes one
 // follow step at the AI step count step.
-func (r *folkFollowRig) follow(target attackable.Combatant, step int) *ai.Desire {
+func (r *folkFollowRig) follow(target attackable.Combatant, step int) {
 	r.f.AddFollowDesire(target, 100)
-	d, _ := r.f.cast.desires.Peek()
-	r.f.setCurrentDesire(d)
+	follow := ai.FollowAction{Target: target}
+	r.f.setCurrentAction(follow)
 	r.f.cast.step = step
-	r.f.thinkFollow(d)
+	r.f.thinkFollow(follow)
 	r.in.Run()
-	return d
 }
 
 // TestFolkFollowStepsEverySecondTick follows NpcAI.thinkFollow 111-117 and
@@ -188,8 +187,7 @@ func TestFolkFollowStepsEverySecondTick(t *testing.T) {
 		t.Fatalf("running = %v, moving = %v on an even step, want neither", r.f.Running(), r.f.IsMoving())
 	}
 	r.f.cast.step = 1
-	d, _ := r.f.cast.desires.Peek()
-	r.f.thinkFollow(d)
+	r.f.thinkFollow(ai.FollowAction{Target: r.target})
 	if !r.f.Running() {
 		t.Fatal("the follow step left the NPC in its walk stance, want run")
 	}

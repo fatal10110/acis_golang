@@ -164,7 +164,7 @@ func TestWarriorFleeFromClanAggressiveRunsFromAFallenMember(t *testing.T) {
 	w.kill(t, fallen)
 	w.srv.Settle(t)
 	d, ok := desire(other, actorai.IntentionFlee)
-	if !ok || d.Distance != 300 || d.Weight != 10000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != fallen.ObjectID() {
+	if !ok || d.Action.(actorai.FleeAction).Distance != 300 || d.Weight != 10000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != fallen.ObjectID() {
 		t.Fatalf("flee desire = %+v (%v), want a 300 run from the fallen member, weight 10000", d, ok)
 	}
 
@@ -218,7 +218,7 @@ func TestWarriorPassiveUsePowershotRunsFromACloseAttacker(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Distance != 250 || d.Weight != 10000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if !ok || d.Action.(actorai.FleeAction).Distance != 250 || d.Weight != 10000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("flee desire = %+v (%v), want a 250 run from the character, weight 10000", d, ok)
 			}
 			if got := ind1Slot(n, script.SlotIntAI2); got != 0 {
@@ -273,7 +273,7 @@ func TestWarriorPatrolWeaponEquippedDebuffsTheArmed(t *testing.T) {
 			t.Parallel()
 			w := bootArmed(t, armed, ind2ePatrolTemplate())
 			n := w.spawn(t, ind2ePatrolID, 1500, 0)
-			if d, ok := desire(n, actorai.IntentionWander); !ok || d.Timer != 5 || d.Weight != 5 {
+			if d, ok := desire(n, actorai.IntentionWander); !ok || d.Action.(actorai.WanderAction).PeriodSeconds != 5 || d.Weight != 5 {
 				t.Fatalf("created wander desire = %+v (%v), want every 5 s, weight 5", d, ok)
 			}
 			if got := slotOf(n, script.SlotCreature0); got != n.ObjectID() {
@@ -418,7 +418,7 @@ func TestWarriorPatrolWeaponEquippedForgetsItsShoutIdle(t *testing.T) {
 	if got := ind1Slot(n, script.SlotIntAI3); got != 0 {
 		t.Fatalf("i_ai3 with nothing to do = %d, want 0", got)
 	}
-	if d, ok := desire(n, actorai.IntentionWander); !ok || d.Timer != 5 || d.Weight != 5 {
+	if d, ok := desire(n, actorai.IntentionWander); !ok || d.Action.(actorai.WanderAction).PeriodSeconds != 5 || d.Weight != 5 {
 		t.Fatalf("wander desire with nothing to do = %+v (%v), want every 5 s, weight 5", d, ok)
 	}
 }

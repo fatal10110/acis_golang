@@ -71,7 +71,7 @@ func TestGuardFixedStrikesBackFromItsPost(t *testing.T) {
 	if got := fixed.AggroHate(w.player); got != 2000 {
 		t.Fatalf("fixed guard hate after a hit of 10 = %v, want 2000", got)
 	}
-	if d, ok := desire(fixed, actorai.IntentionAttack); !ok || d.MoveToTarget || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := desire(fixed, actorai.IntentionAttack); !ok || actorai.MovesToTarget(d.Action) || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("fixed guard attack desire = %+v (%v), want one on the character that holds its post", d, ok)
 	}
 	frames := append(w.srv.ReadQueued(t, w.srv.Client), w.ticks(t, 3)...)
@@ -110,7 +110,7 @@ func TestGuardFixedHoldsAgainstKarmaPlayers(t *testing.T) {
 	if got := angry.AggroHate(w.player); got != 1500 {
 		t.Fatalf("fixed guard hate of a karma character it sees = %v, want 1500", got)
 	}
-	if d, ok := desire(angry, actorai.IntentionAttack); !ok || d.MoveToTarget || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := desire(angry, actorai.IntentionAttack); !ok || actorai.MovesToTarget(d.Action) || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("fixed guard attack desire = %+v (%v), want one on the character that holds its post", d, ok)
 	}
 }

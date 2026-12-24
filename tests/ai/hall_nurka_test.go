@@ -257,10 +257,10 @@ func wantWalk(t *testing.T, name string, h *npc.Hostile, at location.Location) {
 	t.Helper()
 	var walks []actorai.Desire
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind != actorai.IntentionMoveTo {
+		if d.Kind() != actorai.IntentionMoveTo {
 			continue
 		}
-		if d.Weight == 100000000 && d.Location.X == at.X && d.Location.Y == at.Y && d.Location.Z == at.Z {
+		if d.Weight == 100000000 && d.Action.(actorai.MoveToAction).Location.X == at.X && d.Action.(actorai.MoveToAction).Location.Y == at.Y && d.Action.(actorai.MoveToAction).Location.Z == at.Z {
 			return
 		}
 		walks = append(walks, d)

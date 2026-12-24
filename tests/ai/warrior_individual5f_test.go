@@ -430,7 +430,7 @@ func TestPhysicalSpecialLabRunAggressiveRunsHomeHurt(t *testing.T) {
 	w.hit(t, n, 1)
 	ind5bWantCast(t, "a hit below 40% out of its territory", n, ind5fStrike, me)
 	d, ok := desire(n, actorai.IntentionMoveTo)
-	if !ok || (d.Weight != 1000000 && d.Weight != 934000) || d.Location.X != home.X || d.Location.Y != home.Y {
+	if !ok || (d.Weight != 1000000 && d.Weight != 934000) || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire = %+v (%v), want weight 1000000 to its spawn location %v", d, ok, home)
 	}
 }

@@ -436,7 +436,7 @@ func TestPartyPrivateCowardRunsFromItsDeadMaster(t *testing.T) {
 
 	w.kill(t, leader)
 	d, ok := desire(coward, actorai.IntentionFlee)
-	if !ok || d.Distance != 500 || d.Weight != 10000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != leader.ObjectID() {
+	if !ok || d.Action.(actorai.FleeAction).Distance != 500 || d.Weight != 10000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != leader.ObjectID() {
 		t.Fatalf("flee desire after its master died = %+v (%v), want a 500 run from the master, weight 10000000", d, ok)
 	}
 	frames := w.ticks(t, 1)

@@ -212,7 +212,7 @@ func TestPartyLeaderCoupleCaptainPullsItsFarAttacker(t *testing.T) {
 	if at, fast := teleportFrame(jumps[0]); at.X != nx || at.Y != ny || !fast {
 		t.Fatalf("TeleportToLocation = %v fast=%v, want onto the captain at %d,%d, fast", at, fast, nx, ny)
 	}
-	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.Weight < 100000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.Weight < 100000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("attack desire after the pull = %+v (%v), want the character with weight 100000 or more", d, ok)
 	}
 }

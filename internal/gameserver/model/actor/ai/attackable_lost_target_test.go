@@ -46,7 +46,7 @@ func TestAttackStepOnDeadKnownTargetKeepsEverything(t *testing.T) {
 	if got := brain.Hates().Hate(target); got != 50 {
 		t.Fatalf("skill hate = %v, want 50 kept", got)
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if !brain.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("attack desire on the dead target dropped by the step")
 	}
 	if move.followCalls != follows+1 {
@@ -83,7 +83,7 @@ func TestAttackStepOnUnknownTargetChangesNothing(t *testing.T) {
 	if got := brain.Hates().Hate(target); got != 50 {
 		t.Fatalf("skill hate = %v, want 50 kept", got)
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if !brain.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("attack desire on the unknown target dropped by the step")
 	}
 	if move.followCalls != follows || strike.doAttackCalls != swings {
@@ -136,7 +136,7 @@ func TestCastStepOnLostTargetChangesNothing(t *testing.T) {
 	pastFirstCycle(t, brain)
 	brain.SetCastController(cast)
 	brain.AddHate(target, 50)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	cast.disabled = true
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
@@ -173,7 +173,7 @@ func TestSummonFriendCastOnTargetOutOfWorldIsLost(t *testing.T) {
 	cast := &recordingCast{disabled: true, canAttempt: true, canCast: true, skillType: "SUMMON_FRIEND"}
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	brain.SetCastController(cast)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestFirstCycleKeepsAttackWhoseDesireLeft(t *testing.T) {
 		t.Fatalf("setup: CurrentIntention() = %v, want attack", got)
 	}
 	brain.Desires().Clear()
-	brain.setLatched(intention{})
+	brain.setLatched(nil)
 	owner.hooks.points = nil
 
 	if err := brain.TickThink(); err != nil {
@@ -251,7 +251,7 @@ func TestSelectionInsideHitAnimationKeepsAttackWhoseDesireLeft(t *testing.T) {
 	}
 	attackUnlatched(t, brain, target)
 	brain.Desires().Clear()
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionFollow, FinalTarget: other, Weight: 5})
+	brain.Desires().AddOrUpdate(Desire{Action: FollowAction{Target: other}, Weight: 5})
 
 	strike.inHitAnimation = true
 	strike.attackingNow = true
@@ -274,8 +274,8 @@ func TestSelectionWithNothingPromotedTakesNoStep(t *testing.T) {
 	cast := &recordingCast{canAttempt: true, canCast: true}
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	brain.SetCastController(cast)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: attacker, Weight: 1})
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	brain.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: attacker}, Weight: 1})
+	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}

@@ -18,7 +18,7 @@ func TestAttackableAIPromotesQueuedCastDesireAndCasts(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if got := ai.CurrentIntention(); got != IntentionCast {
@@ -43,7 +43,7 @@ func TestAttackableAICastStopsMovementAndFacesTargetForLongCast(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if move.stopCount != 1 {
@@ -70,7 +70,7 @@ func TestAttackableAICastDoesNotFaceSelfTarget(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: owner, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: owner, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if owner.headingTarget != nil {
@@ -92,7 +92,7 @@ func TestAttackableAICastStartsOffensiveFollowBeforeCasting(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if cast.castCalled {
@@ -116,7 +116,7 @@ func TestAttackableAICastRespectsPreMovementCooldownGate(t *testing.T) {
 	ai := NewAttackable(owner, move, &recordingAttack{})
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if move.followTarget != nil {
@@ -138,7 +138,7 @@ func TestAttackableAICastRespectsFinalCastGate(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if cast.castCalled {
@@ -164,7 +164,7 @@ func TestAttackableRunAICastStopsMovementAndStillFacesTarget(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	if err := ai.RunAI(); err != nil {
 		t.Fatalf("RunAI() error = %v, want nil", err)
 	}
@@ -186,7 +186,7 @@ func TestAttackableAICastFinalGateRejectDoesNotBroadcastForSelfTarget(t *testing
 	ai := NewAttackable(owner, move, &recordingAttack{})
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: owner, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: owner, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if owner.moveToPawnCalls != 0 {
@@ -209,7 +209,7 @@ func TestAttackableAICastSummonFriendBypassesTargetLostCheck(t *testing.T) {
 	pastFirstCycle(t, ai)
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	if err := ai.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -237,7 +237,7 @@ func TestAttackableAIIgnoresCastDesireForLostTarget(t *testing.T) {
 	ai := NewAttackable(owner, move, &recordingAttack{})
 	ai.SetCastController(cast)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	ai.RunAI()
 
 	if cast.castCalled {
@@ -254,7 +254,7 @@ func TestAttackableAICastNoOpsWithoutCastController(t *testing.T) {
 	ai := NewAttackable(owner, move, &recordingAttack{})
 	pastFirstCycle(t, ai)
 
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 
 	ai.RunAI() // must not panic with no CastController wired.
 

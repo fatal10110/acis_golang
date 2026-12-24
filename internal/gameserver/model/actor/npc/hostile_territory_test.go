@@ -499,7 +499,7 @@ func TestReturnHomeRechecksWanderBehindActor(t *testing.T) {
 	clock := driveHostile(hostile)
 	firstAICycle(t, hostile)
 	hostile.SetHeading(0)
-	hostile.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionWander, Timer: 5, Weight: 5})
+	hostile.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.WanderAction{PeriodSeconds: 5}, Weight: 5})
 	if err := hostile.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -585,7 +585,7 @@ func TestReturnHomeWanderRecheckSkippedWhileRooted(t *testing.T) {
 	clock := driveHostile(hostile)
 	firstAICycle(t, hostile)
 	hostile.SetHeading(0)
-	hostile.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionWander, Timer: 5, Weight: 5})
+	hostile.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.WanderAction{PeriodSeconds: 5}, Weight: 5})
 	if err := hostile.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -663,7 +663,7 @@ func TestReturnHomeScalesWanderRecheckDelayForFastNPC(t *testing.T) {
 	world.New().Spawn(hostile, 100, 500, 0, 0)
 	clock := driveHostile(hostile)
 	firstAICycle(t, hostile)
-	hostile.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionWander, Timer: 5, Weight: 5})
+	hostile.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.WanderAction{PeriodSeconds: 5}, Weight: 5})
 	if err := hostile.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}

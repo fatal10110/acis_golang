@@ -256,7 +256,7 @@ func TestNPCPickUpOfGoneItem(t *testing.T) {
 	if len(framesOf(frames, serverpackets.OpcodeMoveToLocation, h.ObjectID())) != 0 {
 		t.Fatal("the NPC walked toward a gone item")
 	}
-	if !h.AI().Desires().Has(&actorai.Desire{Kind: actorai.IntentionPickUp, ItemObjectID: potion.ObjectID()}) {
+	if !h.AI().Desires().Has(actorai.PickUpAction{ItemObjectID: potion.ObjectID()}) {
 		t.Fatal("the pick-up desire of a gone item left the queue")
 	}
 }

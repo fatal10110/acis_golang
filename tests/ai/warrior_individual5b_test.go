@@ -156,7 +156,7 @@ func ind5bRunUntil(t *testing.T, w *ind1World, what string, cond func() bool) []
 func ind5bWantCast(t *testing.T, when string, h *npc.Hostile, id modelskill.ID, target int32) {
 	t.Helper()
 	d, ok := ind1Casts(h)[id]
-	if !ok || (d.Weight != 1000000 && d.Weight != 934000) || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target {
+	if !ok || (d.Weight != 1000000 && d.Weight != 934000) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target {
 		t.Fatalf("%s: cast desire of skill %d = %+v (%v), want weight 1000000 on %d", when, id, d, ok, target)
 	}
 }
