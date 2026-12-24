@@ -78,14 +78,8 @@ func (b *spawnBinding) AIInt(name string, def int32) int32 {
 	return resolveAIInt(b.spawn, b.templateParams(), name, def)
 }
 
-// AIString returns the AI parameter name: the spawn's value when it has
-// one, else the template's, else def.
-func (b *spawnBinding) AIString(name, def string) string {
-	return resolveAIString(b.spawn, b.templateParams(), name, def)
-}
-
-// AISkill returns the AI parameter name, looked up as AIString does, read
-// as an "id-level" skill reference. ok is false when neither place has
+// AISkill returns the AI parameter name, looked up as AIStringParam does,
+// read as an "id-level" skill reference. ok is false when neither place has
 // it; err reports a value that is not one.
 func (b *spawnBinding) AISkill(name string) (ref skill.Ref, ok bool, err error) {
 	return resolveAISkill(b.spawn, b.templateParams(), name)

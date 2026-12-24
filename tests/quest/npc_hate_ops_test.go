@@ -24,7 +24,7 @@ import (
 // hateOf returns a's attack hate and hate-list hate of b, and how many
 // creatures each table lists.
 func hateOf(a, b *npc.Hostile) (threat, hate float64, threats, hates int) {
-	return a.AI().Threats().Hate(b), a.AI().Hates().Hate(b), len(a.AI().Threats().Snapshot()), a.AI().Hates().Len()
+	return a.AI().Threats().Hate(b), gameservertest.HateOf(a.AI().Hates(), b), len(a.AI().Threats().Snapshot()), a.AI().Hates().Len()
 }
 
 func TestNPCHateAndDesireOps(t *testing.T) {
@@ -92,9 +92,9 @@ func TestNPCHateAndDesireOps(t *testing.T) {
 			t.Errorf("an NPC at its spawn point is out of its territory")
 		}
 		na.HateList().AddDefault(nb)
-		first := a.AI().Hates().Hate(b)
+		first := gameservertest.HateOf(a.AI().Hates(), b)
 		na.HateList().AddDefault(nb)
-		if second := a.AI().Hates().Hate(b); first != 300 || second != 400 {
+		if second := gameservertest.HateOf(a.AI().Hates(), b); first != 300 || second != 400 {
 			t.Errorf("default hate: %v then %v, want 300 then 400", first, second)
 		}
 

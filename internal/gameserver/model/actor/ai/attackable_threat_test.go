@@ -311,13 +311,13 @@ func TestAttackableAITickRefreshesStaleThreatAndHate(t *testing.T) {
 	if got := ai.Threats().Hate(kept); math.Abs(got-83.4) > 0.000001 {
 		t.Fatalf("kept threat hate = %v, want decay after refresh", got)
 	}
-	if got := ai.Hates().Hate(lost); got != 0 {
+	if got := hateOf(ai.Hates(), lost); got != 0 {
 		t.Fatalf("lost hate entry = %v, want removed", got)
 	}
-	if got := ai.Hates().Hate(dead); got != 0 {
+	if got := hateOf(ai.Hates(), dead); got != 0 {
 		t.Fatalf("dead hate entry = %v, want removed", got)
 	}
-	if got := ai.Hates().Hate(kept); got != 900 {
+	if got := hateOf(ai.Hates(), kept); got != 900 {
 		t.Fatalf("kept hate entry = %v, want unchanged", got)
 	}
 }
@@ -514,10 +514,10 @@ func TestAttackableAIAddDefaultHateUsesTerritoryOpeningValue(t *testing.T) {
 	ai.AddDefaultHate(first)
 	ai.AddDefaultHate(second)
 
-	if got := ai.Hates().Hate(first); got != 300 {
+	if got := hateOf(ai.Hates(), first); got != 300 {
 		t.Fatalf("first default hate = %v, want 300", got)
 	}
-	if got := ai.Hates().Hate(second); got != 100 {
+	if got := hateOf(ai.Hates(), second); got != 100 {
 		t.Fatalf("second default hate = %v, want 100", got)
 	}
 }
@@ -530,7 +530,7 @@ func TestAttackableAIAddDefaultHateOutsideTerritoryUsesBaseValue(t *testing.T) {
 
 	ai.AddDefaultHate(target)
 
-	if got := ai.Hates().Hate(target); got != 100 {
+	if got := hateOf(ai.Hates(), target); got != 100 {
 		t.Fatalf("default hate outside territory = %v, want 100", got)
 	}
 }

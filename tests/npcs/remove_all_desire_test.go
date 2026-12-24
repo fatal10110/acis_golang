@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -18,8 +19,9 @@ import (
 
 // TestScriptRemoveAllDesireStopsAMovingNPC pins Npc.removeAllDesire on a
 // walking hostile NPC and a walking civilian one: every desire goes, every
-// hate on the aggro list (and a hostile's hate list) drops to zero with its
-// creature still listed, and the walk stops, its observers shown StopMove.
+// hate on the aggro list (and a hostile's hate list) drops to zero, a
+// hostile's creature still listed, and the walk stops, its observers shown
+// StopMove. The civilian's list is checked in the npc package.
 func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 	t.Parallel()
 	w := bootFolkWorld(t, nil)
@@ -46,9 +48,9 @@ func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 			t.Fatalf("frames %x, moving %v; want StopMove and the NPC standing", opcodes(frames), h.IsMoving())
 		}
 		threats := h.AI().Threats()
-		if threats.Hate(target) != 0 || len(threats.Snapshot()) != 1 || h.AI().Hates().Hate(target) != 0 || h.AI().Hates().Len() != 1 {
+		if threats.Hate(target) != 0 || len(threats.Snapshot()) != 1 || gameservertest.HateOf(h.AI().Hates(), target) != 0 || h.AI().Hates().Len() != 1 {
 			t.Fatalf("attack hate %v (%d listed), list hate %v (%d listed); want 0 (1), 0 (1)",
-				threats.Hate(target), len(threats.Snapshot()), h.AI().Hates().Hate(target), h.AI().Hates().Len())
+				threats.Hate(target), len(threats.Snapshot()), gameservertest.HateOf(h.AI().Hates(), target), h.AI().Hates().Len())
 		}
 		if n := h.AI().Desires().Len(); n != 0 {
 			t.Fatalf("%d desires left, want 0", n)
@@ -62,16 +64,22 @@ func TestScriptRemoveAllDesireStopsAMovingNPC(t *testing.T) {
 		if !f.IsMoving() {
 			t.Fatal("walker is not walking its route")
 		}
-		f.Aggro().AddDamage(target, 0, 100)
-		f.Desires().AddOrUpdate(ai.Desire{Action: ai.FollowAction{Target: target}, Weight: 10})
+		onQueueOf(t, f, func() {
+			f.AddAttackDesire(target, 100)
+			f.Desires().AddOrUpdate(ai.Desire{Action: ai.FollowAction{Target: target}, Weight: 10})
+		})
+		drainFrames(t, w.c)
+		if _, hated := f.MostHated(); !hated || !f.IsMoving() {
+			t.Fatalf("hated %v, moving %v; want the walker hating the target and moving", hated, f.IsMoving())
+		}
 
 		script.NPCOf(f).RemoveAllDesire()
 		frames := drainFrames(t, w.c)
 		if frameAt(frames, serverpackets.OpcodeStopMove, f.ObjectID()) < 0 || f.IsMoving() {
 			t.Fatalf("frames %x, moving %v; want StopMove and the walker standing", opcodes(frames), f.IsMoving())
 		}
-		if hate, listed := f.Aggro().Hate(target), len(f.Aggro().Snapshot()); hate != 0 || listed != 1 {
-			t.Fatalf("aggro hate %v (%d listed), want 0 (1 listed)", hate, listed)
+		if hated, ok := f.MostHated(); ok {
+			t.Fatalf("still hates %d, want no hate", hated.ObjectID())
 		}
 		if n := f.Desires().Len(); n != 0 {
 			t.Fatalf("%d desires left, want 0", n)

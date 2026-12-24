@@ -43,7 +43,7 @@ func TestAttackStepOnDeadKnownTargetKeepsEverything(t *testing.T) {
 	if got := brain.Threats().Hate(target); got != threat {
 		t.Fatalf("threat hate = %v, want %v kept", got, threat)
 	}
-	if got := brain.Hates().Hate(target); got != 50 {
+	if got := hateOf(brain.Hates(), target); got != 50 {
 		t.Fatalf("skill hate = %v, want 50 kept", got)
 	}
 	if !brain.Desires().Has(AttackAction{Target: target}) {
@@ -80,7 +80,7 @@ func TestAttackStepOnUnknownTargetChangesNothing(t *testing.T) {
 	if got := brain.Threats().Hate(target); got != threat || len(brain.Threats().Snapshot()) != 1 {
 		t.Fatalf("threat hate = %v (%d entries), want %v in the one entry kept", got, len(brain.Threats().Snapshot()), threat)
 	}
-	if got := brain.Hates().Hate(target); got != 50 {
+	if got := hateOf(brain.Hates(), target); got != 50 {
 		t.Fatalf("skill hate = %v, want 50 kept", got)
 	}
 	if !brain.Desires().Has(AttackAction{Target: target}) {
@@ -156,7 +156,7 @@ func TestCastStepOnLostTargetChangesNothing(t *testing.T) {
 	if got := brain.CurrentIntention(); got != IntentionCast {
 		t.Fatalf("CurrentIntention() = %v, want the cast kept", got)
 	}
-	if got := brain.Hates().Hate(target); got != 50 {
+	if got := hateOf(brain.Hates(), target); got != 50 {
 		t.Fatalf("skill hate = %v, want 50 kept", got)
 	}
 	if brain.Desires().Len() != 1 {

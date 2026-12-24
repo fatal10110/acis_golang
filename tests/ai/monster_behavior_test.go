@@ -295,11 +295,11 @@ func TestWizardBehaviorFillsItsHateList(t *testing.T) {
 	h := w.spawn(t, behaviorWizardID, 100, 0)
 
 	w.hit(t, h, 10)
-	if got := h.AI().Hates().Hate(w.player); got != 400 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 400 {
 		t.Fatalf("hate list entry of the character after the first hit = %v, want 400", got)
 	}
 	w.hit(t, h, 10)
-	if got := h.AI().Hates().Hate(w.player); got != 500 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 500 {
 		t.Fatalf("hate list entry of the character after the second hit = %v, want 500", got)
 	}
 
@@ -314,7 +314,7 @@ func TestWizardBehaviorFillsItsHateList(t *testing.T) {
 		t.Fatalf("silenced wizard int slot 4 = %d, want 1", got)
 	}
 	w.srv.Advance(t, 10*time.Second)
-	if got := h.AI().Hates().Hate(w.player); got != 600 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 600 {
 		t.Fatalf("hate list entry while silenced = %v, want 600", got)
 	}
 
@@ -323,7 +323,7 @@ func TestWizardBehaviorFillsItsHateList(t *testing.T) {
 	if got := script.NPCOf(h).Int(script.SlotIntAI4); got != 0 {
 		t.Fatalf("freed wizard int slot 4 = %d, want 0", got)
 	}
-	if got := h.AI().Hates().Hate(w.player); got != 1600 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 1600 {
 		t.Fatalf("hate list entry after the timer's attacked call = %v, want 600 + 1000", got)
 	}
 }
@@ -353,7 +353,7 @@ func TestWizardBehaviorForgetsWhoWalksAway(t *testing.T) {
 			}
 
 			w.srv.Advance(t, 10*time.Second)
-			if listed := h.AI().Hates().Hate(w.player) != 0; listed != row.kept {
+			if listed := gameservertest.HateOf(h.AI().Hates(), w.player) != 0; listed != row.kept {
 				t.Fatalf("character %d away: in the hate list %v, want %v", row.away, listed, row.kept)
 			}
 		})

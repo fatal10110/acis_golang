@@ -160,7 +160,7 @@ func TestMinionOpeningHateUsesMasterTerritory(t *testing.T) {
 	minion.SetMaster(master)
 
 	minion.AI().AddDefaultHate(player)
-	if got := minion.AI().Hates().Hate(player); got != 300 {
+	if got := gameservertest.HateOf(minion.AI().Hates(), player); got != 300 {
 		t.Fatalf("opening hate = %v, want 300 (master in territory)", got)
 	}
 }

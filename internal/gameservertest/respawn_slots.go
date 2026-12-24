@@ -11,12 +11,22 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
-// Slot returns the id of the live spawn slot named name
-// (manager.Npcs.SlotID), failing t when no slot has that name. Resolve the
-// id before a step that drops the slot to check its respawn afterwards.
+// LookupSlot returns the id of the live spawn slot named name
+// (manager.Npcs.Slots); ok is false when no slot has that name.
+func (s *Server) LookupSlot(name string) (id task.SlotID, ok bool) {
+	for id, got := range s.NpcSpawns.Slots() {
+		if got == name {
+			return id, true
+		}
+	}
+	return 0, false
+}
+
+// Slot is LookupSlot failing t when no slot has that name. Resolve the id
+// before a step that drops the slot to check its respawn afterwards.
 func (s *Server) Slot(t testing.TB, name string) task.SlotID {
 	t.Helper()
-	id, ok := s.NpcSpawns.SlotID(name)
+	id, ok := s.LookupSlot(name)
 	if !ok {
 		t.Fatalf("no spawn slot named %s; live slots: %q", name, slices.Sorted(maps.Values(s.NpcSpawns.Slots())))
 	}

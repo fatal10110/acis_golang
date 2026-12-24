@@ -79,7 +79,7 @@ func TestFolkInactiveRegionStopsEffects(t *testing.T) {
 			if got := len(f.EffectList().All()); got != 1 {
 				t.Fatalf("merchant holds %d effects after the debuff, want 1", got)
 			}
-			f.Aggro().AddDamage(visitor, 10, 0)
+			f.fight.aggro.AddDamage(visitor, 10, 0)
 
 			w.Despawn(visitor)
 			if _, active := w.RegionActivity(f); active {
@@ -93,7 +93,7 @@ func TestFolkInactiveRegionStopsEffects(t *testing.T) {
 			if got := len(f.EffectList().All()); got != tc.wantHeld {
 				t.Fatalf("merchant holds %d effects after the region stop ran, want %d", got, tc.wantHeld)
 			}
-			if forgot := f.Aggro().IsEmpty(); forgot == tc.reactivate {
+			if forgot := f.fight.aggro.IsEmpty(); forgot == tc.reactivate {
 				t.Fatalf("merchant's threat table empty = %v after the region stop ran, want %v", forgot, !tc.reactivate)
 			}
 		})

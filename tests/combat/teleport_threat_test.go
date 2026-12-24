@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -47,7 +48,7 @@ func TestPlayerTeleportDropsItsThreatInNearbyHostiles(t *testing.T) {
 	if got, ok := monster.AI().Threats().Get(player); ok {
 		t.Fatalf("player's threat entry survived the teleport: %+v", got)
 	}
-	if got := monster.AI().Hates().Hate(player); got != 50 {
+	if got := gameservertest.HateOf(monster.AI().Hates(), player); got != 50 {
 		t.Fatalf("monster's spell hate for the player = %v, want 50 kept", got)
 	}
 
@@ -85,7 +86,7 @@ func TestNPCTeleportDropsItsThreatInNearbyHostiles(t *testing.T) {
 	if got, ok := guard.AI().Threats().Get(monster); ok {
 		t.Fatalf("guard's threat entry for the monster survived the teleport: %+v", got)
 	}
-	if got := guard.AI().Hates().Hate(monster); got != 50 {
+	if got := gameservertest.HateOf(guard.AI().Hates(), monster); got != 50 {
 		t.Fatalf("guard's spell hate for the monster = %v, want 50 kept", got)
 	}
 }

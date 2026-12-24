@@ -427,7 +427,7 @@ func TestMakerHooksRaceRespawnAndPeriodChange(t *testing.T) {
 				for i := range 64 {
 					// Whichever slots are live this round: the race
 					// drops and remakes them.
-					if id, ok := npcs.SlotID(fmt.Sprintf("ssq_ev#0#%d", i)); ok {
+					if id, ok := w.srv.LookupSlot(fmt.Sprintf("ssq_ev#0#%d", i)); ok {
 						npcs.Respawn(id)
 					}
 				}

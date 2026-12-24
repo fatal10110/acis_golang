@@ -13,20 +13,20 @@ func TestFolkRegionSleepClearsItsAggro(t *testing.T) {
 	needsDrivenClock(t, srv)
 	target := characterOf(t, srv)
 	f := srv.SpawnFolkNPCAt(t, folkFighterTemplate(folkPatrolID), offset(at, 40))
-	if !f.Queue().Post(func() { f.Aggro().AddDamage(target, 5, 10) }) {
+	if !f.Queue().Post(func() { f.AddAttackDesireDamage(target, 5, 10) }) {
 		t.Fatal("the folk's queue is closed")
 	}
 	srv.Settle(t)
-	if hate := f.Aggro().Hate(target); hate != 10 {
-		t.Fatalf("aggro against the character = %v, want 10", hate)
+	if hated, ok := f.MostHated(); !ok || hated.ObjectID() != target.ObjectID() {
+		t.Fatalf("most hated is not the character %d (found one %v)", target.ObjectID(), ok)
 	}
 	cycle(t, srv)
-	if f.Aggro().IsEmpty() {
+	if _, ok := f.MostHated(); !ok {
 		t.Fatal("an AI cycle with a player in the region emptied the aggro list")
 	}
 
 	logOut(t, srv, f)
-	if !f.Aggro().IsEmpty() {
-		t.Fatalf("aggro list after its region went quiet = %+v, want empty", f.Aggro().Snapshot())
+	if hated, ok := f.MostHated(); ok {
+		t.Fatalf("most hated after its region went quiet = %d, want none", hated.ObjectID())
 	}
 }

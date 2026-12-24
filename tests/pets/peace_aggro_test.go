@@ -57,7 +57,7 @@ func TestMobAggroInPeaceZoneSeesLivePeaceMembership(t *testing.T) {
 				{"MobAggroInPeaceZone=True", npc.DefaultAIConfig(), true},
 				{"MobAggroInPeaceZone=False", npc.AIConfig{}, !tc.inPeace},
 			} {
-				monster.SetAIConfig(cfg.ai)
+				monster.UseSettings(npc.NewHostileSettings(cfg.ai, npc.DefaultRaidMultipliers()))
 				if got := monster.AutoAttackTargetValid(owner, 500, false); got != cfg.want {
 					t.Errorf("%s: monster auto-attacks the owner = %v, want %v", cfg.name, got, cfg.want)
 				}

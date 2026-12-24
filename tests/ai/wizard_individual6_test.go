@@ -146,7 +146,7 @@ func inClan(tmpl *npc.Template) *npc.Template {
 
 // hateListOf returns h's hate list entry of the character.
 func (w *individual6World) hateListOf(h *npc.Hostile) float64 {
-	return h.AI().Hates().Hate(w.player)
+	return gameservertest.HateOf(h.AI().Hates(), w.player)
 }
 
 // setPlayerHP sets the character's HP to share of its maximum.

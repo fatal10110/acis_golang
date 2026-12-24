@@ -96,19 +96,19 @@ func TestSpawnMemoShadowsTemplateAIParams(t *testing.T) {
 	if got := wolf.AIInt("Missing", 4); got != 4 {
 		t.Errorf("wolf Missing = %d, want the default 4", got)
 	}
-	if got := wolf.AIString("SuperPointName", ""); got != "den_route" {
+	if got, _ := wolf.AIStringParam("SuperPointName"); got != "den_route" {
 		t.Errorf("wolf SuperPointName = %q, want the spawn's den_route", got)
 	}
 
 	grocer := liveOf(t, w.srv, memoGrocerID).(*npc.Folk)
-	if got := grocer.AIString("Shared", ""); got != "spawn" {
+	if got, _ := grocer.AIStringParam("Shared"); got != "spawn" {
 		t.Errorf("grocer Shared = %q, want the spawn's", got)
 	}
-	if got := grocer.AIString("TemplateOnly", ""); got != "t" {
+	if got, _ := grocer.AIStringParam("TemplateOnly"); got != "t" {
 		t.Errorf("grocer TemplateOnly = %q, want the template's", got)
 	}
-	if got := grocer.AIString("Missing", "d"); got != "d" {
-		t.Errorf("grocer Missing = %q, want the default", got)
+	if got, ok := grocer.AIStringParam("Missing"); ok {
+		t.Errorf("grocer Missing = %q, want unset", got)
 	}
 }
 
@@ -174,7 +174,7 @@ func TestSpawnSlotScratchSurvivesRespawn(t *testing.T) {
 	}
 	checkCarried(t, "wolf", newWolf.Scratch(), grocer)
 	checkCarried(t, "grocer", newGrocer.Scratch(), wolf)
-	if got := newWolf.AIString("SuperPointName", ""); got != "den_route" {
+	if got, _ := newWolf.AIStringParam("SuperPointName"); got != "den_route" {
 		t.Errorf("respawned wolf SuperPointName = %q, want the spawn's", got)
 	}
 }

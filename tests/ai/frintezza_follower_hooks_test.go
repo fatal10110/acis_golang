@@ -234,11 +234,11 @@ func TestFollowerOfFrintezzaLooksAroundWithNothingToDo(t *testing.T) {
 		n.SetDBValue(0)
 		n.HateList().Add(me, 100)
 	})
-	if got := f.AI().Hates().Hate(w.player); got != 100 {
+	if got := gameservertest.HateOf(f.AI().Hates(), w.player); got != 100 {
 		t.Fatalf("setup: hate of the character = %v, want 100", got)
 	}
 	w.ticks(t, 5)
-	if got := f.AI().Hates().Hate(w.player); got != 0 {
+	if got := gameservertest.HateOf(f.AI().Hates(), w.player); got != 0 {
 		t.Fatalf("hate of the character after ticks at stage 0 = %v, want 0", got)
 	}
 }

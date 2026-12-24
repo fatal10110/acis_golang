@@ -181,9 +181,6 @@ func TestFolkBehaviorFightOps(t *testing.T) {
 	if f.Desires().HasKind(actorai.IntentionAttack) {
 		t.Fatal("an attack desire is left after RemoveAllAttackDesire")
 	}
-	if _, ok := f.Aggro().Get(player); !ok {
-		t.Fatal("the character left the aggro list, want it kept with no hate")
-	}
 	srv.ReadQueued(t, srv.Client)
 
 	hitFolk(t, srv, f, player, 30)
