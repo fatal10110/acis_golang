@@ -209,7 +209,8 @@ type registration struct {
 
 // Siege is one castle's siege.
 //
-// field is guarded by the engine's fieldMu, every other field by its mu.
+// field is guarded by the engine's fieldMu, effects by a lock of its own,
+// every other field by the engine's mu.
 type Siege struct {
 	e      *Engine
 	castle *castle.Castle
@@ -236,16 +237,8 @@ type Siege struct {
 	// ruler on this siege to that clan's id.
 	engraved map[int32]int32
 
-	// pending are the life-cycle steps' world effects decided and not yet
-	// run, in the order they were decided; draining is set while a
-	// goroutine runs them (see runLifecycle). waiting is set while the next
-	// ones wait for the players to hear the notices before them
-	// (heardLocked), and parked once the goroutine running them left them
-	// for heard to go on with, draining staying set.
-	pending  sim.Effects
-	draining bool
-	waiting  bool
-	parked   bool
+	// effects are the life-cycle steps' world effects (see runLifecycle).
+	effects StepEffects
 
 	// watchers are called with each status the siege changes to, in the
 	// order they were added (see OnStatusChange).
@@ -763,43 +756,10 @@ func (s *Siege) runLifecycle(decide func(fx *sim.Effects)) {
 	var fx sim.Effects
 	s.e.mu.Lock()
 	decide(&fx)
-	s.pending = append(s.pending, fx...)
-	if s.draining || len(s.pending) == 0 {
-		s.e.mu.Unlock()
-		return
-	}
-	s.draining = true
+	drain := s.effects.Queue(fx)
 	s.e.mu.Unlock()
-	s.drain()
-}
-
-// drain runs the pending life-cycle effects until none is left, or until
-// the next ones wait for the players to hear a notice: heard goes on with
-// them. A panicking effect frees the queue; the effects behind it run on
-// the next step's call.
-func (s *Siege) drain() {
-	done := false
-	defer func() {
-		if !done {
-			s.e.mu.Lock()
-			s.draining = false
-			s.e.mu.Unlock()
-		}
-	}()
-	for {
-		s.e.mu.Lock()
-		if s.waiting || len(s.pending) == 0 {
-			s.parked = s.waiting
-			s.draining = s.waiting
-			done = true
-			s.e.mu.Unlock()
-			return
-		}
-		fn := s.pending[0]
-		s.pending[0] = nil
-		s.pending = s.pending[1:]
-		s.e.mu.Unlock()
-		fn()
+	if drain {
+		s.effects.Drain()
 	}
 }
 
@@ -809,28 +769,8 @@ func (s *Siege) drain() {
 // towers, headquarters), which would otherwise overtake the notices still
 // waiting on their queues.
 func (s *Siege) heardLocked(fx *sim.Effects) {
-	n := s.e.notify
-	if n == nil {
-		return
-	}
-	fx.Add(func() {
-		s.e.mu.Lock()
-		s.waiting = true
-		s.e.mu.Unlock()
-		n.WhenHeard(s.heard)
-	})
-}
-
-// heard ends the wait heardLocked started. Effects left parked meanwhile
-// go on, on the sieges' queue, or here when it takes no more tasks.
-func (s *Siege) heard() {
-	s.e.mu.Lock()
-	parked := s.parked
-	s.waiting, s.parked = false, false
-	q := s.e.queue
-	s.e.mu.Unlock()
-	if parked && (q == nil || !q.Post(s.drain)) {
-		s.drain()
+	if n := s.e.notify; n != nil {
+		s.effects.AddWait(fx, s.e.queue, n.WhenHeard)
 	}
 }
 
