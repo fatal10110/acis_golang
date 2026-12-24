@@ -59,7 +59,7 @@ func (m *zoneMember) Owner() (zone.Player, bool) {
 // follows the water.
 func (m *zoneMember) SwimStateChanged(swimming bool) {
 	if m.a.movementReady.Load() {
-		m.a.movement.SetSwimming(swimming)
+		m.a.Move().SetSwimming(swimming)
 	}
 }
 

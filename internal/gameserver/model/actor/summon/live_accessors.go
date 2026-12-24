@@ -2,7 +2,6 @@ package summon
 
 import (
 	"math"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -11,7 +10,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons"
@@ -23,20 +21,13 @@ import (
 
 func (a *Actor) ObjectID() int32 { return a.id }
 
-// Move returns this summon's lifetime movement state, mirroring
-// creature.Live.Move (internal/gameserver/model/actor/creature/live.go):
-// the same *move.CreatureMove a wired move.Controller drives, so
-// Move().Moving() reflects real in-motion state once InitMovement has run.
-func (a *Actor) Move() *move.CreatureMove { return &a.movement }
-
-// InitMovement wires real geodata into this summon's movement state,
-// matching creature.NewLive's Init call, moving at its MoveSpeed and
-// configured by opts; its arrivals run on the summon's queue. Call it
-// once, before building a move.Controller over Move() (see
+// InitMovement wires real geodata into this summon's movement state, moving
+// at its MoveSpeed and configured by opts; its arrivals run on the summon's
+// queue. Call it once, before building a move.Controller over Move() (see
 // GameClientLink.summonRuntime); a summon left uninitialized (no geodata
 // available) keeps a stationary, never-moving zero-value CreatureMove.
 func (a *Actor) InitMovement(origin location.Location, geo move.Geo, opts ...move.Option) error {
-	if err := a.movement.Init(origin, a.MoveSpeed(), geo, a, opts...); err != nil {
+	if err := a.Live.InitMovement(origin, a.MoveSpeed(), geo, opts...); err != nil {
 		return err
 	}
 	a.movementReady.Store(true)
@@ -53,27 +44,8 @@ func (a *Actor) refreshMoveSpeed() {
 	}
 	a.speedMu.Lock()
 	defer a.speedMu.Unlock()
-	a.movement.SetSpeed(a.MoveSpeed())
+	a.Move().SetSpeed(a.MoveSpeed())
 }
-
-// SetQueue makes q, the owner's queue, the queue this summon's work runs on,
-// movement arrivals included. Call it once, before the summon is published
-// into the world.
-func (a *Actor) SetQueue(q *sim.Queue) {
-	a.queue.Store(q)
-	a.effects.SetQueue(q)
-}
-
-// Queue returns the queue this summon's work runs on.
-func (a *Actor) Queue() *sim.Queue {
-	if a == nil {
-		return nil
-	}
-	return a.queue.Load()
-}
-
-// Now reads the clock this summon's queue runs on.
-func (a *Actor) Now() time.Time { return a.Queue().Now() }
 
 // Kind reports KindSummon.
 func (a *Actor) Kind() actor.Kind { return actor.KindSummon }
@@ -96,7 +68,7 @@ func (a *Actor) OwnerStillLinked() bool {
 	if a == nil || a.world == nil {
 		return false
 	}
-	if !a.isPet && a.OwnerLeft() {
+	if a.pet == nil && a.OwnerLeft() {
 		return true
 	}
 	active, ok := a.world.Summon(a.OwnerID())
@@ -106,8 +78,14 @@ func (a *Actor) OwnerStillLinked() bool {
 	return active.ObjectID() == a.ObjectID()
 }
 
-// ControlItemID returns the collar item object id backing this pet.
-func (a *Actor) ControlItemID() int32 { return a.controlItemID }
+// ControlItemID returns the collar item object id backing this pet, 0 for a
+// servitor.
+func (a *Actor) ControlItemID() int32 {
+	if a.pet == nil {
+		return 0
+	}
+	return a.pet.controlItemID
+}
 
 // Level returns the summon's current level.
 func (a *Actor) Level() int {
@@ -131,14 +109,14 @@ func (a *Actor) UpdateStatus() {
 // then persists the item through the inventory pipeline. A matching
 // enchant is a no-op.
 func (a *Actor) SyncControlItemEnchant() bool {
-	if a == nil || !a.isPet || a.controlItemID == 0 {
+	if a == nil || a.pet == nil || a.pet.controlItemID == 0 {
 		return false
 	}
 	inv := a.ownerInv()
 	if inv == nil {
 		return false
 	}
-	inst := inv.ItemByObjectID(a.controlItemID)
+	inst := inv.ItemByObjectID(a.pet.controlItemID)
 	if inst == nil {
 		return false
 	}
@@ -155,7 +133,7 @@ func (a *Actor) notifyDamage(attacker attackable.Combatant, amount float64) {
 }
 
 // IsPet reports whether this live summon is a pet rather than a servitor.
-func (a *Actor) IsPet() bool { return a.isPet }
+func (a *Actor) IsPet() bool { return a.pet != nil }
 
 // ExpPenalty is the share of kill exp this servitor withholds from its
 // owner; 0 for a pet.
@@ -163,7 +141,7 @@ func (a *Actor) ExpPenalty() float32 { return a.expPenalty }
 
 // SummonType returns the client-visible summon type code.
 func (a *Actor) SummonType() int {
-	if a.isPet {
+	if a.pet != nil {
 		return wireconst.SummonTypePet
 	}
 	return wireconst.SummonTypeServitor
@@ -201,16 +179,23 @@ func (a *Actor) SetName(name string) {
 // IsNamed reports whether this pet has a player-assigned custom name, as
 // opposed to falling back to its npc template's name.
 func (a *Actor) IsNamed() bool {
+	if a.pet == nil {
+		return false
+	}
 	a.statusMu.RLock()
 	defer a.statusMu.RUnlock()
-	return a.named
+	return a.pet.named
 }
 
-// SetNamed marks whether this pet has a player-assigned custom name.
+// SetNamed marks whether this pet has a player-assigned custom name; a
+// servitor never has one.
 func (a *Actor) SetNamed(named bool) {
+	if a.pet == nil {
+		return
+	}
 	a.statusMu.Lock()
 	defer a.statusMu.Unlock()
-	a.named = named
+	a.pet.named = named
 }
 
 // PetState returns the collar id and durable state for a live pet. Name is
@@ -220,47 +205,47 @@ func (a *Actor) SetNamed(named bool) {
 // name" as "was explicitly named" (a pet has no custom name until an
 // actual rename).
 func (a *Actor) PetState() (int32, petmodel.State, bool) {
-	if a == nil || !a.isPet || a.controlItemID == 0 {
+	if a == nil || a.pet == nil || a.pet.controlItemID == 0 {
 		return 0, petmodel.State{}, false
 	}
 	a.statusMu.RLock()
 	name := ""
-	if a.named {
+	if a.pet.named {
 		name = a.name
 	}
-	state := petmodel.State{Name: name, Level: a.level, Exp: a.exp, SP: a.sp, Fed: a.fed}
+	state := petmodel.State{Name: name, Level: a.level, Exp: a.pet.exp, SP: a.pet.sp, Fed: a.pet.fed}
 	a.statusMu.RUnlock()
 	a.vitals.mu.RLock()
 	state.CurHP, state.CurMP = a.vitals.hp, a.vitals.mp
 	a.vitals.mu.RUnlock()
-	return a.controlItemID, state, true
+	return a.pet.controlItemID, state, true
 }
 
 // ScaledExpGain returns rawExp multiplied by this pet's configured
 // experience rate.
 func (a *Actor) ScaledExpGain(rawExp int64) int64 {
-	if a == nil || !a.isPet {
+	if a == nil || a.pet == nil {
 		return 0
 	}
-	if a.petConfig == nil {
+	if a.pet.config == nil {
 		return petmodel.DefaultConfig().ScaledExpGain(a.npcID, rawExp)
 	}
-	return a.petConfig.ScaledExpGain(a.npcID, rawExp)
+	return a.pet.config.ScaledExpGain(a.npcID, rawExp)
 }
 
 func (a *Actor) ExpType() int {
-	if a == nil || !a.isPet {
+	if a == nil || a.pet == nil {
 		return 0
 	}
 	a.statusMu.RLock()
 	defer a.statusMu.RUnlock()
-	return a.expType
+	return a.pet.expType
 }
 
 // CanReceiveKillReward reports whether this pet meets the
 // maximum-experience, life, and owner-distance reward gate.
 func (a *Actor) CanReceiveKillReward(partyRange int) bool {
-	if a == nil || !a.isPet || a.Dead() {
+	if a == nil || a.pet == nil || a.Dead() {
 		return false
 	}
 	owner := a.currentOwner()
@@ -269,12 +254,12 @@ func (a *Actor) CanReceiveKillReward(partyRange int) bool {
 	}
 	a.statusMu.RLock()
 	max, ok := int64(0), false
-	if a.growth != nil {
-		if row, found := a.growth.Levels[petMaxLevel]; found {
+	if a.pet.growth != nil {
+		if row, found := a.pet.growth.Levels[petMaxLevel]; found {
 			max, ok = row.MaxExp, true
 		}
 	}
-	exp := a.exp
+	exp := a.pet.exp
 	a.statusMu.RUnlock()
 	if !ok || exp > max+10_000 {
 		return false
@@ -284,18 +269,24 @@ func (a *Actor) CanReceiveKillReward(partyRange int) bool {
 	return location.In3DRadius(ax, ay, az, ox, oy, oz, partyRange)
 }
 
-// Exp returns this pet's durable total experience.
+// Exp returns this pet's durable total experience, 0 for a servitor.
 func (a *Actor) Exp() int64 {
+	if a.pet == nil {
+		return 0
+	}
 	a.statusMu.RLock()
 	defer a.statusMu.RUnlock()
-	return a.exp
+	return a.pet.exp
 }
 
-// SP returns this pet's durable skill points.
+// SP returns this pet's durable skill points, 0 for a servitor.
 func (a *Actor) SP() int {
+	if a.pet == nil {
+		return 0
+	}
 	a.statusMu.RLock()
 	defer a.statusMu.RUnlock()
-	return a.sp
+	return a.pet.sp
 }
 
 // socialActionLevelUp is the level-up animation a pet plays for everyone
@@ -317,18 +308,18 @@ const maxPetSP = math.MaxInt32
 // that stays inside the level tells the owner the exp earned and nothing
 // else: neither the pet window nor the observers are refreshed.
 func (a *Actor) AddExpAndSp(rawExp int64, sp int) {
-	if a == nil || !a.isPet {
+	if a == nil || a.pet == nil {
 		return
 	}
 	expGain := a.ScaledExpGain(rawExp)
 	a.statusMu.Lock()
 	expApplied := expGain >= 0
 	if expApplied {
-		a.exp += expGain
+		a.pet.exp += expGain
 	}
-	spApplied := sp >= 0 && a.sp < maxPetSP
+	spApplied := sp >= 0 && a.pet.sp < maxPetSP
 	if spApplied {
-		a.sp += min(sp, maxPetSP-a.sp)
+		a.pet.sp += min(sp, maxPetSP-a.pet.sp)
 	}
 	if !expApplied && !spApplied {
 		a.statusMu.Unlock()
@@ -362,14 +353,15 @@ const (
 // not at all, even when it also crosses lower thresholds on the way: the
 // whole step is refused and the pet keeps its level. statusMu must be held.
 func (a *Actor) refreshGrowthLocked() bool {
-	if a.growth == nil {
+	p := a.pet
+	if p.growth == nil {
 		return false
 	}
 	oldLevel := a.level
 	level := a.level
 	for {
-		next, ok := a.growth.Levels[level+1]
-		if !ok || a.exp < next.MaxExp {
+		next, ok := p.growth.Levels[level+1]
+		if !ok || p.exp < next.MaxExp {
 			break
 		}
 		level++
@@ -377,14 +369,14 @@ func (a *Actor) refreshGrowthLocked() bool {
 	if level <= petRealMaxLevel {
 		a.level = level
 	}
-	row, ok := a.growth.Levels[a.level]
+	row, ok := p.growth.Levels[a.level]
 	if !ok {
 		return a.level != oldLevel
 	}
-	a.expType = row.ExpType
-	a.maxMeal = row.MaxMeal
-	a.mealInBattle = row.MealInBattle
-	a.mealInNormal = row.MealInNormal
+	p.expType = row.ExpType
+	p.maxMeal = row.MaxMeal
+	p.mealInBattle = row.MealInBattle
+	p.mealInNormal = row.MealInNormal
 	a.stats.PAtk = row.PAtk
 	a.stats.PDef = row.PDef
 	a.stats.MAtk = row.MAtk
@@ -465,42 +457,12 @@ func (a *Actor) UnSummon(Owner) { a.Unsummon() }
 // DenyAIAction reports whether this summon cannot act now.
 // See effectHeld for the effects it counts while AbortAll runs.
 func (a *Actor) DenyAIAction() bool {
-	return a.AlikeDead() || a.paralyzedLock() || a.Teleporting() || a.effectHeld(effect.AIDenyFlags)
-}
-
-// Paralyzed reports whether this summon is temporarily paralyzed or carries
-// an active paralyze effect.
-func (a *Actor) Paralyzed() bool {
-	return a.paralyzedLock() || a.effects.IsAffected(effect.FlagParalyzed)
-}
-
-// paralyzedLock reports the summon's transient paralysis lock (see
-// SetParalyzed), leaving paralyze effects out.
-func (a *Actor) paralyzedLock() bool {
-	a.stateMu.RLock()
-	defer a.stateMu.RUnlock()
-	return a.paralyzed
-}
-
-// SetParalyzed sets or clears this summon's transient paralysis lock.
-func (a *Actor) SetParalyzed(v bool) bool {
-	a.stateMu.Lock()
-	defer a.stateMu.Unlock()
-	if a.paralyzed == v {
-		return false
-	}
-	a.paralyzed = v
-	return true
-}
-
-// Immobilized reports whether any of this summon's movement-lock sources is
-// active, e.g. ImobilePetBuff. Distinct from the FlagRooted effect.
-func (a *Actor) Immobilized() bool {
-	return a.immobilized.Held()
+	return a.AlikeDead() || a.ParalysisLockHeld() || a.Teleporting() || a.effectHeld(effect.AIDenyFlags)
 }
 
 // SetImmobilized sets or clears this summon's direct (command or script)
-// movement-lock source; see SetImmobilizedSource.
+// movement-lock source; see SetImmobilizedSource, which Live's own
+// SetImmobilized would not reach.
 func (a *Actor) SetImmobilized(v bool) bool {
 	return a.SetImmobilizedSource(creature.DirectSource{}, v)
 }
@@ -521,11 +483,11 @@ func (a *Actor) SetImmobilized(v bool) bool {
 // after stateMu is released because it takes stateMu itself.
 func (a *Actor) SetImmobilizedSource(src any, on bool) bool {
 	a.stateMu.Lock()
-	changed := a.immobilized.Set(src, on)
+	changed := a.Live.SetImmobilizedSource(src, on)
 	if on {
 		a.unfollowBeforeImmobilized = a.followOff.Load()
 	}
-	held := a.immobilized.Held()
+	held := a.Immobilized()
 	following := !a.unfollowBeforeImmobilized
 	a.stateMu.Unlock()
 
@@ -536,24 +498,6 @@ func (a *Actor) SetImmobilizedSource(src any, on bool) bool {
 		a.setFollowStatus(following)
 	}
 	return changed
-}
-
-// Teleporting reports whether this summon is in a teleport transition.
-func (a *Actor) Teleporting() bool {
-	a.stateMu.RLock()
-	defer a.stateMu.RUnlock()
-	return a.teleporting
-}
-
-// SetTeleporting sets or clears this summon's teleport transition.
-func (a *Actor) SetTeleporting(v bool) bool {
-	a.stateMu.Lock()
-	defer a.stateMu.Unlock()
-	if a.teleporting == v {
-		return false
-	}
-	a.teleporting = v
-	return true
 }
 
 // Knows reports whether target is currently visible to this summon.
@@ -608,7 +552,7 @@ func (a *Actor) GetSkill(skillID int) (modelskill.Ref, bool) {
 // level gap; it does not check out-of-control state the way movement
 // commands do, and servitors have no gate at all.
 func (a *Actor) CanUseSkill() bool {
-	if !a.isPet {
+	if a.pet == nil {
 		return true
 	}
 	ownerLevel := 0
@@ -639,7 +583,7 @@ func (a *Actor) TryUseSkill(skillID int, target attackable.Combatant, ctrl, shif
 // summon: stunned, immobile until attacked, asleep, paralyzed, afraid,
 // confused, teleporting, dead, or betrayed.
 func (a *Actor) OutOfControl() bool {
-	return a.effects.IsAffected(effect.FlagStunned|effect.FlagMeditating|effect.FlagSleep|effect.FlagFear|effect.FlagConfused) ||
+	return a.EffectList().IsAffected(effect.FlagStunned|effect.FlagMeditating|effect.FlagSleep|effect.FlagFear|effect.FlagConfused) ||
 		a.Paralyzed() || a.Teleporting() || a.Dead() || a.Betrayed()
 }
 
@@ -779,7 +723,7 @@ func (a *Actor) FinishedAttack() {
 
 // Betrayed reports whether this summon has been turned on its owner.
 func (a *Actor) Betrayed() bool {
-	return a.effects.IsAffected(effect.FlagBetrayed)
+	return a.EffectList().IsAffected(effect.FlagBetrayed)
 }
 
 // FinishedCasting moves the attached AI on once a cast completes: to the
@@ -874,10 +818,10 @@ func (a *Actor) idle() {
 
 // PetInventory returns the pet's inventory, or nil for servitors.
 func (a *Actor) PetInventory() *itemcontainer.Inventory {
-	if !a.isPet {
+	if a.pet == nil {
 		return nil
 	}
-	return a.petInventory
+	return a.pet.inventory
 }
 
 // HeldItemTypeMask returns the item-type bit of the weapon a pet holds in
@@ -909,31 +853,38 @@ func (a *Actor) heldWeapon() *item.WeaponDetail {
 	return tmpl.Weapon
 }
 
-// Fed returns a pet's current meal gauge.
+// Fed returns a pet's current meal gauge, 0 for a servitor.
 func (a *Actor) Fed() int {
+	if a.pet == nil {
+		return 0
+	}
 	a.statusMu.RLock()
 	defer a.statusMu.RUnlock()
-	return a.fed
+	return a.pet.fed
 }
 
 // CanEatFood reports whether itemID matches one of this pet's configured
 // food template ids.
 func (a *Actor) CanEatFood(itemID int32) bool {
-	return itemID == a.food1 || itemID == a.food2
+	return a.pet != nil && (itemID == a.pet.food1 || itemID == a.pet.food2)
 }
 
 // AddFed increases a pet's meal gauge by amount, capped at maxMeal, and
 // reports the resulting fed value along with whether the pet is still below
-// the auto-feed threshold after that update.
+// the auto-feed threshold after that update. A servitor has no gauge.
 func (a *Actor) AddFed(amount int) (fed int, stillHungry bool) {
-	a.statusMu.Lock()
-	a.fed += amount
-	if a.fed > a.maxMeal {
-		a.fed = a.maxMeal
+	p := a.pet
+	if p == nil {
+		return 0, false
 	}
-	a.belowUnsummonLimit = petmodel.BelowShare(a.fed, a.maxMeal, a.unsummonLimit)
-	fed = a.fed
-	stillHungry = petmodel.BelowShare(fed, a.maxMeal, a.autoFeedLimit)
+	a.statusMu.Lock()
+	p.fed += amount
+	if p.fed > p.maxMeal {
+		p.fed = p.maxMeal
+	}
+	p.belowUnsummonLimit = petmodel.BelowShare(p.fed, p.maxMeal, p.unsummonLimit)
+	fed = p.fed
+	stillHungry = petmodel.BelowShare(fed, p.maxMeal, p.autoFeedLimit)
 	a.statusMu.Unlock()
 	return fed, stillHungry
 }

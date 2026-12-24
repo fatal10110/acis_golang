@@ -127,7 +127,7 @@ func TestPetRestoredExpPastSentinelKeepsLevel(t *testing.T) {
 	t.Parallel()
 	pet, rec := capPet(t, 80, wolfExpLevel80+1000)
 	pet.statusMu.Lock()
-	pet.expBeforeDeath = wolfExpLevel81 + 5000
+	pet.pet.expBeforeDeath = wolfExpLevel81 + 5000
 	pet.statusMu.Unlock()
 
 	pet.restoreExp(100)

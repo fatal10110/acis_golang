@@ -11,14 +11,14 @@ import (
 // of its npc template's base through its live stat calculator, scaled by a
 // pet's weight-penalty band.
 func (a *Actor) HPRegenRate() float64 {
-	return creaturestat.SummonHPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().HP, int(a.weightPenalty.Load()))
+	return creaturestat.SummonHPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().HP, a.WeightPenalty())
 }
 
 // MPRegenRate returns a's MP regeneration per tick: the configured multiple
 // of its npc template's base through its live stat calculator, scaled by a
 // pet's weight-penalty band.
 func (a *Actor) MPRegenRate() float64 {
-	return creaturestat.SummonMPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().MP, int(a.weightPenalty.Load()))
+	return creaturestat.SummonMPRegen(summonChain{a}, summonStatActor{a}, a.regenMultipliers().MP, a.WeightPenalty())
 }
 
 // regenMultipliers are the base regeneration multipliers in force for a,

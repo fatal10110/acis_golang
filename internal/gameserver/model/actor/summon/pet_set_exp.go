@@ -11,15 +11,15 @@ import "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 // earned level-up does. Unlike a kill reward, the owner is not told the
 // experience moved, and no pet rate applies.
 func (a *Actor) SetExp(exp int64) {
-	if a == nil || !a.isPet {
+	if a == nil || a.pet == nil {
 		return
 	}
 	a.statusMu.Lock()
-	if a.growth == nil || exp == a.exp {
+	if a.pet.growth == nil || exp == a.pet.exp {
 		a.statusMu.Unlock()
 		return
 	}
-	a.exp = exp
+	a.pet.exp = exp
 	// The level is found from the bottom of the table, a level with no row
 	// starting at no experience.
 	level := 0
@@ -35,8 +35,8 @@ func (a *Actor) SetExp(exp int64) {
 		return
 	}
 	a.level = level
-	if a.exp >= a.expForLevelLocked(level+1) || a.expForLevelLocked(level) > a.exp {
-		a.exp = a.expForLevelLocked(level)
+	if a.pet.exp >= a.expForLevelLocked(level+1) || a.expForLevelLocked(level) > a.pet.exp {
+		a.pet.exp = a.expForLevelLocked(level)
 	}
 	a.refreshGrowthLocked()
 	a.statusMu.Unlock()

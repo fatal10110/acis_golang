@@ -26,9 +26,9 @@ import (
 //   - A job the left queue accepted before the move still runs there; one
 //     posted through Post is handed on to q.
 func (a *Actor) MoveTo(q *sim.Queue) {
-	// Movement reads the queue at each use, so this moves it as well.
-	a.queue.Store(q)
-	a.effects.SetQueue(q)
+	// Movement reads the queue at each use, so this moves it as well as the
+	// effects.
+	a.SetQueue(q)
 	if a.attack != nil {
 		a.attack.SetQueue(q)
 	}

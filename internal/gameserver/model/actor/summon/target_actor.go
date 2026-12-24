@@ -137,7 +137,7 @@ type siegeDefender interface {
 // ProtectionBlessing reports whether a carries a Blessing of Protection of
 // its own.
 func (a *Actor) ProtectionBlessing() bool {
-	return a.effects.IsAffected(effect.FlagProtectionBlessing)
+	return a.EffectList().IsAffected(effect.FlagProtectionBlessing)
 }
 
 // AttackableWithoutForceBy reports whether caster may attack a without a
