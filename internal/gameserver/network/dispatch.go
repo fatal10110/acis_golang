@@ -496,10 +496,9 @@ type GameClientLink struct {
 	announcements *announcement.Registry
 	schemeBuffer  *schemebuffer.Manager
 	lottery       *lottery.Lottery
-	// signsPriest runs the Seven Signs priests' dialog; nil without a
-	// Seven Signs state.
+	// signsPriest runs the Seven Signs priests' dialog.
 	signsPriest *signspriest.Service
-	// hallFunctions are the functions the clan halls rent; nil rents none.
+	// hallFunctions are the functions the clan halls rent.
 	hallFunctions *clanhall.Functions
 	// halls are the clan halls' owners, leases and auctions; nil holds no
 	// auction.
@@ -1015,14 +1014,12 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, link.inventory, link.nextObjectID)
 	link.gatekeeper = gatekeeper.NewService(cfg.Teleports, cfg.InstantTeleports, cfg.FreeTeleport, cfg.TeleportClock)
 	link.gatekeeper.SetCastleSieges(link.castleBesieged)
-	if cfg.SevenSigns != nil {
-		link.gatekeeper.SetGnosisFollower(cfg.SevenSigns.GnosisFollower)
-		signsCfg := signspriest.DefaultConfig()
-		if cfg.SignsPriest != nil {
-			signsCfg = *cfg.SignsPriest
-		}
-		link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
+	link.gatekeeper.SetGnosisFollower(cfg.SevenSigns.GnosisFollower)
+	signsCfg := signspriest.DefaultConfig()
+	if cfg.SignsPriest != nil {
+		signsCfg = *cfg.SignsPriest
 	}
+	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
 	link.craft = craft.NewService(cfg.Recipes, link.inventory, !cfg.PlayerConfig.CraftingDisabled, link.nextObjectID, cfg.CraftRoll)
 	link.augment = newAugmentService(cfg)
 	link.board = communityBoard{cfg: cfg.Board, mail: cfg.Mailbox, forums: cfg.Forums, favorites: cfg.Favorites, serverNews: cfg.ShowServerNews}

@@ -6,6 +6,7 @@
 package playertest
 
 import (
+	"math"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -112,7 +113,19 @@ func (bystander) LootForParty(int32, int32, int, bool, party.LootOrigin) bool   
 type openGeo struct{}
 
 func (openGeo) CanMove(int, int, int, int, int, int) bool { return true }
-func (openGeo) Height(_, _, z int) int16                  { return int16(z) }
+
+// Height answers the probe height itself, clamped to the int16 range a
+// geodata height holds.
+func (openGeo) Height(_, _, z int) int16 {
+	if z > math.MaxInt16 {
+		return math.MaxInt16
+	}
+	if z < math.MinInt16 {
+		return math.MinInt16
+	}
+	return int16(z)
+}
+
 func (openGeo) FindPath(_, _ location.Location) ([]location.Location, bool) {
 	return nil, false
 }
