@@ -5,6 +5,7 @@
 package symbolmaker
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -12,14 +13,16 @@ import (
 
 // Service applies the symbol rules against the loaded henna table.
 type Service struct {
-	hennas *henna.Table
-	nextID func() (int32, error)
+	hennas    *henna.Table
+	inventory *inventory.Service
+	nextID    func() (int32, error)
 }
 
-// NewService returns a Service over hennas. nextID allocates the object id
-// of a dye stack a deletion hands back when none is held.
-func NewService(hennas *henna.Table, nextID func() (int32, error)) *Service {
-	return &Service{hennas: hennas, nextID: nextID}
+// NewService returns a Service over hennas, taking adena and dyes through
+// inv. nextID allocates the object id of a dye stack a deletion hands back
+// when none is held.
+func NewService(hennas *henna.Table, inv *inventory.Service, nextID func() (int32, error)) *Service {
+	return &Service{hennas: hennas, inventory: inv, nextID: nextID}
 }
 
 // Henna returns the loaded symbol with symbolID.
@@ -100,14 +103,14 @@ func (s *Service) Draw(c *player.Character, symbolID int) Drawing {
 	if held < henna.DrawAmount {
 		return Drawing{Notices: []any{CantDraw{}}}
 	}
-	if !payAdena(c, h.DrawPrice) {
+	if !s.payAdena(c, h.DrawPrice) {
 		return Drawing{Notices: []any{NotEnoughAdena{}}}
 	}
 	d := Drawing{Symbol: h}
 	if h.DrawPrice > 0 {
 		d.Notices = append(d.Notices, AdenaSpent{Count: h.DrawPrice})
 	}
-	if inv.DestroyByTemplateID(h.DyeID, henna.DrawAmount) == nil {
+	if _, ok := s.inventory.TakeByTemplateID(inv, h.DyeID, henna.DrawAmount); !ok {
 		d.Notices = append(d.Notices, NotEnoughItems{})
 		return d
 	}
@@ -139,7 +142,7 @@ func (s *Service) Delete(c *player.Character, symbolID int) Deletion {
 	price := h.RemovePrice()
 	// The price is taken before the symbol leaves, in one step with its
 	// check, so adena spent elsewhere in between cannot buy a free removal.
-	if !payAdena(c, price) {
+	if !s.payAdena(c, price) {
 		return Deletion{NotEnoughAdena: true}
 	}
 	slot, removed := c.RemoveHenna(symbolID)
@@ -159,7 +162,7 @@ func (s *Service) Delete(c *player.Character, symbolID int) Deletion {
 
 // payAdena takes price adena from c, reporting false when c holds less. A
 // zero price takes nothing.
-func payAdena(c *player.Character, price int) bool {
+func (s *Service) payAdena(c *player.Character, price int) bool {
 	if price <= 0 {
 		return true
 	}
@@ -167,6 +170,6 @@ func payAdena(c *player.Character, price int) bool {
 	if inv == nil {
 		return false
 	}
-	_, ok := inv.PayAdena(price)
+	_, ok := s.inventory.Pay(inv, price)
 	return ok
 }

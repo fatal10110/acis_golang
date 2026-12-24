@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
+	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
@@ -514,13 +515,15 @@ func (c *Character) addByTemplate(tmpl *item.Template, count int, multiple bool,
 	if !tmpl.Stackable && multiple {
 		instances = count
 	}
+	// The ids come from nextID, so the service needs no allocator.
+	var items invops.Service
 	added := 0
 	for range instances {
-		inst, err := c.inventory.AddCreated(tmpl.ID, count, nextID)
+		res, err := items.Give(c.inventory, tmpl.ID, count, nextID)
 		if err != nil {
 			c.log.Error().Err(err).Int32("item_id", tmpl.ID).Msg("allocate item id")
 		}
-		if inst == nil {
+		if res.Item == nil {
 			break
 		}
 		added++
