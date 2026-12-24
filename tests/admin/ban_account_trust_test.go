@@ -25,15 +25,15 @@ func TestAdminBanOfflineAccountFromTrustedServer(t *testing.T) {
 	seedAccount(t, srv, "offline")
 
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("ban account offline")), "Ban request sent for account offline."+mayBeRefused)
-	accountAccessLevel(t, srv, "offline", bannedAcctLevel)
+	awaitAccountAccessWrite(t, srv, "offline", bannedAcctLevel)
 	assertTexts(t, exchange(t, gm, encodeBuildCmd("unban account offline")), "Unban request sent for account offline."+mayBeRefused)
-	accountAccessLevel(t, srv, "offline", userLevel)
+	awaitAccountAccessWrite(t, srv, "offline", userLevel)
 
 	srv.RelinkLogin(t, srv.Account(), "player2")
 	exchange(t, gm, encodeAction(srvObjectID(t, srv, "Player")))
 	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban account"))), "Ban request sent for account player2."+mayBeRefused)
 	expectKicked(t, user)
-	accountAccessLevel(t, srv, "player2", bannedAcctLevel)
+	awaitAccountAccessWrite(t, srv, "player2", bannedAcctLevel)
 }
 
 // TestAdminBanAfterLoginRelinkFromUntrustedServer: a login server that does

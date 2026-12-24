@@ -35,7 +35,7 @@ func TestRecommendationWaitingOutAnUnreportedRefreshStoresNothing(t *testing.T) 
 	w.recommend(t)
 	unlock := w.srv.LockTable(t, "characters")
 	releaseTaker()
-	awaitStatementOnLock(t, w, "UPDATE characters SET rec_have%")
+	w.srv.AwaitLockWait(t, "UPDATE characters SET rec_have")
 
 	fault.DropCommitReply()
 	w.srv.TimeOutDailyRecommendationRefresh(t)
