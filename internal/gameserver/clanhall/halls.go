@@ -154,7 +154,7 @@ type Notifier interface {
 }
 
 // Grounds acts on the halls' doors and grounds in the world. Its calls
-// never call back into Halls.
+// never call back into Halls, but may read a hall siege's battlefield.
 type Grounds interface {
 	// CloseDoors closes the doors named gates, a hall's gates list.
 	CloseDoors(gates []string)
@@ -176,6 +176,10 @@ type Halls struct {
 	store  HallStore
 	writes Writer
 	log    zerolog.Logger
+	// sieges runs the hall sieges under locks of its own, all but the leaf
+	// one taken before mu (see sieges). Under mu the halls ask it only
+	// attacking and date, which take the leaf.
+	sieges *sieges
 
 	mu    sync.Mutex
 	byID  map[int32]*hall
@@ -186,23 +190,6 @@ type Halls struct {
 	bank    Bank
 	notify  Notifier
 	grounds Grounds
-
-	// The hall sieges (siege.go). siegeCfg and siegeNotify are guarded by
-	// mu, storedAttackers, flagWar and decrees by siegeMu; siegeStore is
-	// set once at boot (RestoreSieges), before the halls start.
-	siegeCfg        SiegeConfig
-	siegeNotify     SiegeNotifier
-	siegeStore      SiegeStore
-	storedAttackers map[int32][]int32
-	flagWar         FlagWarRows
-	decrees         map[int32]int
-	// stepMu serializes the siege steps. siegeMu guards the sieges' state
-	// with mu (see hallSiege) and the decrees; it is a leaf lock, held
-	// while calling nothing outside the halls. fieldMu guards the sieges'
-	// battlefields and is held while one is switched or swept.
-	stepMu  sync.Mutex
-	siegeMu sync.Mutex
-	fieldMu sync.Mutex
 }
 
 // hall is one clan hall's live state.
@@ -218,8 +205,6 @@ type hall struct {
 	// auction is nil for a hall without a stored row or without a minimum
 	// bid: a siegable hall.
 	auction *auction
-	// siege is a siegable hall's siege, nil for any other hall.
-	siege *hallSiege
 }
 
 func (h *hall) id() int32 { return int32(h.data.ID) }
@@ -235,14 +220,12 @@ func NewHalls(data *hallmodel.Table, clans Clans, fns *Functions, store HallStor
 	}
 	for _, d := range data.All() {
 		h := &hall{data: d}
-		if d.IsSiegable() {
-			h.siege = &hallSiege{}
-		}
 		hs.byID[h.id()] = h
 		hs.order = append(hs.order, h)
 	}
 	// The halls are listed by id.
 	slices.SortFunc(hs.order, func(a, b *hall) int { return int(a.id() - b.id()) })
+	hs.sieges = newSieges(hs.order, clans, writes, log, hs.withOwner)
 	return hs
 }
 
@@ -270,6 +253,8 @@ func (hs *Halls) Restore(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	hs.sieges.mu.Lock()
+	defer hs.sieges.mu.Unlock()
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
 	for _, row := range rows {
@@ -294,8 +279,8 @@ func (hs *Halls) Restore(ctx context.Context) error {
 		// The owner is restored before the siege date, so a date set
 		// anew at boot stores the hall's real owner (parity exception,
 		// #5022).
-		if h.siege != nil && h.auction == nil {
-			hs.restoreSiegeDateLocked(h, row.EndDate)
+		if h.data.IsSiegable() && h.auction == nil {
+			hs.sieges.restoreDateLocked(h.id(), row.EndDate, ownerOf{hs: hs, h: h})
 		}
 	}
 	for _, b := range bids {
@@ -330,6 +315,7 @@ func (hs *Halls) Start(queue *sim.Queue, bank Bank, notify Notifier, grounds Gro
 	if hs == nil {
 		return
 	}
+	hs.sieges.start(queue, grounds)
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
 	hs.queue, hs.bank, hs.notify, hs.grounds = queue, bank, notify, grounds
@@ -635,8 +621,8 @@ func (hs *Halls) updateLocked(h *hall, credits ...credit) {
 // rowWriteLocked is the write storing h's row as it stands now: every
 // column, or a siegable hall's owner and next siege date alone.
 func (hs *Halls) rowWriteLocked(h *hall) func(context.Context, HallStore) error {
-	if h.siege != nil && h.auction == nil {
-		id, owner, next := h.id(), h.ownerID, h.siege.next
+	if h.data.IsSiegable() && h.auction == nil {
+		id, owner, next := h.id(), h.ownerID, hs.sieges.date(h.id())
 		return func(ctx context.Context, st HallStore) error {
 			return st.UpdateSiegableHall(ctx, id, owner, next)
 		}

@@ -303,7 +303,7 @@ func (hs *Halls) Bid(hallID int32, cl *clan.Clan, name string, amount int) BidRe
 	switch {
 	case info.Level < 2:
 		return BidClanTooLow
-	case info.HallID > 0 || !h.listedLocked() || hs.nowLocked() < info.DissolvingExpiry || hs.attackingLocked(cl.ID()):
+	case info.HallID > 0 || !h.listedLocked() || hs.nowLocked() < info.DissolvingExpiry || hs.sieges.attacking(cl.ID()):
 		return BidNotAllowed
 	case hs.bidAt[cl.ID()] != 0 && hs.bidAt[cl.ID()] != hallID:
 		return BidElsewhere
