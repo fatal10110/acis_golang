@@ -1,4 +1,4 @@
-package manager
+package doors
 
 import "github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 

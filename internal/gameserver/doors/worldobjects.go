@@ -1,4 +1,4 @@
-package manager
+package doors
 
 import (
 	"errors"
@@ -21,6 +21,12 @@ import (
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 	"github.com/rs/zerolog"
 )
+
+// idAllocator hands out unique object ids, one for each door and static
+// object spawned.
+type idAllocator interface {
+	NextID() (int32, error)
+}
 
 // WorldObjects owns the always-spawned doors and static objects loaded at boot.
 type WorldObjects struct {
@@ -57,7 +63,7 @@ type WorldObjects struct {
 	// the rest of the world (geodata, broadcasts, the auto timer) is queued
 	// in doorEffects and run once it is released. Only the regeneration
 	// schedule is kept under it, being part of the decision. Take it with
-	// lockDoors and release it with unlockDoors (door_apply.go).
+	// lockDoors and release it with unlockDoors (apply.go).
 	doorMu sync.Mutex
 	// doorEffects are the effects decided and not yet run, in decision
 	// order. Guarded by doorMu.
@@ -559,7 +565,7 @@ func (w *WorldObjects) newDoors(doors *door.Table) (*doorSet, error) {
 		obj, err := w.newDoor(tmpl)
 		if err != nil {
 			if errors.Is(err, door.ErrEmptyFootprint) || errors.Is(err, dynamic.ErrDegenerateFootprint) {
-				w.log.Warn().Err(err).Int("door", tmpl.ID).Msg("data/manager: skipping door with degenerate footprint")
+				w.log.Warn().Err(err).Int("door", tmpl.ID).Msg("doors: skipping door with degenerate footprint")
 				continue
 			}
 			return nil, err

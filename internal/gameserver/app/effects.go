@@ -92,7 +92,7 @@ func (e *NpcRespawnEffects) SetHook(f func(slot task.SlotID)) {
 
 // DoorTimerEffects applies one door's scheduled auto open/close change once
 // its deadline elapses. Like NpcRespawnEffects, its real resolution
-// (manager.WorldObjects.SetDoorOpen) is wired in after construction, since
+// (doors.WorldObjects.SetDoorOpen) is wired in after construction, since
 // WorldObjects itself needs *task.Door to schedule door timers in the first
 // place.
 type DoorTimerEffects struct {

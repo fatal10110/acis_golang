@@ -67,6 +67,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/objectids"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
@@ -1208,14 +1209,14 @@ type Server struct {
 	Water            *task.Water // set by WithWater; nil otherwise
 	BuyListStock     *merchant.Stock
 	BuyListRows      *gamesql.BuyListStore
-	WorldObjects     *gamemanager.WorldObjects // doors spawned by WithDoors; nil otherwise
-	doors            *doorHarness              // geodata and regeneration of WithDoors' doors
-	Boats            *boat.Fleet               // boats sailing WithBoats' itineraries; empty otherwise
-	Derby            *derby.Track              // race track of WithDerbyTrack; nil otherwise
-	NpcSpawns        *gamemanager.Npcs         // live NPC population of WithNpcSpawns; nil otherwise
-	NpcRespawns      *task.Respawn             // respawn timers of NpcSpawns; they never fire on their own
-	HTML             *datacache.HTML           // the HTML pages the link reads
-	Relations        *relation.Manager         // friend and block lists the link was wired with
+	WorldObjects     *doors.WorldObjects // doors spawned by WithDoors; nil otherwise
+	doors            *doorHarness        // geodata and regeneration of WithDoors' doors
+	Boats            *boat.Fleet         // boats sailing WithBoats' itineraries; empty otherwise
+	Derby            *derby.Track        // race track of WithDerbyTrack; nil otherwise
+	NpcSpawns        *gamemanager.Npcs   // live NPC population of WithNpcSpawns; nil otherwise
+	NpcRespawns      *task.Respawn       // respawn timers of NpcSpawns; they never fire on their own
+	HTML             *datacache.HTML     // the HTML pages the link reads
+	Relations        *relation.Manager   // friend and block lists the link was wired with
 	relationRows     *gamesql.RelationStore
 	Petitions        *petition.Manager // petitions the link was wired with
 	petitionRows     *gamesql.PetitionStore
@@ -2309,7 +2310,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	clock := graph.GameClock
 	shadowItems := graph.ShadowItems
 	templates := graph.Data.Players
-	var worldObjects *gamemanager.WorldObjects
+	var worldObjects *doors.WorldObjects
 	var doors *doorHarness
 	if len(o.doors) > 0 {
 		doors = &doorHarness{geo: graph.Data.Geo, clock: taskClocks.doorRegen, timerClock: taskClocks.doorTimers, timers: graph.DoorTimers, regen: graph.DoorRegen}

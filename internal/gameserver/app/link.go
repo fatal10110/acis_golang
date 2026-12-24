@@ -16,6 +16,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
@@ -81,7 +82,7 @@ type LinkDeps struct {
 	Skills           *skillstate.Persistence
 	Spellbooks       skill.BookPolicy
 	State            *world.State
-	WorldObjects     *manager.WorldObjects
+	WorldObjects     *doors.WorldObjects
 	IDs              *idfactory.Allocator
 	Ground           *task.GroundItems
 	AttackStance     *task.AttackStance
@@ -337,7 +338,7 @@ func ManorConfig(settings ManorSettings, data *Data) network.ManorConfig {
 
 // NewGameClientLink builds the game client link from cfg, and points the
 // effects' shadow item expiry and the world objects' regeneration at it.
-func NewGameClientLink(cfg network.GameClientLinkConfig, effects *network.TaskEffects, objs *manager.WorldObjects) (*network.GameClientLink, error) {
+func NewGameClientLink(cfg network.GameClientLinkConfig, effects *network.TaskEffects, objs *doors.WorldObjects) (*network.GameClientLink, error) {
 	link, err := network.NewGameClientLink(cfg)
 	if err != nil {
 		return nil, err

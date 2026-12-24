@@ -23,6 +23,7 @@ import (
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
@@ -161,7 +162,7 @@ type graphValues struct {
 
 	Clans         *clan.Service
 	Castles       *castle.Manager
-	WorldObjects  *gamemanager.WorldObjects
+	WorldObjects  *doors.WorldObjects
 	Boats         *boat.Fleet
 	HallFunctions *clanhall.Functions
 	Halls         *clanhall.Halls

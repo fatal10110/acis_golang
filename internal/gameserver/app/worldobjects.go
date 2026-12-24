@@ -6,7 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/boat"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -24,12 +24,12 @@ var worldObjects = fx.Provide(
 
 // NewWorldObjects spawns every door and static object template into state,
 // applying closed doors to geodata immediately, and wires the door-timer
-// task's late-bound hook to them: manager.WorldObjects needs *task.Door to
+// task's late-bound hook to them: doors.WorldObjects needs *task.Door to
 // schedule timers with, so that task's own effects can only point back at
 // WorldObjects after it exists. The doors' defences read the Seal of Strife
 // from sevenSigns.
-func NewWorldObjects(data *Data, ids ObjectIDs, state *world.State, doorTimers *task.Door, doorHooks *DoorTimerEffects, doorRegen *task.DoorRegen, sevenSigns *sevensigns.State, log zerolog.Logger) (*manager.WorldObjects, error) {
-	objs, err := manager.NewWorldObjects(data.Doors, data.Statics, ids, data.Geo, state, doorTimers, doorRegen, network.DoorSinks(state), log)
+func NewWorldObjects(data *Data, ids ObjectIDs, state *world.State, doorTimers *task.Door, doorHooks *DoorTimerEffects, doorRegen *task.DoorRegen, sevenSigns *sevensigns.State, log zerolog.Logger) (*doors.WorldObjects, error) {
+	objs, err := doors.NewWorldObjects(data.Doors, data.Statics, ids, data.Geo, state, doorTimers, doorRegen, network.DoorSinks(state), log)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func NewWorldObjects(data *Data, ids ObjectIDs, state *world.State, doorTimers *
 
 // NewCastleDoors hands the castles the doors standing in the world, which
 // their gate upgrades reach.
-func NewCastleDoors(doors *manager.WorldObjects) castle.Doors { return doors }
+func NewCastleDoors(doors *doors.WorldObjects) castle.Doors { return doors }
 
 // BoatRoutes are the itineraries the boats sail from boot; none with boats
 // turned off.
