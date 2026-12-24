@@ -5,6 +5,11 @@ import (
 	"strings"
 )
 
+// Pages resolves a datapack HTML page by its data/html path.
+type Pages interface {
+	Get(path string) (string, bool)
+}
+
 // soldPageDirs are the page folders of the types that buy items from
 // players and thank them with a <npcId>-sold.htm page: every merchant-type
 // NPC. A mercenary manager buys too but has no such page.
@@ -37,13 +42,4 @@ func (f *Folk) SoldPage(pages Pages) (string, bool) {
 		return "", false
 	}
 	return strings.ReplaceAll(page, "%objectId%", strconv.Itoa(int(f.ObjectID()))), true
-}
-
-// firstToken is command's first space-separated word.
-func firstToken(command string) string {
-	command = strings.TrimLeft(command, " ")
-	if i := strings.IndexByte(command, ' '); i >= 0 {
-		return command[:i]
-	}
-	return command
 }

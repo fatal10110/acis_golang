@@ -35,8 +35,8 @@ var arenaManagers = map[int]bool{
 	31226: true, // Arena Director
 }
 
-// arenaManager reports whether npcID is one of the arenaManagers.
-func arenaManager(npcID int) bool { return arenaManagers[npcID] }
+// ArenaManager reports whether npcID is an arena manager that restores CP.
+func ArenaManager(npcID int) bool { return arenaManagers[npcID] }
 
 // CPRecovery takes the fee from talker, then has f cast its CP restore on
 // talker on its next AI tick.

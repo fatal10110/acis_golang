@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import "testing"
 
@@ -9,7 +9,7 @@ import "testing"
 // refused.
 func TestFolkLinkCountsUTF16Units(t *testing.T) {
 	t.Parallel()
-	merchant := digitsFolk(t, "Merchant", 30001)
+	merchant := newSpeaker(t, "Merchant", 30001)
 	for _, tc := range []struct {
 		name    string
 		command string
@@ -30,29 +30,29 @@ func TestFolkLinkCountsUTF16Units(t *testing.T) {
 	}
 }
 
-// TestParseDialogCommand pins the generic dialog commands every NPC that
+// TestParseGeneric pins the generic dialog commands every NPC that
 // talks shares: TerritoryStatus in any case, Quest[ <name>], Chat <n> with
 // page 0 for a missing or unparsable n, and Link <path>.
-func TestParseDialogCommand(t *testing.T) {
+func TestParseGeneric(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		command string
-		want    DialogReply
+		want    GenericReply
 	}{
-		{"territorystatus", DialogReply{Command: DialogTerritoryStatus}},
-		{"TerritoryStatus 1", DialogReply{Command: DialogOther}},
-		{"Quest", DialogReply{Command: DialogQuest}},
-		{"Quest Q00001_LettersOfLove", DialogReply{Command: DialogQuest}},
-		{"Chat 3", DialogReply{Command: DialogChat, Val: 3}},
-		{"Chat", DialogReply{Command: DialogChat}},
-		{"Chat x", DialogReply{Command: DialogChat}},
-		{"Linkéfoo.htm", DialogReply{Command: DialogLink, Path: "data/html/foo.htm"}},
-		{"Link", DialogReply{Command: DialogAborted}},
-		{"Link a/../b", DialogReply{Command: DialogRefused}},
-		{"Loto 1", DialogReply{Command: DialogOther}},
+		{"territorystatus", GenericReply{Command: GenericTerritoryStatus}},
+		{"TerritoryStatus 1", GenericReply{Command: GenericOther}},
+		{"Quest", GenericReply{Command: GenericQuest}},
+		{"Quest Q00001_LettersOfLove", GenericReply{Command: GenericQuest}},
+		{"Chat 3", GenericReply{Command: GenericChat, Val: 3}},
+		{"Chat", GenericReply{Command: GenericChat}},
+		{"Chat x", GenericReply{Command: GenericChat}},
+		{"Linkéfoo.htm", GenericReply{Command: GenericLink, Path: "data/html/foo.htm"}},
+		{"Link", GenericReply{Command: GenericAborted}},
+		{"Link a/../b", GenericReply{Command: GenericRefused}},
+		{"Loto 1", GenericReply{Command: GenericOther}},
 	} {
-		if got := ParseDialogCommand(tc.command); got != tc.want {
-			t.Errorf("ParseDialogCommand(%q) = %+v, want %+v", tc.command, got, tc.want)
+		if got := ParseGeneric(tc.command); got != tc.want {
+			t.Errorf("ParseGeneric(%q) = %+v, want %+v", tc.command, got, tc.want)
 		}
 	}
 }

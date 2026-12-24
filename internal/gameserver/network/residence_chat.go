@@ -4,6 +4,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	hallmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
@@ -50,8 +51,8 @@ func (l *GameClientLink) npcResidence(inst *npc.Instance) (*castle.Castle, *hall
 // residenceTalk is what live sees of the residence f serves, as its chat
 // window and its gates read it. The clan privileges are not copied into it:
 // each gate asks the clan when it judges.
-func (l *GameClientLink) residenceTalk(live *livePlayer, f *npc.Folk) npc.ResidenceTalk {
-	var r npc.ResidenceTalk
+func (l *GameClientLink) residenceTalk(live *livePlayer, f *npc.Folk) dialog.ResidenceTalk {
+	var r dialog.ResidenceTalk
 	c, h := l.npcResidence(f.Instance)
 	switch {
 	case c != nil:

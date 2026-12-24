@@ -2,7 +2,6 @@ package festival
 
 import (
 	"context"
-	"strconv"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -57,13 +56,8 @@ func (m *Manager) signupRefusal(g Guide, t GuideTalker) (GuideReply, bool) {
 // signup is refused as page 1's check refuses it; a stone of no other
 // color, or too few of them, reads as not enough items. A stone that is
 // not a number stops the handling.
-func (m *Manager) signUp(g Guide, t GuideTalker, command string) GuideReply {
-	arg, ok := commandTail(command, 11)
-	if !ok {
-		return GuideReply{Aborted: true}
-	}
-	stone, err := strconv.Atoi(arg)
-	if err != nil {
+func (m *Manager) signUp(g Guide, t GuideTalker, cmd GuideCommand) GuideReply {
+	if cmd.BadStone {
 		return GuideReply{Aborted: true}
 	}
 	if reply, refused := m.signupRefusal(g, t); refused {
@@ -71,7 +65,7 @@ func (m *Manager) signUp(g Guide, t GuideTalker, command string) GuideReply {
 	}
 	var stoneID int32
 	var needed, bonus int
-	switch stone {
+	switch cmd.Stone {
 	case int(sevensigns.BlueStoneID):
 		stoneID, needed, bonus = sevensigns.BlueStoneID, g.Blue, blueStoneBonus
 	case int(sevensigns.GreenStoneID):
@@ -89,15 +83,6 @@ func (m *Manager) signUp(g Guide, t GuideTalker, command string) GuideReply {
 	m.status.Bonuses[g.FestivalID] += needed * bonus
 	m.mu.Unlock()
 	return m.chatWindow(g, 2, "e", false)
-}
-
-// commandTail returns command from byte from on; ok is false when command
-// is shorter.
-func commandTail(command string, from int) (string, bool) {
-	if len(command) < from {
-		return "", false
-	}
-	return command[from:], true
 }
 
 // registerScore answers "Festival 3": the leader of a party that ran g's

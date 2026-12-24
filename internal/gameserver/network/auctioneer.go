@@ -578,7 +578,7 @@ func auctionRemaining(ms int64) string {
 // sendAuctioneerChat opens auctioneer f's chat window on live.
 func (l *GameClientLink) sendAuctioneerChat(live *livePlayer, f *npc.Folk) {
 	pages := l.pages()
-	page := f.AuctioneerChat(pages)
+	page := speaker(f).AuctioneerChat(pages)
 	l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 }
 

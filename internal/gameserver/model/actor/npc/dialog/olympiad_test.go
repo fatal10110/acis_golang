@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import "testing"
 
@@ -13,7 +13,7 @@ var olympiadNoble = Talker{Level: 76, Noble: true, ThirdClass: true}
 // not parse, stops the handling; any number is passed on.
 func TestOlympiadNobleCommand(t *testing.T) {
 	t.Parallel()
-	manager := digitsFolk(t, "OlympiadManagerNpc", 31688)
+	manager := newSpeaker(t, "OlympiadManagerNpc", 31688)
 	for _, tc := range []struct {
 		name    string
 		talker  Talker
@@ -65,7 +65,7 @@ func TestOlympiadNobleCommand(t *testing.T) {
 // answers nothing, and a missing or unparsable class stops the handling.
 func TestOlympiadClassRankingCommand(t *testing.T) {
 	t.Parallel()
-	manager := digitsFolk(t, "OlympiadManagerNpc", 31688)
+	manager := newSpeaker(t, "OlympiadManagerNpc", 31688)
 	for _, tc := range []struct {
 		command string
 		want    BypassReply
@@ -93,11 +93,11 @@ func TestOlympiadClassRankingCommand(t *testing.T) {
 // whatever val.
 func TestOlympiadManagerChat(t *testing.T) {
 	t.Parallel()
-	manager := digitsFolk(t, "OlympiadManagerNpc", 31688)
-	monument := digitsFolk(t, "OlympiadManagerNpc", 31690)
+	manager := newSpeaker(t, "OlympiadManagerNpc", 31688)
+	monument := newSpeaker(t, "OlympiadManagerNpc", 31690)
 	for _, tc := range []struct {
 		name    string
-		f       *Folk
+		f       Speaker
 		talker  Talker
 		command string
 		page    string

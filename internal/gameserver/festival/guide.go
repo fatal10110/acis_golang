@@ -70,6 +70,17 @@ type GuideParty struct {
 	Level int
 }
 
+// GuideCommand is a festival guide's or witch's own dialog command:
+// "Festival <Val>", or "FestivalDesc <Val>" when Description is set.
+type GuideCommand struct {
+	Val         int
+	Description bool
+	// Stone is the seal stone item "Festival 2 <stone>" pays in; BadStone is
+	// set when the command names none that is a number.
+	Stone    int
+	BadStone bool
+}
+
 // GuideReply is a guide's answer to one dialog command.
 type GuideReply struct {
 	// Aborted stops the handling outright: nothing is sent.
@@ -105,8 +116,8 @@ func (m *Manager) Description(g Guide, val int) GuideReply {
 	return m.chatWindow(g, val, "", true)
 }
 
-// Command answers "Festival <val>" at g, sent by t to the NPC objectID;
-// command is the whole command:
+// Command answers cmd, "Festival <val>", at g, sent by t to the NPC
+// objectID:
 //   - 0 pays t its share of the accumulated bonus during seal validation
 //     (see distributeBonus) and says whether there was one; any other
 //     period it says bonuses are not paid;
@@ -121,8 +132,8 @@ func (m *Manager) Description(g Guide, val int) GuideReply {
 //   - 9 takes t out of the festival (see leave);
 //   - any other val opens page val, 5 with the festivals' standings and 6
 //     with their accumulated bonuses.
-func (m *Manager) Command(g Guide, t GuideTalker, objectID int32, val int, command string) GuideReply {
-	switch val {
+func (m *Manager) Command(g Guide, t GuideTalker, objectID int32, cmd GuideCommand) GuideReply {
+	switch cmd.Val {
 	case 0:
 		if m.calendar.CurrentPeriod() != sevensigns.SealValidation {
 			return GuideReply{Message: bonusDuringCompetitionText}
@@ -143,7 +154,7 @@ func (m *Manager) Command(g Guide, t GuideTalker, objectID int32, val int, comma
 		}
 		return m.chatWindow(g, 1, "", false)
 	case 2:
-		return m.signUp(g, t, command)
+		return m.signUp(g, t, cmd)
 	case 3:
 		return m.registerScore(g, t)
 	case 4:
@@ -153,7 +164,7 @@ func (m *Manager) Command(g Guide, t GuideTalker, objectID int32, val int, comma
 	case 9:
 		return m.leave(t)
 	}
-	return m.chatWindow(g, val, "", false)
+	return m.chatWindow(g, cmd.Val, "", false)
 }
 
 // chatWindow opens page val, with suffix, of the descriptions or of the

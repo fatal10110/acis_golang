@@ -1,8 +1,10 @@
-package npc
+package dialog
 
 import (
 	"strconv"
 	"strings"
+
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 )
 
 // Pages resolves a datapack HTML page by its data/html path.
@@ -23,20 +25,8 @@ type ChatRules struct {
 	AllowManor bool
 	// Wyvern is the npcs.properties wyvern ride settings the wyvern pages
 	// name.
-	Wyvern WyvernRules
+	Wyvern npc.WyvernRules
 }
-
-// WyvernRules are the npcs.properties wyvern ride settings: the strider
-// level RequiredStriderLevel and the B-grade crystal count
-// RequiredCrystalsNumber a ride asks for.
-type WyvernRules struct {
-	StriderLevel int
-	Crystals     int
-}
-
-// DefaultWyvernRules are the wyvern ride settings npcs.properties reads
-// when it names none: a level 55 strider and 10 crystals.
-func DefaultWyvernRules() WyvernRules { return WyvernRules{StriderLevel: 55, Crystals: 10} }
 
 // ChatOutcome is what an interact with a civilian NPC opens.
 type ChatOutcome int
@@ -90,33 +80,33 @@ func canUseWarehouse(r ChatRules) bool { return r.KarmaCanUseWarehouse }
 // folkChats maps each civilian type with a page-only chat window to where
 // it reads it. A type absent here and from siegeMessengers uses the
 // default page.
-var folkChats = map[InstanceKind]folkChat{
-	KindAdventurer:           {dir: "adventurer_guildsman"},
-	KindClassMaster:          {dir: "mods/classmaster"},
-	KindDungeonGatekeeper:    {dir: "gatekeeper"},
-	KindFisherman:            {dir: "fisherman", pk: canShop},
-	KindGatekeeper:           {dir: "gatekeeper", pk: canUseGK},
-	KindManorManagerNpc:      {dir: "merchant", fixed: "data/html/manormanager/manager.htm", pk: canShop},
-	KindMerchant:             {dir: "merchant", pk: canShop},
-	KindSchemeBuffer:         {dir: "mods/buffer"},
-	KindSymbolMaker:          {fixed: "data/html/symbolmaker/SymbolMaker.htm"},
-	KindTrainer:              {dir: "trainer"},
-	KindVillageMaster:        {dir: "villagemaster"},
-	KindVillageMasterDElf:    {dir: "villagemaster"},
-	KindVillageMasterDwarf:   {dir: "villagemaster"},
-	KindVillageMasterFighter: {dir: "villagemaster"},
-	KindVillageMasterMystic:  {dir: "villagemaster"},
-	KindVillageMasterOrc:     {dir: "villagemaster"},
-	KindVillageMasterPriest:  {dir: "villagemaster"},
-	KindWarehouseKeeper:      {dir: "warehouse", pk: canUseWarehouse},
+var folkChats = map[npc.InstanceKind]folkChat{
+	npc.KindAdventurer:           {dir: "adventurer_guildsman"},
+	npc.KindClassMaster:          {dir: "mods/classmaster"},
+	npc.KindDungeonGatekeeper:    {dir: "gatekeeper"},
+	npc.KindFisherman:            {dir: "fisherman", pk: canShop},
+	npc.KindGatekeeper:           {dir: "gatekeeper", pk: canUseGK},
+	npc.KindManorManagerNpc:      {dir: "merchant", fixed: "data/html/manormanager/manager.htm", pk: canShop},
+	npc.KindMerchant:             {dir: "merchant", pk: canShop},
+	npc.KindSchemeBuffer:         {dir: "mods/buffer"},
+	npc.KindSymbolMaker:          {fixed: "data/html/symbolmaker/SymbolMaker.htm"},
+	npc.KindTrainer:              {dir: "trainer"},
+	npc.KindVillageMaster:        {dir: "villagemaster"},
+	npc.KindVillageMasterDElf:    {dir: "villagemaster"},
+	npc.KindVillageMasterDwarf:   {dir: "villagemaster"},
+	npc.KindVillageMasterFighter: {dir: "villagemaster"},
+	npc.KindVillageMasterMystic:  {dir: "villagemaster"},
+	npc.KindVillageMasterOrc:     {dir: "villagemaster"},
+	npc.KindVillageMasterPriest:  {dir: "villagemaster"},
+	npc.KindWarehouseKeeper:      {dir: "warehouse", pk: canUseWarehouse},
 	// A castle warehouse keeper keeps the warehouse keeper's karma gate;
 	// its chat pages are its castle's, see residenceChatPage.
-	KindCastleWarehouseKeeper: {dir: "warehouse", pk: canUseWarehouse},
+	npc.KindCastleWarehouseKeeper: {dir: "warehouse", pk: canUseWarehouse},
 	// A chamberlain and a wyvern manager answer the commands their own
 	// dialogs leave as a merchant does; their first chat page is their
 	// residence's, see residenceChat.
-	KindCastleChamberlain: {dir: "merchant", pk: canShop},
-	KindWyvernManagerNpc:  {dir: "merchant", pk: canShop},
+	npc.KindCastleChamberlain: {dir: "merchant", pk: canShop},
+	npc.KindWyvernManagerNpc:  {dir: "merchant", pk: canShop},
 }
 
 // siegeMessengers are the civilian types whose chat window the network
@@ -124,8 +114,8 @@ var folkChats = map[InstanceKind]folkChat{
 // serving neither residence opens no page. Their dialog commands are the
 // generic ones, a chat page read from data/html/default as for a type
 // absent from folkChats (#4975).
-var siegeMessengers = map[InstanceKind]struct{}{
-	KindSiegeNpc: {},
+var siegeMessengers = map[npc.InstanceKind]struct{}{
+	npc.KindSiegeNpc: {},
 }
 
 // ChatWindow resolves the first chat page this NPC shows a talker carrying
@@ -135,54 +125,54 @@ var siegeMessengers = map[InstanceKind]struct{}{
 // its page from state, as does an NPC serving a castle or a clan hall; see
 // signsChat and residenceChat. A missing page reads as a "My html
 // is missing" notice naming it.
-func (f *Folk) ChatWindow(pages Pages, rules ChatRules, karma int, state ChatState) (string, ChatOutcome) {
-	kind := hostileKind(f.Instance)
-	if kind == KindWeddingManagerNpc {
+func (s Speaker) ChatWindow(pages Pages, rules ChatRules, karma int, state ChatState) (string, ChatOutcome) {
+	kind := s.kind()
+	if kind == npc.KindWeddingManagerNpc {
 		return "", ChatWedding
 	}
-	if kind == KindAuctioneer {
-		return f.AuctioneerChat(pages), ChatShown
+	if kind == npc.KindAuctioneer {
+		return s.AuctioneerChat(pages), ChatShown
 	}
 	if _, ok := siegeMessengers[kind]; ok {
 		return "", ChatUnported
 	}
-	if page, outcome, ok := f.residenceChat(pages, kind, rules, state); ok {
+	if page, outcome, ok := s.residenceChat(pages, kind, rules, state); ok {
 		return page, outcome
 	}
-	if page, outcome, ok := f.signsChat(pages, kind, state); ok {
+	if page, outcome, ok := s.signsChat(pages, kind, state); ok {
 		return page, outcome
 	}
 	chat := folkChats[kind]
-	if page, refused := f.pkRefusal(pages, chat, rules, karma); refused {
+	if page, refused := s.pkRefusal(pages, chat, rules, karma); refused {
 		return page, ChatKarmaRefused
 	}
-	return f.chatPage(pages, chat, 0), ChatShown
+	return s.chatPage(pages, chat, 0), ChatShown
 }
 
 // AuctioneerChat is an auctioneer's chat window: auction/auction.htm with
 // %objectId%, %npcId% and %npcname% naming this NPC.
-func (f *Folk) AuctioneerChat(pages Pages) string {
-	page := f.page(pages, "data/html/auction/auction.htm")
-	page = strings.ReplaceAll(page, "%npcId%", strconv.Itoa(f.NpcID()))
-	return strings.ReplaceAll(page, "%npcname%", f.CharacterName())
+func (s Speaker) AuctioneerChat(pages Pages) string {
+	page := s.page(pages, "data/html/auction/auction.htm")
+	page = strings.ReplaceAll(page, "%npcId%", strconv.Itoa(s.npcID()))
+	return strings.ReplaceAll(page, "%npcname%", s.inst.Name())
 }
 
 // pkRefusal is the karma gate of chat's type: the refusal page
 // <dir>/<npcId>-pk.htm, when the gate refuses a talker carrying karma and
 // that page exists. The page is sent as is.
-func (f *Folk) pkRefusal(pages Pages, chat folkChat, rules ChatRules, karma int) (string, bool) {
+func (s Speaker) pkRefusal(pages Pages, chat folkChat, rules ChatRules, karma int) (string, bool) {
 	if chat.pk == nil || karma <= 0 || chat.pk(rules) {
 		return "", false
 	}
-	return pages.Get("data/html/" + chat.dir + "/" + strconv.Itoa(f.NpcID()) + "-pk.htm")
+	return pages.Get("data/html/" + chat.dir + "/" + strconv.Itoa(s.npcID()) + "-pk.htm")
 }
 
 // chatPage resolves chat page val of this NPC: <npcId>.htm for 0, else
 // <npcId>-<val>.htm, in its type's folder. A type without a folder reads
 // data/html/default and falls back to npcdefault.htm when the page is not
 // there.
-func (f *Folk) chatPage(pages Pages, chat folkChat, val int) string {
-	name := strconv.Itoa(f.NpcID())
+func (s Speaker) chatPage(pages Pages, chat folkChat, val int) string {
+	name := strconv.Itoa(s.npcID())
 	if val != 0 {
 		name += "-" + strconv.Itoa(val)
 	}
@@ -197,15 +187,15 @@ func (f *Folk) chatPage(pages Pages, chat folkChat, val int) string {
 			path = "data/html/npcdefault.htm"
 		}
 	}
-	return f.page(pages, path)
+	return s.page(pages, path)
 }
 
 // page reads path with %objectId% naming this NPC; a missing page reads as
 // a "My html is missing" notice naming it.
-func (f *Folk) page(pages Pages, path string) string {
+func (s Speaker) page(pages Pages, path string) string {
 	page, ok := pages.Get(path)
 	if !ok {
 		page = "<html><body>My html is missing:<br>" + path + "</body></html>"
 	}
-	return strings.ReplaceAll(page, "%objectId%", strconv.Itoa(int(f.ObjectID())))
+	return strings.ReplaceAll(page, "%objectId%", strconv.Itoa(int(s.objectID())))
 }
