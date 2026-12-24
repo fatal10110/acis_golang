@@ -23,13 +23,7 @@ func resolveAIInt(spawn, tmpl AIParams, name string, def int32) int32 {
 	return v
 }
 
-// resolveAIString reads name from spawn first and tmpl second, falling
-// back to def.
-func resolveAIString(spawn, tmpl AIParams, name, def string) string {
-	return spawn.String(name, tmpl.String(name, def))
-}
-
-// resolveAISkill reads name, resolved as resolveAIString does, as an
+// resolveAISkill reads name, from spawn first and tmpl second, as an
 // "id-level" skill reference. ok is false when neither set holds name. A
 // value with fewer than two '-'-separated fields, or a field that is not
 // an int, is an error. Fields past the second are ignored. The parsed

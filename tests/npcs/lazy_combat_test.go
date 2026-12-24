@@ -193,7 +193,7 @@ func TestColdHostileFirstHitsFromTwoAttackers(t *testing.T) {
 			if got, want := target.AI().Threats().Hate(attacker), reference.AI().Threats().Hate(attacker); got != want {
 				t.Fatalf("target %d: threat hate of %d = %v, want %v as one attacker after the other leaves", i, attacker.ObjectID(), got, want)
 			}
-			if got, want := target.AI().Hates().Hate(attacker), reference.AI().Hates().Hate(attacker); got != want {
+			if got, want := gameservertest.HateOf(target.AI().Hates(), attacker), gameservertest.HateOf(reference.AI().Hates(), attacker); got != want {
 				t.Fatalf("target %d: skill hate of %d = %v, want %v", i, attacker.ObjectID(), got, want)
 			}
 		}

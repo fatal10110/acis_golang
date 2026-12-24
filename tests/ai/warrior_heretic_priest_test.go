@@ -475,8 +475,8 @@ func TestHereticPriestWalksHomeFromOutside(t *testing.T) {
 			d, ok := desire(h, actorai.IntentionMoveTo)
 			homeward := ok && d.Action.(actorai.MoveToAction).Location.X == home.X && d.Action.(actorai.MoveToAction).Location.Y == home.Y
 			if hold {
-				if heard || h.AI().Hates().Hate(w.player) != 100 || (homeward && d.Weight != 30) {
-					t.Fatalf("held priest outside: heard 10035 %v, hate %v, move %+v (%v); want nothing changed", heard, h.AI().Hates().Hate(w.player), d, ok)
+				if heard || gameservertest.HateOf(h.AI().Hates(), w.player) != 100 || (homeward && d.Weight != 30) {
+					t.Fatalf("held priest outside: heard 10035 %v, hate %v, move %+v (%v); want nothing changed", heard, gameservertest.HateOf(h.AI().Hates(), w.player), d, ok)
 				}
 				return
 			}

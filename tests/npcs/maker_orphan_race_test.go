@@ -104,7 +104,7 @@ func TestMakerRespawnArmedAfterAnotherCallersDeleteAllBringsNothingBack(t *testi
 	if got, want := probe.take(), []string{"delete alive=0", "deleted alive=0"}; !slices.Equal(got, want) {
 		t.Fatalf("the boss left: maker hooks = %q, want %q", got, want)
 	}
-	if _, ok := w.srv.NpcSpawns.SlotID("orphan_race#0#0"); ok {
+	if _, ok := w.srv.LookupSlot("orphan_race#0#0"); ok {
 		t.Fatal("the boss left: its slot outlived another caller's DeleteAll")
 	}
 	if w.srv.NpcRespawns.Tracked(bossSlot) {

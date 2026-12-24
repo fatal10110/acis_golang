@@ -103,7 +103,7 @@ func wizardBaseTemplate(id int32, ai npc.AIParams, level int, skills map[npc.Ski
 
 // hateOf returns c's amount in h's hate list, 0 when it is not listed.
 func hateOf(h *npc.Hostile, c attackable.Combatant) float64 {
-	return h.AI().HatesIfBuilt().Hate(c)
+	return gameservertest.HateOf(h.AI().HatesIfBuilt(), c)
 }
 
 // listHate adds amount of h's hate list hate for c, on h's queue.

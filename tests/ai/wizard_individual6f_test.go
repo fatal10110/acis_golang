@@ -437,7 +437,7 @@ func TestWizardHereticPriestSeesAndBindsHealers(t *testing.T) {
 				want[wLongDDID] = i6fCast{me, 1000000, true}
 			}
 			i6fWantCasts(t, "after it saw the character", h, want)
-			if got := h.AI().Hates().Hate(w.player); got <= 0 {
+			if got := gameservertest.HateOf(h.AI().Hates(), w.player); got <= 0 {
 				t.Fatalf("hate after it saw the character = %v, want its default hate", got)
 			}
 		})
@@ -606,7 +606,7 @@ func TestWizardHereticPriestWalksHomeFromOutside(t *testing.T) {
 			heard := slices.Contains(says(frames, n.ObjectID()), "event 10035 0")
 			d, ok := desire(h, actorai.IntentionMoveTo)
 			homeward := ok && d.Action.(actorai.MoveToAction).Location.X == home.X && d.Action.(actorai.MoveToAction).Location.Y == home.Y
-			hate := h.AI().Hates().Hate(w.player)
+			hate := gameservertest.HateOf(h.AI().Hates(), w.player)
 			if hold {
 				if heard || hate != 100 || (homeward && d.Weight != 30) {
 					t.Fatalf("held priest outside: heard 10035 %v, hate %v, move %+v (%v); want nothing changed", heard, hate, d, ok)

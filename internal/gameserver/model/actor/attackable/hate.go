@@ -77,15 +77,6 @@ func (h *HateTable) MostHated() (entry HateEntry, ok bool) {
 	return h.t.mostHated(false)
 }
 
-// Hate returns the owner's hate against target, or 0 if target is not in
-// the table.
-func (h *HateTable) Hate(target Combatant) float64 {
-	if h == nil {
-		return 0
-	}
-	return h.t.hate(target)
-}
-
 // Remove drops target's entry entirely.
 func (h *HateTable) Remove(target Combatant) {
 	if h == nil {

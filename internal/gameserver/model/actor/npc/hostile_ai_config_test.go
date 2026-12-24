@@ -84,7 +84,7 @@ func TestGuardAttackAggroMobGatesMonsterTargets(t *testing.T) {
 			if guard.AutoAttackTargetValid(target, 1000, false) {
 				t.Errorf("default config: guard targets %s, want not", tc.name)
 			}
-			guard.SetAIConfig(AIConfig{MobAggroInPeaceZone: true, GuardAttackAggroMob: true})
+			guard.UseSettings(NewHostileSettings(AIConfig{MobAggroInPeaceZone: true, GuardAttackAggroMob: true}, DefaultRaidMultipliers()))
 			if got := guard.AutoAttackTargetValid(target, 1000, false); got != tc.wantOn {
 				t.Errorf("GuardAttackAggroMob on: guard targets %s = %v, want %v", tc.name, got, tc.wantOn)
 			}
@@ -124,7 +124,7 @@ func TestMobAggroInPeaceZoneGatesPeaceTargets(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			mob := newKindHostile(t, 1, KindMonster, tc.aggroRange)
-			mob.SetAIConfig(AIConfig{MobAggroInPeaceZone: tc.mobAggroPeace})
+			mob.UseSettings(NewHostileSettings(AIConfig{MobAggroInPeaceZone: tc.mobAggroPeace}, DefaultRaidMultipliers()))
 			got := mob.AutoAttackTargetValid(&peaceTarget{inPeace: tc.inPeace}, 1000, tc.allowPeaceful)
 			if got != tc.want {
 				t.Fatalf("AutoAttackTargetValid = %v, want %v", got, tc.want)

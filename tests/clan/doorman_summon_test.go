@@ -105,7 +105,7 @@ func onHostileQueue(t *testing.T, w *clanWorld, h *npc.Hostile, fn func()) {
 // spells (int slot 0) and wants to attack the founder, weight 1000.
 func wantsOwner(t *testing.T, h *npc.Hostile, founder attackable.Combatant) {
 	t.Helper()
-	if got := h.AI().Hates().Hate(founder); got != 200 {
+	if got := gameservertest.HateOf(h.AI().Hates(), founder); got != 200 {
 		t.Fatalf("gatekeeper hate list entry of the summon's owner = %v, want 200", got)
 	}
 	if got := h.Scratch().Int(npc.IntAI0); got != 1 {

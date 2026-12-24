@@ -68,12 +68,6 @@ func (h *Hostile) UseSettings(s *HostileSettings) {
 	h.settings.Store(s)
 }
 
-// SetAIConfig gives h a holder of its own, with the target-selection
-// switches c and the raid multipliers h has now.
-func (h *Hostile) SetAIConfig(c AIConfig) {
-	h.settings.Store(NewHostileSettings(c, h.hostileSettings().Raid()))
-}
-
 // hostileSettings returns the holder h reads its settings from.
 func (h *Hostile) hostileSettings() *HostileSettings {
 	if s := h.settings.Load(); s != nil {

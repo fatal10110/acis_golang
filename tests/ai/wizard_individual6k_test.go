@@ -377,7 +377,7 @@ func TestWizardFiendArcherSelfBuffAggressiveSeesAnNPC(t *testing.T) {
 	mate := w.spawn(t, i6eMateID, 1600, 0)
 
 	var hate float64
-	w.onQueue(t, h, func() { h.LookNeighbor(); hate = h.AI().Hates().Hate(mate) })
+	w.onQueue(t, h, func() { h.LookNeighbor(); hate = gameservertest.HateOf(h.AI().Hates(), mate) })
 	w.srv.Settle(t)
 	i6fWantCasts(t, "seeing an NPC", h, map[modelskill.ID]i6fCast{i6hSelfBuff: {h.ObjectID(), 1000000, false}})
 	if got := i6cAttackWeight(h, mate.ObjectID()); got != 0 {

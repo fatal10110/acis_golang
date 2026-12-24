@@ -185,7 +185,7 @@ func TestMakerRespawnBringsBackTheNPCItsSpawnLetGo(t *testing.T) {
 	w.srv.Settle(t)
 	event("orphan_m", "counts")
 	probe.expect(t, "the respawned boss left", "counts orphan_m alive=-1 21993:0/0/0 21994:0/0/0")
-	if _, ok := w.srv.NpcSpawns.SlotID("orphan_m#0#0"); ok {
+	if _, ok := w.srv.LookupSlot("orphan_m#0#0"); ok {
 		t.Fatal("the respawned boss left: its slot outlived the DeleteAll")
 	}
 	if w.srv.NpcRespawns.Tracked(bossSlot) {

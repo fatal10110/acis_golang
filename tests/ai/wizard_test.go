@@ -158,7 +158,7 @@ func TestWizardCastsItsDDMagicOnItsMostHated(t *testing.T) {
 	w, h := bootWizard(t)
 
 	w.hit(t, h, 10)
-	if got := h.AI().Hates().Hate(w.player); got != 425 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 425 {
 		t.Fatalf("hate list entry of the character after the first hit = %v, want 425", got)
 	}
 	if got := h.AggroHate(w.player); got != 0 {
@@ -173,7 +173,7 @@ func TestWizardCastsItsDDMagicOnItsMostHated(t *testing.T) {
 	}
 
 	w.hit(t, h, 10)
-	if got := h.AI().Hates().Hate(w.player); got != 550 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 550 {
 		t.Fatalf("hate list entry of the character after the second hit = %v, want 550", got)
 	}
 }
@@ -210,7 +210,7 @@ func TestSilencedWizardAnswersItsMostHatedOnceFree(t *testing.T) {
 	if d, ok := desire(h, actorai.IntentionCast); ok {
 		t.Fatalf("wizard still silenced at its 1003 timer wants %+v, want no cast", d)
 	}
-	if got := h.AI().Hates().Hate(w.player); got != 425 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 425 {
 		t.Fatalf("hate list entry while silenced = %v, want 425", got)
 	}
 
@@ -219,7 +219,7 @@ func TestSilencedWizardAnswersItsMostHatedOnceFree(t *testing.T) {
 	if got := script.NPCOf(h).Int(script.SlotIntAI0); got != 0 {
 		t.Fatalf("freed wizard int slot 0 = %d, want 0", got)
 	}
-	if got := h.AI().Hates().Hate(w.player); got != 1675 {
+	if got := gameservertest.HateOf(h.AI().Hates(), w.player); got != 1675 {
 		t.Fatalf("hate list entry after the timer's attacked call = %v, want 425 + 1250", got)
 	}
 	if d, ok := ddCastOn(h, w.player); !ok || d.Weight != 1000000 {
@@ -257,7 +257,7 @@ func TestWizardForgetsWhoWalksAway(t *testing.T) {
 
 			w.srv.Advance(t, 10*time.Second)
 			_, wanted := ddCastOn(h, w.player)
-			listed := h.AI().Hates().Hate(w.player) != 0
+			listed := gameservertest.HateOf(h.AI().Hates(), w.player) != 0
 			if wanted != row.kept || listed != row.kept {
 				t.Fatalf("character %d away: DD magic wanted %v, in the hate list %v; want both %v", row.away, wanted, listed, row.kept)
 			}

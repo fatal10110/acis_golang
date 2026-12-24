@@ -37,18 +37,23 @@ func TestResolveAIInt(t *testing.T) {
 	}
 }
 
-func TestResolveAIString(t *testing.T) {
-	tmpl := AIParams{"Shared": "template", "TemplateOnly": "t"}
-	spawn := AIParams{"Shared": "spawn", "Empty": ""}
-	cases := []struct{ name, def, want string }{
-		{"Shared", "d", "spawn"},
-		{"TemplateOnly", "d", "t"},
-		{"Empty", "d", ""},
-		{"Missing", "d", "d"},
+func TestAIStringParam(t *testing.T) {
+	b := spawnBinding{
+		spawn:    AIParams{"Shared": "spawn", "Empty": ""},
+		template: &Template{AIParams: AIParams{"Shared": "template", "TemplateOnly": "t", "Empty": "x"}},
+	}
+	cases := []struct {
+		name, want string
+		ok         bool
+	}{
+		{"Shared", "spawn", true},
+		{"TemplateOnly", "t", true},
+		{"Empty", "", true},
+		{"Missing", "", false},
 	}
 	for _, c := range cases {
-		if got := resolveAIString(spawn, tmpl, c.name, c.def); got != c.want {
-			t.Errorf("resolveAIString(%q) = %q, want %q", c.name, got, c.want)
+		if got, ok := b.AIStringParam(c.name); got != c.want || ok != c.ok {
+			t.Errorf("AIStringParam(%q) = %q, %v; want %q, %v", c.name, got, ok, c.want, c.ok)
 		}
 	}
 }
