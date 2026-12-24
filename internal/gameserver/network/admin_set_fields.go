@@ -10,7 +10,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -57,7 +56,7 @@ func (l *GameClientLink) adminSetClass(gm, target *livePlayer, value string, has
 				l.setLiveBaseClass(target, classID, tmpl)
 			}
 		}, func() {
-			l.storeLive(target)
+			l.saves.Store(target.forSave())
 			// The store reads the new class's maxima: their changes are
 			// settled and reported here, ahead of the refreshes below.
 			target.SettleMaxima()
@@ -139,36 +138,6 @@ func (l *GameClientLink) adminRespawn(live *livePlayer, change, settle, done fun
 	})
 }
 
-// storeLive saves live's character row, position, subclasses and skill state at once,
-// on its persistence lane, as an autosave does.
-func (l *GameClientLink) storeLive(live *livePlayer) {
-	if l.roster == nil {
-		return
-	}
-	charState := live.saveState()
-	var skillState skillstate.SaveState
-	if l.skills != nil {
-		skillState = l.skills.SaveState(live.Character)
-	}
-	roster, skills, worker, log := l.roster, l.skills, l.persist, l.log
-	if !worker.Enqueue(live.ObjectID(), func() {
-		worker.WriteHeld(charState.ID)
-		ctx, cancel := context.WithTimeout(context.Background(), autosaveSaveTimeout)
-		defer cancel()
-		if err := roster.Save(ctx, charState); err != nil {
-			log.Error().Err(err).Int32("object_id", charState.ID).Msg("admin: store player")
-		}
-		if skills == nil {
-			return
-		}
-		if err := saveSkillState(ctx, worker, skills, charState.ID, skillState); err != nil {
-			log.Error().Err(err).Int32("object_id", charState.ID).Msg("admin: store skill state")
-		}
-	}) {
-		log.Error().Int32("object_id", live.ObjectID()).Msg("admin: store player: persistence closed")
-	}
-}
-
 // adminSetName answers //set name <name>: a selected player is renamed,
 // see adminRenamePlayer; a selected NPC takes the name and the players
 // around it see it; anything else is the wrong target.
@@ -222,7 +191,7 @@ func (t renameTarget) Character() *player.Character { return t.live.Character }
 func (t renameTarget) Do(fn func())                 { onQueue(t.live.Queue(), fn) }
 func (t renameTarget) Leaving() bool                { return t.live.detached() }
 func (t renameTarget) Emit(ev event.Event)          { t.live.Emit(ev) }
-func (t renameTarget) Save()                        { t.live.link.storeLive(t.live) }
+func (t renameTarget) Save()                        { t.live.link.saves.Store(t.live.forSave()) }
 
 // adminNPC resolves obj as an NPC: its instance, whose name and title an
 // admin may change, and its NpcInfo view.

@@ -11,19 +11,23 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
+	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 )
 
 // characters provides the characters of every account, the saves a
-// session's end left held, and the skill state saved with them. The test
-// harness replaces the id source and wraps the roster's store.
+// session's end left held, the skill state saved with them, and what saves
+// the players in the world. The test harness replaces the id source and
+// wraps the roster's store.
 var characters = fx.Provide(
 	NewObjectIDs,
 	NewRosterStore,
 	NewRoster,
 	NewCharacterSaves,
 	NewSkillPersistence,
+	NewPlayerSaves,
 )
 
 // ObjectIDs numbers new characters, their starter items and the other
@@ -61,6 +65,12 @@ func NewSkillPersistence(db *sql.DB, data *Data, gameplay GameplayConfig, worker
 		return nil, err
 	}
 	return skills, nil
+}
+
+// NewPlayerSaves returns what saves the players in the world and those
+// leaving it, with their pets and containers.
+func NewPlayerSaves(roster *roster.Roster, skills *skillstate.Persistence, held *manager.CharacterSaves, pets *gamesql.PetStore, items *task.ItemInstances, worker *persist.Worker, log zerolog.Logger) *playersave.Service {
+	return &playersave.Service{Roster: roster, Skills: skills, Held: held, Pets: pets, Items: items, Lanes: worker, Log: log}
 }
 
 // ConfigureSkillPersistence gives skills the server's settings, its

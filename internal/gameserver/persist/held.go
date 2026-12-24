@@ -3,6 +3,7 @@ package persist
 import (
 	"container/list"
 	"context"
+	"errors"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/commons/scheduler"
@@ -16,6 +17,10 @@ const (
 	// runs. It is short because every owner of the lane waits behind it.
 	heldRetryTimeout = 2 * time.Second
 )
+
+// ErrWritesHeld reports rows left alone because an older write of the same
+// owner has not landed yet (Worker.Holds).
+var ErrWritesHeld = errors.New("older writes are still held")
 
 // heldWrite is one write QueueWrite accepted. Only its lane's goroutine
 // touches tries.

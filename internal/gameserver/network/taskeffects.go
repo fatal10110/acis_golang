@@ -1,7 +1,6 @@
 package network
 
 import (
-	"context"
 	"sync"
 	"time"
 
@@ -11,17 +10,14 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
-	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/wire"
-	"github.com/rs/zerolog"
 )
 
 var (
@@ -32,10 +28,6 @@ var (
 	_ task.ShadowItemEffects = (*TaskEffects)(nil)
 	_ task.AutosaveEffects   = (*TaskEffects)(nil)
 )
-
-// autosaveSaveTimeout bounds one periodic full-stat save; unrelated to and
-// independent from the disconnect-time save budget.
-const autosaveSaveTimeout = 5 * time.Second
 
 // playerZones is a live player's zone membership: the zone.Member every
 // creature keeps, whose ledger the character reads its zones from, plus
@@ -348,14 +340,9 @@ func (a *playerZones) sendCurrentCompass() {
 // The Set* wiring runs once during boot, before any task or listener starts,
 // so the fields it writes are read-only by the time a task reads them.
 type TaskEffects struct {
-	state *world.State
-	log   zerolog.Logger
-
-	expire  func(*livePlayer, *item.Instance)
-	roster  *roster.Roster
-	skills  *skillstate.Persistence
-	pets    petStore
-	persist *persist.Worker
+	state  *world.State
+	expire func(*livePlayer, *item.Instance)
+	saves  *playersave.Service
 }
 
 func NewTaskEffects(state *world.State) *TaskEffects {
@@ -367,17 +354,11 @@ func (e *TaskEffects) SetShadowItemExpiry(expire func(*livePlayer, *item.Instanc
 	e.expire = expire
 }
 
-// SetAutosave connects the periodic autosave task's Save effect to the
-// character and pet persistence, skill-state persistence, the persistence
-// worker its writes run on, and error logger. Autosave is wired after
-// construction (like SetShadowItemExpiry above) since TaskEffects itself is
-// what task.Autosave needs to be built.
-func (e *TaskEffects) SetAutosave(roster *roster.Roster, skills *skillstate.Persistence, pets petStore, worker *persist.Worker, log zerolog.Logger) {
-	e.roster = roster
-	e.skills = skills
-	e.pets = pets
-	e.persist = worker
-	e.log = log
+// SetAutosave connects the periodic autosave task's Save effect to saves.
+// Autosave is wired after construction (like SetShadowItemExpiry above) since
+// TaskEffects itself is what task.Autosave needs to be built.
+func (e *TaskEffects) SetAutosave(saves *playersave.Service) {
+	e.saves = saves
 }
 
 func (e *TaskEffects) GaugeSet(actor task.WaterActor, remaining time.Duration) {
@@ -427,18 +408,15 @@ func drownDamage(maxHP float64, race player.Race, mage bool) float64 {
 	return maxHP * race.BreathMultiplier() * rate
 }
 
-// Save persists actor's full character stats, position, live skill state and
-// active pet on each periodic autosave. The values are copied here and written
-// on the owner's persistence lane.
+// Save saves actor and its active pet on each periodic autosave.
 //
 // A session mid-detach is skipped: detachLivePlayer writes the same columns
-// marking the row offline, and Roster.Save marks it online. Save runs
+// marking the row offline, and an autosave marks it online. Save runs
 // on the player's queue, as detach does, so an autosave job either sits ahead
 // of detach's jobs on the lane or is never enqueued. Its online write
 // therefore cannot land after detach's offline write (#1948).
 func (e *TaskEffects) Save(actor task.AutosaveActor) {
-	roster, skills, pets, worker, log := e.roster, e.skills, e.pets, e.persist, e.log
-	if actor == nil || e.state == nil || roster == nil {
+	if actor == nil || e.state == nil {
 		return
 	}
 	obj, ok := e.state.Player(actor.ObjectID())
@@ -451,35 +429,11 @@ func (e *TaskEffects) Save(actor task.AutosaveActor) {
 		return
 	}
 	sim.AssertOwner(live.Queue())
-	charState := live.saveState()
-	skillState := skills.SaveState(live.Character)
-	var petItemID int32
-	var savePetRow func(context.Context) error
+	var pet *summon.Actor
 	if obj, ok := e.state.Summon(live.ObjectID()); ok {
-		if actor, ok := obj.(*summon.Actor); ok {
-			petItemID, _, savePetRow = savePet(pets, actor, live.Inventory())
-		}
+		pet, _ = obj.(*summon.Actor)
 	}
-
-	worker.Enqueue(live.ObjectID(), func() {
-		worker.WriteHeld(charState.ID)
-		ctx, cancel := context.WithTimeout(context.Background(), autosaveSaveTimeout)
-		defer cancel()
-		if err := roster.Save(ctx, charState); err != nil {
-			log.Error().Err(err).Int32("object_id", charState.ID).Msg("autosave player stats")
-		}
-		if err := saveSkillState(ctx, worker, skills, charState.ID, skillState); err != nil {
-			log.Error().Err(err).Int32("object_id", charState.ID).Msg("autosave player skill state")
-		}
-	})
-	if savePetRow != nil {
-		// The pets row is ordered on its control item's lane, with the
-		// unsummon, logout and rename writes of the same row. Those are held
-		// when they fail, so this one is queued as they are: written on its
-		// own, it would land ahead of an older held one, which then undid it.
-		petLog := log.With().Int32("item_obj_id", petItemID).Logger()
-		persist.RetryWrite(worker, petItemID, petLog, "autosave pet", savePetRow)
-	}
+	e.saves.Autosave(live.forSave(), pet)
 }
 
 func (e *TaskEffects) ManaThreshold(actorID int32, inst *item.Instance, secondsLeft int) {

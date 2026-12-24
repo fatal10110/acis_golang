@@ -156,7 +156,7 @@ func (l *GameClientLink) finishChangePetName(live *livePlayer, name string, take
 	// copy, so running it again leaves the same row; the claim is dropped as
 	// it lands, which ends its runs.
 	pets := l.summoning.store
-	l.queuePetWrite(itemObjectID, "save pet name", func(ctx context.Context) error {
+	l.saves.QueuePetWrite(itemObjectID, "save pet name", func(ctx context.Context) error {
 		if err := pets.Save(ctx, itemObjectID, state); err != nil {
 			return err
 		}

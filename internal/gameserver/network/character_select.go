@@ -101,7 +101,7 @@ func (l *GameClientLink) selectCharacter(ctx context.Context, cs *connState, slo
 	// shortcut. The selection is refused, as for a wait that gave up, since
 	// the session's own saves would then own those rows (#5734).
 	if l.persist.Holds(objectID) {
-		l.log.Error().Err(errWritesHeld).Int32("object_id", objectID).Msg("select character: write held rows")
+		l.log.Error().Err(persist.ErrWritesHeld).Int32("object_id", objectID).Msg("select character: write held rows")
 		return selectionFailed
 	}
 	// A character save an earlier session's end could not land is written

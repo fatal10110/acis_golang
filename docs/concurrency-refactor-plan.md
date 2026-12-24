@@ -197,9 +197,9 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
   snapshots built by the caller (under today's locks now; on the owner queue after Phase 2;
   inventory snapshots under `inv.mu`).
 - Autosave (`network/taskeffects.go:194`), detach (`network/lifecycle.go:35`), pet save
-  (`lifecycle.go:154`), item batching (`task/iteminstances.go`) and `flushItemPersistence` route
-  through it. Detach enqueues the final save then the offline-status write, in order → `saveMu`
-  deleted (closes #2263).
+  (`lifecycle.go:154`), item batching (`task/iteminstances.go`) and
+  `playersave.Service.FlushContainer` route through it. Detach enqueues the final save then the
+  offline-status write, in order → `saveMu` deleted (closes #2263).
 - Shutdown runs through fx stop hooks in reverse invoke order (`cmd/gameserver/main.go`
   `newGameServerAppOptions`): the game listener stops first, closing every connection, whose
   handler detaches its player and waits for that player's saves; then the hooks invoked after
@@ -211,11 +211,12 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
 #### Durability trade (accepted, #2406)
 - **Asynchronous now** (the call returns before the row is written; the job runs on the owner's
   lane): the detach save — characters row (exp, HP/MP/CP, karma, position, death penalty,
-  offline mark) and skill state (active effects, reuse timers) (`network/lifecycle.go`
-  `detachLivePlayer`); the pets row on unsummon, logout and rename (`savePet`, `pet_name.go`); the
-  autosave (`network/taskeffects.go` `Save`); shortcut and character-skill rows; single-item
+  offline mark) and skill state (active effects, reuse timers) (`playersave` `Service.Leave`,
+  called by `network/lifecycle.go` `detachLivePlayer`); the pets row on unsummon, logout
+  (`Service.SavePet`) and rename (`network/pet_name.go`); the autosave (`playersave`
+  `Service.Autosave`); shortcut and character-skill rows; single-item
   writes from enchant, pickup, pet and trade (`applyPersistActions` → `queueItemWrite`); and the
-  container flush (`flushItemPersistence`) plus the item tick's per-owner jobs.
+  container flush (`playersave` `Service.FlushContainer`) plus the item tick's per-owner jobs.
 - **Still inline** on the calling goroutine: the online mark at enter-world
   (`Roster.SaveOnlineRecency`, `network/character_flow.go`), plus login-time reads and
   character create, delete-mark and restore at the selection screen.
@@ -241,12 +242,11 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
     lane so their writes land in the order they were made (a hero election after the nobles save
     queued before it), and a slow service write holds no player's saves or selection.
   - Per-job budgets on the same lanes (each started when the job runs, not when it was queued):
-    - `livePlayerDetachSaveTimeout` = 2 s (`network/lifecycle.go`): detach save, container
-      flush, pets row on unsummon/logout/rename, shortcut rows, and single-item writes
-      (enchant, pickup, pet, trade).
-    - `autosaveSaveTimeout` = 5 s (`network/taskeffects.go`): the autosave's characters row,
-      position and skill state on the player's lane, and the pets row on the collar's lane — the
-      largest budget on a player's lane.
+    - `playersave.LeaveTimeout` = 2 s (`livePlayerDetachSaveTimeout` in `network`): the detach
+      save's characters row, the container flush, and single-item writes (enchant, pickup, pet,
+      trade).
+    - `inGameTimeout` = 5 s (`playersave`): the autosave's characters row, position and skill
+      state on the player's lane.
     - `knownSkillWriteTimeout` = 2 s (`skill/persistence.go`): character_skills rows.
     - `petRestoreTimeout` = 5 s (`network/summon_spawn.go`): the pets-row read a summon cast
       queues on the collar's lane.

@@ -3,26 +3,27 @@ package network
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
 	"time"
 
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
-	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
-const livePlayerDetachSaveTimeout = 2 * time.Second
+// livePlayerDetachSaveTimeout bounds each write of a leaving player, and the
+// single-item writes that share its lane.
+const livePlayerDetachSaveTimeout = playersave.LeaveTimeout
 
 // detachLivePlayer takes live out of the world and enqueues its final saves:
 // the character row with its position and offline mark, and skill state,
@@ -41,7 +42,7 @@ func (l *GameClientLink) detachLivePlayer(live *livePlayer) []int32 {
 	owners := []int32{live.ObjectID()}
 	l.stopLiveActivity(live)
 	canceledTrade := l.closeLiveSessionState(live)
-	l.enqueueLiveCharacterSave(live)
+	l.saveLeavingPlayer(live)
 	l.stopLiveTracking(live)
 	owners = append(owners, l.settleLiveBelongings(live)...)
 	l.dropLiveAttackStance(live)
@@ -112,66 +113,18 @@ func (l *GameClientLink) closeLiveSessionState(live *livePlayer) request.CancelR
 	return canceledTrade
 }
 
-// enqueueLiveCharacterSave enqueues the character row and skill state saves
-// on live's lane. Each is kept until it lands: the row by charSaves, the skill
-// state, which replaces the class's rows with a copy taken here, by the lane
-// (persist.RetryWrite).
-func (l *GameClientLink) enqueueLiveCharacterSave(live *livePlayer) {
-	if l.roster == nil && l.skills == nil {
-		return
+// saveLeavingPlayer queues the last saves of live's character row and skill
+// state.
+func (l *GameClientLink) saveLeavingPlayer(live *livePlayer) {
+	leaving := playersave.Departure{
+		Player:      live.forSave(),
+		LeaveAccess: func(st *player.SaveState) { l.access.LeaveState(live, st) },
 	}
-	roster, skills, held, log := l.roster, l.skills, l.charSaves, l.log
-	character := live.Character
-	charState := live.characterSaveState()
-	l.access.LeaveState(live, &charState)
 	if at, ok := l.festivalDeparture(live); ok {
-		charState.Location = at
+		leaving.At = &at
 	}
-	skillState := skills.SaveState(character)
-	worker := l.persist
-	if roster != nil {
-		worker.Enqueue(live.ObjectID(), func() {
-			// The session's writes still held go first: the save keeps the
-			// title and clan penalties of a row whose clan is not stored yet.
-			worker.WriteHeld(charState.ID)
-			// The budget starts when the job runs rather than when it was
-			// queued.
-			ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-			defer cancel()
-			// A row that does not land is held and written again rather
-			// than dropped (parity exception #4674): the next selection of
-			// the character writes it before reading the row, and until
-			// then the retry tick does.
-			if err := roster.SaveOffline(ctx, charState); err != nil {
-				held.Keep(charState)
-				log.Error().Err(err).Int32("object_id", charState.ID).Msg("save player; held for retry")
-			} else {
-				held.Written(charState.ID)
-			}
-		})
-	}
-	if skills != nil {
-		l.holdRowWrite(live.ObjectID(), "save player skill state", func(ctx context.Context, _ int32) error {
-			return skills.Save(ctx, skillState)
-		})
-	}
+	l.saves.Leave(leaving)
 }
-
-// saveSkillState writes st, taken with a full save of ownerID, from that
-// save's job on ownerID's lane, after the writes held for ownerID were run
-// again. While one of them still fails nothing is written: it may be an older
-// copy of the same rows, which would then land over this one. A later save
-// stores the state, the logout's behind whatever is held.
-func saveSkillState(ctx context.Context, worker *persist.Worker, skills *skillstate.Persistence, ownerID int32, st skillstate.SaveState) error {
-	if worker.Holds(ownerID) {
-		return errWritesHeld
-	}
-	return skills.Save(ctx, st)
-}
-
-// errWritesHeld reports rows left alone because an older write of the same
-// owner has not landed yet.
-var errWritesHeld = errors.New("older writes are still held")
 
 // stopLiveTracking takes live off the boat it rides and out of the tasks
 // and zones that track it.
@@ -224,10 +177,7 @@ func (l *GameClientLink) settleLiveBelongings(live *livePlayer) []int32 {
 			}
 		}
 	}
-	if inv := live.Character.Inventory(); inv != nil {
-		l.flushItemPersistence(inv)
-	}
-	owners := l.releaseStorage(live)
+	owners := l.saves.FlushBelongings(live.takeBelongings())
 	l.gms.Remove(live)
 	if l.world != nil {
 		l.world.Despawn(live)
@@ -357,7 +307,7 @@ func (l *GameClientLink) settlePurge(ctx context.Context, objectID int32) error 
 	defer cancel()
 	err := l.persist.Flush(ctx, owners...)
 	if err == nil && slices.ContainsFunc(owners, l.persist.Holds) {
-		err = errWritesHeld
+		err = persist.ErrWritesHeld
 	}
 	if err != nil {
 		l.log.Error().Err(err).Int32("object_id", objectID).Msg("purge character postponed")
@@ -366,54 +316,14 @@ func (l *GameClientLink) settlePurge(ctx context.Context, objectID int32) error 
 	return nil
 }
 
-// savePet queues actor's pets-row write on its control item's lane. Every
-// write of one pets row is keyed by that item, not by the player holding it,
-// so writes stay ordered when the collar changes hands. A write that fails is
-// held until it lands (persist.RetryWrite), and every other write of the row
-// is queued the same way, so none lands ahead of an older one. The state is a
-// copy and the write replaces the whole row, so running it again leaves the
-// same row.
+// savePet queues the pets-row write of a pet leaving the world, and has a
+// summon restore from the copy until it lands (queuedPets).
 func (l *GameClientLink) savePet(actor *summon.Actor, ownerInv *itemcontainer.Inventory) {
-	itemObjectID, state, write := savePet(l.summoning.store, actor, ownerInv)
-	if write == nil {
-		return
-	}
-	seq := l.summoning.queued.add(itemObjectID, state)
-	l.queuePetWrite(itemObjectID, "save pet", func(ctx context.Context) error {
-		if err := write(ctx); err != nil {
-			return err
-		}
-		l.summoning.queued.written(itemObjectID, seq)
-		return nil
+	queued := &l.summoning.queued
+	l.saves.SavePet(actor, ownerInv, func(itemObjectID int32, state petmodel.State) func() {
+		seq := queued.add(itemObjectID, state)
+		return func() { queued.written(itemObjectID, seq) }
 	})
-}
-
-// queuePetWrite queues write, a write of itemObjectID's pets row, on that
-// item's lane, where it is held until it lands.
-func (l *GameClientLink) queuePetWrite(itemObjectID int32, msg string, write func(context.Context) error) {
-	log := l.log.With().Int32("item_obj_id", itemObjectID).Logger()
-	persist.RetryWrite(l.persist, itemObjectID, log, msg, write)
-}
-
-// savePet copies actor's pets-row state, syncs the control item's enchant to
-// the pet's level, and returns the copied state with the write for that row,
-// or a nil write when there is nothing to save. The control item's enchant is
-// the pet's displayed level; it is set whether or not the row write later
-// succeeds.
-func savePet(store petStore, actor *summon.Actor, ownerInv *itemcontainer.Inventory) (int32, petmodel.State, func(context.Context) error) {
-	if store == nil {
-		return 0, petmodel.State{}, nil
-	}
-	itemObjectID, state, ok := actor.PetState()
-	if !ok {
-		return 0, petmodel.State{}, nil
-	}
-	if ownerInv != nil {
-		ownerInv.SetEnchantLevel(ownerInv.ItemByObjectID(itemObjectID), state.Level)
-	}
-	return itemObjectID, state, func(ctx context.Context) error {
-		return store.Save(ctx, itemObjectID, state)
-	}
 }
 
 // queuedPets remembers, per control item, what the pets-row writes a departed
@@ -578,58 +488,6 @@ func (l *GameClientLink) dropPetItem(actor *summon.Actor, inv *itemcontainer.Inv
 // petOverflowDropOffset bounds how far, on each axis, a returning pet's item
 // the owner has no room for lands from the pet.
 const petOverflowDropOffset = 70
-
-// flushItemPersistence releases inv's persistence dependency, so its items stop
-// scheduling with the lazy persistence task, and writes their state on the
-// owner's persistence lane: a container that goes away drops out
-// of the pending set and is saved at once, rather than leaving rows for a
-// tick that will never see the container again. The items are read when the
-// job runs, so a change made before it — such as a pet save's control item
-// enchant — is included.
-//
-// The items leave the pending set only once the write has actually
-// succeeded. UpdateItems writes the whole container as one atomic flush, so
-// a deadline expiring partway through leaves none of it written; keeping
-// the container pending hands all of it to the next tick, or to the
-// shutdown flush, instead of dropping it on the floor. Nothing writes these
-// instances after this job, so a failure also abandons the bound rows they
-// hold (task.ItemInstances.FlushReleased): every item must already be in inv,
-// and stay there, when the job runs.
-//
-// So a pending entry here means "this item's write has not landed yet", not
-// "this item left its container" — the entry carries the container's final
-// state and the item is still the owner's. The login side reads it that way:
-// restoreItemRows (character_flow.go) does not drop a row just for being
-// pending, it asks the entry's own state whether the item is still owned and
-// restores it from that state when it is. The two sites have to keep
-// agreeing about what an entry means; changing the rule here without
-// changing it there turns a failed logout write into a missing inventory.
-func (l *GameClientLink) flushItemPersistence(inv persistedContainer) {
-	inv.ReleasePersistence()
-	if l.belongings.itemInstances == nil {
-		return
-	}
-	itemInstances, log := l.belongings.itemInstances, l.log
-	l.persist.Enqueue(inv.OwnerID(), func() {
-		items := inv.Items()
-		if len(items) == 0 {
-			return
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), livePlayerDetachSaveTimeout)
-		defer cancel()
-		if err := itemInstances.FlushReleased(ctx, items); err != nil {
-			log.Error().Err(err).Int32("owner_id", inv.OwnerID()).Msg("save container items")
-		}
-	})
-}
-
-// persistedContainer is an inventory, warehouse or freight whose items a
-// logout writes for the last time.
-type persistedContainer interface {
-	ReleasePersistence()
-	OwnerID() int32
-	Items() []*item.Instance
-}
 
 func (l *GameClientLink) notifyPlayerLogout(account string) {
 	loginLink := l.loginLink()

@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -92,6 +93,12 @@ func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
 		cfg.Clans = clan.NewService(nil, nil, nil, cfg.IDs, clan.DefaultConfig(), nil, cfg.Log)
 	}
 	fillPlayerCollaborators(t, cfg)
+	if cfg.PlayerSaves == nil {
+		cfg.PlayerSaves = &playersave.Service{
+			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
+			Items: cfg.Belongings.ItemInstances, Lanes: cfg.Persist, Log: cfg.Log,
+		}
+	}
 }
 
 // fillPlayerCollaborators gives cfg a stand-in for each service its players

@@ -58,6 +58,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/gameserver/partymatch"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/punish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/rename"
@@ -374,7 +375,9 @@ type GameClientLink struct {
 	persistWait time.Duration
 	// charSaves holds the character saves a session's end could not land,
 	// for a retry; nil drops them, logged.
-	charSaves    *manager.CharacterSaves
+	charSaves *manager.CharacterSaves
+	// saves writes this link's players, their pets and their containers.
+	saves        *playersave.Service
 	queues       Queues
 	restarts     *restart.Table
 	observers    *observer.Table
@@ -639,6 +642,9 @@ type GameClientLinkConfig struct {
 	// CharacterSaves holds the character saves a session's end could not
 	// land and writes them again; nil drops a failed one, logged.
 	CharacterSaves *manager.CharacterSaves
+	// PlayerSaves writes players as they leave, and their departing pets and
+	// containers. Required.
+	PlayerSaves *playersave.Service
 	// Olympiad holds the nobles' Olympiad records. Nil is tolerated
 	// (tests) and holds none.
 	Olympiad *olympiad.Olympiad
@@ -869,6 +875,7 @@ func (cfg *GameClientLinkConfig) missingService() string {
 		{"Announcements", cfg.Announcements == nil},
 		{"Fences", cfg.Fences == nil},
 		{"Clans", cfg.Clans == nil},
+		{"PlayerSaves", cfg.PlayerSaves == nil},
 		{"World", cfg.World == nil},
 		{"Geo", cfg.Geo == nil},
 		{"Zones", cfg.Zones == nil},
@@ -941,6 +948,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		itemWrites:       cfg.ItemWrites,
 		persistWait:      cfg.PersistWait,
 		charSaves:        cfg.CharacterSaves,
+		saves:            cfg.PlayerSaves,
 		queues:           cfg.Queues,
 		restarts:         cfg.Restarts,
 		clanHallData:     cfg.ClanHallData,

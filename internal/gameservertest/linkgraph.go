@@ -184,6 +184,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 		ItemWrites:       itemWrites,
 		PersistWait:      o.persistWait,
 		CharacterSaves:   characterSaves,
+		PlayerSaves:      v.PlayerSaves,
 		Queues:           queues,
 		ShadowItems:      shadowItems,
 		PlayerConfig:     bootPlayerConfig(v.Config, v.Gameplay, o.freight),
@@ -257,7 +258,11 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 	if o.slowStores > 0 {
 		gclConfig.Belongings.Items = slowItemStore{ItemStore: items, delay: o.slowStores}
 		gclConfig.Belongings.Shortcuts = slowShortcutStore{ShortcutStore: shortcuts, delay: o.slowStores}
-		gclConfig.Summoning.Store = slowPetStore{PetStore: petStore, delay: o.slowStores}
+		slowPets := slowPetStore{PetStore: petStore, delay: o.slowStores}
+		gclConfig.Summoning.Store = slowPets
+		saves := *v.PlayerSaves
+		saves.Pets = slowPets
+		gclConfig.PlayerSaves = &saves
 	}
 	if o.petNameLookupErr != nil || o.petNameLookupHold != nil {
 		if o.slowStores > 0 {

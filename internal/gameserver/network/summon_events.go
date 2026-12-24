@@ -507,7 +507,7 @@ func (l *GameClientLink) settleLeftCorpseItems(actor *summon.Actor) {
 	ownerID := actor.OwnerID()
 	l.settleWithLeftOwner(ownerID, func(owner *livePlayer) {
 		l.transferPetInventory(actor, owner.Inventory())
-		l.flushItemPersistence(petInv)
+		l.saves.FlushContainer(petInv)
 	}, func() {
 		// The pet's container stops persisting first, so the items leave
 		// it carrying no writer; the owner's rows are written below. The
@@ -522,8 +522,8 @@ func (l *GameClientLink) settleLeftCorpseItems(actor *summon.Actor) {
 				l.log.Error().Err(err).Int32("object_id", st.ObjectID).Msg("allocate left pet corpse item")
 			}
 		}
-		l.flushItemPersistence(petInv)
-		l.flushItemPersistence(carried)
+		l.saves.FlushContainer(petInv)
+		l.saves.FlushContainer(carried)
 	})
 }
 
@@ -637,7 +637,7 @@ func (l *GameClientLink) destroyDecayedPet(actor *summon.Actor) {
 		return
 	}
 	seq := l.summoning.queued.remove(itemObjectID)
-	l.queuePetWrite(itemObjectID, "delete decayed pet", func(ctx context.Context) error {
+	l.saves.QueuePetWrite(itemObjectID, "delete decayed pet", func(ctx context.Context) error {
 		if err := store.DeleteByItemObjectID(ctx, itemObjectID); err != nil {
 			return err
 		}
@@ -710,7 +710,7 @@ func (l *GameClientLink) storeDepartingPet(actor *summon.Actor) {
 	}
 	l.savePet(actor, departingPetOwnerInventory(actor))
 	if inv := actor.PetInventory(); inv != nil {
-		l.flushItemPersistence(inv)
+		l.saves.FlushContainer(inv)
 	}
 }
 

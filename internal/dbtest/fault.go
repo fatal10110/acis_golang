@@ -214,28 +214,28 @@ func (s faultStmt) Close() error  { return s.inner.Close() }
 func (s faultStmt) NumInput() int { return s.inner.NumInput() }
 
 func (s faultStmt) Exec(args []driver.Value) (driver.Result, error) {
-	if s.fault.armed.Load() || s.fault.nth.hit(s.query) {
+	if s.fault.refuses(s.query) {
 		return nil, ErrFault
 	}
 	return s.inner.Exec(args) //nolint:staticcheck // forwards the legacy entry point database/sql may still call
 }
 
 func (s faultStmt) Query(args []driver.Value) (driver.Rows, error) {
-	if s.fault.armed.Load() || s.fault.nth.hit(s.query) {
+	if s.fault.refuses(s.query) {
 		return nil, ErrFault
 	}
 	return s.inner.Query(args) //nolint:staticcheck // forwards the legacy entry point database/sql may still call
 }
 
 func (s faultStmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
-	if s.fault.armed.Load() || s.fault.nth.hit(s.query) {
+	if s.fault.refuses(s.query) {
 		return nil, ErrFault
 	}
 	return s.inner.ExecContext(ctx, args)
 }
 
 func (s faultStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
-	if s.fault.armed.Load() || s.fault.nth.hit(s.query) {
+	if s.fault.refuses(s.query) {
 		return nil, ErrFault
 	}
 	return s.inner.QueryContext(ctx, args)

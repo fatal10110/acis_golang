@@ -25,6 +25,7 @@ var linkConfigFields = []string{
 	"Multisells", "Templates", "ItemTemplates", "HTML", "Crests", "Skills", "Spellbooks", "SkillTrees",
 	"CursedRuntime", "World", "NPCs", "Doors", "Geo", "GeoBugs", "Zones", "IDs", "Fences", "Effects", "Positions", "GameClock",
 	"SevenSigns", "Festival", "SignsPriest", "Water", "ShadowItems", "Persist", "ItemWrites", "PersistWait", "CharacterSaves",
+	"PlayerSaves",
 	"Olympiad", "Heroes", "RaidPoints", "Queues", "Restarts", "ClanHallData", "CastleData", "Observers", "Levels", "Admin",
 	"PlayerConfig", "DisableRaidCurse", "ShowNPCCrest", "ShowSummonCrest", "Wyvern", "Teleports", "InstantTeleports",
 	"FreeTeleport", "TeleportClock", "Log", "Now", "ReadIdleTimeout", "TradeClock", "Relations", "Characters", "AccessLevels",

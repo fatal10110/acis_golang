@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -37,7 +38,7 @@ func TestAutosaveSaveSkipsDetachingSession(t *testing.T) {
 	state.AddPlayer(live)
 
 	effects := NewTaskEffects(state)
-	effects.SetAutosave(roster, nil, nil, nil, zerolog.Nop())
+	effects.SetAutosave(&playersave.Service{Roster: roster, Log: zerolog.Nop()})
 
 	sim.RunOwned(live.Queue(), func() { effects.Save(live) })
 
@@ -57,7 +58,7 @@ func TestAutosaveSaveRunsForAttachedSession(t *testing.T) {
 	state.AddPlayer(live)
 
 	effects := NewTaskEffects(state)
-	effects.SetAutosave(roster, nil, nil, nil, zerolog.Nop())
+	effects.SetAutosave(&playersave.Service{Roster: roster, Log: zerolog.Nop()})
 
 	sim.RunOwned(live.Queue(), func() { effects.Save(live) })
 
@@ -81,7 +82,7 @@ func TestAutosaveSavePersistsPosition(t *testing.T) {
 	state.AddPlayer(live)
 
 	effects := NewTaskEffects(state)
-	effects.SetAutosave(roster, nil, nil, nil, zerolog.Nop())
+	effects.SetAutosave(&playersave.Service{Roster: roster, Log: zerolog.Nop()})
 
 	sim.RunOwned(live.Queue(), func() { effects.Save(live) })
 
@@ -125,7 +126,7 @@ func TestAutosaveSaveDoesNotOutraceDetachOfflineWrite(t *testing.T) {
 	state.AddPlayer(live)
 
 	effects := NewTaskEffects(state)
-	effects.SetAutosave(roster, nil, nil, worker, zerolog.Nop())
+	effects.SetAutosave(&playersave.Service{Roster: roster, Lanes: worker, Log: zerolog.Nop()})
 	sim.RunOwned(live.Queue(), func() { effects.Save(live) })
 	<-entered // the autosave write is in flight on the lane
 
@@ -214,7 +215,7 @@ func TestAutosaveSaveSkipsANewerSessionOfTheSameCharacter(t *testing.T) {
 	state.AddPlayer(queuedTestLive(t, 46))
 
 	effects := NewTaskEffects(state)
-	effects.SetAutosave(roster, nil, nil, nil, zerolog.Nop())
+	effects.SetAutosave(&playersave.Service{Roster: roster, Log: zerolog.Nop()})
 	sim.RunOwned(stale.Queue(), func() { effects.Save(stale) })
 
 	if got := readAutosaveRow(t, db, 46).online; got != 0 {

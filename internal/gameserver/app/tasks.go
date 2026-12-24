@@ -10,9 +10,8 @@ import (
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
-	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
-	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
@@ -144,8 +143,8 @@ func NewAttackStance(state *world.State, clocks Clocks) (*task.AttackStance, err
 
 // NewAutosave returns the periodic player save, and hands effects what it
 // saves through.
-func NewAutosave(effects *network.TaskEffects, roster *roster.Roster, skills *skillstate.Persistence, pets *gamesql.PetStore, worker *persist.Worker, clocks Clocks, log zerolog.Logger) (*task.Autosave, error) {
-	effects.SetAutosave(roster, skills, pets, worker, log)
+func NewAutosave(effects *network.TaskEffects, saves *playersave.Service, clocks Clocks) (*task.Autosave, error) {
+	effects.SetAutosave(saves)
 	return task.NewAutosave(effects, clocks.Autosave)
 }
 

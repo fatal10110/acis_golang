@@ -23,6 +23,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/punish"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -607,20 +608,13 @@ func (p *livePlayer) clientDetached() bool {
 // hold p as a world player.
 func (p *livePlayer) ClientDetached() bool { return p.clientDetached() }
 
-// saveState copies p's character row for an in-game save, marking a copy
-// taken while p lingers after its connection dropped.
-func (p *livePlayer) saveState() player.SaveState {
-	st := p.characterSaveState()
-	st.ClientDetached = p.clientDetached()
-	return st
-}
-
-// characterSaveState copies p's character row with the access level p
-// plays under.
-func (p *livePlayer) characterSaveState() player.SaveState {
-	st := p.Character.SaveState()
-	st.AccessLevel = p.accessLevel().Level
-	return st
+// forSave is p as a save of it copies it. It runs on p's queue.
+func (p *livePlayer) forSave() playersave.Player {
+	return playersave.Player{
+		Character:      p.Character,
+		AccessLevel:    p.accessLevel().Level,
+		ClientDetached: p.clientDetached(),
+	}
 }
 
 // Departed reports whether p has begun leaving the world, for the party
