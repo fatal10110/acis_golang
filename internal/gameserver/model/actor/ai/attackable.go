@@ -689,11 +689,6 @@ func (a *Attackable) RandomizeHate(valid func(attackable.Combatant) bool, pick f
 	return true
 }
 
-// AddHate records an attacker in the skill-cast hate table.
-func (a *Attackable) AddHate(attacker attackable.Combatant, hate float64) {
-	a.Hates().Add(attacker, hate)
-}
-
 // AddDefaultHate records the default skill-cast hate for an attacker this
 // actor has noticed.
 func (a *Attackable) AddDefaultHate(attacker attackable.Combatant) {

@@ -31,7 +31,7 @@ func TestPlayerTeleportDropsItsThreatInNearbyHostiles(t *testing.T) {
 	if monster.TakeDamage(int(monster.CurrentHP())/2, player) {
 		t.Fatal("player's half-HP hit killed the monster")
 	}
-	monster.AddHate(player, 50)
+	monster.AI().Hates().Add(player, 50)
 	if _, ok := monster.AI().Threats().Get(player); !ok {
 		t.Fatal("player's hit left no threat entry")
 	}
@@ -74,7 +74,7 @@ func TestNPCTeleportDropsItsThreatInNearbyHostiles(t *testing.T) {
 	guard := srv.SpawnHostileNPCKindAt(t, "Guard", location.Location{X: hostileX + 90, Y: hostileY, Z: hostileZ})
 
 	guard.AddDamageHate(monster, 10, 10)
-	guard.AddHate(monster, 50)
+	guard.AI().Hates().Add(monster, 50)
 	if _, ok := guard.AI().Threats().Get(monster); !ok {
 		t.Fatal("guard recorded no threat for the monster")
 	}

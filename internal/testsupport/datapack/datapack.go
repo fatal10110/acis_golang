@@ -5,7 +5,6 @@ package datapack
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -30,23 +29,15 @@ const geodataEnv = "ACIS_GEODATA_DIR"
 var geodataDir = filepath.Join("data", "geodata")
 
 // Find returns the aCis_datapack directory, or false when none is checked
-// out. It searches the module root and every ancestor, so the repository's
-// own copy wins over a full checkout further up. Resolution is relative to
-// this source file, not the working directory `go test` runs in.
+// out. It searches the working directory and every ancestor: `go test` runs a
+// package's tests in its directory, so that covers the module root, and the
+// repository's own copy wins over a full checkout further up.
 func Find() (string, bool) {
-	start, ok := sourceDir()
-	if !ok {
+	start, err := os.Getwd()
+	if err != nil {
 		return "", false
 	}
 	return findFrom(start, "aCis_datapack", "")
-}
-
-func sourceDir() (string, bool) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		return "", false
-	}
-	return filepath.Dir(thisFile), true
 }
 
 // findFrom walks from start to the filesystem root and returns the first
@@ -92,10 +83,10 @@ func Path(t testing.TB, elem ...string) string {
 func missing(t testing.TB) {
 	t.Helper()
 	if os.Getenv(requireEnv) != "" {
-		t.Fatalf("aCis_datapack not found above the module root and %s is set", requireEnv)
+		t.Fatalf("aCis_datapack not found above the working directory and %s is set", requireEnv)
 		return
 	}
-	t.Skipf("aCis_datapack not checked out near the module root, skipping oracle comparison (set %s=1 to fail instead)", requireEnv)
+	t.Skipf("aCis_datapack not checked out above the working directory, skipping oracle comparison (set %s=1 to fail instead)", requireEnv)
 }
 
 // Geodata returns the geodata directory: $ACIS_GEODATA_DIR when set, else
@@ -104,7 +95,7 @@ func missing(t testing.TB) {
 // datapack copy carries no geodata and CI has none.
 func Geodata(t testing.TB) string {
 	t.Helper()
-	start, _ := sourceDir()
+	start, _ := os.Getwd()
 	return geodata(t, start)
 }
 
@@ -115,19 +106,19 @@ func geodata(t testing.TB, start string) string {
 	}
 	dir, ok := findFrom(start, "aCis_datapack", geodataDir)
 	if !ok {
-		t.Skipf("no aCis_datapack with %s found above the module root and %s unset; geodata is not in the repository", geodataDir, geodataEnv)
+		t.Skipf("no aCis_datapack with %s found above the working directory and %s unset; geodata is not in the repository", geodataDir, geodataEnv)
 		return ""
 	}
 	return filepath.Join(dir, geodataDir)
 }
 
 // Reference returns the reference server checkout (aCis_gameserver) that
-// holds the path sub, found above the module as Find finds the datapack.
+// holds the path sub, searched for as Find searches for the datapack.
 // Without one it skips the calling test, or fails it when referenceEnv (or,
 // with referenceEnv unset, requireEnv) asks for the reference.
 func Reference(t testing.TB, sub string) string {
 	t.Helper()
-	start, _ := sourceDir()
+	start, _ := os.Getwd()
 	return reference(t, start, sub)
 }
 
@@ -142,9 +133,9 @@ func reference(t testing.TB, start, sub string) string {
 		required = v != "0"
 	}
 	if required {
-		t.Fatalf("no aCis_gameserver with %s found above the module root (%s or %s asks for it)", sub, referenceEnv, requireEnv)
+		t.Fatalf("no aCis_gameserver with %s found above the working directory (%s or %s asks for it)", sub, referenceEnv, requireEnv)
 		return ""
 	}
-	t.Skipf("no aCis_gameserver with %s found above the module root, skipping reference comparison (set %s=1 to fail instead)", sub, referenceEnv)
+	t.Skipf("no aCis_gameserver with %s found above the working directory, skipping reference comparison (set %s=1 to fail instead)", sub, referenceEnv)
 	return ""
 }

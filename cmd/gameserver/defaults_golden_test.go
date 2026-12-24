@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/importer"
 	"go/parser"
@@ -14,6 +15,7 @@ import (
 	"io/fs"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -98,7 +100,7 @@ var readerMethods = map[string]bool{
 // (a variable, a call) stays unresolved, a nil value.
 func goDefaults(t *testing.T, keys map[string]bool, roots ...string) map[string][]goDefault {
 	t.Helper()
-	ld := newSourceLoader()
+	ld := newSourceLoader(t)
 	var dirs []string
 	for _, root := range roots {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -200,7 +202,17 @@ type sourceLoader struct {
 	cache map[string]*sourcePackage
 }
 
-func newSourceLoader() *sourceLoader {
+func newSourceLoader(t *testing.T) *sourceLoader {
+	t.Helper()
+	// The source importer looks the standard library up under GOROOT, which
+	// a -trimpath binary does not record: ask the go command for it.
+	if build.Default.GOROOT == "" {
+		out, err := exec.Command("go", "env", "GOROOT").Output()
+		if err != nil {
+			t.Fatalf("go env GOROOT: %v", err)
+		}
+		build.Default.GOROOT = strings.TrimSpace(string(out))
+	}
 	fset := token.NewFileSet()
 	return &sourceLoader{fset: fset, std: importer.ForCompiler(fset, "source", nil), cache: map[string]*sourcePackage{}}
 }

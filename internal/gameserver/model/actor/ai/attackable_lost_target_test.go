@@ -15,7 +15,7 @@ func committedAttack(t *testing.T, owner, target *fakeActor, move *recordingMove
 		t.Fatalf("first TickThink() error: %v", err)
 	}
 	attackUnlatched(t, brain, target)
-	brain.AddHate(target, 50)
+	brain.Hates().Add(target, 50)
 	return brain
 }
 
@@ -135,7 +135,7 @@ func TestCastStepOnLostTargetChangesNothing(t *testing.T) {
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	pastFirstCycle(t, brain)
 	brain.SetCastController(cast)
-	brain.AddHate(target, 50)
+	brain.Hates().Add(target, 50)
 	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	cast.disabled = true
 	if err := brain.RunAI(); err != nil {

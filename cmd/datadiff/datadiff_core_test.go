@@ -139,38 +139,19 @@ func TestFindDatapackDir_FindsSiblingCheckout(t *testing.T) {
 	}
 }
 
-func TestResolveDatapackDir_AutoDiscoversFromSourceRoot(t *testing.T) {
+func TestResolveDatapackDir_AutoDiscoversFromWorkingDirectory(t *testing.T) {
 	t.Setenv("ACIS_DATAPACK", "")
 
 	root := t.TempDir()
-	module := filepath.Join(root, "acis_public", "acis_golang")
-	if err := os.MkdirAll(module, 0o755); err != nil {
-		t.Fatal(err)
-	}
 	want := filepath.Join(root, "acis_public", "aCis_datapack")
 	if err := os.MkdirAll(want, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cwd := filepath.Join(root, "elsewhere")
+	cwd := filepath.Join(root, "acis_public", "acis_golang", "cmd")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	oldwd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(cwd); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := os.Chdir(oldwd); err != nil {
-			t.Errorf("restore cwd: %v", err)
-		}
-	})
-
-	oldSourceRoot := sourceRoot
-	sourceRoot = func() string { return module }
-	t.Cleanup(func() { sourceRoot = oldSourceRoot })
+	t.Chdir(cwd)
 
 	got, err := resolveDatapackDir("")
 	if err != nil {
@@ -186,5 +167,16 @@ func TestResolveDatapackDir_AutoDiscoversFromSourceRoot(t *testing.T) {
 	}
 	if got != want {
 		t.Fatalf("resolveDatapackDir() = %q, want %q", got, want)
+	}
+}
+
+// Started outside any checkout, the tool has no other place to look: the
+// repository it was built from is not consulted.
+func TestResolveDatapackDir_FailsOutsideACheckout(t *testing.T) {
+	t.Setenv("ACIS_DATAPACK", "")
+	t.Chdir(t.TempDir())
+
+	if got, err := resolveDatapackDir(""); err == nil {
+		t.Fatalf("resolveDatapackDir() = %q, want an error", got)
 	}
 }

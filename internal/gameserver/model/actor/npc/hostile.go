@@ -622,11 +622,6 @@ func (h *Hostile) RemoveAttackDesire(target attackable.Combatant) {
 	h.move.Stop()
 }
 
-// AddHate records skill-cast hate against this NPC.
-func (h *Hostile) AddHate(attacker attackable.Combatant, hate float64) {
-	h.brain.AddHate(attacker, hate)
-}
-
 // AddDefaultHate records the default skill-cast hate against this NPC.
 func (h *Hostile) AddDefaultHate(attacker attackable.Combatant) {
 	h.brain.AddDefaultHate(attacker)
