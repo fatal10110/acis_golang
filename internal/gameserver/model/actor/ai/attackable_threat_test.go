@@ -290,9 +290,9 @@ func TestAttackableAITickRefreshesStaleThreatAndHate(t *testing.T) {
 	addAttackHate(ai, lost, 7, 70)
 	addAttackHate(ai, dead, 8, 80)
 	addAttackHate(ai, kept, 9, 90)
-	ai.AddHate(lost, 700)
-	ai.AddHate(dead, 800)
-	ai.AddHate(kept, 900)
+	ai.Hates().Add(lost, 700)
+	ai.Hates().Add(dead, 800)
+	ai.Hates().Add(kept, 900)
 
 	tickDecay(ai)
 	tickDecay(ai)

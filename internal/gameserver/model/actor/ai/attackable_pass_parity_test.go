@@ -180,7 +180,7 @@ func TestBackToPeaceKeepsScriptDesires(t *testing.T) {
 	brain := NewAttackable(owner, move, &recordingAttack{canAttack: true})
 	brain.SetCastController(&recordingCast{disabled: true})
 	attackUnlatched(t, brain, target)
-	brain.AddHate(target, 30)
+	brain.Hates().Add(target, 30)
 
 	curse := Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 1_000_000}
 	flee := Desire{Action: FleeAction{Target: target, Distance: 500}, Weight: 5}
