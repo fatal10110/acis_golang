@@ -1,4 +1,4 @@
-package manager
+package roster
 
 import (
 	"context"
@@ -9,13 +9,31 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
+	"github.com/rs/zerolog"
 )
 
-// sequentialIDs (a minimal idAllocator: ids count up from a fixed start
-// with no reuse) is defined once for the package in killrewards_test.go.
+// sequentialIDs is a minimal idAllocator: ids count up from a fixed start
+// with no reuse.
+type sequentialIDs struct{ next int32 }
+
+func (s *sequentialIDs) NextID() (int32, error) {
+	s.next++
+	return s.next, nil
+}
+
+// noAccessLevels is an access level table defining no level.
+func noAccessLevels(t *testing.T) *admin.Data {
+	t.Helper()
+	levels, err := admin.NewData(nil, nil)
+	if err != nil {
+		t.Fatalf("access levels: %v", err)
+	}
+	return levels
+}
 
 func humanFighterTemplate(t *testing.T) *player.TemplateTable {
 	t.Helper()
@@ -60,7 +78,10 @@ func newTestRoster(t *testing.T, deleteAfter time.Duration, now func() time.Time
 	db := sqltest.SharedDB(t)
 	characters := sql.NewCharacterStore(db)
 	items := sql.NewItemStore(db)
-	roster := NewRoster(characters, humanFighterTemplate(t), starterItemTable(), table, &sequentialIDs{next: 0x10000000}, deleteAfter, now)
+	roster, err := New(characters, sql.NewSubclassStore(db), humanFighterTemplate(t), starterItemTable(), table, &sequentialIDs{next: 0x10000000}, noAccessLevels(t), deleteAfter, now, zerolog.Nop())
+	if err != nil {
+		t.Fatalf("New() unexpected error: %v", err)
+	}
 	return roster, characters, items
 }
 
@@ -394,7 +415,10 @@ func TestRoster_Create_SeedsTutorialBookAndAutoGetSkillShortcuts(t *testing.T) {
 	characters := sql.NewCharacterStore(db)
 	items := sql.NewItemStore(db)
 	shortcuts := sql.NewShortcutStore(db)
-	roster := NewRoster(characters, mysticTemplate(t), starterItemTable(), npc.NewTable(nil), &sequentialIDs{next: 0x10000000}, DefaultDeleteAfter, nil)
+	roster, err := New(characters, sql.NewSubclassStore(db), mysticTemplate(t), starterItemTable(), npc.NewTable(nil), &sequentialIDs{next: 0x10000000}, noAccessLevels(t), DefaultDeleteAfter, nil, zerolog.Nop())
+	if err != nil {
+		t.Fatalf("New() unexpected error: %v", err)
+	}
 
 	c, outcome, err := roster.Create(ctx, "acct1", CreateRequest{
 		Name: "Mystic", ClassID: 10, Race: 0, Sex: player.SexMale,

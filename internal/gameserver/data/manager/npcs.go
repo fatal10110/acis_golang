@@ -334,6 +334,12 @@ func (n *Npcs) SetLimits(l npc.Limits) {
 	n.limits.Set(l)
 }
 
+// idAllocator hands out unique object ids. Npcs needs only this much of the
+// server's id allocator to number what it spawns.
+type idAllocator interface {
+	NextID() (int32, error)
+}
+
 // NpcsConfig is what NewNpcs builds a population from. Spawns, Templates,
 // Geo, World, IDs, Decay, Respawn, AI, Positions, Items, Ground, Walker,
 // Effects.Activity, Queues and Makers are required; the rest may be left

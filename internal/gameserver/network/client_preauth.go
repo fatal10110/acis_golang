@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 )
 
@@ -74,7 +74,7 @@ func (l *GameClientLink) handleRequestCharacterCreate(ctx context.Context, cs *c
 	client, session := cs.client, cs.client.Session
 	// The sex byte is passed on as is, a negative one wrapping past
 	// SexEtc: the roster checks it in its place among the other fields.
-	created, outcome, err := l.roster.Create(ctx, client.AccountName(), manager.CreateRequest{
+	created, outcome, err := l.roster.Create(ctx, client.AccountName(), roster.CreateRequest{
 		Name: req.Name, ClassID: int(req.ClassID), Race: int(req.Race), Sex: player.Sex(req.Sex),
 		HairStyle: req.HairStyle, HairColor: req.HairColor, Face: req.Face,
 		AccessLevel: l.playerConfig().DefaultAccessLevel,
@@ -86,7 +86,7 @@ func (l *GameClientLink) handleRequestCharacterCreate(ctx context.Context, cs *c
 		session.SendFrame(serverpackets.FrameCharCreateFail(serverpackets.CharCreateFailReasonCreationFailed))
 		return nil
 	}
-	if outcome != manager.CreateOK {
+	if outcome != roster.CreateOK {
 		session.SendFrame(serverpackets.FrameCharCreateFail(createFailReason(outcome)))
 		return nil
 	}
@@ -134,7 +134,7 @@ func (l *GameClientLink) handleRequestCharacterDelete(ctx context.Context, cs *c
 		// the character's restart waited on. A wait that gave up
 		// fails the delete rather than purge under those saves.
 		session.SendFrame(serverpackets.FrameCharDeleteFail(serverpackets.CharDeleteFailReasonDeletionFailed))
-	} else if err := l.roster.MarkForDeletion(ctx, c.ID); errors.Is(err, manager.ErrPurgePostponed) {
+	} else if err := l.roster.MarkForDeletion(ctx, c.ID); errors.Is(err, roster.ErrPurgePostponed) {
 		// A write of the character's rows that keeps failing would land
 		// after an immediate purge as well (settlePurge).
 		session.SendFrame(serverpackets.FrameCharDeleteFail(serverpackets.CharDeleteFailReasonDeletionFailed))

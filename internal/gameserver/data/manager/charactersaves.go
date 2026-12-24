@@ -27,7 +27,7 @@ const (
 var ErrCharacterSaveUnsettled = errors.New("manager: held character save unsettled")
 
 // characterSaver writes a character's row as it leaves the game.
-// Satisfied by *Roster.
+// Satisfied by *roster.Roster.
 type characterSaver interface {
 	SaveOffline(ctx context.Context, st player.SaveState) error
 }

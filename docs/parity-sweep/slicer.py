@@ -86,7 +86,7 @@ RULES = [
 ('P09','A1','SQL: character persistence (character, items, skills, quests, shortcuts, macros, subclass, memo, buff/reuse save)','Player.store/restore, ItemInstance updates, character DAOs','data/sql sqltest, tests/character, schema drift test',
  sql('character','character_access','character_edit','character_lookup','character_punishment','characterskills','item','itemflush','skillsave','macro','shortcut','subclass','quest','memo','bookmark','doc'),[]),
 ('P10','A1','NPC manager: spawn/respawn/makers/territories, world objects, HTML and crest cache','SpawnManager, Spawn, NpcMaker/territory, HtmCache, CrestCache','tests/npcs',
- [G+'data/manager/'+f for f in ('npcs_spawn*.go','npcs_respawn.go','npcs_despawn.go','npcs_makers.go','npcs_maker_ops.go','npcs_maker_panel.go','npcs_territory.go','npcs_nospawns.go','npcs_script_*.go','npcs_slot_names.go','spawns.go','roster.go','doc.go')]+[G+'doors/',G+'data/cache/',G+'model/spawn/']+sql('spawn'),[]),
+ [G+'data/manager/'+f for f in ('npcs_spawn*.go','npcs_respawn.go','npcs_despawn.go','npcs_makers.go','npcs_maker_ops.go','npcs_maker_panel.go','npcs_territory.go','npcs_nospawns.go','npcs_script_*.go','npcs_slot_names.go','spawns.go','doc.go')]+[G+'doors/',G+'roster/',G+'data/cache/',G+'model/spawn/']+sql('spawn'),[]),
 # ---------------- A2 world ----------------
 ('P11','A2','Geodata: block formats, reader, engine (LOS, height, canMove)','geoengine.GeoEngine + geodata blocks','geo engine oracle',
  [G+'geo/*',G+'geo/block/',G+'geo/reader/',G+'geo/engine/'],[]),

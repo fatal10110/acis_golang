@@ -225,6 +225,7 @@ Each package's `doc.go` says what it owns. `go doc ./internal/gameserver/<packag
 | Network | `network`, `network/serverpackets` (frame builders); packet layouts are in `shared/network/clientpackets` and, for the server packets moved so far, `shared/network/serverpackets` |
 | Live objects | `model/actor/...` (players, NPCs, summons, pets, cubics, AI, attack, cast, movement, events), `model/itemcontainer`, `model/zone`, and the static data types in `model/*` (items, skills, locations and shapes are in the `shared` module) |
 | World and terrain | `world`, `geo/geoconfig`, `geo/probe` (the engine and pathfinder are in `shared/geo`), `zonepulse`, `fence`, `doors` (doors and static objects) |
+| Accounts | `roster` (an account's characters: creation, listing, deletion, saves) |
 | Data | `data/xml` (file loaders), `data/sql` (database stores), `data/cache`, `data/manager` |
 | Rule entry points | `handler/...` (chat, item use, skill use, targeting, admin command parsing), `skill/...` (effects and the rules around them; stats and formulas are in the `shared` module) |
 | Items and trade | `inventory`, `enchant`, `augment`, `craft`, `multisell`, `merchant`, `privatestore`, `petitem`, `symbolmaker`, `itemapi`, `killreward` |

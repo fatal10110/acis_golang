@@ -14,10 +14,10 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/debughttp"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/itemapi"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/link"
 )
@@ -92,7 +92,7 @@ func startDebugHTTP(lc fx.Lifecycle, paths app.Paths, state *world.State, bans *
 	})
 }
 
-func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *manager.Roster, validator *network.SessionValidator, links *app.LoginLinks, status *loginlink.Status, clients *network.GameClientLink, state *world.State, bans *app.ClientBans, log zerolog.Logger) {
+func startGameServer(lc fx.Lifecycle, cfg app.ServerConfig, paths app.Paths, _ *app.Data, _ *roster.Roster, validator *network.SessionValidator, links *app.LoginLinks, status *loginlink.Status, clients *network.GameClientLink, state *world.State, bans *app.ClientBans, log zerolog.Logger) {
 	var cancel context.CancelFunc
 	var wg sync.WaitGroup
 	lc.Append(fx.Hook{

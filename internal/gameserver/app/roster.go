@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 )
 
@@ -36,21 +37,18 @@ type ObjectIDs interface {
 func NewObjectIDs(ids *idfactory.Allocator) ObjectIDs { return ids }
 
 // NewRosterStore returns the characters table the roster reads and writes.
-func NewRosterStore(store *gamesql.CharacterStore) manager.CharacterStore { return store }
+func NewRosterStore(store *gamesql.CharacterStore) roster.CharacterStore { return store }
 
 // NewRoster returns the roster over store, numbering new characters from
 // ids and granting them access levels from the loaded table.
-func NewRoster(cfg ServerConfig, data *Data, store manager.CharacterStore, subclasses *gamesql.SubclassStore, ids ObjectIDs, log zerolog.Logger) *manager.Roster {
-	roster := manager.NewRoster(store, data.Players, data.Items, data.NPCs, ids, cfg.CharacterDeleteAfter, time.Now)
-	roster.SetSubclasses(subclasses)
-	roster.SetAccessLevels(data.Admin, log)
-	return roster
+func NewRoster(cfg ServerConfig, data *Data, store roster.CharacterStore, subclasses *gamesql.SubclassStore, ids ObjectIDs, log zerolog.Logger) (*roster.Roster, error) {
+	return roster.New(store, subclasses, data.Players, data.Items, data.NPCs, ids, data.Admin, cfg.CharacterDeleteAfter, time.Now, log)
 }
 
 // NewCharacterSaves holds the character saves a session's end could not
 // land, written again through roster on the characters' persistence lanes. It
 // also learns of every save of roster's that lands.
-func NewCharacterSaves(roster *manager.Roster, worker *persist.Worker, log zerolog.Logger) *manager.CharacterSaves {
+func NewCharacterSaves(roster *roster.Roster, worker *persist.Worker, log zerolog.Logger) *manager.CharacterSaves {
 	saves := manager.NewCharacterSaves(roster, worker, log)
 	roster.SetSaved(saves.Written)
 	return saves
