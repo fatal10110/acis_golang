@@ -45,7 +45,7 @@ func (inv *Inventory) AddMarked(templateID int32, marks Marks, nextID func() (in
 		inst.Augmentation = &aug
 	}
 	defer inv.lockHeld()()
-	inv.Container.insertLocked(inst)
+	inv.container.insertLocked(inst)
 
 	st := inst.Snapshot()
 	told := st

@@ -7,28 +7,28 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
-func TestFreight_AddNew_TagsCurrentTown(t *testing.T) {
+func TestFreight_Add_TagsCurrentTown(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	untagged := f.AddNew(0, freightTestItemID, 1, 0x20000001)
+	untagged := addFreight(f, 0, freightTestItemID, 1, 0x20000001)
 	if untagged.LocationData != 0 {
-		t.Errorf("AddNew() with no town LocationData = %d, want 0", untagged.LocationData)
+		t.Errorf("Add() with no town LocationData = %d, want 0", untagged.LocationData)
 	}
 
-	tagged := f.AddNew(5, freightTestItemID, 1, 0x20000002)
+	tagged := addFreight(f, 5, freightTestItemID, 1, 0x20000002)
 	if tagged.LocationData != 5 {
-		t.Errorf("AddNew() at town 5 LocationData = %d, want 5", tagged.LocationData)
+		t.Errorf("Add() at town 5 LocationData = %d, want 5", tagged.LocationData)
 	}
 }
 
-func TestFreight_AddNew_MergesOnlyVisibleStacks(t *testing.T) {
+func TestFreight_Add_MergesOnlyVisibleStacks(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	townOne := f.AddNew(1, freightTestStackableID, 10, 0x20000001)
-	townTwo := f.AddNew(2, freightTestStackableID, 5, 0x20000002)
+	townOne := addFreight(f, 1, freightTestStackableID, 10, 0x20000001)
+	townTwo := addFreight(f, 2, freightTestStackableID, 5, 0x20000002)
 
 	if townTwo == townOne {
-		t.Fatalf("AddNew() merged a town-2 stack into a hidden town-1 stack")
+		t.Fatalf("Add() merged a town-2 stack into a hidden town-1 stack")
 	}
 	if townOne.Count != 10 || townOne.LocationData != 1 {
 		t.Errorf("town-1 stack = count %d location %d, want count 10 location 1", townOne.Count, townOne.LocationData)
@@ -37,44 +37,44 @@ func TestFreight_AddNew_MergesOnlyVisibleStacks(t *testing.T) {
 		t.Errorf("town-2 stack = count %d location %d, want count 5 location 2", townTwo.Count, townTwo.LocationData)
 	}
 
-	merged := f.AddNew(2, freightTestStackableID, 3, 0x20000003)
+	merged := addFreight(f, 2, freightTestStackableID, 3, 0x20000003)
 	if merged != townTwo {
-		t.Fatalf("AddNew() at the same town returned %+v, want the town-2 stack", merged)
+		t.Fatalf("Add() at the same town returned %+v, want the town-2 stack", merged)
 	}
 	if townTwo.Count != 8 || townTwo.LocationData != 2 {
 		t.Errorf("merged town-2 stack = count %d location %d, want count 8 location 2", townTwo.Count, townTwo.LocationData)
 	}
 }
 
-func TestFreight_AddNew_MergesUntaggedStackWithoutRetagging(t *testing.T) {
+func TestFreight_Add_MergesUntaggedStackWithoutRetagging(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	untagged := f.AddNew(0, freightTestStackableID, 10, 0x20000001)
-	merged := f.AddNew(2, freightTestStackableID, 5, 0x20000002)
+	untagged := addFreight(f, 0, freightTestStackableID, 10, 0x20000001)
+	merged := addFreight(f, 2, freightTestStackableID, 5, 0x20000002)
 
 	if merged != untagged {
-		t.Fatalf("AddNew() should merge into a visible untagged stack")
+		t.Fatalf("Add() should merge into a visible untagged stack")
 	}
 	if untagged.Count != 15 || untagged.LocationData != 0 {
 		t.Errorf("untagged stack = count %d location %d, want count 15 location 0", untagged.Count, untagged.LocationData)
 	}
 }
 
-func TestFreight_VisibleItems_FiltersByTown(t *testing.T) {
+func TestTownFreight_Items_FiltersByTown(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	townOne := f.AddNew(1, freightTestItemID, 1, 0x20000001)
-	townTwo := f.AddNew(2, freightTestItemID, 1, 0x20000002)
-	untagged := f.AddNew(0, freightTestItemID, 1, 0x20000003)
+	townOne := addFreight(f, 1, freightTestItemID, 1, 0x20000001)
+	townTwo := addFreight(f, 2, freightTestItemID, 1, 0x20000002)
+	untagged := addFreight(f, 0, freightTestItemID, 1, 0x20000003)
 
 	// Underlying container always sees every item regardless of town.
-	if f.Size() != 3 {
-		t.Fatalf("Size() = %d, want 3 (unfiltered)", f.Size())
+	if got := len(f.Items()); got != 3 {
+		t.Fatalf("Items() = %d items, want 3 (every town's)", got)
 	}
 
-	visible := f.VisibleItems(1)
+	visible := f.At(1).Items()
 	if len(visible) != 2 {
-		t.Fatalf("VisibleItems() at town 1 = %d items, want 2 (town-1 item + untagged item)", len(visible))
+		t.Fatalf("Items() at town 1 = %d items, want 2 (town-1 item + untagged item)", len(visible))
 	}
 	var sawTownOne, sawUntagged bool
 	for _, inst := range visible {
@@ -84,61 +84,61 @@ func TestFreight_VisibleItems_FiltersByTown(t *testing.T) {
 		case untagged.ObjectID:
 			sawUntagged = true
 		case townTwo.ObjectID:
-			t.Errorf("VisibleItems() at town 1 must not include the town-2 item")
+			t.Errorf("Items() at town 1 must not include the town-2 item")
 		}
 	}
 	if !sawTownOne || !sawUntagged {
-		t.Errorf("VisibleItems() at town 1 missing expected items: sawTownOne=%v sawUntagged=%v", sawTownOne, sawUntagged)
+		t.Errorf("Items() at town 1 missing expected items: sawTownOne=%v sawUntagged=%v", sawTownOne, sawUntagged)
 	}
-	if f.VisibleSize(1) != 2 {
-		t.Errorf("VisibleSize() = %d, want 2", f.VisibleSize(1))
+	if f.At(1).Size() != 2 {
+		t.Errorf("Size() at town 1 = %d, want 2", f.At(1).Size())
 	}
 
-	if got := f.VisibleSize(0); got != 3 {
-		t.Errorf("VisibleSize() at town 0 (none selected) = %d, want 3 (everything visible)", got)
+	if got := f.At(0).Size(); got != 3 {
+		t.Errorf("Size() at town 0 (none selected) = %d, want 3 (everything visible)", got)
 	}
 }
 
-func TestFreight_VisibleItems_ZeroTownReturnsOnlyUntagged(t *testing.T) {
+func TestTownFreight_Items_ZeroTownReturnsOnlyUntagged(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	tagged := f.AddNew(1, freightTestItemID, 1, 0x20000001)
-	untagged := f.AddNew(0, freightTestStackableID, 1, 0x20000002)
+	tagged := addFreight(f, 1, freightTestItemID, 1, 0x20000001)
+	untagged := addFreight(f, 0, freightTestStackableID, 1, 0x20000002)
 
-	visible := f.VisibleItems(0)
+	visible := f.At(0).Items()
 	if len(visible) != 1 {
-		t.Fatalf("VisibleItems() at town 0 = %d items, want 1 (untagged only)", len(visible))
+		t.Fatalf("Items() at town 0 = %d items, want 1 (untagged only)", len(visible))
 	}
 	if visible[0] != untagged {
-		t.Fatalf("VisibleItems() at town 0 returned object %d, want untagged %d", visible[0].ObjectID, untagged.ObjectID)
+		t.Fatalf("Items() at town 0 returned object %d, want untagged %d", visible[0].ObjectID, untagged.ObjectID)
 	}
-	if got := f.VisibleSize(0); got != 2 {
-		t.Errorf("VisibleSize() at town 0 = %d, want 2 (zero-location wildcard)", got)
+	if got := f.At(0).Size(); got != 2 {
+		t.Errorf("Size() at town 0 = %d, want 2 (zero-location wildcard)", got)
 	}
-	if got := f.ItemByTemplateID(0, freightTestItemID); got != tagged {
+	if got := f.At(0).ItemByTemplateID(freightTestItemID); got != tagged {
 		t.Errorf("ItemByTemplateID(town-tagged) at town 0 = %v, want tagged item (zero-location wildcard)", got)
 	}
-	if got := f.ItemByTemplateID(0, freightTestStackableID); got != untagged {
+	if got := f.At(0).ItemByTemplateID(freightTestStackableID); got != untagged {
 		t.Errorf("ItemByTemplateID(untagged) at town 0 = %v, want untagged item", got)
 	}
 }
 
-// TestFreight_VisibleItems_HashSetOrder pins the withdrawal list's order:
+// TestTownFreight_Items_HashSetOrder pins the withdrawal list's order:
 // that of a 16-bucket hash table filled in container order (newest entry
 // first, then descending object id), each item filed under 31 plus its
 // object id folded with its high half. 0x20000001 and 0x20000011 share
 // bucket 0 and keep their container order there; 0x20000002 and 0x20000003
 // fall in buckets 1 and 2.
-func TestFreight_VisibleItems_HashSetOrder(t *testing.T) {
+func TestTownFreight_Items_HashSetOrder(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
 	for _, objectID := range []int32{0x20000003, 0x20000001, 0x20000011, 0x20000002} {
-		f.AddNew(1, freightTestItemID, 1, objectID)
+		addFreight(f, 1, freightTestItemID, 1, objectID)
 	}
 	// Pin the entry times rather than relying on four AddNew calls landing in
 	// the same millisecond: 0x20000011 is the newest, the other three tie and
 	// fall through to descending object id.
-	for _, inst := range f.VisibleItems(1) {
+	for _, inst := range f.At(1).Items() {
 		if inst.ObjectID == 0x20000011 {
 			inst.SetTime(2000)
 		} else {
@@ -146,14 +146,14 @@ func TestFreight_VisibleItems_HashSetOrder(t *testing.T) {
 		}
 	}
 
-	visible := f.VisibleItems(1)
+	visible := f.At(1).Items()
 	got := make([]int32, len(visible))
 	for i, inst := range visible {
 		got[i] = inst.ObjectID
 	}
 	want := []int32{0x20000011, 0x20000001, 0x20000002, 0x20000003}
 	if !slices.Equal(got, want) {
-		t.Fatalf("VisibleItems() object ids = %v, want %v", got, want)
+		t.Fatalf("Items() object ids = %v, want %v", got, want)
 	}
 }
 
@@ -171,8 +171,8 @@ func TestFreight_VisibleItems_HashSetOrder(t *testing.T) {
 func TestFreight_Add_MergesNewestVisibleStackAndAgreesWithLookup(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	older := f.AddNew(1, freightTestStackableID, 10, 0x20000001)
-	newer := f.AddNew(2, freightTestStackableID, 5, 0x20000002)
+	older := addFreight(f, 1, freightTestStackableID, 10, 0x20000001)
+	newer := addFreight(f, 2, freightTestStackableID, 5, 0x20000002)
 
 	// Pin the entry times instead of relying on the two AddNew calls landing
 	// in different milliseconds. The newer stack also carries the higher
@@ -181,13 +181,13 @@ func TestFreight_Add_MergesNewestVisibleStackAndAgreesWithLookup(t *testing.T) {
 	older.SetTime(1000)
 	newer.SetTime(2000)
 
-	if got := f.ItemByTemplateID(0, freightTestStackableID); got != newer {
+	if got := f.At(0).ItemByTemplateID(freightTestStackableID); got != newer {
 		t.Fatalf("ItemByTemplateID() = object %d, want the newest visible stack %d", got.ObjectID, newer.ObjectID)
 	}
 
-	merged := f.AddNew(0, freightTestStackableID, 3, 0x20000003)
+	merged := addFreight(f, 0, freightTestStackableID, 3, 0x20000003)
 	if merged != newer {
-		t.Fatalf("AddNew() with multiple visible stacks merged into object %d, want the newest visible stack %d — the same one the lookup names", merged.ObjectID, newer.ObjectID)
+		t.Fatalf("Add() with multiple visible stacks merged into object %d, want the newest visible stack %d — the same one the lookup names", merged.ObjectID, newer.ObjectID)
 	}
 	if newer.Count != 8 || older.Count != 10 {
 		t.Errorf("stack counts after merge = newer %d older %d, want newer 8 older 10", newer.Count, older.Count)
@@ -197,33 +197,33 @@ func TestFreight_Add_MergesNewestVisibleStackAndAgreesWithLookup(t *testing.T) {
 func TestFreight_ItemByTemplateID(t *testing.T) {
 	f := newFreight(0x10000001, freightTestTemplates())
 
-	f.AddNew(1, freightTestItemID, 1, 0x20000001)
+	addFreight(f, 1, freightTestItemID, 1, 0x20000001)
 
-	if got := f.ItemByTemplateID(2, freightTestItemID); got != nil {
+	if got := f.At(2).ItemByTemplateID(freightTestItemID); got != nil {
 		t.Errorf("ItemByTemplateID() = %v, want nil (item belongs to a different town)", got)
 	}
 
-	if got := f.ItemByTemplateID(1, freightTestItemID); got == nil {
+	if got := f.At(1).ItemByTemplateID(freightTestItemID); got == nil {
 		t.Errorf("ItemByTemplateID() = nil, want the town-1 item")
 	}
 }
 
-func TestFreight_ValidateCapacity_ScopedToVisibleItems(t *testing.T) {
+func TestFreight_ValidateCapacity_ScopedToTown(t *testing.T) {
 	f := NewFreightWithPersister(0x10000001, freightTestTemplates(), nil, func() int { return 1 })
 
-	f.AddNew(1, freightTestItemID, 1, 0x20000001)
+	addFreight(f, 1, freightTestItemID, 1, 0x20000001)
 
 	// The visible (town-2) portion is empty, so there's room even though
 	// the container holds an item overall.
-	if !f.ValidateCapacity(2, 1) {
+	if !f.At(2).ValidateCapacity(1) {
 		t.Errorf("ValidateCapacity(1) should pass: the town-1 item doesn't count against town-2's visible capacity")
 	}
 
-	f.AddNew(2, freightTestItemID, 1, 0x20000002)
-	if f.ValidateCapacity(2, 1) {
+	addFreight(f, 2, freightTestItemID, 1, 0x20000002)
+	if f.At(2).ValidateCapacity(1) {
 		t.Errorf("ValidateCapacity(1) should fail once the visible (town-2) portion is at the limit")
 	}
-	if !f.ValidateCapacity(2, 0) {
+	if !f.At(2).ValidateCapacity(0) {
 		t.Errorf("ValidateCapacity(0) should always be true regardless of the limit")
 	}
 }
@@ -231,4 +231,14 @@ func TestFreight_ValidateCapacity_ScopedToVisibleItems(t *testing.T) {
 // newFreight returns an empty freight container for ownerID.
 func newFreight(ownerID int32, templates *item.Table) *Freight {
 	return NewFreightWithPersister(ownerID, templates, nil, nil)
+}
+
+// addFreight adds a new instance of templateID to f as used from town.
+func addFreight(f *Freight, town int, templateID int32, count int, objectID int32) *item.Instance {
+	inst, ok := newInstance(f.container.templates, templateID, count, objectID)
+	if !ok {
+		return nil
+	}
+	result, _ := f.At(town).Add(inst)
+	return result
 }

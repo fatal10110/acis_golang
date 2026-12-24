@@ -159,13 +159,13 @@ func (l *GameClientLink) warehouseBypass(live *livePlayer, f *npc.Folk, reply di
 		// The size is read with the town the freight was last opened at,
 		// before this keeper's town is selected.
 		own := live.storage.freight
-		if own.VisibleSize(live.storage.freightTowns[own.OwnerID()]) <= 0 {
+		if own.At(live.storage.freightTowns[own.OwnerID()]).Size() <= 0 {
 			live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNoItemDepositedInWH))
 			return true
 		}
 		town := freightLocation(f, freight)
 		activateFreight(live, own, town)
-		l.sendWithdrawList(live, serverpackets.WarehouseFreight, own.VisibleItems(town))
+		l.sendWithdrawList(live, serverpackets.WarehouseFreight, own.At(town).Items())
 	case dialog.DepositFreight:
 		if !freight.Allow {
 			return true
