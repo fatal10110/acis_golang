@@ -13,7 +13,7 @@ import (
 )
 
 // TestConfigLoadersWarnThroughTheirLogger: a config loader reports the
-// missing-key warnings of the files it reads to the logger it is given,
+// missing-key warnings of its files to the logger they were read with,
 // with no process-wide logger to install first.
 func TestConfigLoadersWarnThroughTheirLogger(t *testing.T) {
 	dir := t.TempDir()
@@ -29,17 +29,17 @@ func TestConfigLoadersWarnThroughTheirLogger(t *testing.T) {
 		PlayersConfigPath: empty("players.properties"),
 		EventsConfigPath:  empty("events.properties"),
 	}
-	for name, load := range map[string]func(zerolog.Logger) error{
-		"loadPvPFlagOptions":    func(l zerolog.Logger) error { _, err := loadPvPFlagOptions(paths, l); return err },
-		"loadPetConfig":         func(l zerolog.Logger) error { _, err := loadPetConfig(paths, l); return err },
-		"loadSignsPriestConfig": func(l zerolog.Logger) error { _, err := loadSignsPriestConfig(paths, l); return err },
+	for name, load := range map[string]func(app.ConfigFiles) error{
+		"loadPvPFlagOptions":    func(f app.ConfigFiles) error { _, err := loadPvPFlagOptions(f); return err },
+		"loadPetConfig":         func(f app.ConfigFiles) error { _, err := loadPetConfig(f, app.GameplayConfig{}); return err },
+		"loadSignsPriestConfig": func(f app.ConfigFiles) error { _, err := loadSignsPriestConfig(f); return err },
 	} {
 		var logged bytes.Buffer
-		if err := load(zerolog.New(&logged)); err != nil {
+		if err := load(readFilesTo(t, paths, zerolog.New(&logged))); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if !strings.Contains(logged.String(), "config property missing; using default value") {
-			t.Errorf("%s: missing-key warnings did not reach its logger; got %q", name, logged.String())
+			t.Errorf("%s: missing-key warnings did not reach its files' logger; got %q", name, logged.String())
 		}
 	}
 }

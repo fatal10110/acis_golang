@@ -15,13 +15,9 @@ import (
 // loadWeddingConfig reads the npcs.properties WeddingPrice (default
 // 1000000), WeddingAllowSameSex (default false) and WeddingFormalWear
 // (default true) keys. A malformed price fails boot.
-func loadWeddingConfig(paths app.Paths, log zerolog.Logger) (wedding.Config, error) {
-	props, err := config.LoadFile(paths.NpcsConfigPath, log)
-	if err != nil {
-		return wedding.Config{}, err
-	}
+func loadWeddingConfig(files app.ConfigFiles) (wedding.Config, error) {
 	def := wedding.DefaultConfig()
-	f := config.NewFields(props, "wedding")
+	f := config.NewFields(files.NPCs, "wedding")
 	cfg := wedding.Config{
 		Price:      f.Int("WeddingPrice", def.Price),
 		SameSex:    f.Bool("WeddingAllowSameSex", def.SameSex),

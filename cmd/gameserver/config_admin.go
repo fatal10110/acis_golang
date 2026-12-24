@@ -3,21 +3,11 @@ package main
 import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
-
-	"github.com/rs/zerolog"
 )
 
-func loadAdminConfig(paths app.Paths, log zerolog.Logger) (app.AdminConfig, error) {
-	server, err := config.LoadFile(paths.ConfigPath, log)
-	if err != nil {
-		return app.AdminConfig{}, err
-	}
-	players, err := config.LoadFile(paths.PlayersConfigPath, log)
-	if err != nil {
-		return app.AdminConfig{}, err
-	}
-	sf := config.NewFields(server, "gm audit")
-	pf := config.NewFields(players, "gm startup")
+func loadAdminConfig(files app.ConfigFiles) (app.AdminConfig, error) {
+	sf := config.NewFields(files.Server, "gm audit")
+	pf := config.NewFields(files.Players, "gm startup")
 	cfg := app.AdminConfig{
 		GMAudit:               sf.Bool("GMAudit", false),
 		GMStartupInvulnerable: pf.Bool("GMStartupInvulnerable", false),

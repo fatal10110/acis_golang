@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // AllowBoat (server.properties) turns the scheduled boats on; it defaults to
@@ -26,7 +25,7 @@ func TestGameServerConfigAllowBoat(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseString server %q: %v", tc.props, err)
 		}
-		cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
+		cfg, err := gameServerConfigFromProperties(serverProps, hexProps)
 		if err != nil {
 			t.Fatalf("gameServerConfigFromProperties(%q): %v", tc.props, err)
 		}

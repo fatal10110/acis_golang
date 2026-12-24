@@ -28,7 +28,7 @@ func TestGameServerConfigRangeChecksLoginPort(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return gameServerConfigFromProperties(app.Paths{}, props, hex)
+		return gameServerConfigFromProperties(props, hex)
 	}
 	for _, value := range []string{"1", "65535"} {
 		cfg, err := load(value)
@@ -75,7 +75,7 @@ func forShippedConfigs(t *testing.T, check func(t *testing.T, paths app.Paths)) 
 func TestShippedGameServerConfigsLoad(t *testing.T) {
 	forShippedConfigs(t, func(t *testing.T, paths app.Paths) {
 		var logged bytes.Buffer
-		runPathsLoaders(t, paths, zerolog.New(&logged))
+		runFileLoaders(t, paths, zerolog.New(&logged))
 		hex, err := config.ParseString("ServerID = 1\nHexID = -7fff\n")
 		if err != nil {
 			t.Fatal(err)
@@ -84,7 +84,7 @@ func TestShippedGameServerConfigsLoad(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := gameServerConfigFromProperties(paths, server, hex); err != nil {
+		if _, err := gameServerConfigFromProperties(server, hex); err != nil {
 			t.Errorf("server.properties does not load: %v", err)
 		}
 		for line := range strings.Lines(logged.String()) {
@@ -101,19 +101,23 @@ func TestShippedGameServerConfigsLoad(t *testing.T) {
 func TestMissingKeysTakeShippedValues(t *testing.T) {
 	forShippedConfigs(t, func(t *testing.T, shipped app.Paths) {
 		empty := shippedConfigPaths(t, t.TempDir())
-		for _, path := range []string{empty.ConfigPath, empty.PlayersConfigPath, empty.ClansConfigPath} {
+		for _, path := range []string{
+			empty.ConfigPath, empty.PlayersConfigPath, empty.ClansConfigPath,
+			empty.NpcsConfigPath, empty.GeoConfigPath, empty.EventsConfigPath, empty.SiegeConfigPath,
+		} {
 			writeEmpty(t, path)
 		}
 		read := func(paths app.Paths) []any {
-			drops, err := loadDeathDropRules(paths, zerolog.Nop())
+			files := readFiles(t, paths)
+			drops, err := loadDeathDropRules(files)
 			if err != nil {
 				t.Fatal(err)
 			}
-			slots, err := loadStorageSlots(paths, zerolog.Nop())
+			slots, err := loadStorageSlots(files)
 			if err != nil {
 				t.Fatal(err)
 			}
-			clans, err := loadClanConfig(paths, zerolog.Nop())
+			clans, err := loadClanConfig(files)
 			if err != nil {
 				t.Fatal(err)
 			}

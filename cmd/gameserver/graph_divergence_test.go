@@ -60,8 +60,7 @@ var bootOverrides = map[string]string{
 	"script.EventRules": "WithEventRules' settings, or the shipped ones",
 	"script.Rates":      "WithScriptRates' rates, or the shipped ones",
 
-	"*config.Properties":  "empty: Boot reads no config file",
-	"app.HexIDProperties": "empty: Boot reads no hexid file",
+	"app.ConfigFiles":     "none: Boot reads no config file",
 	"network.DataReloads": "WithDataReloads' hooks, or none: Boot reads no datapack file",
 	"app.GMAuditLog":      "off: Boot's link configuration takes WithGMAudit's log",
 	"app.ChatLog":         "off: Boot's link configuration takes WithChat's log",

@@ -25,7 +25,7 @@ func TestGameServerConfigReadsTheAcceptFilter(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return gameServerConfigFromProperties(app.Paths{}, props, hexProps)
+		return gameServerConfigFromProperties(props, hexProps)
 	}
 
 	cfg, err := load("GameserverPort = 7777\n")

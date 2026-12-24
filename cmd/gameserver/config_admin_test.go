@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -34,7 +32,7 @@ func TestLoadAdminConfigGMStartup(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadAdminConfig(app.Paths{ConfigPath: server, PlayersConfigPath: path}, zerolog.Nop())
+		got, err := loadAdminConfig(readFiles(t, app.Paths{ConfigPath: server, PlayersConfigPath: path}))
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadAdminConfig = %+v, %v; want %+v", tt.name, got, err, tt.want)
 		}
@@ -64,7 +62,7 @@ func TestLoadAdminConfigDefaultAccessLevel(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadAdminConfig(app.Paths{ConfigPath: server, PlayersConfigPath: path}, zerolog.Nop())
+		got, err := loadAdminConfig(readFiles(t, app.Paths{ConfigPath: server, PlayersConfigPath: path}))
 		if (err != nil) != tt.wantErr {
 			t.Fatalf("%s: loadAdminConfig err = %v, want error %v", tt.name, err, tt.wantErr)
 		}

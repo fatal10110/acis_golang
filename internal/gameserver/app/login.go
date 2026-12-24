@@ -10,7 +10,6 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
-	"github.com/fatal10110/acis_golang/internal/config"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
@@ -31,7 +30,7 @@ const RestartExitCode = 2
 // crash flag of the session, and the datapack caches. Beside it, each
 // composition root provides the log sinks (GMAuditLog, ChatLog, ItemLog),
 // the //reload hooks (network.DataReloads), and the properties files the
-// config roots are read from (*config.Properties, HexIDProperties).
+// config roots are read from (ConfigFiles).
 var login = fx.Provide(
 	NewHTMLCache,
 	NewCrests,
@@ -173,12 +172,6 @@ func sinkIf(sink zerolog.Logger, on bool) zerolog.Logger {
 		return zerolog.Logger{}
 	}
 	return sink
-}
-
-// HexIDProperties is the hexid file's properties, the registration the
-// login server confirmed on a previous boot.
-type HexIDProperties struct {
-	Props *config.Properties
 }
 
 // NewHTMLCache loads the datapack HTML pages. A page that is not valid

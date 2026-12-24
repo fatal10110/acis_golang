@@ -18,13 +18,9 @@ import (
 // switch and crop rate settings carries, and the clans.properties
 // Manor* times, each defaulting to its shipped value when a key is
 // missing. A malformed value fails boot.
-func loadCastleManorConfig(paths app.Paths, settings app.ManorSettings, log zerolog.Logger) (castlemanor.Config, error) {
-	props, err := config.LoadFile(paths.ClansConfigPath, log)
-	if err != nil {
-		return castlemanor.Config{}, err
-	}
+func loadCastleManorConfig(files app.ConfigFiles, settings app.ManorSettings) (castlemanor.Config, error) {
 	def := castlemanor.DefaultConfig()
-	f := config.NewFields(props, "clans")
+	f := config.NewFields(files.Clans, "clans")
 	cfg := castlemanor.Config{
 		Enabled:        settings.Allowed,
 		CropRate:       settings.CropRate,

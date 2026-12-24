@@ -7,7 +7,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
-	"github.com/rs/zerolog"
 )
 
 // TestLoadNpcAIConfigUsesNpcsProperties pins the npcs.properties
@@ -33,14 +32,14 @@ func TestLoadNpcAIConfigUsesNpcsProperties(t *testing.T) {
 				t.Fatal(err)
 			}
 			paths := app.Paths{NpcsConfigPath: configPath}
-			got, err := loadNpcAIConfig(paths, zerolog.Nop())
+			got, err := loadNpcAIConfig(readFiles(t, paths))
 			if err != nil {
 				t.Fatalf("loadNpcAIConfig() error = %v", err)
 			}
 			if got != tc.want {
 				t.Fatalf("loadNpcAIConfig() = %+v, want %+v", got, tc.want)
 			}
-			drift, err := loadMaxDriftRange(paths, zerolog.Nop())
+			drift, err := loadMaxDriftRange(readFiles(t, paths))
 			if err != nil || drift != tc.drift {
 				t.Fatalf("loadMaxDriftRange() = %d, %v, want %d", drift, err, tc.drift)
 			}

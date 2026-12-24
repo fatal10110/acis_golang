@@ -35,7 +35,7 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		rates, err := provideQuestRates(props)
+		rates, err := provideQuestRates(app.ConfigFiles{Server: props})
 		if err != nil {
 			t.Fatalf("provideQuestRates(%q) error = %v", tc.body, err)
 		}
@@ -51,7 +51,7 @@ func TestScriptEnvReadsQuestRates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := provideQuestRates(props); err == nil {
+	if _, err := provideQuestRates(app.ConfigFiles{Server: props}); err == nil {
 		t.Fatal("a rate that is no number was accepted")
 	}
 }

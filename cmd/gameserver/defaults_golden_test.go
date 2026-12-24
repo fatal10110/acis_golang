@@ -358,9 +358,9 @@ var divergentDefaults = map[string]string{
 // shippedDefault is why the keys of #4705 diverge.
 const shippedDefault = "#4705: a missing key takes the shipped file's value; TestMissingKeysTakeShippedValues"
 
-// pathsLoaders are the game server's loaders of a properties file, each
-// taking the file paths (and nothing the empty files cannot give).
-var pathsLoaders = []any{
+// fileLoaders are the game server's loaders of the properties files, each
+// taking the read files (and nothing the empty files cannot give).
+var fileLoaders = []any{
 	loadBoardConfig,
 	loadClassMasterConfig,
 	loadPlayerSpawnProtection,
@@ -423,7 +423,6 @@ var pathsLoaders = []any{
 	loadEventRules,
 	loadFestivalConfig,
 	loadFishingChampionshipConfig,
-	loadHeroMinMatches,
 	loadLotteryConfig,
 	loadManorSettings,
 	loadOlympiadConfig,
@@ -438,23 +437,18 @@ var pathsLoaders = []any{
 	loadPvPFlagOptions,
 	loadClanConfig,
 	loadCastleManorConfig,
-	loadGameServerProperties,
 }
 
-// runPathsLoaders runs every loader of pathsLoaders on paths, reporting to
-// log, and fails the test on a loader error.
-func runPathsLoaders(t *testing.T, paths app.Paths, log zerolog.Logger) {
+// runFileLoaders runs every loader of fileLoaders on the files at
+// paths, their warnings going to log, and fails the test on a loader error.
+func runFileLoaders(t *testing.T, paths app.Paths, log zerolog.Logger) {
 	t.Helper()
-	logType := reflect.TypeFor[zerolog.Logger]()
-	for _, load := range pathsLoaders {
+	files := readFilesTo(t, paths, log)
+	for _, load := range fileLoaders {
 		fn := reflect.ValueOf(load)
-		in := []reflect.Value{reflect.ValueOf(paths)}
+		in := []reflect.Value{reflect.ValueOf(files)}
 		for i := 1; i < fn.Type().NumIn(); i++ {
-			if fn.Type().In(i) == logType {
-				in = append(in, reflect.ValueOf(log))
-			} else {
-				in = append(in, reflect.Zero(fn.Type().In(i)))
-			}
+			in = append(in, reflect.Zero(fn.Type().In(i)))
 		}
 		out := fn.Call(in)
 		if err, _ := out[len(out)-1].Interface().(error); err != nil {
@@ -490,7 +484,7 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 	var logged bytes.Buffer
 	log := zerolog.New(&logged)
 
-	runPathsLoaders(t, paths, log)
+	runFileLoaders(t, paths, log)
 	props, err := config.ParseString("")
 	if err != nil {
 		t.Fatal(err)
@@ -500,7 +494,7 @@ func runtimeDefaults(t *testing.T) map[string][]any {
 		"engine":      func() error { _, err := geoconfig.EngineOptions(props); return err },
 		"pathfind":    func() error { _, err := geoconfig.PathfindOptions(props); return err },
 		"pvpflag":     func() error { _, err := task.PvPFlagOptionsFromProperties(props); return err },
-		"questrates":  func() error { _, err := loadQuestRates(props); return err },
+		"questrates":  func() error { _, err := loadQuestRates(app.ConfigFiles{Server: props}); return err },
 		"grounditems": func() error { _, err := task.GroundItemOptionsFromProperties(props); return err },
 	} {
 		if err := load(); err != nil {

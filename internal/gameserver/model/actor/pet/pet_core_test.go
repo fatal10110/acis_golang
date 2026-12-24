@@ -166,13 +166,12 @@ SinEaterXpRate = 3.25
 	}
 	playersProps, err := config.ParseString(`
 MaximumSlotsForPet = 21
-WeightLimit = 2.5
 `)
 	if err != nil {
 		t.Fatalf("ParseString(players): %v", err)
 	}
 
-	cfg, err := ConfigFromProperties(serverProps, playersProps)
+	cfg, err := ConfigFromProperties(serverProps, playersProps, 2.5)
 	if err != nil {
 		t.Fatalf("ConfigFromProperties() error = %v", err)
 	}
@@ -192,9 +191,9 @@ WeightLimit = 2.5
 }
 
 func TestConfigFromPropertiesUsesReferenceDefaults(t *testing.T) {
-	cfg, err := ConfigFromProperties(nil, nil)
+	cfg, err := ConfigFromProperties(nil, nil, 1)
 	if err != nil {
-		t.Fatalf("ConfigFromProperties(nil, nil) error = %v", err)
+		t.Fatalf("ConfigFromProperties(nil, nil, 1) error = %v", err)
 	}
 
 	if got := cfg.ScaledExpGain(12077, 1000); got != 1000 {

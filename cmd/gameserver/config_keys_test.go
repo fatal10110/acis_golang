@@ -42,19 +42,19 @@ func TestLoadServerSwitches(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			paths := app.Paths{ConfigPath: writeProps(t, tc.body)}
-			if got, err := loadDropItemDelay(paths, zerolog.Nop()); err != nil || got != tc.drop {
+			if got, err := loadDropItemDelay(readFiles(t, paths)); err != nil || got != tc.drop {
 				t.Fatalf("loadDropItemDelay() = %v, %v; want %v", got, err, tc.drop)
 			}
-			if got, err := loadWarehouseAllowed(paths, zerolog.Nop()); err != nil || got != tc.warehouse {
+			if got, err := loadWarehouseAllowed(readFiles(t, paths)); err != nil || got != tc.warehouse {
 				t.Fatalf("loadWarehouseAllowed() = %v, %v; want %v", got, err, tc.warehouse)
 			}
-			if got, err := loadNoSpawns(paths, zerolog.Nop()); err != nil || got != tc.none {
+			if got, err := loadNoSpawns(readFiles(t, paths)); err != nil || got != tc.none {
 				t.Fatalf("loadNoSpawns() = %v, %v; want %v", got, err, tc.none)
 			}
 		})
 	}
 	for _, body := range []string{"DropItemTime = soon\n", "DropItemTime = 2147483648\n"} {
-		if _, err := loadDropItemDelay(app.Paths{ConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
+		if _, err := loadDropItemDelay(readFiles(t, app.Paths{ConfigPath: writeProps(t, body)})); err == nil {
 			t.Fatalf("loadDropItemDelay(%q) = nil error, want one", body)
 		}
 	}
@@ -77,14 +77,14 @@ func TestLoadFakeDeathUpProtection(t *testing.T) {
 		{"wraps positive", "PlayerFakeDeathUpProtection = 4294968\n", 704 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadFakeDeathUpProtection(app.Paths{PlayersConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
+			got, err := loadFakeDeathUpProtection(readFiles(t, app.Paths{PlayersConfigPath: writeProps(t, tc.body)}))
 			if err != nil || got != tc.want {
 				t.Fatalf("loadFakeDeathUpProtection() = %v, %v; want %v", got, err, tc.want)
 			}
 		})
 	}
 	for _, body := range []string{"PlayerFakeDeathUpProtection = 2147483648\n", "PlayerFakeDeathUpProtection = five\n"} {
-		if _, err := loadFakeDeathUpProtection(app.Paths{PlayersConfigPath: writeProps(t, body)}, zerolog.Nop()); err == nil {
+		if _, err := loadFakeDeathUpProtection(readFiles(t, app.Paths{PlayersConfigPath: writeProps(t, body)})); err == nil {
 			t.Fatalf("loadFakeDeathUpProtection(%q) = nil error, want one", body)
 		}
 	}
@@ -102,7 +102,7 @@ func TestLoadShowSummonCrest(t *testing.T) {
 		{"absent", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := loadShowSummonCrest(app.Paths{NpcsConfigPath: writeProps(t, tc.body)}, zerolog.Nop())
+			got, err := loadShowSummonCrest(readFiles(t, app.Paths{NpcsConfigPath: writeProps(t, tc.body)}))
 			if err != nil || got != tc.want {
 				t.Fatalf("loadShowSummonCrest() = %v, %v; want %v", got, err, tc.want)
 			}
@@ -138,9 +138,7 @@ func TestReportConfigKeysCoversEveryFile(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := reportConfigKeys(paths, zerolog.New(&out)); err != nil {
-		t.Fatalf("reportConfigKeys() error = %v", err)
-	}
+	reportConfigKeys(readFiles(t, paths), zerolog.New(&out))
 	var got []string
 	for line := range strings.Lines(out.String()) {
 		var entry struct{ Level, File, Key string }
@@ -156,10 +154,5 @@ func TestReportConfigKeysCoversEveryFile(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("report = %q, want %q", got, want)
-	}
-
-	paths.SiegeConfigPath = filepath.Join(dir, "missing.properties")
-	if err := reportConfigKeys(paths, zerolog.Nop()); err == nil {
-		t.Fatal("reportConfigKeys() with a missing file = nil error, want one")
 	}
 }

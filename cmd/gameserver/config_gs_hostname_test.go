@@ -18,13 +18,15 @@ func TestGameServerConfigRequiresGameserverHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hexProps := app.HexIDProperties{Props: props}
+	read := func(server *config.Properties) (app.ServerConfig, error) {
+		return gameServerConfigFromLoadedProperties(app.ConfigFiles{Server: server, HexID: props})
+	}
 
 	absent, err := config.ParseString("GameserverPort = 7777\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := gameServerConfigFromLoadedProperties(app.Paths{}, absent, hexProps)
+	cfg, err := read(absent)
 	if err == nil {
 		t.Fatalf("absent GameserverHostname: got config with ListenAddr %q, want error", cfg.ListenAddr)
 	}
@@ -36,7 +38,7 @@ func TestGameServerConfigRequiresGameserverHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err = gameServerConfigFromLoadedProperties(app.Paths{}, wildcard, hexProps)
+	cfg, err = read(wildcard)
 	if err != nil {
 		t.Fatalf("explicit *: %v", err)
 	}

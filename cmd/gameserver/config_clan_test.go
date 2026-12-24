@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -30,7 +28,7 @@ func TestLoadClanConfigReadsLifeCrystalNeeded(t *testing.T) {
 		if err := os.WriteFile(players, []byte(tc.players), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		cfg, err := loadClanConfig(app.Paths{ClansConfigPath: clans, PlayersConfigPath: players}, zerolog.Nop())
+		cfg, err := loadClanConfig(readFiles(t, app.Paths{ClansConfigPath: clans, PlayersConfigPath: players}))
 		if err != nil {
 			t.Fatalf("loadClanConfig(%q) error = %v", tc.players, err)
 		}
