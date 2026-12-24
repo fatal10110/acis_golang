@@ -31,7 +31,7 @@ func TestFreightTransferSplitTagsActiveTown(t *testing.T) {
 	src := NewContainer(0x10000001, 0, freightTestTemplates())
 	dst := newFreight(0x10000002, freightTestTemplates())
 
-	townOne := dst.AddNew(1, freightTestStackableID, 10, 0x20000002)
+	townOne := addFreight(dst, 1, freightTestStackableID, 10, 0x20000002)
 	inst := src.AddNew(freightTestStackableID, 5, 0x20000001)
 
 	ids := &idSource{ids: []int32{0x30000001}}

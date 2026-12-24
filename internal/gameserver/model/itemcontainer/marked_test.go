@@ -12,7 +12,7 @@ import (
 func TestInventoryAddMarkedWritesTheItemComplete(t *testing.T) {
 	rec := &recordingPersister{}
 	inv := NewPlayerInventory(0x10000001, testTemplates())
-	inv.persist = rec
+	inv.container.persist = rec
 
 	aug := item.Augmentation{Attributes: 0x12345, SkillID: 3203, SkillLevel: 2}
 	marks := Marks{Enchant: 5, CustomType1: 3, CustomType2: 100, Augmentation: &aug}
