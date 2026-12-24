@@ -71,6 +71,8 @@ type lane struct {
 	// *heldWrite.
 	unwritten list.List
 	nextWrite uint64
+	// failed and lost are Stats.Failed and Stats.Lost of this lane's writes.
+	failed, lost int
 	// retrying is set while a RetryHeld round is under way.
 	retrying bool
 	// exited is set once the lane goroutine is done and takes no more writes.

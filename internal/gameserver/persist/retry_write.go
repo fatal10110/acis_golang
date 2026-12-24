@@ -21,8 +21,16 @@ const (
 // RetryWrite is QueueWrite for a caller with nothing left to do about a
 // refused write: it logs msg + ": write dropped".
 func RetryWrite(writes Enqueuer, ownerID int32, log zerolog.Logger, msg string, fn func(context.Context) error) {
-	if !QueueWrite(writes, ownerID, log, msg, fn) {
-		log.Error().Msg(msg + ": write dropped")
+	if QueueWrite(writes, ownerID, log, msg, fn) {
+		return
+	}
+	log.Error().Msg(msg + ": write dropped")
+	// A worker refuses a write only once it has closed, so this one is lost.
+	if w, ok := writes.(*Worker); ok && w != nil {
+		l := w.lane(ownerID)
+		l.mu.Lock()
+		l.lost++
+		l.mu.Unlock()
 	}
 }
 
