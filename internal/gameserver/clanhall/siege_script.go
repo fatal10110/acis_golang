@@ -28,14 +28,14 @@ func (b SiegeBase) Siege() *HallSiege { return b.s }
 // freed, everyone is thrown out of its grounds, everyone is told and the
 // siege starts after delay.
 func (b SiegeBase) Prepare(delay time.Duration) {
-	b.s.ss.decide(func(fx *sim.Effects) {
+	b.s.decide(func(fx *sim.Effects) {
 		b.s.ss.withOwner(b.s.st.id(), func(o hallOwner) { b.s.ss.prepareLocked(b.s.st, o, fx, delay) })
 	})
 }
 
 // Start runs the base start of the siege (see startLocked).
 func (b SiegeBase) Start() {
-	b.s.ss.decide(func(fx *sim.Effects) { b.s.ss.startLocked(b.s.st, fx) })
+	b.s.decide(func(fx *sim.Effects) { b.s.ss.startLocked(b.s.st, fx) })
 }
 
 // End runs the base end of the siege, the script naming the winner first
@@ -45,7 +45,7 @@ func (b SiegeBase) End() {
 	if sc := b.s.script(); sc != nil && sc.Winner != nil {
 		winner = sc.Winner()
 	}
-	b.s.ss.decide(func(fx *sim.Effects) {
+	b.s.decide(func(fx *sim.Effects) {
 		b.s.ss.withOwner(b.s.st.id(), func(o hallOwner) { b.s.ss.endLocked(b.s.st, o, fx, winner) })
 	})
 }
@@ -172,18 +172,18 @@ func (s *HallSiege) ClearAttackers() {
 // its members in the world their siege state, the players still on the
 // battlefield are flagged and the attackers are dropped, and stored.
 func (s *HallSiege) ReleaseAttackers() {
-	s.ss.decide(func(fx *sim.Effects) { s.ss.releaseAttackersLocked(s.st, fx, s.OwnerID()) })
+	s.decide(func(fx *sim.Effects) { s.ss.releaseAttackersLocked(s.st, fx, s.OwnerID(), false) })
 }
 
 // RespawnDoors stands the hall's doors again at full HP, closed.
 func (s *HallSiege) RespawnDoors() {
-	s.ss.decide(func(fx *sim.Effects) { s.ss.respawnDoorsLocked(s.st, fx) })
+	s.decide(func(fx *sim.Effects) { s.ss.respawnDoorsLocked(s.st, fx) })
 }
 
 // BanishForeigners throws the players of other clans than the owner's out
 // of the hall's grounds.
 func (s *HallSiege) BanishForeigners() {
-	s.ss.decide(func(fx *sim.Effects) { s.ss.banishLocked(s.st, fx, s.OwnerID()) })
+	s.decide(func(fx *sim.Effects) { s.ss.banishLocked(s.st, fx, s.OwnerID()) })
 }
 
 // SetBattlefieldActive turns the siege's battlefield on or off.
@@ -193,13 +193,13 @@ func (s *HallSiege) SetBattlefieldActive(on bool) {
 
 // Announce tells every player in the world m.
 func (s *HallSiege) Announce(m siege.Message) {
-	s.ss.decide(func(fx *sim.Effects) { s.ss.announceLocked(fx, m) })
+	s.decide(func(fx *sim.Effects) { s.ss.announceLocked(fx, m) })
 }
 
 // TellClans tells m to the members in the world of each of clanIDs still a
 // clan, clan by clan.
 func (s *HallSiege) TellClans(clanIDs []int32, m siege.Message) {
-	s.ss.decide(func(fx *sim.Effects) {
+	s.decide(func(fx *sim.Effects) {
 		if n := s.ss.notify; n != nil {
 			clans := s.ss.resolveClans(clanIDs)
 			fx.Add(func() { n.TellClans(clans, m) })

@@ -41,10 +41,9 @@ func randomTerritoryPosition(maker *spawn.Maker, geo move.Geo) (spawn.Position, 
 	return spawn.Position{Location: loc, Heading: location.RandomHeading()}, true
 }
 
-// locatedRef and creatureActorRef are forward references that break the
-// construction cycle between a live NPC and the movement/attack
-// controllers it owns: the controllers need the NPC's position/combat
-// surface, but the NPC's own constructor needs the controllers already
-// built. Each embeds its target interface unset, is handed to the
-// controller constructors, and is pointed at the real NPC immediately
+// locatedRef is a forward reference that breaks the construction cycle
+// between a live NPC and the movement controller it owns: the controller
+// needs the NPC's position, but the NPC's own constructor needs the
+// controller already built. It embeds its target interface unset, is handed
+// to the controller constructor, and is pointed at the real NPC immediately
 // after — before anything can call through it.

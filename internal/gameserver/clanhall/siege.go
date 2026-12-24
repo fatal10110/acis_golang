@@ -152,12 +152,16 @@ type SiegeNotifier interface {
 	// hallID's grounds of another clan than ownerID: the step banished
 	// them just before.
 	FlagPvP(field *zone.Siege, hallID, ownerID int32)
+	// WhenHeard calls then, once, when every player in the world has taken
+	// what the calls before it posted to it. It never waits itself: then
+	// runs before it returns or later, on any goroutine.
+	WhenHeard(then func())
 }
 
 // hallSiege is a siegable hall's siege state. data never changes. Every
-// other field but field and restartPoints is changed holding both mu and
-// stateMu of sieges, and read holding either; field is guarded by fieldMu,
-// restartPoints by stateMu alone.
+// other field but field, restartPoints and effects is changed holding both
+// mu and stateMu of sieges, and read holding either; field is guarded by
+// fieldMu, restartPoints by stateMu alone, effects by a lock of its own.
 type hallSiege struct {
 	data   *hallmodel.Hall
 	status siege.Status
@@ -181,6 +185,9 @@ type hallSiege struct {
 	// restartPoints are where the players of a clan restart to town while
 	// the siege's battlefield is on, by clan.
 	restartPoints map[int32]location.Location
+	// effects are the siege's world effects decided and not yet run (see
+	// decide).
+	effects siege.StepEffects
 	// registering serializes the clans' registrations (WithRegistration); it is
 	// taken before every lock of sieges and halls.
 	registering sync.Mutex

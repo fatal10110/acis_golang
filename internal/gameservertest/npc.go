@@ -23,7 +23,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // hostileNPCSpawn is the fixed spawn point every fixture NPC uses: inside
@@ -136,9 +135,6 @@ func (s *Server) spawnHostileInstance(t *testing.T, inst *npc.Instance, at locat
 		t.Fatalf("new npc live: %v", err)
 	}
 	live.SetQueue(s.queues.NewQueue(fmt.Sprintf("npc-%d", inst.ObjectID)))
-	if ctl, ok := attackCtl.(*attack.Controller); ok {
-		ctl.SetQueue(live.Queue())
-	}
 	var hostile *npc.Hostile
 	if len(skills) > 0 && skills[0] != nil {
 		hostile, err = npc.NewHostile(inst, live, parkedMove{}, attackCtl, skills[0])
@@ -147,6 +143,9 @@ func (s *Server) spawnHostileInstance(t *testing.T, inst *npc.Instance, at locat
 	}
 	if err != nil {
 		t.Fatalf("new hostile npc: %v", err)
+	}
+	if late, ok := attackCtl.(*lateAttack); ok {
+		late.bind(hostile)
 	}
 	hostile.SetMaxGeoPathFailCount(s.maxGeoPathFail)
 	s.installZones(hostile)
@@ -323,11 +322,9 @@ func (s *Server) SpawnAttackingHostileNPCAt(t *testing.T, at location.Location) 
 // drive AttackingHostile.DoAttack against a live target.
 func (s *Server) SpawnAttackingHostileNPCTemplate(t *testing.T, tmpl *npc.Template, at location.Location) *AttackingHostile {
 	t.Helper()
-	actorRef := &hostileActorRef{}
 	signal := &attackFinishedSignal{finished: make(chan struct{}, 1), chance: s.castEffects.Chance}
-	attackCtl := attack.New(actorRef, signal, nil)
+	attackCtl := &lateAttack{sink: signal}
 	hostile := s.spawnHostile(t, tmpl, at, attackCtl)
-	actorRef.hostileActor = hostile
 	signal.hostile = hostile
 	// A deterministic zero roll always lands (Missed's rate is never
 	// negative) so DoAttack's swing reliably deals damage instead of
@@ -337,25 +334,22 @@ func (s *Server) SpawnAttackingHostileNPCTemplate(t *testing.T, tmpl *npc.Templa
 	// non-zero CritRate will see every landed hit crit, not the
 	// configured percentage.
 	hostile.SetRollSource(func(int) int { return 0 })
-	return &AttackingHostile{Hostile: hostile, ctl: attackCtl, finished: signal.finished, srv: s}
+	return &AttackingHostile{Hostile: hostile, ctl: attackCtl.Controller, finished: signal.finished, srv: s}
 }
 
 type movingHostileStatRef struct{ effect.StatOwner }
 
-// hostileActorRef indirects a hostile NPC's attack.CreatureActor surface
-// for the attack.Controller constructed before the NPC itself exists (the
-// controller needs an actor at construction; the NPC needs the controller
-// at construction). Shared by the moving and stationary attacking fixtures.
-type hostileActorRef struct{ hostileActor }
+// lateAttack is the attack controller of a fixture NPC, whose constructor
+// needs the controller while the controller needs the finished NPC: bind
+// builds it, on the NPC itself and its queue, before the NPC enters the
+// world.
+type lateAttack struct {
+	*attack.Controller
+	sink event.Sink
+}
 
-// hostileActor is what hostileActorRef forwards: the attack controller's
-// owner, and the reactions a skill cast back at the ref calls, as
-// production's ref does.
-type hostileActor interface {
-	attack.CreatureActor
-	RecordAttacker(attacker attackable.Combatant)
-	NotifyAttacked(attacker attackable.Combatant)
-	SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
+func (l *lateAttack) bind(hostile *npc.Hostile) {
+	l.Controller = attack.New(hostile, l.sink, hostile.Queue())
 }
 
 type movingHostileLocatedRef struct{ move.Actor }
@@ -475,16 +469,15 @@ func (s *Server) spawnMovingHostileInstance(t *testing.T, inst *npc.Instance, at
 	if err != nil {
 		t.Fatalf("new move controller: %v", err)
 	}
-	actorRef := &hostileActorRef{}
-	attackCtl := attack.New(actorRef, control, live.Queue())
+	attackCtl := &lateAttack{sink: control}
 	hostile, err := npc.NewHostile(inst, live, moveCtl, attackCtl)
 	if err != nil {
 		t.Fatalf("new hostile npc: %v", err)
 	}
+	attackCtl.bind(hostile)
 	hostile.SetMaxGeoPathFailCount(s.maxGeoPathFail)
 	s.installZones(hostile)
 	locRef.Actor = hostile
-	actorRef.hostileActor = hostile
 	statRef.StatOwner = hostile
 	control.hostile, control.move = hostile, moveCtl
 	s.hostileControls.Store(hostile, control)

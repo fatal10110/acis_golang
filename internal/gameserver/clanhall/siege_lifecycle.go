@@ -46,13 +46,38 @@ func addMonths(y int, m time.Month, d, n int) (int, time.Month, int) {
 }
 
 // decide runs step deciding under mu, then runs the world effects it
-// decided with no lock held but the one its own step runs under (stepMu).
-func (ss *sieges) decide(step func(fx *sim.Effects)) {
+// decided, neither mu nor the halls' held. Effects of one siege run in the
+// order they were decided: those decided while earlier ones still run, or
+// wait for their notices (heardLocked), run after them, so the call may
+// return before they ran.
+func (s *HallSiege) decide(step func(fx *sim.Effects)) {
 	var fx sim.Effects
-	ss.mu.Lock()
+	s.ss.mu.Lock()
 	step(&fx)
-	ss.mu.Unlock()
-	fx.Run()
+	drain := s.st.effects.Queue(fx)
+	s.ss.mu.Unlock()
+	if drain {
+		s.st.effects.Drain()
+	}
+}
+
+// AfterEffects runs fn once the world effects of every step of the siege
+// decided so far have run: at once when none is left, or later on the
+// goroutine running them.
+func (s *HallSiege) AfterEffects(fn func()) {
+	s.decide(func(fx *sim.Effects) { fx.Add(fn) })
+}
+
+// heardLocked has the effects queued after it wait until every player has
+// taken the notices st's effects before it posted. A step queues it ahead
+// of what the players are shown directly (an announcement, a headquarters
+// leaving, the script's NPCs), which would otherwise overtake the teleports
+// and siege states still waiting on their queues. The effects then go on on
+// the halls' queue.
+func (ss *sieges) heardLocked(st *hallSiege, fx *sim.Effects) {
+	if n := ss.notify; n != nil {
+		st.effects.AddWait(fx, ss.queue, n.WhenHeard)
+	}
 }
 
 // runStep runs a step of s, serialized with every other step: the
@@ -204,10 +229,10 @@ func (s *HallSiege) script() *SiegeScript {
 
 // prepareLocked closes st's registrations: an owner that is a clan joins the
 // attackers and the hall is remembered as owned, the hall is freed, the
-// players of every clan are thrown out of its grounds, everyone is told and
-// the siege starts after delay. o is held for the whole step, so no other
-// change of the owner slips in, and nobody reads the hall freed with its
-// registrations still open.
+// players of every clan are thrown out of its grounds, everyone is then
+// told and the siege starts after delay. o is held for the whole step, so
+// no other change of the owner slips in, and nobody reads the hall freed
+// with its registrations still open.
 func (ss *sieges) prepareLocked(st *hallSiege, o hallOwner, fx *sim.Effects, delay time.Duration) {
 	owner := o.OwnerID()
 	owned := owner > 0
@@ -223,6 +248,7 @@ func (ss *sieges) prepareLocked(st *hallSiege, o hallOwner, fx *sim.Effects, del
 	ss.banishLocked(st, fx, 0)
 	ss.setSiege(func() { st.status = siege.StatusRegistrationOver })
 	ss.armStartLocked(st, delay)
+	ss.heardLocked(st, fx)
 	ss.announceLocked(fx, siege.Message{ID: siege.MsgRegistrationTermEnded, CastleID: int(st.id())})
 }
 
@@ -252,6 +278,7 @@ func (ss *sieges) startLocked(st *hallSiege, fx *sim.Effects) {
 	}
 	ss.setSiege(func() { st.status = siege.StatusInProgress })
 	if sc := st.script; sc.SpawnNPCs != nil {
+		ss.heardLocked(st, fx)
 		fx.Add(sc.SpawnNPCs)
 	}
 	ss.armEndLocked(st, time.Duration(st.data.SiegeLength)*time.Millisecond)
@@ -283,21 +310,29 @@ func (ss *sieges) endLocked(st *hallSiege, o hallOwner, fx *sim.Effects, winnerI
 	ss.updateNextSiegeLocked(st, o)
 	ss.respawnDoorsLocked(st, fx)
 	ss.banishLocked(st, fx, o.OwnerID())
-	ss.releaseAttackersLocked(st, fx, o.OwnerID())
+	ss.releaseAttackersLocked(st, fx, o.OwnerID(), true)
 	ss.armPrepareLocked(st)
 	ss.setSiege(func() { st.status = siege.StatusRegistrationOpened })
 	if sc := st.script; sc.UnspawnNPCs != nil {
+		ss.heardLocked(st, fx)
 		fx.Add(sc.UnspawnNPCs)
 	}
 }
 
 // releaseAttackersLocked lets st's attackers go: each loses its
 // headquarters and its members in the world their siege state, the players
-// still on the battlefield are flagged and the attackers are dropped.
-func (ss *sieges) releaseAttackersLocked(st *hallSiege, fx *sim.Effects, ownerID int32) {
+// still on the battlefield are flagged and the attackers are dropped. With
+// ordered set each headquarters leaves behind the notices before it, the
+// siege states of the clans before its own included. A script letting the
+// attackers go inside a step of its own does not wait: what it does next
+// is not queued here and must stay behind the siege states.
+func (ss *sieges) releaseAttackersLocked(st *hallSiege, fx *sim.Effects, ownerID int32, ordered bool) {
 	s := &HallSiege{ss: ss, st: st}
 	n := ss.notify
 	for _, cl := range ss.resolveClans(st.attackers) {
+		if ordered {
+			ss.heardLocked(st, fx)
+		}
 		fx.Add(func() {
 			cl.DropHeadquarters()
 			if n != nil {

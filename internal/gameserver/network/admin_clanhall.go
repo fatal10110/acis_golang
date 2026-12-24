@@ -92,9 +92,28 @@ func (l *GameClientLink) adminClanHall(gm *livePlayer, line string) {
 			sendText(gm, adminClanHallUsage)
 			return
 		}
+		l.showAdminClanHallAfterSiege(gm, hall.ID)
+		return
 	}
 	hall, _ = l.halls.View(hall.ID)
 	l.showAdminClanHall(gm, hall)
+}
+
+// showAdminClanHallAfterSiege opens hall hallID's page for gm on gm's
+// queue, behind what the steps its siege took so far tell and show the
+// players.
+func (l *GameClientLink) showAdminClanHallAfterSiege(gm *livePlayer, hallID int32) {
+	show := func() {
+		postLive(gm, func() {
+			hall, _ := l.halls.View(hallID)
+			l.showAdminClanHall(gm, hall)
+		})
+	}
+	if s, ok := l.halls.Siege(hallID); ok {
+		s.AfterEffects(show)
+		return
+	}
+	show()
 }
 
 // adminClanHallSet gives hall hallID to the clan of gm's selected player.
