@@ -284,7 +284,10 @@
 //	                       the NPC looks for ground items within radius (of those templates, any without),
 //	                       on its own queue: its behavior's see-item hook runs, told at most quantity
 //	walk <role>            position ticks run until the NPC's walk ends (a pick-up desire's walk to its item);
-//	                       the run fails if the NPC is not walking as the step starts
+//	                       the run fails if the NPC is not walking as the step starts. On the real pool the walk
+//	                       may have ended on its own arrival timer by then: the step passes if the client was
+//	                       told of a walk of that NPC since the latest advance step, jump of it or walk step
+//	                       for it
 //	mark <id>              a RequestTutorialQuestionMark: the character clicks that tutorial question mark
 //	appear                 the client answers the character's teleport (its TeleportToLocation) with Appearing: it is in
 //	                       the world at the landing point, and may act again
