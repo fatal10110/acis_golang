@@ -125,11 +125,10 @@ func gameServerProviders(paths app.Paths) []fx.Option {
 		fx.Supply(paths),
 		app.Graph,
 		fx.Provide(
-			loadGameServerProperties,
+			loadConfigFiles,
 			loadGameplayConfig,
 			loadPvPFlagOptions,
 			loadPetConfig,
-			loadHexIDProperties,
 			gameServerConfigFromLoadedProperties,
 			provideGameServerLogger,
 			provideGameServerDatabase,

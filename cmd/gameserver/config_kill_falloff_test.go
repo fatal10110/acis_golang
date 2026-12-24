@@ -9,7 +9,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-	"github.com/rs/zerolog"
 )
 
 // killRewardsFrom loads the kill reward settings from a server.properties
@@ -29,7 +28,7 @@ func killRewardsFrom(t *testing.T, body string) (player.KillLevelFalloff, error)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := provideKillRewardConfig(app.Paths{PlayersConfigPath: players}, props, &app.Data{}, zerolog.Nop())
+	got, err := provideKillRewardConfig(app.ConfigFiles{Server: props, Players: loadProps(t, players)}, &app.Data{})
 	if err != nil {
 		return player.KillLevelFalloff{}, err
 	}

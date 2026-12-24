@@ -49,7 +49,7 @@ func TestLoadGeodataFailsOnMissingListedRegion(t *testing.T) {
 	writeGeoRegionL2OFF(t, geoDir, 16, 10, 80)
 	configPath := writeGeoConfig(t, "16_10", "17_25")
 
-	_, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	_, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, readFiles(t, app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}), zerolog.Nop())
 	if err == nil {
 		t.Fatal("loadGeodata() error = nil, want failure for the missing listed region 17_25")
 	}
@@ -70,7 +70,7 @@ func TestLoadGeodataLoadsOnlyListedRegions(t *testing.T) {
 	writeGeoRegionL2OFF(t, geoDir, 16, 11, 90)
 	configPath := writeGeoConfig(t, "16_10", "#16_11")
 
-	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, readFiles(t, app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}), zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}

@@ -105,8 +105,9 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 }
 
 // reloadPlayerConfig reads the server, hexid, players, NPC, geoengine and
-// events properties files anew, failing as boot would on a file or value it cannot
-// read, and returns the player settings read from them.
+// events properties files anew, each one once, failing as boot would on a
+// file or value it cannot read, and returns the player settings read from
+// them.
 //
 // Only the player settings take the reloaded values, each group put in force
 // whole: the rules of the characters and summons already in the world, the
@@ -148,35 +149,31 @@ func provideDataReloads(paths app.Paths, cfg app.ServerConfig, data *app.Data, s
 //     master settings, and the spawn multiplier and spawn events
 //     (//respawnall reads the spawn list with the boot multiplier).
 func reloadPlayerConfig(paths app.Paths, data *app.Data, log zerolog.Logger) (network.PlayerConfig, error) {
-	serverProps, err := loadGameServerProperties(paths, log)
+	files, err := loadReloadedConfigFiles(paths, log)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	hexProps, err := loadHexIDProperties(paths, log)
+	cfg, err := gameServerConfigFromProperties(files.Server, files.HexID)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	cfg, err := gameServerConfigFromProperties(paths, serverProps, hexProps.Props)
+	gameplay, err := loadGameplayConfig(files)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	gameplay, err := loadGameplayConfig(paths, log)
+	pvpOptions, err := loadPvPFlagOptions(files)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	pvpOptions, err := loadPvPFlagOptions(paths, log)
+	rewards, err := loadKillRewardSettings(files)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	rewards, err := loadKillRewardSettings(paths, serverProps, log)
+	events, err := loadEventRules(files)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}
-	events, err := loadEventRules(paths, log)
-	if err != nil {
-		return network.PlayerConfig{}, err
-	}
-	rates, err := loadQuestRates(serverProps)
+	rates, err := loadQuestRates(files)
 	if err != nil {
 		return network.PlayerConfig{}, err
 	}

@@ -7,7 +7,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
-	"github.com/rs/zerolog"
 )
 
 // TestLoadWeddingConfigUsesNpcsProperties pins the npcs.properties
@@ -30,7 +29,7 @@ func TestLoadWeddingConfigUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadWeddingConfig(app.Paths{NpcsConfigPath: path}, zerolog.Nop())
+			got, err := loadWeddingConfig(readFiles(t, app.Paths{NpcsConfigPath: path}))
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("loadWeddingConfig() = %+v, want an error", got)

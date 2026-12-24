@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -16,18 +15,10 @@ import (
 // loadLotteryConfig reads the server.properties AllowLottery switch and the
 // events.properties Lottery* settings, each defaulting to its shipped value
 // when a key is missing. A malformed value fails boot.
-func loadLotteryConfig(paths app.Paths, log zerolog.Logger) (lottery.Config, error) {
-	serverProps, err := config.LoadFile(paths.ConfigPath, log)
-	if err != nil {
-		return lottery.Config{}, err
-	}
-	events, err := config.LoadFile(paths.EventsConfigPath, log)
-	if err != nil {
-		return lottery.Config{}, err
-	}
+func loadLotteryConfig(files app.ConfigFiles) (lottery.Config, error) {
 	def := lottery.DefaultConfig()
-	s := config.NewFields(serverProps, "server")
-	f := config.NewFields(events, "events")
+	s := config.NewFields(files.Server, "server")
+	f := config.NewFields(files.Events, "events")
 	cfg := lottery.Config{
 		Enabled:              s.Bool("AllowLottery", def.Enabled),
 		Prize:                int32Setting(f, "LotteryPrize", def.Prize),

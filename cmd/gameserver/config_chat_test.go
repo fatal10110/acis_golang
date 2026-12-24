@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -30,7 +28,7 @@ func TestLoadChatConfig(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadChatConfig(app.Paths{ConfigPath: path}, zerolog.Nop())
+		got, err := loadChatConfig(readFiles(t, app.Paths{ConfigPath: path}))
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadChatConfig = %+v, %v; want %+v", tt.name, got, err, tt.want)
 		}

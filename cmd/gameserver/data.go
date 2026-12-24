@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"path/filepath"
 
-	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
 	"github.com/fatal10110/acis_golang/internal/gameserver/geo/geoconfig"
@@ -30,7 +29,7 @@ type loadedGeodata struct {
 // order, failing boot at the first table that does not load. Once every
 // table is loaded it logs one line counting the diagnostics each loader
 // logged.
-func loadGameData(paths app.Paths, cfg app.ServerConfig, log zerolog.Logger) (*app.Data, error) {
+func loadGameData(paths app.Paths, files app.ConfigFiles, cfg app.ServerConfig, log zerolog.Logger) (*app.Data, error) {
 	xmlRoot := filepath.Join(paths.DataRoot, "data", "xml")
 	d := &app.Data{}
 	diag := newLoadDiagnostics(log)
@@ -43,7 +42,7 @@ func loadGameData(paths app.Paths, cfg app.ServerConfig, log zerolog.Logger) (*a
 	if err := loadEconomyData(d, xmlRoot, diag); err != nil {
 		return nil, err
 	}
-	geo, err := loadGeodata(paths, diag.logger("geodata"))
+	geo, err := loadGeodata(paths, files, diag.logger("geodata"))
 	if err != nil {
 		return nil, err
 	}
@@ -181,13 +180,10 @@ func applyTownCombatRule(index *zone.Index, rule int) {
 // loadGeodata loads exactly the region files geoengine.properties lists by
 // their "X_Y" keys; unlisted tiles stay null-block. A listed region that
 // fails to load fails boot: the server does not run on partial geodata.
-// With a cache path the regions are served from that packed cache file.
-func loadGeodata(paths app.Paths, log zerolog.Logger) (*loadedGeodata, error) {
-	props, err := config.LoadFile(paths.GeoConfigPath, log)
-	if err != nil {
-		return nil, err
-	}
-
+// With a cache path the regions are served from that packed cache file. The
+// config warnings go to log, which counts them among the geodata's.
+func loadGeodata(paths app.Paths, files app.ConfigFiles, log zerolog.Logger) (*loadedGeodata, error) {
+	props := files.GeoEngine.WithLogger(log)
 	engineOptions, err := geoconfig.EngineOptions(props)
 	if err != nil {
 		return nil, err

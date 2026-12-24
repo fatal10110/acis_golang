@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -27,7 +25,7 @@ func TestLoadRollDiceDelay(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadRollDiceDelay(app.Paths{ConfigPath: path}, zerolog.Nop())
+		got, err := loadRollDiceDelay(readFiles(t, app.Paths{ConfigPath: path}))
 		if err != nil || got != tt.want {
 			t.Errorf("%s: loadRollDiceDelay = %v, %v; want %v", tt.name, got, err, tt.want)
 		}

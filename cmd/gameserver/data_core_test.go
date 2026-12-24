@@ -101,7 +101,7 @@ MaxObstacleHeight = 48
 		t.Fatal(err)
 	}
 
-	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, readFiles(t, app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}), zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestLoadGeodataDefaultsToDatapackGeodata(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, zerolog.Nop())
+	geo, err := loadGeodata(app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}, readFiles(t, app.Paths{DataRoot: dataRoot, GeoConfigPath: configPath}), zerolog.Nop())
 	if err != nil {
 		t.Fatalf("loadGeodata: %v", err)
 	}

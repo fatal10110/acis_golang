@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -26,7 +24,7 @@ func TestLoadClanConfigAlliance(t *testing.T) {
 	if err := os.WriteFile(players, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := loadClanConfig(app.Paths{ClansConfigPath: path, PlayersConfigPath: players}, zerolog.Nop())
+	got, err := loadClanConfig(readFiles(t, app.Paths{ClansConfigPath: path, PlayersConfigPath: players}))
 	if err != nil {
 		t.Fatalf("loadClanConfig error = %v", err)
 	}
