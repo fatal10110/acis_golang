@@ -71,8 +71,9 @@ func TestAddCastDesireRepeatFoldsInPlace(t *testing.T) {
 		t.Fatalf("queued %d desires, want 2 (the folded cast and the other skill's)", len(queued))
 	}
 	d, _ := queuedCast(brain, target)
-	if d.Action.(CastAction).Skill != desireRef || d.Weight != 15 || !d.QueuedAt.Equal(first) || !MovesToTarget(d.Action) {
-		t.Fatalf("folded cast = skill %v weight %v queued %v moving %v, want %v, 15, %v, true", d.Action.(CastAction).Skill, d.Weight, d.QueuedAt, MovesToTarget(d.Action), desireRef, first)
+	cast, _ := d.Action.(CastAction)
+	if cast.Skill != desireRef || d.Weight != 15 || !d.QueuedAt.Equal(first) || !cast.MoveToTarget {
+		t.Fatalf("folded cast = skill %v weight %v queued %v moving %v, want %v, 15, %v, true", cast.Skill, d.Weight, d.QueuedAt, cast.MoveToTarget, desireRef, first)
 	}
 
 	allocs := testing.AllocsPerRun(100, func() {

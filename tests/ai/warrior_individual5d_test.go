@@ -422,8 +422,8 @@ func TestCastEnchantPhysicalPoisonBuffsStrikesAndPoisons(t *testing.T) {
 	w.ind5dClear(t, n)
 	w.hit(t, n, 10)
 	ind5dWant(t, w, "a hit, the buffs and the first debuff's stack held", n, map[modelskill.ID]int32{ind5dStrike: me, ind5dDebuff1: me, ind5dDebuff2: me})
-	if got := ind1Casts(n)[ind5dDebuff1].Action.(actorai.CastAction).Skill.Level; got != 2 {
-		t.Fatalf("first debuff level wanted over a held level 1 = %d, want 2", got)
+	if debuff, _ := ind1Casts(n)[ind5dDebuff1].Action.(actorai.CastAction); debuff.Skill.Level != 2 {
+		t.Fatalf("first debuff level wanted over a held level 1 = %d, want 2", debuff.Skill.Level)
 	}
 
 	w.ind5dLand(t, modelskill.Ref{ID: ind5dDebuff1Mark, Level: 10}, player)

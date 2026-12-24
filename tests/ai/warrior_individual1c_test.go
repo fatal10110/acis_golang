@@ -241,8 +241,8 @@ func TestMedusaPoisonsHerMostHatedBelowAFifth(t *testing.T) {
 			if row.poison {
 				want[medusaPoisonID] = ind1Cast{w.player.ObjectID(), 1000000}
 				lines = []string{line}
-				if d := ind1Casts(n)[medusaPoisonID]; d.Action.(actorai.CastAction).Skill.Level != 3 {
-					t.Errorf("poison level = %d, want 3", d.Action.(actorai.CastAction).Skill.Level)
+				if poison, _ := ind1Casts(n)[medusaPoisonID].Action.(actorai.CastAction); poison.Skill.Level != 3 {
+					t.Errorf("poison level = %d, want 3", poison.Skill.Level)
 				}
 			}
 			w.wantCasts(t, "after the hit", n, want)
