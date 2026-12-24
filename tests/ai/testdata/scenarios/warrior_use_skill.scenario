@@ -5,6 +5,9 @@
 # AI's next ticks cast. Its other targets, its clan, party, sight and spell hooks need what
 # the format still lacks, AI parameters and privates (#4052): tests/ai/warrior_use_skill_test.go
 # covers them.
+# The first hit starts its walk to the character, under a second long: the second hit and the
+# ticks must come before it arrives, on the driven clock only.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc

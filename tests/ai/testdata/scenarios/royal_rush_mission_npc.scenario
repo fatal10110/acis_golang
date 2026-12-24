@@ -1,6 +1,9 @@
 # RoyalRushMissionNpc (18150), a Royal Rush victim: created, it looks around and names the
 # character it sees in its first line (sent as the NPC lines' NPCs spawn, before the first
 # step), and calls for help every 5 s from then on.
+# The last silent step comes 1 s short of the first call, on the driven clock only: the wall
+# clock also counts the run's own work since the NPC appeared.
+driven
 character Hunter 20
 script script.ai.individual.DefaultNpc
 script script.ai.individual.RoyalRushMissionNpc

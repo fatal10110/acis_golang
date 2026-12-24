@@ -235,7 +235,9 @@ func (r *run) look(t *testing.T, args []string) {
 }
 
 // walk runs position ticks until role's NPC stops moving; the NPC must be
-// walking as the step starts.
+// walking as the step starts. On the wall clock the walk's own arrival timer
+// runs too, and may have ended it since the steps before started it: then the
+// client having been told of the walk is what shows it ran.
 func (r *run) walk(t *testing.T, role string) {
 	t.Helper()
 	n, _ := r.npcQueue(t, role)
@@ -243,7 +245,8 @@ func (r *run) walk(t *testing.T, role string) {
 	if !ok {
 		t.Fatalf("%s: NPC %s (%T) does not walk", r.sc.Name, role, n)
 	}
-	if !moving.IsMoving() {
+	started := r.walked.spend(r.objs[role])
+	if !moving.IsMoving() && (r.srv.DrivesClock() || !started) {
 		t.Fatalf("%s: NPC %s is not walking", r.sc.Name, role)
 	}
 	for i := 0; moving.IsMoving(); i++ {

@@ -3,6 +3,9 @@
 # tells none event 10029. Its camera shot, its waking 10 s later, its sight and its farewell
 # after 1200 s left alone are in tests/ai/raid_boss5_test.go: the format renders no
 # SpecialCamera, gives a raid boss no sight range, sets no master and moves no script clock.
+# The kill must come before the camera shot, due 1 s after it appears, on the driven clock only:
+# the wall clock also counts the run's own work since then.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
