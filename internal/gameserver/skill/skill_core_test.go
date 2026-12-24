@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -224,7 +225,7 @@ func TestEnchantMissingItemWhenSPBookNeeded(t *testing.T) {
 
 func TestEnchantSkipsItemCheckWhenConfigDisabled(t *testing.T) {
 	ch := enchantTestChar()
-	ch.AttachRuntime(&player.Template{}, testInventory(ch.ID, item.AdenaID, 0))
+	playertest.Assemble(ch, func(a *player.Assembly) { a.Inventory = testInventory(ch.ID, item.AdenaID, 0) })
 	table := enchantTestTable(t)
 	trees := &modelskill.Trees{Enchant: []modelskill.EnchantSkill{
 		{ID: enchantTestSkillID, Level: 101, Exp: 300, SP: 50, Rate76: 60, Rate77: 60, Rate78: 60, Rate79: 60, Rate80: 60, ItemID: 6622, ItemCount: 1},

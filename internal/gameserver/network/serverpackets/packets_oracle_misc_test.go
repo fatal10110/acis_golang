@@ -7,6 +7,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -167,14 +168,16 @@ func oracleMiscCases() map[string]func() wire.Frame {
 func oracleStorageCharacter(race player.Race) *player.Character {
 	c := &player.Character{Race: race}
 	c.SetName("S")
-	c.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{
-		InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true},
-		StorageSlots: player.StorageSlots{
-			WarehouseNoDwarf: 11, WarehouseDwarf: 12, Freight: 13,
-			PrivateStoreNoDwarf: 14, PrivateStoreDwarf: 15,
-			DwarfRecipe: 16, CommonRecipe: 17, Configured: true,
-		},
-	})})
+	playertest.Assemble(c, func(a *player.Assembly) {
+		a.Rules = player.NewRuleBook(player.Rules{
+			InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true},
+			StorageSlots: player.StorageSlots{
+				WarehouseNoDwarf: 11, WarehouseDwarf: 12, Freight: 13,
+				PrivateStoreNoDwarf: 14, PrivateStoreDwarf: 15,
+				DwarfRecipe: 16, CommonRecipe: 17, Configured: true,
+			},
+		})
+	})
 	c.AddStatFuncs([]effect.Mod{
 		{Stat: stat.WhLim, Op: effect.OpAdd, Value: 1.9},
 		{Stat: stat.FreightLim, Op: effect.OpAdd, Value: 2},

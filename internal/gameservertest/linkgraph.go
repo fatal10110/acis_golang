@@ -172,7 +172,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 		SignsPriest:      &signsPriest,
 		SkillTrees:       v.Data.Trees,
 		World:            state,
-		NPCs:             o.npcs, // nil without WithNPCs, unlike the roster's table
+		NPCs:             o.npcs, // empty without WithNPCs (fillLinkStandIns), unlike the roster's table
 		Geo:              bootGeo(o.geo),
 		GeoBugs:          o.geoBugs,
 		IDs:              b.linkIDs(ids),

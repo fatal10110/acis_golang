@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/skill/stat"
 )
@@ -52,10 +53,12 @@ func TestFrameExStorageMaxCountFollowsConfigAndLimitStats(t *testing.T) {
 	} {
 		c := &player.Character{Race: tc.race}
 		c.SetName("S")
-		c.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{
-			InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true},
-			StorageSlots:   slots,
-		})})
+		playertest.Assemble(c, func(a *player.Assembly) {
+			a.Rules = player.NewRuleBook(player.Rules{
+				InventorySlots: player.InventorySlots{NoDwarf: 90, Dwarf: 117, Configured: true},
+				StorageSlots:   slots,
+			})
+		})
 		c.AddStatFuncs(mods)
 		got := framePayload(t, FrameExStorageMaxCount(c.StorageLimits()))
 		want := appendH([]byte{OpcodeExtended}, OpcodeExStorageMaxCount)

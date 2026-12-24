@@ -328,7 +328,7 @@ type options struct {
 	subclassDelay          time.Duration
 	classMaster            classmaster.Config
 	log                    zerolog.Logger
-	geo                    move.Geo
+	geo                    network.Geodata
 	geoBugs                *engine.BugLog
 	itemTemplates          *item.Table
 	productionTickers      bool
@@ -1128,9 +1128,9 @@ func WithCapturedLog() Option { return func(o *options) { o.captureLog = true } 
 // there may a handler or queue stay held while other clients' reads go on.
 func WithRealPool() Option { return func(o *options) { o.realPool = true } }
 
-// WithGeo supplies the movement geodata collaborator wired into live
-// players. The default is the always-passable Geo double.
-func WithGeo(geo move.Geo) Option { return func(o *options) { o.geo = geo } }
+// WithGeo supplies the geodata live players move over and see across. The
+// default is Geo, always passable and hiding nothing.
+func WithGeo(geo network.Geodata) Option { return func(o *options) { o.geo = geo } }
 
 // WithGeoBugLog saves game masters' geodata bug reports to log; without it
 // the server saves none.
@@ -1157,7 +1157,7 @@ func WithItemTemplates(tbl *item.Table) Option {
 	return func(o *options) { o.itemTemplates = tbl }
 }
 
-func bootGeo(geo move.Geo) move.Geo {
+func bootGeo(geo network.Geodata) network.Geodata {
 	if geo != nil {
 		return geo
 	}
@@ -2540,7 +2540,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	quests.registry.BindHallSieges()
 	startHallSieges(t, o, halls, gcl)
 	castleManorClock := startCastleManor(t, gclConfig.CastleManor, o, gcl)
-	startSieges(t, gclConfig.Sieges, queues.NewQueue("sieges"), gcl)
+	startSieges(t, graph.Sieges, queues.NewQueue("sieges"), gcl)
 	clanDissolutions := queues.NewQueue("clan-dissolution")
 	cleanup(t, clanDissolutions.Close)
 	gclConfig.Clans.StartDissolutions(clanDissolutions, gcl)
@@ -2607,7 +2607,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		Derby:               derbyTrack,
 		Clans:               gclConfig.Clans,
 		Castles:             gclConfig.Castles,
-		Sieges:              gclConfig.Sieges,
+		Sieges:              graph.Sieges,
 		CastleManor:         gclConfig.CastleManor,
 		CastleManorClock:    castleManorClock,
 		ScheduleClock:       scheduleClock,

@@ -16,9 +16,11 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/recipe"
 )
 
-// Geo is an always-passable move.Geo double for suites that don't exercise
-// geodata behavior.
+// Geo is an always-passable network.Geodata double, across which everyone
+// sees everything, for suites that don't exercise geodata behavior.
 type Geo struct{}
+
+func (Geo) CanSeeActor(_, _, _ int, _ float64, _, _, _ int, _ float64) bool { return true }
 
 func (Geo) CanMove(int, int, int, int, int, int) bool { return true }
 

@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cubic"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 )
@@ -16,10 +17,11 @@ import (
 func cubicOwnerOnClock(t *testing.T, link *GameClientLink, id int32, lifetime time.Duration) (*livePlayer, *sim.Inline) {
 	t.Helper()
 	in := sim.NewInline(time.Unix(0, 0))
-	live := newTestLivePlayer(t, id, &testsupport.FrameCapture{})
-	live.Character.Live.SetQueue(in.NewQueue("owner"))
+	live := newTestLivePlayerWith(t, id, &testsupport.FrameCapture{}, func(p *livePlayer, a *player.Assembly) {
+		a.Queue = in.NewQueue("owner")
+		a.Cubics = cubicHost{p}
+	})
 	live.link = link
-	live.SetCubicHost(cubicHost{live})
 	live.AddOrRefreshCubic(cubic.Grant{ID: cubic.Storm, Level: 1, Interval: 5 * time.Second, Lifetime: lifetime}, false)
 	return live, in
 }

@@ -4,9 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
 )
@@ -23,10 +25,27 @@ const (
 	summonThirdName      = "Third"
 )
 
-// festivalOf signs up one object id for the festival.
-type festivalOf int32
-
-func (f festivalOf) IsParticipant(objectID int32) bool { return objectID == int32(f) }
+// signUpForFestival signs pc up for the Festival of Darkness, leading a full
+// party of players who are not in the world.
+func signUpForFestival(t *testing.T, w summonWorld, pc *player.Character) {
+	t.Helper()
+	members := []festival.Member{{ObjectID: pc.ObjectID()}}
+	for id := int32(1); len(members) < festival.DefaultConfig().MinPlayers; id++ {
+		members = append(members, festival.Member{ObjectID: id})
+	}
+	w.srv.Festival.Command(
+		festival.Guide{Cabal: sevensigns.Dawn},
+		festival.GuideTalker{
+			ObjectID: pc.ObjectID(),
+			Party:    &festival.GuideParty{Leader: pc.ObjectID(), Members: members, Level: 1},
+			Pay:      func(int32, int) bool { return true },
+		},
+		0, festival.GuideCommand{Val: 2, Stone: int(sevensigns.BlueStoneID)},
+	)
+	if !pc.FestivalParticipant() {
+		t.Fatal("the festival refused the signup")
+	}
+}
 
 // openSummonDialog has the caster cast the confirm summon at the friend and
 // returns the friend's item count once the dialog is open.
@@ -80,19 +99,19 @@ func TestSummonFriendAcceptRechecksAnswerer(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
 		name  string
-		setup func(*testing.T, *player.Character)
+		setup func(*testing.T, summonWorld, *player.Character)
 	}{
-		{"dead", func(t *testing.T, pc *player.Character) { pc.MarkDead() }},
-		{"operating", func(t *testing.T, pc *player.Character) { pc.SetOperateType(privatestore.OperateSell) }},
-		{"in combat", func(t *testing.T, pc *player.Character) { pc.SetInCombat(true) }},
-		{"rooted", addRoot},
-		{"festival", func(t *testing.T, pc *player.Character) { pc.SetFestivalRoster(festivalOf(pc.ObjectID())) }},
+		{"dead", func(_ *testing.T, _ summonWorld, pc *player.Character) { pc.MarkDead() }},
+		{"operating", func(_ *testing.T, _ summonWorld, pc *player.Character) { pc.SetOperateType(privatestore.OperateSell) }},
+		{"in combat", func(_ *testing.T, _ summonWorld, pc *player.Character) { pc.SetInCombat(true) }},
+		{"rooted", func(t *testing.T, _ summonWorld, pc *player.Character) { addRoot(t, pc) }},
+		{"festival", signUpForFestival},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			w := bootSummonWorld(t)
 			items := w.openSummonDialog(t)
-			w.on(t, w.targetID, func(pc *player.Character) { tt.setup(t, pc) })
+			w.on(t, w.targetID, func(pc *player.Character) { tt.setup(t, w, pc) })
 			w.drain(t)
 
 			w.acceptSummon(t, w.casterID, items, false)

@@ -75,8 +75,8 @@ type EngineGeo struct {
 	Finder *pathfind.Finder
 }
 
-// NewGeo builds a Geo view over engine e and finder f. f may be nil.
-func NewGeo(e *engine.Engine, f *pathfind.Finder) Geo {
+// NewGeo builds the Geo view over engine e and finder f. f may be nil.
+func NewGeo(e *engine.Engine, f *pathfind.Finder) EngineGeo {
 	return EngineGeo{Engine: e, Finder: f}
 }
 

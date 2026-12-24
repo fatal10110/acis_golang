@@ -3,8 +3,8 @@ package pets
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
@@ -191,7 +191,7 @@ func TestBlockedAttackAfterPetApproachBroadcastsMoveToLocation(t *testing.T) {
 	}
 }
 
-func bootOwnerWithCollarAndGeo(t *testing.T, geo move.Geo) *petWorld {
+func bootOwnerWithCollarAndGeo(t *testing.T, geo network.Geodata) *petWorld {
 	t.Helper()
 	srv := bootPets(t, gameservertest.WithGeo(geo))
 	ownerID := srv.SoleObjectID(t)

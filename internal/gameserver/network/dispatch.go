@@ -346,7 +346,7 @@ type GameClientLink struct {
 	// by every game master.
 	movies movieBoard
 	doors  WorldDoors
-	geo    move.Geo
+	geo    Geodata
 	// geoBugs saves //geo bug reports; nil when no report log is
 	// configured.
 	geoBugs     *engine.BugLog
@@ -604,7 +604,7 @@ type GameClientLinkConfig struct {
 	World         *world.State
 	NPCs          *npc.Table
 	Doors         WorldDoors
-	Geo           move.Geo
+	Geo           Geodata
 	// GeoBugs saves game masters' geodata bug reports; nil saves none.
 	GeoBugs *engine.BugLog
 	Zones   *zone.Index
@@ -618,12 +618,11 @@ type GameClientLinkConfig struct {
 	// current minute of day. Nil is tolerated (tests) and reports 0.
 	GameClock *task.GameClock
 	// SevenSigns owns the event calendar; EnterWorld reports the active
-	// period's system message. Nil is tolerated (tests) and sends nothing.
+	// period's system message. It is required.
 	SevenSigns *sevensigns.State
 	// Festival keeps the Festival of Darkness scores and schedule the
-	// record's festival page and the festival guides read. Nil is
-	// tolerated (tests): the page is refused and the guides count from the
-	// epoch.
+	// record's festival page and the festival guides read. It is
+	// required.
 	Festival *festival.Manager
 	// SignsPriest is the events.properties Seven Signs settings the
 	// priests' dialog reads; nil reads the shipped ones.
@@ -753,7 +752,7 @@ type GameClientLinkConfig struct {
 	Recommendations recommendationStore
 	// Quests reads the quest journals; nil loads every journal empty.
 	Quests questStore
-	// Scripts is the script registry; nil resolves no journal quest.
+	// Scripts is the script registry; it is required.
 	Scripts scriptRegistry
 	// Journals writes the quest journals; nil leaves them unwritten.
 	Journals questJournals
@@ -777,7 +776,7 @@ type GameClientLinkConfig struct {
 	Castles *castle.Manager
 	// CastleManor is the castles' manor; nil runs none.
 	CastleManor *castlemanor.Manager
-	// Sieges holds the castle sieges; nil runs with no siege.
+	// Sieges holds the castle sieges; it is required.
 	Sieges *siege.Engine
 	// Board is the community board's settings; the zero value keeps the
 	// board off.
@@ -807,8 +806,8 @@ type GameClientLinkConfig struct {
 	Wedding *wedding.Manager
 	// Lottery is the Lucky Lottery; nil runs no round.
 	Lottery *lottery.Lottery
-	// ClanHallFunctions are the functions the clan halls rent; nil rents
-	// none, so every hall shows bare and gives no recovery bonus.
+	// ClanHallFunctions are the functions the clan halls rent; it is
+	// required.
 	ClanHallFunctions *clanhall.Functions
 	// ClanHalls are the clan halls' owners, leases and auctions; nil
 	// holds no auction, so an auctioneer has nothing for sale.
@@ -847,8 +846,14 @@ type GameClientLinkConfig struct {
 	LoginStatus LoginStatus
 }
 
-// missingService names the first domain service cfg leaves out that the link
-// has no stand-in for, or "" when every one is set.
+// Geodata is the terrain the players move over and see across.
+type Geodata interface {
+	move.Geo
+	player.LineOfSight
+}
+
+// missingService names the first service cfg leaves out that the link, or a
+// player on it, has no stand-in for, or "" when every one is set.
 func (cfg *GameClientLinkConfig) missingService() string {
 	for _, s := range []struct {
 		name    string
@@ -865,6 +870,17 @@ func (cfg *GameClientLinkConfig) missingService() string {
 		{"Announcements", cfg.Announcements == nil},
 		{"Fences", cfg.Fences == nil},
 		{"Clans", cfg.Clans == nil},
+		{"World", cfg.World == nil},
+		{"Geo", cfg.Geo == nil},
+		{"Zones", cfg.Zones == nil},
+		{"NPCs", cfg.NPCs == nil},
+		{"Skills", cfg.Skills == nil},
+		{"Levels", cfg.Levels == nil},
+		{"Scripts", cfg.Scripts == nil},
+		{"Sieges", cfg.Sieges == nil},
+		{"SevenSigns", cfg.SevenSigns == nil},
+		{"Festival", cfg.Festival == nil},
+		{"ClanHallFunctions", cfg.ClanHallFunctions == nil},
 	} {
 		if s.missing {
 			return s.name

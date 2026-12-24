@@ -283,7 +283,7 @@ func TestCharacter_AddLevel_RefillsStatCalculatedVitals(t *testing.T) {
 	table := realLevelTable(t)
 	tmpl := levelStepTemplate(81)
 	c := newProgressionCharacter()
-	c.AttachRuntime(tmpl, nil)
+	c.attachRuntime(tmpl, nil)
 	c.AddStatFuncs([]effect.Mod{
 		{Stat: stat.MaxHP, Op: effect.OpMul, Value: 2, Owner: testModOwner()},
 		{Stat: stat.MaxMP, Op: effect.OpMul, Value: 2, Owner: testModOwner()},

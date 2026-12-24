@@ -1083,7 +1083,7 @@ func (p *livePlayer) fusesTarget(id int32) bool {
 }
 
 // castController returns live's cast controller, built as live attaches
-// (attachCastController).
+// (attachLivePlayer).
 func (l *GameClientLink) castController(live *livePlayer) *actorcast.Controller {
 	return live.cast
 }
@@ -1093,14 +1093,6 @@ var _ actorcast.PlayerActor = (*livePlayer)(nil)
 // AttackingNow reports whether p's swing is still in flight. The attack
 // stance that outlives a swing does not count.
 func (p *livePlayer) AttackingNow() bool { return p.attack != nil && p.attack.AttackingNow() }
-
-// attachCastController builds live's cast controller on live's queue, with
-// live as the caster and the sink its abort, stop and finish events reach,
-// and hands it to live's character.
-func attachCastController(live *livePlayer) {
-	live.cast = actorcast.NewController(live, live, live.Queue())
-	live.Character.SetCastController(live.cast)
-}
 
 func (p *livePlayer) inventoryItems() []*item.Instance {
 	if p == nil {

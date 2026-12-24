@@ -53,7 +53,3 @@ type ScriptSkillRules interface {
 	// later, unless the character has begun leaving the world by then.
 	CallSkill(targetID int32, ref modelskill.Ref)
 }
-
-// SetScriptRules wires what carries out the scripts' writes to c, called once
-// when c is attached, before c is published into the world.
-func (c *Character) SetScriptRules(r ScriptRules) { c.scriptRules = r }

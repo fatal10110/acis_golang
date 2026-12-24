@@ -10,6 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport/datapack"
@@ -173,7 +174,7 @@ func (v variants) String() string {
 
 // loadGeo reads the geodata tile that holds variantBase into a geo engine,
 // skipping the test when the data is absent.
-func loadGeo(t *testing.T) move.Geo {
+func loadGeo(t *testing.T) network.Geodata {
 	t.Helper()
 	tileX := engine.TileXMin + (variantBase.X-engine.WorldXMin)/engine.TileSize
 	tileY := engine.TileYMin + (variantBase.Y-engine.WorldYMin)/engine.TileSize
@@ -224,7 +225,7 @@ func (m *monsterScript) catalog() script.Catalog {
 // options are the boot options the variants add for a monster template:
 // ms is the counter script of the scripts and cast variants, kit the cast
 // variant's skills (the shipped variant's too), cat the catalog variant's data.
-func (v variants) options(tmpl *npc.Template, geo move.Geo, ms *monsterScript, kit *castKit, cat *prodCatalog) []gameservertest.Option {
+func (v variants) options(tmpl *npc.Template, geo network.Geodata, ms *monsterScript, kit *castKit, cat *prodCatalog) []gameservertest.Option {
 	var opts []gameservertest.Option
 	if v.geo {
 		opts = append(opts, gameservertest.WithGeo(geo))
@@ -257,7 +258,7 @@ func (v variants) options(tmpl *npc.Template, geo move.Geo, ms *monsterScript, k
 // ten columns, as the baseline always has it; on geodata the spot is the
 // first one east, north, west or south of the client, at growing distance,
 // the client can walk to.
-func (v variants) monsterSpot(geo move.Geo, origin location.Location, i int) location.Location {
+func (v variants) monsterSpot(geo network.Geodata, origin location.Location, i int) location.Location {
 	if !v.geo {
 		return location.Location{X: origin.X + 60 + i%10*20, Y: origin.Y + i/10*20, Z: origin.Z}
 	}

@@ -3,11 +3,11 @@ package network
 import (
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -29,14 +29,7 @@ func newEquipTestLivePlayer(t *testing.T, id int32, capture *testsupport.FrameCa
 	ch.SetResourceValues(player.Resources{MaxHP: 80, CurrentHP: 80, MaxMP: 30, CurrentMP: 30})
 	inv := itemcontainer.NewPlayerInventory(ch.ID, templates)
 	inv.Restore(items)
-	ch.AttachRuntime(tmpl, inv)
-
-	live, err := creature.NewLive(ch.Location, tmpl.RunSpeed, testGeo{}, ch)
-	if err != nil {
-		t.Fatal(err)
-	}
-	live.SetQueue(idleQueue())
-	ch.Live = live
+	playertest.Assemble(ch, func(a *player.Assembly) { a.Template, a.Inventory = tmpl, inv })
 
 	return &livePlayer{Character: ch, session: capture.Send, items: items, visibilitySend: capture.Send}
 }

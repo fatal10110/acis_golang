@@ -1,7 +1,6 @@
 package player
 
 import (
-	"math/rand/v2"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
@@ -224,19 +223,6 @@ func (c *Character) EffectRangeInPeaceZone(x, y, z, effectRange int) bool {
 	return c.zones.EffectRangeInPeaceZone(rx, ry, x, y, z, effectRange)
 }
 
-// AttachRuntime records the static template and restored inventory used by
-// live combat and visibility code. Call it before exposing c to the world.
-func (c *Character) AttachRuntime(tmpl *Template, inv *itemcontainer.Inventory) {
-	c.runtimeTemplate.Store(tmpl)
-	c.inventory = inv
-	if inv != nil {
-		inv.SetLimiter(c)
-	}
-	if c.roll == nil {
-		c.roll = rand.IntN
-	}
-}
-
 // Rules is the server-configuration slice a character's own rules read.
 type Rules struct {
 	RateKarmaExpLost       float64
@@ -259,50 +245,43 @@ type Rules struct {
 	Regen creature.RegenMultipliers
 }
 
-// Runtime is everything a persisted Character needs to act in the live
-// world besides its event sink. A nil dependency leaves the matching query
-// permissive (e.g. in tests that don't exercise geodata or zones).
+// Runtime is the shared services a live Character reads and acts through.
+// Every one is required (see Assemble) but Log, whose zero value discards.
 type Runtime struct {
 	World *world.State
 	LOS   LineOfSight
 	Zones ZoneQuery
-	// Social answers the party and clan standing the social rules read;
-	// nil leaves the character in no party and its clan in no alliance,
-	// war or leadership.
+	// Social answers the party and clan standing the social rules read.
 	Social SocialGraph
-	// HallFunctions answers the functions a clan hall rents; nil rents
-	// none, so no clan hall bonus applies.
+	// HallFunctions answers the functions a clan hall rents.
 	HallFunctions HallFunctions
-	// Sieges answers the castle sieges under way; nil runs none.
+	// Sieges answers the castle sieges under way.
 	Sieges SiegeGround
-	// Seals answers the Seven Signs seal rules; nil applies none.
+	// Seals answers the Seven Signs seal rules.
 	Seals SealRules
+	// Festival tells who is signed up for a Festival of Darkness.
+	Festival FestivalRoster
 	// PartyLoot shares the items a partied character auto-loots or sweeps
-	// by its party's loot rule; nil keeps every item with the character.
+	// by its party's loot rule.
 	PartyLoot PartyLoot
-	// Tutorial takes the tutorial events the character raises; nil drops
-	// them.
+	// Tutorial takes the tutorial events the character raises.
 	Tutorial TutorialEvents
-	// Deaths takes the deaths of the character and of its summon; nil
-	// drops them.
+	// Deaths takes the deaths of the character and of its summon.
 	Deaths DeathEvents
 	// ScriptRuns counts the script invocations in flight, for the
-	// character's departure to wait out the ones that changed it; nil
-	// counts only the script writes made to the character itself.
+	// character's departure to wait out the ones that changed it.
 	ScriptRuns *ScriptRuns
 	Mounts     MountBodies
-	// MountData resolves a mount's pet data; nil leaves every mount unfed
-	// and riding at its rider's own speeds.
+	// MountData resolves a mount's pet data.
 	MountData MountDataSource
-	Skills    skillDefinitions
+	Skills    SkillService
 	Levels    *LevelTable
 	Log       zerolog.Logger
 	// Rules holds the server rules the character reads, each time it needs
-	// one; nil configures the zero Rules.
+	// one.
 	Rules *RuleBook
 	// ItemDrops answers, each time the character creates items, whether a
-	// non-stackable counted above one arrives as that many instances; nil
-	// always splits it.
+	// non-stackable counted above one arrives as that many instances.
 	ItemDrops ItemDropRule
 }
 
@@ -312,8 +291,8 @@ type ItemDropRule interface {
 	MultipleItemDrop() bool
 }
 
-// Configure installs rt. Call it before exposing c to the world.
-func (c *Character) Configure(rt Runtime) {
+// configure installs rt.
+func (c *Character) configure(rt Runtime) {
 	c.stateMu.Lock()
 	defer c.stateMu.Unlock()
 	c.world = rt.World
@@ -338,6 +317,7 @@ func (c *Character) Configure(rt Runtime) {
 	}
 	c.ruleBook.Store(rules)
 	c.itemDrops = rt.ItemDrops
+	c.festival.Store(&rt.Festival)
 }
 
 // multipleItemDrop reports whether the multiple item drop rule is in force.
@@ -345,12 +325,11 @@ func (c *Character) multipleItemDrop() bool {
 	return c.itemDrops == nil || c.itemDrops.MultipleItemDrop()
 }
 
-// Attach installs live as this character's crowd-control/movement runtime
-// state and sink as the receiver of its events. Call it once, before the
-// character is published into the world. Live is written under stateMu so a
-// concurrent caller (e.g. a persisted-state assertion racing live setup)
-// never observes a torn pointer.
-func (c *Character) Attach(live *creature.Live, sink event.Sink) {
+// attach installs live as this character's crowd-control/movement runtime
+// state and sink as the receiver of its events. Live is written under
+// stateMu so a concurrent caller (e.g. a persisted-state assertion racing
+// live setup) never observes a torn pointer.
+func (c *Character) attach(live *creature.Live, sink event.Sink) {
 	c.stateMu.Lock()
 	c.Live = live
 	c.sink = sink
@@ -362,7 +341,7 @@ func (c *Character) Attach(live *creature.Live, sink event.Sink) {
 type stopper interface{ Stop() bool }
 
 // afterLocked arms fn to run once d has elapsed, as a task on the queue
-// Attach installed. The caller holds stateMu.
+// Assemble installed. The caller holds stateMu.
 func (c *Character) afterLocked(d time.Duration, fn func()) stopper {
 	return c.Live.Queue().After(d, fn)
 }
@@ -556,7 +535,7 @@ func (c *Character) ItemAdded(obtained event.ItemObtained) {
 	c.CheckAndEquipArrows()
 }
 
-// Inventory returns the carried item collection attached by AttachRuntime,
+// Inventory returns the carried item collection given to Assemble,
 // or nil if the character has none yet.
 func (c *Character) Inventory() *itemcontainer.Inventory {
 	return c.inventory
@@ -602,18 +581,8 @@ func (c *Character) relocate(position location.Location, placed bool) {
 	c.emit(event.Relocated{Placed: placed})
 }
 
-// SetWorldHandle names t, the object that embeds c, as the one the world
-// registers c under. c's own moves relocate t: the grid places and removes
-// objects by identity, and only t observes and is rendered to others. Call
-// it before c enters the world.
-func (c *Character) SetWorldHandle(t world.Tracked) {
-	c.stateMu.Lock()
-	c.worldHandle = t
-	c.stateMu.Unlock()
-}
-
 // WorldHandle returns the object the world registers c under: the one
-// SetWorldHandle named, else c.
+// Assembly.Holder named, else c.
 func (c *Character) WorldHandle() world.Tracked { return c.tracked() }
 
 // tracked returns the object the world registers c under.
