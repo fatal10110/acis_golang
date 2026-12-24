@@ -12,6 +12,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -522,23 +523,16 @@ func sortRecipients(r []serverpackets.PackageRecipient) {
 	})
 }
 
-// releaseStorage queues the final write of live's warehouse and freight
-// items and returns the other characters whose freight it holds, whose
-// lanes the logout also waits on.
-func (l *GameClientLink) releaseStorage(live *livePlayer) []int32 {
-	sim.AssertOwner(live.Queue())
-	st := &live.storage
+// takeBelongings closes the warehouse live last opened and returns every
+// container its session holds.
+func (p *livePlayer) takeBelongings() playersave.Belongings {
+	sim.AssertOwner(p.Queue())
+	st := &p.storage
 	st.active = activeStore{}
-	if st.warehouse != nil {
-		l.flushItemPersistence(st.warehouse)
+	return playersave.Belongings{
+		Inventory: p.Character.Inventory(),
+		Warehouse: st.warehouse,
+		Freight:   st.freight,
+		Deposits:  st.deposits,
 	}
-	if st.freight != nil {
-		l.flushItemPersistence(st.freight)
-	}
-	owners := make([]int32, 0, len(st.deposits))
-	for id, f := range st.deposits {
-		l.flushItemPersistence(f)
-		owners = append(owners, id)
-	}
-	return owners
 }

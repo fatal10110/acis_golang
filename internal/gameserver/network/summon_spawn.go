@@ -68,9 +68,7 @@ func randomCompassDirection() (dx, dy int) {
 
 // petRestoreTimeout bounds the pet-restore DB read: it runs on the cast's
 // Hit-phase timer, not a request goroutine, so there's no connection-scoped
-// context to cancel it if the owner disconnects mid-cast. Mirrors
-// taskeffects.go's autosaveSaveTimeout for the same "bound an off-request
-// DB read" shape.
+// context to cancel it if the owner disconnects mid-cast.
 const petRestoreTimeout = 5 * time.Second
 
 // petRestoreHoldCeiling bounds how long a summon cast is held open for its

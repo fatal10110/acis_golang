@@ -30,6 +30,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
@@ -116,6 +117,7 @@ type LinkDeps struct {
 	PetStore         *gamesql.PetStore
 	Worker           *persist.Worker
 	CharacterSaves   *manager.CharacterSaves
+	PlayerSaves      *playersave.Service
 	ItemWrites       *persist.Order
 	Pool             *sim.Pool
 	Relations        *relation.Manager
@@ -191,6 +193,7 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 
 		Persist:          d.Worker,
 		CharacterSaves:   d.CharacterSaves,
+		PlayerSaves:      d.PlayerSaves,
 		ItemWrites:       d.ItemWrites,
 		Queues:           d.Pool,
 		Restarts:         d.Data.Restarts,

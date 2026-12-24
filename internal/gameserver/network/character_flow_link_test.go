@@ -9,6 +9,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
@@ -63,6 +64,12 @@ func newBareGameClientLink(t *testing.T, cfg GameClientLinkConfig) *GameClientLi
 	}
 	if cfg.Clans == nil {
 		cfg.Clans = clan.NewService(nil, nil, nil, cfg.IDs, clan.DefaultConfig(), nil, cfg.Log)
+	}
+	if cfg.PlayerSaves == nil {
+		cfg.PlayerSaves = &playersave.Service{
+			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
+			Items: cfg.Belongings.ItemInstances, Lanes: cfg.Persist, Log: cfg.Log,
+		}
 	}
 	link, err := NewGameClientLink(cfg)
 	if err != nil {

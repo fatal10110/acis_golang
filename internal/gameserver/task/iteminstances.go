@@ -361,7 +361,7 @@ func (i *ItemInstances) Unsaved(templateID int32) []item.InstanceState {
 // RemoveItems removes every provided item from the pending set. If a Save
 // flush is currently in progress, the removed ids are also recorded so that
 // flush's merge-back does not put them back on error: this container tore
-// down and wrote its own final state (network.flushItemPersistence), and
+// down and wrote its own final state (playersave.Service.FlushContainer), and
 // that write must not be undone by a stale inflight copy.
 func (i *ItemInstances) RemoveItems(items []*item.Instance) {
 	ids := make([]int32, 0, len(items))
@@ -540,7 +540,7 @@ func (i *ItemInstances) pendingInstances(objectIDs []int32) []*item.Instance {
 // five sequential statement batches on an autocommit connection with no
 // transaction at all, so per-statement partial visibility on error is
 // already part of that contract, at a finer grain than one chunk here.
-// flushItemPersistence (network/lifecycle.go) is the caller that still
+// playersave.Service.FlushContainer is the caller that still
 // needs, and gets, whole-container atomicity: it calls UpdateItems
 // directly for one container's items, bypassing Save's chunking entirely.
 //
@@ -570,7 +570,7 @@ func (i *ItemInstances) Save(ctx context.Context) error {
 	i.pending = make(map[int32]pendingItem)
 	// Each owner's items are written on that owner's persistence lane, so
 	// they can never interleave with a container flush for the same owner
-	// (network.flushItemPersistence) and land an older snapshot after it.
+	// (playersave.Service.FlushContainer) and land an older snapshot after it.
 	byOwner := make(map[int32][]pendingItem)
 	for _, entry := range inflight {
 		key := i.laneKey(entry.inst.Snapshot(), entry.ownerID)
@@ -820,7 +820,7 @@ func (i *ItemInstances) saveChunks(ctx context.Context, entries []pendingItem) (
 // multi-row operation is open (BeginOperation), so it waits for those.
 //
 // This per-call guarantee is unchanged by Save's chunking (Save simply
-// calls UpdateItems once per chunk); network.flushItemPersistence relies on
+// calls UpdateItems once per chunk); playersave.Service.FlushContainer relies on
 // it directly, calling UpdateItems for one container's items outside of
 // Save, and needs it to stay whole-batch atomic. Do not chunk that call
 // site too without checking its callers still get what they need.

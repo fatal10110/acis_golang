@@ -33,6 +33,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
@@ -118,6 +119,7 @@ type graphValues struct {
 
 	Roster         *roster.Roster
 	CharacterSaves *gamemanager.CharacterSaves
+	PlayerSaves    *playersave.Service
 	Skills         *skillstate.Persistence
 
 	Executor         app.Executor

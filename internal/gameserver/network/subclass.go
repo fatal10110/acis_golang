@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 )
 
@@ -247,7 +248,7 @@ func (l *GameClientLink) beginClassChange(live *livePlayer, ch *classChange) boo
 	// The change saves the class left, with its effects and reuse timers,
 	// before the class switched to is read.
 	l.abortFusionTargeting(live)
-	charState := live.characterSaveState()
+	charState := live.forSave().Row()
 	var skillState skillstate.SaveState
 	if l.skills != nil {
 		skillState = l.skills.SaveState(live.Character)
@@ -266,7 +267,7 @@ func (l *GameClientLink) beginClassChange(live *livePlayer, ch *classChange) boo
 		// from what is read. While one keeps failing nothing changes.
 		l.persist.WriteHeld(live.ObjectID())
 		if l.persist.Holds(live.ObjectID()) {
-			l.log.Error().Err(errWritesHeld).Int32("object_id", live.ObjectID()).Msg("class change refused")
+			l.log.Error().Err(persist.ErrWritesHeld).Int32("object_id", live.ObjectID()).Msg("class change refused")
 			rows.refused = true
 			return
 		}

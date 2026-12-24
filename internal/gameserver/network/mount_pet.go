@@ -169,7 +169,7 @@ func (l *GameClientLink) storePetFood(itemObjectID int32, fed int) {
 		return
 	}
 	seq := l.summoning.queued.setFed(itemObjectID, fed)
-	l.queuePetWrite(itemObjectID, "store pet food", func(ctx context.Context) error {
+	l.saves.QueuePetWrite(itemObjectID, "store pet food", func(ctx context.Context) error {
 		if err := store.SaveFed(ctx, itemObjectID, fed); err != nil {
 			return err
 		}

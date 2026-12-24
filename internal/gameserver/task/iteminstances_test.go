@@ -183,7 +183,7 @@ func assertSaveKeepsPendingOnFlushResult(t *testing.T, flushErr error, waitForCt
 }
 
 // TestItemInstancesSaveDoesNotResurrectRemovedItemsOnFlushError mirrors
-// network.GameClientLink.flushItemPersistence: a container write succeeds
+// playersave.Service.FlushContainer: a container write succeeds
 // and calls RemoveItems while a separate, unrelated flush of the same
 // object id is still in flight and later fails. The failed flush's
 // merge-back must not put the removed item back into pending.
