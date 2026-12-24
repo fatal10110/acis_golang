@@ -1088,15 +1088,17 @@ func (l *GameClientLink) castController(live *livePlayer) *actorcast.Controller 
 	return live.cast
 }
 
+var _ actorcast.PlayerActor = (*livePlayer)(nil)
+
+// AttackingNow reports whether p's swing is still in flight. The attack
+// stance that outlives a swing does not count.
+func (p *livePlayer) AttackingNow() bool { return p.attack != nil && p.attack.AttackingNow() }
+
 // attachCastController builds live's cast controller on live's queue, with
-// live as the sink its abort, stop and finish events reach, and hands it to
-// live's character.
+// live as the caster and the sink its abort, stop and finish events reach,
+// and hands it to live's character.
 func attachCastController(live *livePlayer) {
-	actor := actorcast.PlayerActor{Character: live.Character}
-	if live.attack != nil {
-		actor.Attack = live.attack
-	}
-	live.cast = actorcast.NewController(actor, live, live.Queue())
+	live.cast = actorcast.NewController(live, live, live.Queue())
 	live.Character.SetCastController(live.cast)
 }
 

@@ -22,7 +22,7 @@ func newGatePlayer(t *testing.T) (*Controller, *player.Character) {
 	}
 	live.SetQueue(idleQueue())
 	ch.Live = live
-	return NewController(PlayerActor{Character: ch}, nil, nil), ch
+	return NewController(castingPlayer{Character: ch}, nil, nil), ch
 }
 
 func fakeDie(t *testing.T, ch *player.Character) {
@@ -94,18 +94,13 @@ func TestPlayerPreAttemptGateOrderAndExemptions(t *testing.T) {
 }
 
 // olympiadActor is a playable caster whose acting player may be in Olympiad
-// mode and whose skill <cond> clauses may fail.
+// mode. It has no condition view, so any <cond> clause of its skill fails.
 type olympiadActor struct {
 	testActor
 	olympiad bool
-	condFail bool
 }
 
 func (a *olympiadActor) ActingPlayerInOlympiad() bool { return a.olympiad }
-
-func (a *olympiadActor) SkillConditions(Target, *modelskill.Definition) (modelskill.ConditionClause, bool) {
-	return modelskill.ConditionClause{MessageID: 113}, !a.condFail
-}
 
 // TestCanCastRefusesOlympiadSkills pins PlayableCast.canCast's Olympiad ban
 // (PlayableCast.java:72-79): while the acting player is in Olympiad mode a
@@ -142,7 +137,10 @@ func TestCanCastRefusesOlympiadSkills(t *testing.T) {
 		{name: "item cost outside olympiad", def: withItem(resurrect), want: ErrNotEnoughItems},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			actor := &olympiadActor{testActor: testActor{mp: 100, hp: 100}, olympiad: tt.olympiad, condFail: tt.condFail}
+			actor := &olympiadActor{testActor: testActor{mp: 100, hp: 100}, olympiad: tt.olympiad}
+			if tt.condFail {
+				tt.def.Conditions = []modelskill.ConditionClause{{MessageID: 113}}
+			}
 			err := NewController(actor, nil, nil).CanCast(testTarget{}, &tt.def)
 			switch want := tt.want.(type) {
 			case nil:
@@ -167,10 +165,10 @@ type olympiadOwner struct{ *player.Character }
 
 func (olympiadOwner) OlympiadMode() bool { return true }
 
-// TestSummonActorAsksItsOwnerAboutOlympiad pins that a summon's Olympiad ban
+// TestSummonAsksItsOwnerAboutOlympiad pins that a summon's Olympiad ban
 // follows its acting player, the owner: the summon itself is never in
 // Olympiad mode.
-func TestSummonActorAsksItsOwnerAboutOlympiad(t *testing.T) {
+func TestSummonAsksItsOwnerAboutOlympiad(t *testing.T) {
 	_, ch := newGatePlayer(t)
 	for _, tt := range []struct {
 		name  string
@@ -186,17 +184,12 @@ func TestSummonActorAsksItsOwnerAboutOlympiad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := (SummonActor{Summon: pet}).ActingPlayerInOlympiad(); got != tt.want {
+			if got := pet.ActingPlayerInOlympiad(); got != tt.want {
 				t.Fatalf("ActingPlayerInOlympiad = %t, want %t", got, tt.want)
 			}
 		})
 	}
 }
-
-// swingState is a player's swing, in flight or not.
-type swingState bool
-
-func (s swingState) AttackingNow() bool { return bool(s) }
 
 // TestServitorSummonMidSwingAnswersCannotSummonInCombat pins the in-combat
 // half of the servitor gate, PlayerCast.canCast's
@@ -212,7 +205,7 @@ func TestServitorSummonMidSwingAnswersCannotSummonInCombat(t *testing.T) {
 	for _, tt := range []struct {
 		name     string
 		def      modelskill.Definition
-		swinging swingState
+		swinging bool
 		want     error
 	}{
 		{name: "servitor mid-swing", def: servitor, swinging: true, want: ErrSummonInCombat},
@@ -220,7 +213,7 @@ func TestServitorSummonMidSwingAnswersCannotSummonInCombat(t *testing.T) {
 		{name: "cubic mid-swing", def: cubic, swinging: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := NewController(PlayerActor{Character: ch, Attack: tt.swinging}, nil, nil)
+			ctrl := NewController(castingPlayer{Character: ch, swinging: tt.swinging}, nil, nil)
 			if err := ctrl.CanCast(ch, &tt.def); !errors.Is(err, tt.want) {
 				t.Fatalf("CanCast = %v, want %v", err, tt.want)
 			}

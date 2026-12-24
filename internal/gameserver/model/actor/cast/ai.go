@@ -6,8 +6,8 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -59,7 +59,7 @@ func (a *AIController) RequireHitPresence() { a.hitNeedsPresence = true }
 
 // CastControl returns the cast controller a's casts run on, for whoever
 // stops or breaks them.
-func (a *AIController) CastControl() npc.CastControl { return a.controller }
+func (a *AIController) CastControl() creature.CastControl { return a.controller }
 
 // Disabled reports whether the actor cannot attempt a new cast right now:
 // already mid-cast, or every skill disabled.
@@ -67,7 +67,7 @@ func (a *AIController) Disabled() bool {
 	if a.controller.CastingNow() {
 		return true
 	}
-	return a.controller.actor.AllSkillsDisabled()
+	return a.controller.allSkillsDisabled()
 }
 
 func (a *AIController) CastingNow() bool {
@@ -132,11 +132,10 @@ func (a *AIController) CanDesire(target attackable.Combatant, ref modelskill.Ref
 		// HP left to charge.
 		return true
 	}
-	actor := a.controller.actor
-	if mp := actor.MPCost(def); mp > 0 && mp > actor.MP() {
+	if mp := a.controller.mpCost(def); mp > 0 && mp > a.controller.mp() {
 		return false
 	}
-	return def.HPConsume <= 0 || def.HPConsume <= actor.HP()
+	return def.HPConsume <= 0 || def.HPConsume <= a.controller.hp()
 }
 
 // SkillMP is the MP ref's data says its cast and its hit take together,

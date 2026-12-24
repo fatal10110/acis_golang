@@ -5,7 +5,6 @@ import (
 
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -42,7 +41,7 @@ var (
 // request that passes behind it. A caster still sitting down is not seated
 // yet: the request waits out the sit-down and is refused once it ends.
 // Every skill request path of a player shares it.
-func (c *Controller) CanPlayerAttemptCast(caster *player.Character, target Target, def *modelskill.Definition) error {
+func (c *Controller) CanPlayerAttemptCast(caster PlayerCaster, target Target, def *modelskill.Definition) error {
 	if caster == nil || c.actor == nil || target == nil {
 		return ErrInvalidTarget
 	}
@@ -61,7 +60,7 @@ func (c *Controller) CanPlayerAttemptCast(caster *player.Character, target Targe
 // CanPlayerAttemptItemCast is the pre-attempt gate of an item-carried
 // skill. It differs from CanPlayerAttemptCast only in that a toggle runs
 // the shared skill checks rather than CanCastToggle's.
-func (c *Controller) CanPlayerAttemptItemCast(caster *player.Character, target Target, def *modelskill.Definition) error {
+func (c *Controller) CanPlayerAttemptItemCast(caster PlayerCaster, target Target, def *modelskill.Definition) error {
 	if caster == nil || c.actor == nil || target == nil {
 		return ErrInvalidTarget
 	}
@@ -73,7 +72,7 @@ func (c *Controller) CanPlayerAttemptItemCast(caster *player.Character, target T
 
 // playerAttemptRules is the player-only part of the pre-attempt gate;
 // sitting is whether the caster counts as seated.
-func (c *Controller) playerAttemptRules(caster *player.Character, target Target, def *modelskill.Definition, sitting bool) error {
+func (c *Controller) playerAttemptRules(caster PlayerCaster, target Target, def *modelskill.Definition, sitting bool) error {
 	if err := playerStateBlocksCast(caster, def, sitting); err != nil {
 		return err
 	}
@@ -92,7 +91,7 @@ func (c *Controller) playerAttemptRules(caster *player.Character, target Target,
 // siegeSummonRefusal is the siege-summon gate: the caster's clan must attack
 // the siege in progress where the caster stands, outside the castle's
 // grounds, and the Seal of Strife must not forbid the caster to summon.
-func siegeSummonRefusal(caster *player.Character) error {
+func siegeSummonRefusal(caster PlayerCaster) error {
 	switch {
 	case !caster.ActiveSiegeAttacker():
 		return ErrSiegeSummonUnavailable
@@ -106,7 +105,7 @@ func siegeSummonRefusal(caster *player.Character) error {
 
 // playerStateBlocksCast rejects a cast the caster's own state forbids, in the
 // specified order.
-func playerStateBlocksCast(caster *player.Character, def *modelskill.Definition, sitting bool) error {
+func playerStateBlocksCast(caster PlayerCaster, def *modelskill.Definition, sitting bool) error {
 	if caster.WearingFormalWear() {
 		return ErrFormalWear
 	}
@@ -136,7 +135,7 @@ func fishingSkill(def *modelskill.Definition) bool {
 
 // outsideCasterDuel reports whether caster, in a duel, aims at a player, or
 // a player's summon, from outside that duel.
-func outsideCasterDuel(caster *player.Character, target Target) bool {
+func outsideCasterDuel(caster PlayerCaster, target Target) bool {
 	if !caster.InDuel() {
 		return false
 	}

@@ -130,7 +130,7 @@ func (s FolkSpawner) spawn(inst *npc.Instance, loc location.Location, heading in
 	swing := attack.New(f, folkAttackEvents{ai: f.AttackEvents(), f: f, chance: s.CastEffects.Chance}, rt.Queue)
 	f.SetAttacker(swing)
 	if s.Skills != nil {
-		ctl := actorcast.NewController(actorcast.FolkActor{Folk: f}, f.CastEvents(), rt.Queue)
+		ctl := actorcast.NewController(f, f.CastEvents(), rt.Queue)
 		// A delete closes the NPC's queue without stopping its cast.
 		ctl.OutliveQueueClose()
 		f.SetCaster(ctl, actorcast.NewAIController(ctl, f, s.Skills, s.CastEffects))
