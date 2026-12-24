@@ -11,7 +11,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/rs/zerolog"
 )
 
 // TestLoadBossWaitTimesUsesNpcsProperties pins the npcs.properties
@@ -36,7 +35,7 @@ func TestLoadBossWaitTimesUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadBossWaitTimes(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop())
+			got, err := loadBossWaitTimes(readFiles(t, app.Paths{NpcsConfigPath: configPath}))
 			if err != nil {
 				t.Fatalf("loadBossWaitTimes() error = %v", err)
 			}
@@ -55,7 +54,7 @@ func TestLoadBossWaitTimesUsesNpcsProperties(t *testing.T) {
 		if err := os.WriteFile(configPath, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := loadBossWaitTimes(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop()); err == nil {
+		if _, err := loadBossWaitTimes(readFiles(t, app.Paths{NpcsConfigPath: configPath})); err == nil {
 			t.Fatalf("wait time %q was accepted", strings.TrimSpace(body))
 		}
 	}

@@ -4,18 +4,13 @@ import (
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
-	"github.com/rs/zerolog"
 )
 
 // loadEventRules reads the events.properties settings the event quests
 // read, with the shipped defaults for a missing key; NeededPartyMembers is
 // held to 2 to 9, the Dimensional Rift settings are taken as written.
-func loadEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, error) {
-	props, err := config.LoadFile(paths.EventsConfigPath, log)
-	if err != nil {
-		return script.EventRules{}, err
-	}
-	f := config.NewFields(props, "events")
+func loadEventRules(files app.ConfigFiles) (script.EventRules, error) {
+	f := config.NewFields(files.Events, "events")
 	def := script.DefaultEventRules()
 	r := script.EventRules{
 		FourGobletsParty: min(max(f.Int("NeededPartyMembers", def.FourGobletsParty), 2), 9),
@@ -39,6 +34,6 @@ func loadEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, err
 
 // provideEventRules returns the event settings read from the events
 // properties.
-func provideEventRules(paths app.Paths, log zerolog.Logger) (script.EventRules, error) {
-	return loadEventRules(paths, log)
+func provideEventRules(files app.ConfigFiles) (script.EventRules, error) {
+	return loadEventRules(files)
 }

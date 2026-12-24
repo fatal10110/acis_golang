@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -21,16 +19,8 @@ var (
 // rates from server.properties, the PK threshold, the game-master switch
 // and the items no death drops from players.properties. An item id that
 // does not fit an item template id is an error, as a malformed list is.
-func loadDeathDropRules(paths app.Paths, log zerolog.Logger) (player.DeathDropRules, error) {
-	server, err := config.LoadFile(paths.ConfigPath, log)
-	if err != nil {
-		return player.DeathDropRules{}, err
-	}
-	players, err := config.LoadFile(paths.PlayersConfigPath, log)
-	if err != nil {
-		return player.DeathDropRules{}, err
-	}
-	sf := config.NewFields(server, "death drop rates")
+func loadDeathDropRules(files app.ConfigFiles) (player.DeathDropRules, error) {
+	sf := config.NewFields(files.Server, "death drop rates")
 	rules := player.DeathDropRules{
 		Monster: player.DeathDropRates{
 			Chance:      sf.Int("PlayerRateDrop", 0),
@@ -50,7 +40,7 @@ func loadDeathDropRules(paths app.Paths, log zerolog.Logger) (player.DeathDropRu
 	if err := sf.Err(); err != nil {
 		return player.DeathDropRules{}, err
 	}
-	pf := config.NewFields(players, "death drop rules")
+	pf := config.NewFields(files.Players, "death drop rules")
 	rules.GMDrops = pf.Bool("CanGMDropEquipment", false)
 	rules.KarmaPKLimit = pf.Int("MinimumPKRequiredToDrop", 5)
 	if err := pf.Err(); err != nil {
@@ -63,7 +53,7 @@ func loadDeathDropRules(paths app.Paths, log zerolog.Logger) (player.DeathDropRu
 		{"ListOfNonDroppableItemsForPK", defaultDeathDropKeptItems},
 		{"ListOfPetItems", defaultDeathDropPetItems},
 	} {
-		ids, err := players.Ints(list.key, list.def)
+		ids, err := files.Players.Ints(list.key, list.def)
 		if err != nil {
 			return player.DeathDropRules{}, err
 		}

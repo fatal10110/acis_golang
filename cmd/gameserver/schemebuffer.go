@@ -19,13 +19,9 @@ import (
 // loadSchemeBufferConfig reads the npcs.properties BufferMaxSchemesPerChar
 // (default 4) and BufferStaticCostPerBuff (default -1) keys. A malformed
 // value fails boot.
-func loadSchemeBufferConfig(paths app.Paths, log zerolog.Logger) (schemebuffer.Config, error) {
-	props, err := config.LoadFile(paths.NpcsConfigPath, log)
-	if err != nil {
-		return schemebuffer.Config{}, err
-	}
+func loadSchemeBufferConfig(files app.ConfigFiles) (schemebuffer.Config, error) {
 	def := schemebuffer.DefaultConfig()
-	f := config.NewFields(props, "scheme buffer")
+	f := config.NewFields(files.NPCs, "scheme buffer")
 	cfg := schemebuffer.Config{
 		MaxSchemes: f.Int("BufferMaxSchemesPerChar", def.MaxSchemes),
 		StaticCost: f.Int("BufferStaticCostPerBuff", def.StaticCost),

@@ -28,8 +28,9 @@ func DefaultConfig() Config {
 }
 
 // ConfigFromProperties reads pet configuration from server.properties and
-// players.properties.
-func ConfigFromProperties(serverProps, playersProps *config.Properties) (Config, error) {
+// players.properties; weightLimit is the players' weight limit multiplier,
+// which pets share.
+func ConfigFromProperties(serverProps, playersProps *config.Properties, weightLimit float64) (Config, error) {
 	cfg := DefaultConfig()
 
 	server := config.NewFields(serverProps, "pet server config")
@@ -42,7 +43,7 @@ func ConfigFromProperties(serverProps, playersProps *config.Properties) (Config,
 
 	players := config.NewFields(playersProps, "pet player config")
 	cfg.InventorySlots = players.Int("MaximumSlotsForPet", cfg.InventorySlots)
-	cfg.WeightLimitMultiplier = players.Float64("WeightLimit", cfg.WeightLimitMultiplier)
+	cfg.WeightLimitMultiplier = weightLimit
 	if err := players.Err(); err != nil {
 		return Config{}, err
 	}

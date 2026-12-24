@@ -11,7 +11,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/db"
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 const configBundle = "../../ops/docker/config"
@@ -120,7 +119,7 @@ func TestConfigBundleLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
+	cfg, err := gameServerConfigFromProperties(serverProps, hexProps)
 	if err != nil {
 		t.Fatalf("bundle server.properties does not load: %v", err)
 	}
@@ -164,7 +163,7 @@ func TestAcisInitFillsEmptyConfigFromBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
+	cfg, err := gameServerConfigFromProperties(serverProps, hexProps)
 	if err != nil {
 		t.Fatalf("written server.properties does not load: %v", err)
 	}

@@ -40,12 +40,8 @@ func loadManor(xmlRoot string, items *item.Table, log zerolog.Logger) (*manor.Ta
 	return seeds, index, nil
 }
 
-func loadManorSettings(paths app.Paths, log zerolog.Logger) (app.ManorSettings, error) {
-	props, err := config.LoadFile(paths.ConfigPath, log)
-	if err != nil {
-		return app.ManorSettings{}, err
-	}
-	f := config.NewFields(props, "manor")
+func loadManorSettings(files app.ConfigFiles) (app.ManorSettings, error) {
+	f := config.NewFields(files.Server, "manor")
 	settings := app.ManorSettings{
 		Allowed:  f.Bool("AllowManor", true),
 		CropRate: f.Int("RateDropManor", 1),

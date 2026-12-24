@@ -27,7 +27,7 @@ func TestLoadGeodataServesListedRegionsFromCache(t *testing.T) {
 	}
 
 	for boot := range 2 {
-		geo, err := loadGeodata(paths, zerolog.Nop())
+		geo, err := loadGeodata(paths, readFiles(t, paths), zerolog.Nop())
 		if err != nil {
 			t.Fatalf("boot %d: loadGeodata: %v", boot, err)
 		}

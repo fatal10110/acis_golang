@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 
-	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -14,12 +13,8 @@ import (
 // loadOlympiadConfig reads the events.properties Olympiad calendar, match,
 // record, noblesse pass and stadium settings, with the shipped defaults for
 // a missing key. A malformed reward list reads as no reward.
-func loadOlympiadConfig(paths app.Paths, log zerolog.Logger) (olympiad.Config, error) {
-	props, err := config.LoadFile(paths.EventsConfigPath, log)
-	if err != nil {
-		return olympiad.Config{}, err
-	}
-	f := config.NewFields(props, "events")
+func loadOlympiadConfig(files app.ConfigFiles) (olympiad.Config, error) {
+	f := config.NewFields(files.Events, "events")
 	def := olympiad.DefaultConfig()
 	cfg := olympiad.Config{
 		StartHour:         f.Int("OlyStartTime", def.StartHour),

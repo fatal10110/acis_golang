@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -33,7 +32,7 @@ func provideScriptSources(paths app.Paths, data *app.Data, log zerolog.Logger) (
 // loadQuestRates reads the server.properties RateQuestDrop, RateQuestReward,
 // RateQuestRewardXP, RateQuestRewardSP and RateQuestRewardAdena rates, each
 // defaulting to 1. A malformed value fails.
-func loadQuestRates(serverProps *config.Properties) (script.Rates, error) {
+func loadQuestRates(files app.ConfigFiles) (script.Rates, error) {
 	var rates script.Rates
 	for _, r := range []struct {
 		key string
@@ -45,7 +44,7 @@ func loadQuestRates(serverProps *config.Properties) (script.Rates, error) {
 		{"RateQuestRewardSP", &rates.SP},
 		{"RateQuestRewardAdena", &rates.RewardAdena},
 	} {
-		v, err := serverProps.Float64(r.key, 1)
+		v, err := files.Server.Float64(r.key, 1)
 		if err != nil {
 			return script.Rates{}, err
 		}
@@ -55,8 +54,8 @@ func loadQuestRates(serverProps *config.Properties) (script.Rates, error) {
 }
 
 // provideQuestRates returns the quest rates read from server.properties.
-func provideQuestRates(serverProps *config.Properties) (script.Rates, error) {
-	return loadQuestRates(serverProps)
+func provideQuestRates(files app.ConfigFiles) (script.Rates, error) {
+	return loadQuestRates(files)
 }
 
 // buildScripts makes the boot build the registry, so scripts.xml is read

@@ -15,13 +15,9 @@ import (
 // AllowFishChampionship switch and FishChampionship* prizes, each
 // defaulting to its shipped value when a key is missing. A malformed value
 // fails boot.
-func loadFishingChampionshipConfig(paths app.Paths, log zerolog.Logger) (fishchamp.Config, error) {
-	events, err := config.LoadFile(paths.EventsConfigPath, log)
-	if err != nil {
-		return fishchamp.Config{}, err
-	}
+func loadFishingChampionshipConfig(files app.ConfigFiles) (fishchamp.Config, error) {
 	def := fishchamp.DefaultConfig()
-	f := config.NewFields(events, "events")
+	f := config.NewFields(files.Events, "events")
 	cfg := fishchamp.Config{
 		Enabled:      f.Bool("AllowFishChampionship", def.Enabled),
 		RewardItemID: int32Setting(f, "FishChampionshipRewardItemId", def.RewardItemID),

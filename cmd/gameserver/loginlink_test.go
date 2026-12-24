@@ -103,15 +103,12 @@ func TestOnLoginLinkSavesAssignedServerID(t *testing.T) {
 		t.Fatal("link not published")
 	}
 
-	hexProps, err := loadHexIDProperties(paths, zerolog.Nop())
-	if err != nil {
-		t.Fatalf("load written hexid file: %v", err)
-	}
+	hexProps := loadProps(t, paths.HexIDPath)
 	serverProps, err := config.ParseString("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := gameServerConfigFromProperties(paths, serverProps, hexProps.Props)
+	next, err := gameServerConfigFromProperties(serverProps, hexProps)
 	if err != nil {
 		t.Fatalf("next boot's config: %v", err)
 	}

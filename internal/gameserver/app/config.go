@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/db"
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
+	"github.com/fatal10110/acis_golang/internal/config"
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
@@ -35,6 +36,25 @@ type Paths struct {
 	LogRoot               string
 	DebugAddr             string
 	DebugAllowNonLoopback bool
+}
+
+// ConfigFiles is one read of the server's properties files, each parsed
+// once: every config loader reads its keys here, so settings loaded together
+// come from the same content of a file. Nothing changes it after the read;
+// //reload config reads a new one and never touches the boot's.
+type ConfigFiles struct {
+	Server  *config.Properties
+	Players *config.Properties
+	NPCs    *config.Properties
+	// HexID is the hexid file: the registration the login server confirmed
+	// on a previous boot.
+	HexID     *config.Properties
+	GeoEngine *config.Properties
+	Events    *config.Properties
+	// Clans and Siege are nil in a //reload config read, which leaves them
+	// alone.
+	Clans *config.Properties
+	Siege *config.Properties
 }
 
 // ServerConfig is the server.properties part that sets up the server itself:

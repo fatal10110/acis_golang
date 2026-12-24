@@ -11,7 +11,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/commons/netutil"
 	"github.com/fatal10110/acis_golang/internal/config"
-	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestListenAddressFromGameserverHostname: "*" binds every address, an IP
@@ -30,7 +29,7 @@ func TestListenAddressFromGameserverHostname(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cfg, err := gameServerConfigFromProperties(app.Paths{}, serverProps, hexProps)
+		cfg, err := gameServerConfigFromProperties(serverProps, hexProps)
 		if err != nil {
 			t.Fatalf("GameserverHostname %q: %v", tc.host, err)
 		}

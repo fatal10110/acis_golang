@@ -5,15 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
 // TestLoadHeroMinMatches pins OlyMinMatchesToBeClassed: the shipped 9, the
 // reference default 5 when unset, and a malformed value failing the load.
+// The hero election and the Olympiad take the same value.
 func TestLoadHeroMinMatches(t *testing.T) {
 	dir := t.TempDir()
+	empty := writeProps(t, "")
 	for _, tt := range []struct {
 		name, props string
 		want        int
@@ -27,15 +27,23 @@ func TestLoadHeroMinMatches(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tt.props), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := loadHeroMinMatches(app.Paths{EventsConfigPath: path}, zerolog.Nop())
+		cfg, err := loadSocialConfig(readFiles(t, app.Paths{
+			ConfigPath:        empty,
+			PlayersConfigPath: empty,
+			NpcsConfigPath:    empty,
+			ClansConfigPath:   empty,
+			SiegeConfigPath:   empty,
+			EventsConfigPath:  path,
+		}), app.GameplayConfig{})
+		got := cfg.HeroMinMatches
 		if tt.wantErr {
 			if err == nil {
-				t.Errorf("%s: loadHeroMinMatches = %d, nil; want an error", tt.name, got)
+				t.Errorf("%s: HeroMinMatches = %d, nil; want an error", tt.name, got)
 			}
 			continue
 		}
-		if err != nil || got != tt.want {
-			t.Errorf("%s: loadHeroMinMatches = %d, %v; want %d", tt.name, got, err, tt.want)
+		if err != nil || got != tt.want || cfg.Olympiad.MinMatches != tt.want {
+			t.Errorf("%s: HeroMinMatches = %d, Olympiad.MinMatches = %d, %v; want %d", tt.name, got, cfg.Olympiad.MinMatches, err, tt.want)
 		}
 	}
 }

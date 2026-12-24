@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 
-	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
 	"github.com/fatal10110/acis_golang/internal/config"
@@ -17,22 +16,14 @@ import (
 // dissolution delay, alliance size and clan warehouse withdrawal right the
 // clan core uses and the players.properties clan skill item switch,
 // with the shipped defaults for a missing key.
-func loadClanConfig(paths app.Paths, log zerolog.Logger) (clan.Config, error) {
-	props, err := config.LoadFile(paths.ClansConfigPath, log)
-	if err != nil {
-		return clan.Config{}, err
-	}
-	players, err := config.LoadFile(paths.PlayersConfigPath, log)
-	if err != nil {
-		return clan.Config{}, err
-	}
-	f := config.NewFields(props, "clans")
+func loadClanConfig(files app.ConfigFiles) (clan.Config, error) {
+	f := config.NewFields(files.Clans, "clans")
 	cfg := clan.Config{
 		JoinDays:                        f.Int("DaysBeforeJoinAClan", 1),
 		CreateDays:                      f.Int("DaysBeforeCreateAClan", 10),
 		MembersForWar:                   f.Int("ClanMembersForWar", 15),
 		WarPenaltyDays:                  f.Int("ClanWarPenaltyWhenEnded", 5),
-		LifeCrystalNeeded:               players.Bool("LifeCrystalNeeded", true),
+		LifeCrystalNeeded:               files.Players.Bool("LifeCrystalNeeded", true),
 		MembersCanWithdrawFromWarehouse: f.Bool("MembersCanWithdrawFromClanWH", false),
 		AllyJoinDaysWhenLeft:            f.Int("DaysBeforeJoinAllyWhenLeaved", 1),
 		AllyJoinDaysWhenDismissed:       f.Int("DaysBeforeJoinAllyWhenDismissed", 1),

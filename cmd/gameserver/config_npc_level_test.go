@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/app"
 )
 
@@ -26,7 +24,7 @@ func TestLoadShowNPCLevelUsesNpcsProperties(t *testing.T) {
 			if err := os.WriteFile(configPath, []byte(tc.body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := loadShowNPCLevel(app.Paths{NpcsConfigPath: configPath}, zerolog.Nop())
+			got, err := loadShowNPCLevel(readFiles(t, app.Paths{NpcsConfigPath: configPath}))
 			if err != nil {
 				t.Fatalf("loadShowNPCLevel() error = %v", err)
 			}
