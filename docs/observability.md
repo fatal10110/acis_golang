@@ -106,7 +106,7 @@ while the database is slow or down:
 | `held` | writes off the queue and not landed: waiting for the minute retry, or being written now |
 | `oldestWait` | nanoseconds since the oldest unfinished job or unlanded write was accepted; `0` when there is none |
 | `failed` | attempts at retried writes that returned an error or panicked, since the server started |
-| `lost` | retried writes the shutdown ended without: the last attempt failed, the worker stopped waiting for them, or they were dropped because it had already closed |
+| `lost` | retried writes the shutdown ended without: the last attempt failed, the worker stopped waiting for them, or it had already closed and the write was dropped. Not every write dropped that way is counted (see below) |
 
 A healthy server reads near zero. Alert on an `oldestWait` that keeps climbing, a `held`
 that stays above zero, or a `failed` that keeps rising; the failed writes themselves are in
@@ -116,7 +116,9 @@ which writes were lost.
 `failed` and `lost` count only retried writes: the ones the persistence worker runs again
 until they land, and whose outcome it therefore sees. Other database jobs log their own
 errors and are not counted, the save of a character's row as it leaves the game among
-them. Zero in both does not mean that every save landed.
+them. A clan or fishing championship write refused because the worker had already closed is not
+counted either: it is only in the log, as `write dropped` (clan) or `save dropped` (fishing
+championship). Zero in both does not mean that every save landed.
 
 ## Failure Modes
 
