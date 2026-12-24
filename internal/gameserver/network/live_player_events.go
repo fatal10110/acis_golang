@@ -345,6 +345,12 @@ func (p *livePlayer) emitStatusEvent(ev event.Event) bool {
 		sendText(live, "Your previous access level has been rehabilitated.")
 	case event.SkillListChanged:
 		live.SendFrame(serverpackets.FrameSkillList(skillListEntries(live.Character, l.skills)))
+	case event.AcademyGraduated:
+		l.showGraduation(live, e)
+	case event.OccupationChanged:
+		l.showOccupationChange(live, e.Tier)
+	case event.SkillsRewarded:
+		l.sendSkillChanges(live, e.Before, raisedSkill)
 	case event.AutoShotEnded:
 		sendAutoShotOff(live, e.ItemID)
 	case event.ShortcutsReplaced:

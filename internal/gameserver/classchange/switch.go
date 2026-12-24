@@ -1,5 +1,6 @@
-// Package classchange makes another class of a player, its base class or one of
-// its subclasses, the class it plays.
+// Package classchange changes what class a player is: which of its classes, the
+// base class or a subclass, it plays (Switcher), and the occupation it takes in
+// that class or its noblesse (Promoter).
 package classchange
 
 import (
