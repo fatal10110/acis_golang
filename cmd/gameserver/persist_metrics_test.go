@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"expvar"
 	"testing"
 
@@ -38,10 +40,16 @@ func TestDebugVarsPublishThePersistLanes(t *testing.T) {
 		if got := read(); got.Queued != 1 || got.Held != 0 {
 			t.Errorf("persist = %+v, want one queued job", got)
 		}
+		persist.RetryWrite(worker, 1, zerolog.Nop(), "write", func(context.Context) error {
+			return errors.New("database down")
+		})
 		close(release)
 		lc.RequireStop()
-		if got := read(); got != (persist.Stats{}) {
-			t.Errorf("persist after the drain = %+v, want nothing outstanding", got)
+		// Three attempts in place and a last one at the close. The counts are
+		// the current worker's, so they start over with each one.
+		want := `{"queued":0,"held":0,"oldestWait":0,"failed":4,"lost":1}`
+		if got := expvar.Get("persist").String(); got != want {
+			t.Errorf("persist after the drain = %s, want %s", got, want)
 		}
 	}
 }

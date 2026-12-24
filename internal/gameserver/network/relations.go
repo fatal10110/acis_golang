@@ -135,7 +135,8 @@ func (l *GameClientLink) broadcastRelations(live *livePlayer) {
 	}
 	for o := range l.world.KnownPlayers(live) {
 		if observer, ok := o.(*livePlayer); ok {
-			l.sendRelations(live, pet, observer, observer.BroadcastFrame)
+			receiver, _ := viewerOf(live, observer)
+			l.sendRelations(live, pet, observer, receiver.BroadcastFrame)
 		}
 	}
 }
@@ -168,7 +169,8 @@ func (l *GameClientLink) broadcastSummonSpawnRelation(live *livePlayer, pet *sum
 		if !ok {
 			continue
 		}
-		observer.BroadcastFrame(serverpackets.FrameRelationChanged(serverpackets.RelationChangedInfo{
+		receiver, _ := viewerOf(live, observer)
+		receiver.BroadcastFrame(serverpackets.FrameRelationChanged(serverpackets.RelationChangedInfo{
 			ObjectID: pet.ObjectID(), Relation: l.relationTo(live, observer),
 			IsAutoAttackable: pet.AttackableWithoutForceBy(observer.Character),
 			Karma:            karma, PvPFlag: pvpFlag,

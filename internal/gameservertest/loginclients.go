@@ -23,6 +23,8 @@ type loginSide struct {
 	sessions *manager.SessionStore
 	bans     *manager.IPBanList
 	roster   *loginserver.LinkRoster
+	// accessWrites is accounts as the game server link writes to it.
+	accessWrites *accessWrites
 }
 
 // sharedLoginKeys is the client-facing RSA key pool every login port in the

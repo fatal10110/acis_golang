@@ -44,16 +44,18 @@ func TestClanSkillChangeSkipsMemberExpelledFirst(t *testing.T) {
 			}
 			<-held
 
-			// The recruit's queue is held, so the reads wait for the
-			// leader's answers rather than for every queue to settle.
+			// The recruit's queue is held, so the read waits for the
+			// leader's answer rather than for every queue to settle.
 			w.leader.Send(encodeRequestAcquireSkill(vitalityID, 1, acquireSkillReq))
 			readUntilFrame(t, w.leader, "the leader's learn answer", func(f []byte) bool {
 				return f[0] == serverpackets.OpcodeAcquireSkillList
 			})
+			// The answers follow the recruit's leave, which waits too.
 			w.leader.Send(encodeRequestOustPledgeMember("Recruit"))
-			readUntilFrame(t, w.leader, "the leader's SUCCEEDED_IN_EXPELLING_CLAN_MEMBER", func(f []byte) bool {
-				return slices.Equal(messages(t, [][]byte{f}), []int{serverpackets.SystemMessageSucceededInExpellingClanMember})
-			})
+			w.srv.AwaitHandled(t)
+			if cl, _ := w.srv.Clans.Table().Get(seededClanID); cl.IsMember(w.memberID) {
+				t.Fatal("the recruit is still listed in the clan")
+			}
 
 			letGo()
 			frames := drainFrames(t, w.member)

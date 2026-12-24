@@ -46,7 +46,7 @@ func (l *GameClientLink) broadcastCharInfo(live *livePlayer, items []*item.Insta
 	defer frames[0].release()
 	defer frames[1].release()
 	for o := range l.world.KnownPlayers(live) {
-		receiver, ok := o.(frameReceiver)
+		receiver, ok := viewerOf(live, o)
 		if !ok {
 			continue
 		}
@@ -56,7 +56,7 @@ func (l *GameClientLink) broadcastCharInfo(live *livePlayer, items []*item.Insta
 		}
 		frames[hidden].send(receiver)
 		if observer, ok := o.(*livePlayer); ok {
-			l.sendRelations(live, pet, observer, observer.BroadcastFrame)
+			l.sendRelations(live, pet, observer, receiver.BroadcastFrame)
 		}
 	}
 }

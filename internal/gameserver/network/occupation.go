@@ -37,7 +37,11 @@ func (l *GameClientLink) changeOccupation(live *livePlayer, classID int, tmpl *p
 	if l.parties != nil {
 		if view, ok := l.parties.View(live.ObjectID()); ok {
 			row := partyMemberRow(live)
-			sendToMembers(view.Members, func() wire.Frame { return serverpackets.FramePartySmallWindowUpdate(row) })
+			broadcastFrame(func() wire.Frame { return serverpackets.FramePartySmallWindowUpdate(row) }, func(send func(frameReceiver)) {
+				for _, member := range view.Members {
+					send(backlogReceiver{live: live, mate: member})
+				}
+			})
 		}
 	}
 	if cl, ok := l.clanService().ClanOf(live.Character); ok {

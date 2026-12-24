@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/binary"
 	"testing"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -15,15 +14,14 @@ import (
 
 // Name and title colors of the shipped access levels.
 const (
-	userColor        = 0xFFFFFF
-	userTitleColor   = 0xFFFF77
-	adminColor       = 0xCC6600
-	testGMLevel      = 2 // "Test GM": no transactions, not a GM
-	generalGMLevel   = 3
-	generalGMColor   = 0xCC3333
-	bannedCharLevel  = -1
-	bannedAcctLevel  = -100
-	accessPollPeriod = 20 * time.Millisecond
+	userColor       = 0xFFFFFF
+	userTitleColor  = 0xFFFF77
+	adminColor      = 0xCC6600
+	testGMLevel     = 2 // "Test GM": no transactions, not a GM
+	generalGMLevel  = 3
+	generalGMColor  = 0xCC3333
+	bannedCharLevel = -1
+	bannedAcctLevel = -100
 )
 
 // userInfoAccess is what a UserInfo frame shows of its character's access
@@ -166,24 +164,29 @@ func storedAccessLevel(t *testing.T, srv *gameservertest.Server, objID int32, wa
 	}
 }
 
-// accountAccessLevel waits for the login server's access level of account
-// to become want: the change travels over the game server's link to the login
-// server, which writes it on its own goroutine, so there is no game-server
-// side point to settle on.
+// accountAccessLevel requires account's stored access level to be want. It
+// waits for nothing: the login server writes it on its own goroutine, so a
+// change the game server asked for is awaited with awaitAccountAccessWrite.
 func accountAccessLevel(t *testing.T, srv *gameservertest.Server, account string, want int) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
 	var got int
-	for time.Now().Before(deadline) {
-		if err := srv.DB.QueryRowContext(context.Background(), "SELECT access_level FROM accounts WHERE login = ?", account).Scan(&got); err != nil {
-			t.Fatalf("read account access level: %v", err)
-		}
-		if got == want {
-			return
-		}
-		time.Sleep(accessPollPeriod)
+	if err := srv.DB.QueryRowContext(context.Background(), "SELECT access_level FROM accounts WHERE login = ?", account).Scan(&got); err != nil {
+		t.Fatalf("read account access level: %v", err)
 	}
-	t.Fatalf("account %s access level = %d, want %d", account, got, want)
+	if got != want {
+		t.Fatalf("account %s access level = %d, want %d", account, got, want)
+	}
+}
+
+// awaitAccountAccessWrite waits for the next account write the login server
+// runs, which must set account's access level to want, and requires the row
+// to hold it.
+func awaitAccountAccessWrite(t *testing.T, srv *gameservertest.Server, account string, want int) {
+	t.Helper()
+	if got, level := srv.AwaitAccountAccessWrite(t); got != account || level != want {
+		t.Fatalf("login server set access level of %s to %d, want %s to %d", got, level, account, want)
+	}
+	accountAccessLevel(t, srv, account, want)
 }
 
 // leftWorld requires the player called name to have left the world once the
@@ -524,9 +527,9 @@ func TestAdminBanAccount(t *testing.T) {
 	exchange(t, gm, encodeAction(srvObjectID(t, srv, "Player")))
 	assertTexts(t, messages(exchange(t, gm, encodeBuildCmd("ban account"))), "player2 account is banned.")
 	expectKicked(t, user)
-	accountAccessLevel(t, srv, "player2", bannedAcctLevel)
-	// The link handles requests in order, so the earlier offline ban was
-	// already decided.
+	awaitAccountAccessWrite(t, srv, "player2", bannedAcctLevel)
+	// The link writes in request order, so had it applied the earlier offline
+	// ban, that write would have come ahead of this one.
 	accountAccessLevel(t, srv, "offline", userLevel)
 	srv.AwaitConnectionEnded(t, user) // a kick closes the socket before the detach
 	leftWorld(t, srv, "Player")

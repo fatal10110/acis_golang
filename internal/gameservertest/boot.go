@@ -2753,9 +2753,11 @@ func startLoginServerAcceptor(t *testing.T, accounts *loginsql.AccountStore, tru
 		sessions: manager.NewSessionStore(),
 		bans:     manager.NewIPBanList(zerolog.Nop()),
 		roster:   loginserver.NewLinkRoster(),
+
+		accessWrites: &accessWrites{store: accounts, ran: make(chan accessWrite, accessWriteBacklog)},
 	}
 
-	gsLink := loginserver.NewGameServerLink(login.servers, names, keys, login.sessions, login.bans, accounts, nil, false, nil, login.roster, zerolog.Nop())
+	gsLink := loginserver.NewGameServerLink(login.servers, names, keys, login.sessions, login.bans, login.accessWrites, nil, false, nil, login.roster, zerolog.Nop())
 	if trustGameServer {
 		gsLink.TrustGameServers(1)
 	}

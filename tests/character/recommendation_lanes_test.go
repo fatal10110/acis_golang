@@ -3,8 +3,8 @@ package character
 import (
 	"context"
 	"testing"
-	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
@@ -141,12 +141,15 @@ func TestRecommendationQueuedAcrossDailyRefresh(t *testing.T) {
 
 	wait := r.srv.StartDailyRecommendationRefresh(t)
 	first := onlineChar(t, r.srv, r.firstID)
-	deadline := time.Now().Add(10 * time.Second)
-	for first.RecommendationsLeft() != 6 {
-		if time.Now().After(deadline) {
-			t.Fatalf("online refresh never applied: first giver left %d, want 6", first.RecommendationsLeft())
-		}
-		time.Sleep(5 * time.Millisecond)
+	// The refresh sends each online player its UserInfo once the online half
+	// has applied to all of them. It runs on its own goroutine, so wait for
+	// the frame before Read spends its timeout on the driven clock.
+	r.srv.AwaitFrameQueued(t, r.first)
+	if frame := r.first.Read(); frame[0] != serverpackets.OpcodeUserInfo {
+		t.Fatalf("first giver got opcode %#x, want the refresh's UserInfo (%#x)", frame[0], serverpackets.OpcodeUserInfo)
+	}
+	if left := first.RecommendationsLeft(); left != 6 {
+		t.Fatalf("first giver left %d after the online refresh, want 6", left)
 	}
 	r.drain(t)
 
