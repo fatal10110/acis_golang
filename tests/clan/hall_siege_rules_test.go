@@ -24,7 +24,9 @@ const (
 	hallRecruitID int32 = 0x7f000404
 )
 
-func weekAhead() string { return strconv.FormatInt(time.Now().Add(7*24*time.Hour).UnixMilli(), 10) }
+func weekAhead() string {
+	return strconv.FormatInt(gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli(), 10)
+}
 
 // TestHallSiegeRegistrationRefusals pins SiegableHall.registerClan's
 // refusals, in its order, each answered with its message and then the
@@ -58,7 +60,7 @@ func TestHallSiegeRegistrationRefusals(t *testing.T) {
 		},
 		{
 			name:  "registrations closed",
-			setup: hallSiegeSetup{endDate: time.Now().Add(70 * time.Minute).UnixMilli()},
+			setup: hallSiegeSetup{endDate: gameservertest.BootTime().Add(70 * time.Minute).UnixMilli()},
 			before: func(t *testing.T, w *hallSiegeWorld) {
 				w.srv.Advance(t, 11*time.Minute)
 				drainFrames(t, w.c)
@@ -207,18 +209,22 @@ func TestHallSiegeAttackersRestoredAtBind(t *testing.T) {
 // stored with the owner, the lease columns untouched.
 func TestHallSiegeDateSetAnewAtBoot(t *testing.T) {
 	t.Parallel()
+	// The hall rows are restored before the halls run on a clock of their
+	// own, so the date is set from time.Now: the harness clock starts there
+	// too, or the siege would be years past and begin at once.
 	before := time.Now()
-	w := bootHallSiege(t, hallSiegeSetup{owned: true, endDate: 1})
+	w := bootHallSiege(t, hallSiegeSetup{owned: true, endDate: 1, extra: []gameservertest.Option{
+		gameservertest.WithDrivenClockStart(before),
+	}})
 	after := time.Now()
 	owner, paidUntil, endDate := w.hallRow(t)
 	if owner != int64(holdersClanID) || paidUntil != hallPaidUntil {
 		t.Fatalf("hall row = owner %#x, paidUntil %d", owner, paidUntil)
 	}
-	// The hall rows are restored before the halls run on the sim clock, so the
-	// date is set from the wall clock at some millisecond of the boot, and the
-	// date keeps only that millisecond of it: look for the instant of the boot
-	// that yields it, instead of bounding it by two dates (which invert when
-	// the boot straddles a second).
+	// The date is set at some millisecond of the boot and keeps only that
+	// millisecond of it: look for the instant of the boot that yields it,
+	// instead of bounding it by two dates (which invert when the boot
+	// straddles a second).
 	setFromBoot := false
 	for ms := before.UnixMilli(); ms <= after.UnixMilli() && !setFromBoot; ms++ {
 		setFromBoot = clanhall.NextSiegeDate(time.UnixMilli(ms), []int{14, 0, 0, 12, 0}).UnixMilli() == endDate
@@ -260,7 +266,7 @@ func TestHallSiegeLoginTakesAttackerState(t *testing.T) {
 // Devastated Castle, the hall is freed and its row stored.
 func TestHallSiegeDissolvedClan(t *testing.T) {
 	t.Parallel()
-	past := strconv.FormatInt(time.Now().Add(-24*time.Hour).UnixMilli(), 10)
+	past := strconv.FormatInt(gameservertest.BootTime().Add(-24*time.Hour).UnixMilli(), 10)
 	doomed := []string{"INSERT INTO clan_data (clan_id, clan_name, clan_level, dissolving_expiry_time) VALUES (" + itoa(doomedClanID) + ", 'Doomed', 5, " + past + ")"}
 	t.Run("attacker", func(t *testing.T) {
 		t.Parallel()

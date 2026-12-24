@@ -64,7 +64,7 @@ func seamScripts() gameservertest.Option {
 // hall quests do.
 func TestHallSiegeScriptStepOverrides(t *testing.T) {
 	t.Parallel()
-	date := time.Now().Add(time.Hour + time.Minute).UnixMilli()
+	date := gameservertest.BootTime().Add(time.Hour + time.Minute).UnixMilli()
 	w := bootHallSiege(t, hallSiegeSetup{owned: true, unbound: true, endDate: date, extra: []gameservertest.Option{seamScripts()}})
 	rec := &seamRecord{}
 	var winners atomic.Int32

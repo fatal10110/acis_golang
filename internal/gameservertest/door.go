@@ -59,12 +59,12 @@ func doorData(t *testing.T, tmpls []*door.Template) (*door.Table, *staticobject.
 // AdvanceDoorTimers moves and sweeps, instead of tickers.
 type doorHarness struct {
 	geo   *engine.Engine
-	clock *autosaveClock
+	clock *ownClock
 	regen *task.DoorRegen
 	// timers are the doors' auto open/close timers, never started; they
 	// read timerClock.
 	timers     *task.Door
-	timerClock *autosaveClock
+	timerClock *ownClock
 }
 
 // DoorGeo returns the geodata engine WithDoors' doors stand on.

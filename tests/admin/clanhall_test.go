@@ -78,8 +78,8 @@ func bootClanHallAdminWith(t *testing.T, inClan bool, seed []string, extra ...ga
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &chWorld{halls: halls, end: time.Now().Add(48 * time.Hour).UnixMilli()}
-	w.paidUntil = time.Now().UnixMilli() + chPaidAheadMs
+	w := &chWorld{halls: halls, end: gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()}
+	w.paidUntil = gameservertest.BootTime().UnixMilli() + chPaidAheadMs
 	srv, objID := bootAdmin(t, adminLevel, append([]gameservertest.Option{
 		gameservertest.WithHTMLPages(shippedAdminPages(t, "clanhall.htm", "clanhalls.htm")),
 		gameservertest.WithClanHalls(halls, decos),

@@ -59,7 +59,7 @@ func bootHallExpRestarter(t *testing.T, castleID, restoreLevel int) (*gameserver
 				hallExpAfterDeath, hallExpBeforeDeath, restartClanID)
 			exec(`INSERT INTO clan_data (clan_id, clan_name, clan_level, hasCastle, leader_id)
 				SELECT ?, 'Lords', 5, ?, obj_Id FROM characters WHERE char_name = 'Newbie'`, restartClanID, castleID)
-			farFuture := time.Now().Add(30 * 24 * time.Hour).UnixMilli()
+			farFuture := gameservertest.BootTime().Add(30 * 24 * time.Hour).UnixMilli()
 			exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", restartHallID, restartClanID, farFuture)
 			if restoreLevel > 0 {
 				exec("INSERT INTO clanhall_functions (hall_id, type, lvl, lease, rate, endTime) VALUES (?, ?, ?, ?, ?, ?)",

@@ -205,7 +205,7 @@ func seedHallManager(t *testing.T, db *sql.DB, s hallManagerSetup) {
 			exec("UPDATE clan_data SET leader_id = ? WHERE clan_id = ?", hallRivalLeader, hallRivalClan)
 		}
 	}
-	exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", s.hallID(), owner, time.Now().UnixMilli()+30*hallDayMs)
+	exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", s.hallID(), owner, gameservertest.BootTime().UnixMilli()+30*hallDayMs)
 	for _, f := range s.functions {
 		exec("INSERT INTO clanhall_functions (hall_id, type, lvl, lease, rate, endTime) VALUES (?, ?, ?, ?, ?, ?)",
 			s.hallID(), f[0], f[1], f[2], f[3], f[4])
@@ -481,7 +481,7 @@ func TestClanHallManagerGates(t *testing.T) {
 // links alone otherwise; the offer page names the fee and term.
 func TestClanHallManagerFunctionPages(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(48 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	w := bootHallManager(t, hallManagerSetup{functions: [][5]int64{
 		{1, 80, 1000, hallDayMs, end},
 		{5, 2, 6000, 3 * hallDayMs, end},
@@ -557,7 +557,7 @@ func TestClanHallManagerFunctionPages(t *testing.T) {
 // service the hall does not rent opens the disabled page.
 func TestClanHallManagerServices(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(48 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	teleports, err := sharedxml.LoadTeleports(datapack.Path(t, "data", "xml", "teleports.xml"))
 	if err != nil {
 		t.Fatal(err)
@@ -626,7 +626,7 @@ func TestClanHallManagerSupportMagic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	end := time.Now().Add(48 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	w := bootHallManager(t, hallManagerSetup{
 		functions: [][5]int64{{9, 1, 2500, hallDayMs, end}},
 		extra:     []gameservertest.Option{gameservertest.WithAITask()},

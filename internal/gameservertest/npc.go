@@ -818,10 +818,6 @@ type RouteFolkSpawn struct {
 // and route reachability spec gives.
 func (s *Server) SpawnRouteFolkNPC(t *testing.T, spec RouteFolkSpawn) (*npc.Folk, *task.Walker) {
 	t.Helper()
-	now := time.Now
-	if s.queues.inline != nil {
-		now = s.queues.inline.Now
-	}
 	geo := spec.Geo
 	if geo == nil {
 		geo = Geo{}
@@ -830,7 +826,7 @@ func (s *Server) SpawnRouteFolkNPC(t *testing.T, spec RouteFolkSpawn) (*npc.Folk
 	if path == nil {
 		path = task.GeoPath{Geo: Geo{}}
 	}
-	walker, err := task.NewWalker(spec.Routes, path, now, s.State)
+	walker, err := task.NewWalker(spec.Routes, path, s.Now, s.State)
 	if err != nil {
 		t.Fatalf("new walker: %v", err)
 	}

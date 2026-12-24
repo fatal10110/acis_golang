@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // TestAuctionSaleReconfirmTakesNoSecondDeposit: Talker sets up the sale of
@@ -16,7 +17,7 @@ import (
 // (#5018).
 func TestAuctionSaleReconfirmTakesNoSecondDeposit(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000,
 		halls: everyHall(paid, hallRow{id: moonstone, owner: auctionClanID, paid: true, paidUntil: paid, endDate: paid}),

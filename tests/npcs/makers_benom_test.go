@@ -63,7 +63,7 @@ func benomCastles(t *testing.T, lifeTowers int) *castledata.Table {
 func bootBenom(t *testing.T, lifeTowers int) (*folkWorld, *heardLog, *siege.Siege) {
 	t.Helper()
 	log := &heardLog{ids: []int32{benomGatekeeperID, benomID}}
-	siegeDate := time.Now().Add(12 * time.Hour).UnixMilli()
+	siegeDate := gameservertest.BootTime().Add(12 * time.Hour).UnixMilli()
 	w := bootFolkWorld(t, map[string]string{},
 		gameservertest.WithCastles(benomCastles(t, lifeTowers)),
 		gameservertest.WithClanSeed(func(db *sql.DB) {

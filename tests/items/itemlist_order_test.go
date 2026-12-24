@@ -2,7 +2,6 @@ package items
 
 import (
 	"testing"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -58,12 +57,14 @@ func TestItemListOrdersByEntryTimeThenObjectID(t *testing.T) {
 	drainUntilQuiet(t, c)
 	// The pickup below must stamp a later entry time than the login restore,
 	// or the two tie and the object-id tie-break hides whether the pickup
-	// refreshed it. Entry times are wall-clock milliseconds (they persist with
-	// the item), while the harness's reads wait on its driven clock and let no
-	// wall time pass, so draining alone leaves the pickup inside the restore's
-	// millisecond about one run in ten. Wait for the wall clock to leave the
-	// millisecond the restore stamped.
-	awaitWallClockPast(t, srv.PlayerInventory(t, objID).ItemByObjectID(third).TimeValue())
+	// refreshed it. Entry times are wall-clock milliseconds, which no clock of
+	// the harness moves, so the two swords still held are dated a second
+	// earlier instead, tied with each other as the restore left them.
+	inv := srv.PlayerInventory(t, objID)
+	restored := inv.ItemByObjectID(third).TimeValue()
+	for _, id := range []int32{second, third} {
+		inv.ItemByObjectID(id).SetTime(restored - 1000)
+	}
 
 	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
@@ -72,19 +73,6 @@ func TestItemListOrdersByEntryTimeThenObjectID(t *testing.T) {
 
 	c.Send(encodeRequestItemList())
 	assertItemListOrder(t, readItemList(t, c), []int32{first, third, second}, "ItemList after re-pickup")
-}
-
-// awaitWallClockPast blocks until the wall clock reads a later Unix
-// millisecond than ms, the clock containers stamp entry times on.
-func awaitWallClockPast(t *testing.T, ms int64) {
-	t.Helper()
-	deadline := time.Now().Add(time.Second)
-	for time.Now().UnixMilli() <= ms {
-		if time.Now().After(deadline) {
-			t.Fatalf("wall clock did not pass entry time %d within a second", ms)
-		}
-		time.Sleep(100 * time.Microsecond)
-	}
 }
 
 func assertItemListOrder(t *testing.T, frame []byte, want []int32, what string) {

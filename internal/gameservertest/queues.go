@@ -3,7 +3,6 @@ package gameservertest
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -185,52 +184,39 @@ func (q *queues) pass(deadline <-chan time.Time) (barriers uint64, err error) {
 	}
 }
 
-// newQueues starts the executor WithRealPool or SimExecutorEnv selects, in
-// that order of precedence; its stop field stops it. The pool executor is
-// pool, the shared graph's; the inline executor leaves it unused. Register
+// newQueues starts the executor clock belongs to; its stop field stops it.
+// The pool executor is pool, the shared graph's, and realPool tells
+// WithRealPool chose it; the inline executor leaves it unused. Register
 // stop before anything whose cleanup still posts to queues (the listener,
 // whose connection handlers detach players on their queues).
-func newQueues(tb testing.TB, pool *sim.Pool, realPool bool, start time.Time) *queues {
+func newQueues(tb testing.TB, pool *sim.Pool, realPool bool, clock harnessClock) *queues {
 	tb.Helper()
-	mode := os.Getenv(SimExecutorEnv)
-	if realPool {
-		mode = "pool"
+	if clock.inline != nil {
+		return newInline(clock.inline)
 	}
-	switch mode {
-	case "pool":
-		pool.Start(context.Background())
-		stop := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)
-			defer cancel()
-			if err := pool.Stop(ctx); err != nil {
-				tb.Errorf("stop sim pool: %v", err)
-			}
+	pool.Start(context.Background())
+	stop := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)
+		defer cancel()
+		if err := pool.Stop(ctx); err != nil {
+			tb.Errorf("stop sim pool: %v", err)
 		}
-		return &queues{newQueue: pool.NewQueue, passOfSuite: !realPool, stop: stop}
-	case "", "inline":
-		return newInline(start)
-	default:
-		tb.Fatalf("%s=%q: want pool or inline", SimExecutorEnv, mode)
-		return nil
 	}
+	return &queues{newQueue: pool.NewQueue, passOfSuite: !realPool, stop: stop}
 }
 
 // startInline is newInline, stopped on cleanup.
 func startInline(tb testing.TB, start time.Time) *queues {
-	q := newInline(start)
+	q := newInline(sim.NewInline(start))
 	cleanup(tb, q.stop)
 	return q
 }
 
-// newInline runs a sim.Inline loop on one runner goroutine, which is the
+// newInline runs inline on one runner goroutine, which is the
 // only caller of Run and Advance. Connection goroutines post each frame's
 // work and wait for it, so the runner runs posted tasks on its own as soon as
 // Ready reports them; its clock moves only through the returned advance.
-func newInline(start time.Time) *queues {
-	if start.IsZero() {
-		start = time.Now()
-	}
-	inline := sim.NewInline(start)
+func newInline(inline *sim.Inline) *queues {
 	type step struct {
 		d    time.Duration
 		then func()

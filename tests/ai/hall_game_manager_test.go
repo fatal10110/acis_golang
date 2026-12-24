@@ -471,7 +471,7 @@ func rainbowSprings(t *testing.T, won chan<- string, waters ...modelskill.ID) ga
 			gameservertest.WithResidences(halls, nil),
 			gameservertest.WithClanSeed(func(db *sql.DB) {
 				if _, err := db.ExecContext(context.Background(), "INSERT INTO clanhall (id, ownerId, paidUntil, paid, endDate) VALUES (?, 0, 0, 1, ?)",
-					rainbowSpringsHall, time.Now().Add(7*24*time.Hour).UnixMilli()); err != nil {
+					rainbowSpringsHall, gameservertest.BootTime().Add(7*24*time.Hour).UnixMilli()); err != nil {
 					t.Fatalf("seed Rainbow Springs: %v", err)
 				}
 			}),

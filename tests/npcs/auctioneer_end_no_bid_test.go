@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // TestAuctionEndsWithNoBidOnAFreeHall: free Moonstone Hall's auction ends
@@ -13,7 +14,7 @@ import (
 // again for a week from its end, stored, the hall still free.
 func TestAuctionEndsWithNoBidOnAFreeHall(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000,
 		halls: []hallRow{{id: moonstone, endDate: end}},
@@ -45,8 +46,8 @@ func TestAuctionEndsWithNoBidOnAFreeHall(t *testing.T) {
 // cleared and the hall off the listing (parity exception, #5018, #5356).
 func TestAuctionEndsWithNoBidOnAHallForSale(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(time.Hour).UnixMilli()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000,
 		halls: []hallRow{{
@@ -83,7 +84,7 @@ func TestAuctionEndsWithNoBidOnAHallForSale(t *testing.T) {
 // shown the list of halls for auction, then told NO_OFFERINGS_OWN_OR_MADE_BID_FOR.
 func TestAuctioneerSelectedItemsOfAClanWithNoHallNorBid(t *testing.T) {
 	t.Parallel()
-	w := bootAuction(t, auctionSetup{clanLevel: 2, adena: 1_000_000, halls: everyHall(time.Now().Add(time.Hour).UnixMilli())})
+	w := bootAuction(t, auctionSetup{clanLevel: 2, adena: 1_000_000, halls: everyHall(gameservertest.BootTime().Add(time.Hour).UnixMilli())})
 	w.open(t)
 
 	frames := w.bypass(t, "selectedItems")

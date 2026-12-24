@@ -32,7 +32,7 @@ func failRows(t *testing.T, srv *gameservertest.Server, name, event string) func
 // once its delete has landed.
 func TestFailedBidWritesAreHeld(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{clanLevel: 2, adena: 30_000_000, halls: []hallRow{{id: moonstone, endDate: end}}})
 	w.open(t)
 	w.page(t, "list")
@@ -107,7 +107,7 @@ func TestFailedManorSaveIsHeld(t *testing.T) {
 // hall's later bids are stored and refunded (#5734).
 func TestRefusedSaleHoldsNothing(t *testing.T) {
 	t.Parallel()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{
 		clanLevel: 2, adena: 1_000_000, rivalAdena: 30_000_000,
 		halls: everyHall(paid, hallRow{id: moonstone, owner: auctionClanID, paid: true, paidUntil: paid, endDate: paid}),

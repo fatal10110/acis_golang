@@ -60,6 +60,12 @@ Rules:
   advance to the next timer while no frame is on its way. Before the clock moves, the server has
   handled every client frame and the persistence lanes have run their jobs, so hold a lane
   (`HoldPersistenceLane`) to keep a database round trip outstanding — a slow store does not.
+  One clock feeds every subsystem (`Server.Now`); an option such as `WithTradeClock` gives one its
+  own. It starts at `gameservertest.BootTime()`, a fixed Wednesday afternoon, so no schedule
+  depends on the day the tests run: date the rows and fixtures a subsystem compares with its clock
+  by `BootTime` before the boot and `Server.Now` after it. `time.Now` is for the values production
+  itself reads from the wall clock (clan and alliance penalties, character deletion, playtime,
+  item entry times, NPC respawn deadlines).
   `ACIS_SIM_EXECUTOR=pool` runs the same suite on the real pool, where those calls wait for real,
   except that a single `Advance` over 30 s skips the rest of its test there (the inline pass pins
   long timers); `WithRealPool()` pins one test there (pool task-panic recovery, the slow-task

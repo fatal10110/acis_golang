@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -22,7 +23,7 @@ func TestLotteryPayoutOntoHeldAdenaTakesNoObjectID(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			endDate := time.Now().Add(48 * time.Hour).UnixMilli()
+			endDate := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 			w, ids := bootLottery(t, seedRounds(t,
 				[]any{2, 68, 11, 55000, 60000, 30000, 7000, 3000, endDate - 7*24*3600*1000, 1},
 				[]any{3, 0, 0, 60000, 60000, 0, 0, 0, endDate, 0},

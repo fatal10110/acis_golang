@@ -17,7 +17,7 @@ import (
 // (#5114).
 func TestSiegeCalendarTakesOneOfTwoHourChoices(t *testing.T) {
 	t.Parallel()
-	day := time.Now().AddDate(0, 0, 3)
+	day := gameservertest.BootTime().AddDate(0, 0, 3)
 	at := func(hour int) int64 {
 		return time.Date(day.Year(), day.Month(), day.Day(), hour, 0, 0, 0, time.Local).UnixMilli()
 	}

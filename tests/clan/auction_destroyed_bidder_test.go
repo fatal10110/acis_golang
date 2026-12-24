@@ -59,7 +59,7 @@ func dissolveKnights(t *testing.T, w *clanWorld) {
 // At the end Rivals takes the hall, and the namesake is neither refunded
 // Knights' bid nor told who won: it never bid.
 func TestAuctionDestroyedLoserRefundsNoNamesake(t *testing.T) {
-	end := time.Now().Add(time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	w := bootAuctionDestruction(t, []string{
 		`INSERT INTO clanhall (id, ownerId, paidUntil, paid, sellerBid, sellerName, sellerClanName, endDate)
 			VALUES (22, 0, 0, 0, 0, '', '', ` + strconv.FormatInt(end, 10) + `)`,
@@ -119,8 +119,8 @@ func TestAuctionDestroyedLoserRefundsNoNamesake(t *testing.T) {
 // is told the hall was not sold, keeps it, is paid nothing, and the sale is
 // dropped.
 func TestAuctionSaleWithADestroyedHighestBidder(t *testing.T) {
-	end := time.Now().Add(time.Hour).UnixMilli()
-	paid := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(time.Hour).UnixMilli()
+	paid := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuctionDestruction(t, []string{
 		`INSERT INTO clanhall (id, ownerId, paidUntil, paid, sellerBid, sellerName, sellerClanName, endDate)
 			VALUES (22, ` + itoa(rivalsClanID) + `, ` + strconv.FormatInt(paid, 10) + `, 1, 30000000, 'Rival', 'Rivals', ` + strconv.FormatInt(end, 10) + `)`,

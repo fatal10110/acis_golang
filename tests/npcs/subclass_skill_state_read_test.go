@@ -23,7 +23,7 @@ func TestSubclassChangeWithUnreadSkillStateKeepsStoredRows(t *testing.T) {
 		objID = id
 		exec(t, srv, `INSERT INTO character_subclasses (char_obj_id, class_id, exp, sp, level, class_index) VALUES (?, ?, 0, 0, 40, 1)`, id, spellhowler)
 		exec(t, srv, `INSERT INTO character_skills_save (char_obj_id, skill_id, skill_level, effect_count, effect_cur_time, reuse_delay, systime, restore_type, class_index, buff_index) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-			id, 248, 3, 0, 0, 3_600_000, time.Now().Add(time.Hour).UnixMilli(), 1, 1, 0)
+			id, 248, 3, 0, 0, 3_600_000, gameservertest.BootTime().Add(time.Hour).UnixMilli(), 1, 1, 0)
 	}, gameservertest.WithDBFault(fault), gameservertest.WithCapturedLog())
 	srv := w.srv
 	stored := func() []string {

@@ -68,7 +68,7 @@ func TestHallSiegeClanRestartPointRecall(t *testing.T) {
 							SELECT ?, 'Lords', 5, obj_Id FROM characters WHERE char_name = 'Newbie'`, []any{recallClanID}},
 						{"UPDATE characters SET clanid = ? WHERE char_name = 'Newbie'", []any{recallClanID}},
 						{"INSERT INTO clan_data (clan_id, clan_name, clan_level) VALUES (?, 'Rivals', 5)", []any{recallRivalClanID}},
-						{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedCastleID, time.Now().Add(7 * 24 * time.Hour).UnixMilli()}},
+						{"INSERT INTO clanhall (id, endDate) VALUES (?, ?)", []any{devastatedCastleID, gameservertest.BootTime().Add(7 * 24 * time.Hour).UnixMilli()}},
 						{"INSERT INTO clanhall_siege_attackers VALUES (?, ?)", []any{devastatedCastleID, recallClanID}},
 					} {
 						if _, err := db.ExecContext(ctx, s.q, s.args...); err != nil {

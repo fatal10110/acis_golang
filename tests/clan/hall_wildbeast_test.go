@@ -144,7 +144,7 @@ func bootBeastFarm(t *testing.T, s flagWarSetup) *flagWarWorld {
 	zones := zone.NewIndex()
 	zones.Add(field)
 	zones.Add(grounds)
-	w := &flagWarWorld{field: field, date: time.Now().Add(time.Hour + time.Minute).UnixMilli()}
+	w := &flagWarWorld{field: field, date: gameservertest.BootTime().Add(time.Hour + time.Minute).UnixMilli()}
 	s.seed = append(s.seed,
 		"INSERT INTO character_quests (charId, name, var, value) SELECT obj_Id, '"+q655Name+"', '<state>', 'STARTED' FROM characters WHERE char_name = 'Attacker'",
 		"INSERT INTO character_quests (charId, name, var, value) SELECT obj_Id, '"+q655Name+"', '<cond>', '1' FROM characters WHERE char_name = 'Attacker'")

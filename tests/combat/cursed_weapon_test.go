@@ -744,7 +744,7 @@ func TestCursedWeaponExpiredWhileOffline(t *testing.T) {
 	t.Parallel()
 	srv := cursedBoot(t, 10, gameservertest.WithSeed(seedDropVictim(25, 100, 3)))
 	id := srv.SoleObjectID(t)
-	seedHolder(t, srv, id, 600, time.Now().Add(-time.Minute))
+	seedHolder(t, srv, id, 600, gameservertest.BootTime().Add(-time.Minute))
 	srv.FlushPersistence(t)
 
 	if _, _, _, _, _, _, ok := cursedRow(t, srv); ok {

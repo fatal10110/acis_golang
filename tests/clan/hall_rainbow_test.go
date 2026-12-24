@@ -197,7 +197,7 @@ func bootRainbow(t *testing.T, s rainbowSetup) *rainbowWorld {
 	for _, m := range s.members {
 		rivals = append(rivals, m.castleRival)
 	}
-	date := time.Now().Add(s.date).Truncate(time.Minute)
+	date := gameservertest.BootTime().Add(s.date).Truncate(time.Minute)
 	w := &rainbowWorld{date: date}
 	w.srv = gameservertest.Boot(t,
 		gameservertest.WithCharacter("Attacker", 40, 0),
@@ -289,7 +289,7 @@ func seedRainbow(t *testing.T, db *sql.DB, s rainbowSetup, date time.Time) {
 	for i, id := range []int32{bathersClanID, soakersClanID, waders4ClanID, fifthClanID, leaversClanID} {
 		var expiry int64
 		if slices.Contains(s.dissolving, id) {
-			expiry = time.Now().Add(24 * time.Hour).UnixMilli()
+			expiry = gameservertest.BootTime().Add(24 * time.Hour).UnixMilli()
 		}
 		exec("INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id, dissolving_expiry_time) VALUES (?, ?, 5, ?, ?)",
 			id, "Rival"+strconv.Itoa(i), leaders[id], expiry)

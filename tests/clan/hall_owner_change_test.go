@@ -204,7 +204,7 @@ func TestClanHallOwnerChangeKeepsNewOwnersMembers(t *testing.T) {
 // its gates and throws no one out.
 func TestClanHallLostLeaseClosesGates(t *testing.T) {
 	t.Parallel()
-	due := time.Now().Add(time.Hour).UnixMilli()
+	due := gameservertest.BootTime().Add(time.Hour).UnixMilli()
 	srv := bootOwnerChange(t, ownerChangeSetup{owner: hallClanID, paid: false, paidUntil: due})
 	if !srv.DrivesClock() {
 		t.Skip("the lease is waited out on the test clock")

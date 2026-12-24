@@ -197,7 +197,7 @@ func (w *lotteryWorld) adena(t *testing.T) int {
 // round, or an object that is no ticket, is left alone.
 func TestLotterySellerSellsAndPaysTickets(t *testing.T) {
 	t.Parallel()
-	endDate := time.Now().Add(48 * time.Hour).UnixMilli()
+	endDate := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 	w, ids := bootLottery(t, seedRounds(t,
 		[]any{2, 68, 11, 55000, 60000, 30000, 7000, 3000, endDate - 7*24*3600*1000, 1},
 		[]any{3, 0, 0, 60000, 60000, 0, 0, 0, endDate, 0},
@@ -291,7 +291,7 @@ func TestLotterySellerRefusals(t *testing.T) {
 	})
 	t.Run("sales closed", func(t *testing.T) {
 		t.Parallel()
-		endDate := time.Now().Add(5 * time.Minute).UnixMilli()
+		endDate := gameservertest.BootTime().Add(5 * time.Minute).UnixMilli()
 		w, _ := bootLottery(t, seedRounds(t, []any{4, 0, 0, 60000, 60000, 0, 0, 0, endDate, 0}), 0, nil)
 		if st := w.srv.Lottery.Status(); !st.Started || st.Selling {
 			t.Fatalf("status = %+v, want a round started and not selling", st)
@@ -304,7 +304,7 @@ func TestLotterySellerRefusals(t *testing.T) {
 	})
 	t.Run("unpaid and incomplete", func(t *testing.T) {
 		t.Parallel()
-		endDate := time.Now().Add(48 * time.Hour).UnixMilli()
+		endDate := gameservertest.BootTime().Add(48 * time.Hour).UnixMilli()
 		w, _ := bootLottery(t, seedRounds(t, []any{4, 0, 0, 60000, 60000, 0, 0, 0, endDate, 0}), 1999, nil)
 		w.openAnyNpcPage(t)
 		w.loto(t, 7)

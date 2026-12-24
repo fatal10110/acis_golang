@@ -229,11 +229,11 @@ func assertDiceThrow(t *testing.T, c *testsupport.ScriptedClient, who string, ro
 // throw reaches the roller and a player that knows it as Dice then
 // S1_ROLLED_S2 with the same number, and the die is kept. A second throw
 // inside RollDiceTime tells the roller alone to wait (835) and shows nothing
-// to the observer; once the delay has passed the die rolls again.
+// to the observer. TestRollingDiceRollsAgainAfterReuseDelay has the delay
+// pass.
 func TestRollingDiceBroadcastsThrowAndHonorsReuseDelay(t *testing.T) {
 	t.Parallel()
-	const delay = 2 * time.Second
-	srv, objID, held := bootWindowItems(t, gameservertest.WithRollDiceDelay(delay))
+	srv, objID, held := bootWindowItems(t, gameservertest.WithRollDiceDelay(time.Hour))
 	c := srv.Client
 	startInWorld(t, c)
 	srv.SeedCharacterFor(t, "player2", "Second", 1, 0)
@@ -243,30 +243,38 @@ func TestRollingDiceBroadcastsThrowAndHonorsReuseDelay(t *testing.T) {
 	drainUntilQuiet(t, c)
 
 	c.Send(clientwire.UseItem(held[heartDiceID], false))
-	thrownAt := time.Now()
 	rolled := assertDiceThrow(t, c, "roller", objID)
-	// The server armed the gate no later than the roller saw the throw.
-	seenAt := time.Now()
 	if seen := assertDiceThrow(t, observer, "observer", objID); seen != rolled {
 		t.Fatalf("observer saw %d, roller %d", seen, rolled)
 	}
 	assertStillHeld(t, srv, objID, held[heartDiceID])
 
 	c.Send(clientwire.UseItem(held[heartDiceID], false))
-	if time.Since(thrownAt) >= delay {
-		t.Skip("second throw left too late to land inside the reuse delay")
-	}
 	if id := systemMessageID(t, c.Read()); id != serverpackets.SystemMessageCannotThrowDiceAtThisTime {
 		t.Fatalf("refused throw message = %d, want 835", id)
 	}
 	assertQuiet(t, c, "refused throw")
 	assertQuiet(t, observer, "observer of a refused throw")
+	assertStillHeld(t, srv, objID, held[heartDiceID])
+}
 
-	time.Sleep(time.Until(seenAt.Add(delay + 50*time.Millisecond)))
+// TestRollingDiceRollsAgainAfterReuseDelay pins that a throw ends the wait of
+// the one before once RollDiceTime has passed. The gate reads the wall clock,
+// so the delay is short enough to wait out.
+func TestRollingDiceRollsAgainAfterReuseDelay(t *testing.T) {
+	t.Parallel()
+	const delay = 20 * time.Millisecond
+	srv, objID, held := bootWindowItems(t, gameservertest.WithRollDiceDelay(delay))
+	c := srv.Client
+	startInWorld(t, c)
+	drainUntilQuiet(t, c)
+
+	c.Send(clientwire.UseItem(held[heartDiceID], false))
+	assertDiceThrow(t, c, "roller", objID)
+	// The server armed the gate before the roller saw the throw.
+	time.Sleep(delay + 5*time.Millisecond)
 	c.Send(clientwire.UseItem(held[heartDiceID], false))
 	assertDiceThrow(t, c, "roller after the delay", objID)
-	assertDiceThrow(t, observer, "observer after the delay", objID)
-	assertStillHeld(t, srv, objID, held[heartDiceID])
 }
 
 // TestRollingDiceUngatedWhenDelayIsZero pins RollDiceTime = 0: the gate

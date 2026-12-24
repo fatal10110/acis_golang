@@ -215,8 +215,7 @@ type bootGraph struct {
 }
 
 // clockSeams are Boot's decorations of the shared graph's clocks: the game
-// clock reads now (WithGameClockNow or the driven clock; nil is the wall
-// clock), and effect conditions read night (WithNight) instead of it, so a
+// clock reads now (WithGameClockNow or the harness clock), and effect conditions read night (WithNight) instead of it, so a
 // test's day and night never follow the wall clock unless it asks.
 func clockSeams(now func() time.Time, night conditions.NightSource) fx.Option {
 	return fx.Decorate(
@@ -228,28 +227,53 @@ func clockSeams(now func() time.Time, night conditions.NightSource) fx.Option {
 	)
 }
 
-// harnessClocks are the task clocks only the harness moves.
-type harnessClocks struct {
-	autosave, doorTimers, doorRegen *autosaveClock
+// taskClocks are the clocks of the tasks the harness also moves on their
+// own, ahead of the harness clock.
+type taskClocks struct {
+	autosave, doorTimers, doorRegen *ownClock
 }
 
-func newHarnessClocks() harnessClocks {
-	now := time.Now()
-	return harnessClocks{autosave: &autosaveClock{now: now}, doorTimers: &autosaveClock{now: now}, doorRegen: &autosaveClock{now: now}}
+func newTaskClocks(clock harnessClock) taskClocks {
+	return taskClocks{autosave: clock.own(), doorTimers: clock.own(), doorRegen: clock.own()}
+}
+
+// subsystemClocks are every subsystem's clock without an option of its own:
+// the harness clock, under the lead the harness gave the tasks in own.
+func subsystemClocks(clock harnessClock, own taskClocks) app.Clocks {
+	return app.Clocks{
+		GroundItems:  clock.Now,
+		PvPFlags:     clock.Now,
+		Water:        clock.Now,
+		AttackStance: clock.Now,
+		Autosave:     own.autosave.Now,
+		Walker:       clock.Now,
+		Decay:        clock.Now,
+		Respawn:      clock.Dated,
+		DoorTimers:   own.doorTimers.Now,
+		DoorRegen:    own.doorRegen.Now,
+
+		Clans:         clock.Now,
+		CursedWeapons: clock.Now,
+		Wedding:       clock.Now,
+		BuyLists:      clock.Now,
+		Requests:      clock.Now,
+		Teleports:     clock.Now,
+
+		SevenSigns: clock.Now,
+		Festival:   clock.Now,
+	}
 }
 
 // taskSeams are Boot's decorations under the shared graph's characters and
 // timed tasks:
-//   - the autosave and door tasks read clocks, which only the test moves;
-//     water reads WithWater's clock and the attack stance
-//     WithAttackStanceClock's; the walker follows the inline executor's
-//     clock when it is the executor;
-//   - the clans read WithClanClock's clock, the cursed weapons
-//     WithCursedWeaponClock's, the requests between two
-//     players, marriage included, the trade clock, the gatekeepers
-//     WithTeleports', the limited stock WithBuyListClock's, the Seven Signs
-//     WithSevenSignsClock's and the festival WithFestivalClock's, both the
-//     wall clock otherwise;
+//   - every task and subsystem reads the harness clock, the autosave and
+//     door tasks with the lead the harness gave them (taskClocks) and the
+//     respawns dated by the wall clock (harnessClock.Dated);
+//   - an option replaces the clock of its own subsystem: WithWater,
+//     WithAttackStanceClock, WithClanClock, WithCursedWeaponClock,
+//     WithTradeClock (the requests between two players, marriage included),
+//     WithTeleports, WithBuyListClock, WithSevenSignsClock and
+//     WithFestivalClock;
 //   - the executor is the one WithRealPool or SimExecutorEnv selects;
 //   - ids numbers new characters, and the roster's store runs the
 //     WithSelectionHold, WithCharacterCreateHold and WithCharacterLoadHold
@@ -258,21 +282,11 @@ func newHarnessClocks() harnessClocks {
 //     WithSlowStores' delay;
 //   - item flushes go through WithItemFlushFault;
 //   - walkers take WithWalkerPath's paths, or straight ones over open ground.
-func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClocks) fx.Option {
-	var executor *queues
-	walkerNow := func() time.Time {
-		if executor != nil && executor.inline != nil {
-			return executor.inline.Now()
-		}
-		return time.Now()
-	}
+func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clock harnessClock, own taskClocks) fx.Option {
 	return fx.Decorate(
-		func(c app.Clocks) app.Clocks {
-			c.Autosave = clocks.autosave.Now
-			c.DoorTimers = clocks.doorTimers.Now
-			c.DoorRegen = clocks.doorRegen.Now
-			c.Walker = walkerNow
-			if o.water {
+		func(app.Clocks) app.Clocks {
+			c := subsystemClocks(clock, own)
+			if o.waterNow != nil {
 				c.Water = o.waterNow
 			}
 			if o.attackStanceNow != nil {
@@ -294,7 +308,6 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 			if o.merchant.now != nil {
 				c.BuyLists = o.merchant.now
 			}
-			c.SevenSigns = time.Now
 			if o.sevenSignsClock != nil {
 				c.SevenSigns = o.sevenSignsClock
 			}
@@ -304,8 +317,7 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 			return c
 		},
 		func(pool *sim.Pool) app.Executor {
-			executor = newQueues(t, pool, o.realPool, o.drivenStart)
-			return executor
+			return newQueues(t, pool, o.realPool, clock)
 		},
 		// Neither takes the value it replaces, so the graph never builds
 		// the production id allocator, which would scan the database.
@@ -350,24 +362,16 @@ type bootCalendar struct {
 // populationSeams are Boot's decorations under the shared graph's Seven
 // Signs and NPC population:
 //   - the Seven Signs and festival timers go through serviceTimer with
-//     WithSevenSignsTimer's and WithFestivalTimer's hooks; without a hook
-//     the Seven Signs arm no timer;
+//     WithSevenSignsTimer's and WithFestivalTimer's hooks, and arm none
+//     without one;
 //   - the NPCs walk WithGeo's geodata and cast WithNpcSpawnSkills' skills,
 //     none by default;
 //   - the spawn_data rows are read and written only with WithSpawnData.
 func populationSeams(o *options, calendar *bootCalendar) fx.Option {
 	return fx.Decorate(
 		func(_ app.ServiceTimers, queue app.SevenSignsQueue) app.ServiceTimers {
-			// A period change is a calendar event that broadcasts to every
-			// player in the world; on a real timer it would land in whatever
-			// test happens to run across Monday 18:00. Unless a test
-			// supplies its own timer, none is armed.
-			sevenSignsTimer := o.sevenSignsTimer
-			if sevenSignsTimer == nil {
-				sevenSignsTimer = func(time.Duration, func()) *time.Timer { return nil }
-			}
 			return app.ServiceTimers{
-				SevenSigns: serviceTimer[sevensigns.Timer](queue.Queue, sevenSignsTimer, func() { calendar.sevenSigns.WaitIdle() }),
+				SevenSigns: serviceTimer[sevensigns.Timer](queue.Queue, o.sevenSignsTimer, func() { calendar.sevenSigns.WaitIdle() }),
 				Festival:   serviceTimer[festival.Timer](queue.Queue, o.festivalTimer, func() { calendar.festival.WaitIdle() }),
 			}
 		},

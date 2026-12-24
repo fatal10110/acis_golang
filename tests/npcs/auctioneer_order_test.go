@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/fatal10110/acis_golang/internal/gameservertest"
 )
 
 // TestAuctionBidderListOrderAfterResize: twelve bids fill three quarters of
@@ -16,7 +18,7 @@ import (
 // filled in the same order: 70000040 70000020 70000001 ... 70000009 70000010.
 func TestAuctionBidderListOrderAfterResize(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	at := time.Date(2026, 10, 1, 12, 0, 0, 0, time.Local).UnixMilli()
 	bids := []bidRow{
 		{moonstone, 0x70000020, "Ann", "FirstBid", 40_000_000, at},  // bucket 0, stays

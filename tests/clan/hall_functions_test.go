@@ -112,7 +112,7 @@ func seedHall(t *testing.T, db *sql.DB, s hallSetup) {
 		exec(`INSERT INTO clan_data (clan_id, clan_name, clan_level, leader_id)
 			SELECT ?, 'Hallkeepers', 4, obj_Id FROM characters WHERE char_name = 'Newbie'`, hallClanID)
 		// The hall's lease is paid well past every scenario's clock.
-		exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", s.owned, hallClanID, time.Now().UnixMilli()+30*dayMs)
+		exec("INSERT INTO clanhall (id, ownerId, paid, paidUntil) VALUES (?, ?, 1, ?)", s.owned, hallClanID, gameservertest.BootTime().UnixMilli()+30*dayMs)
 	}
 	if s.warehouseAdena > 0 {
 		exec("INSERT INTO items (owner_id, object_id, item_id, count, loc, loc_data) VALUES (?, ?, ?, ?, 'CLANWH', 0)",
@@ -140,7 +140,7 @@ func decoration(hall int, slots ...byte) []byte {
 	return append([]byte{serverpackets.OpcodeClanHallDecoration, byte(hall), 0, 0, 0}, slots...)
 }
 
-func future() int64 { return time.Now().UnixMilli() + 30*dayMs }
+func future() int64 { return gameservertest.BootTime().UnixMilli() + 30*dayMs }
 
 // TestClanHallDecorationOnEnter: a player entering a hall's grounds sees
 // each rented function's decoration depth, ahead of the compass update the
@@ -322,7 +322,7 @@ func functionRow(t *testing.T, srv *gameservertest.Server, hall, funcType int) (
 // whose term has not ended is left alone.
 func TestClanHallFunctionFees(t *testing.T) {
 	t.Parallel()
-	past := time.Now().UnixMilli() - dayMs
+	past := gameservertest.BootTime().UnixMilli() - dayMs
 	srv := bootHall(t, hallSetup{
 		owned: moonstoneHall,
 		functions: []hallFunctionRow{
@@ -334,13 +334,13 @@ func TestClanHallFunctionFees(t *testing.T) {
 	if !srv.DrivesClock() {
 		t.Skip("the terms are waited out on the test clock")
 	}
-	bootMs := time.Now().UnixMilli()
+	bootMs := gameservertest.BootTime().UnixMilli()
 	srv.Advance(t, 0)
 	if got := warehouseAdena(t, srv); got != 1500 {
 		t.Fatalf("warehouse adena after the overdue fee = %d, want 1500", got)
 	}
 	end, ok := functionRow(t, srv, moonstoneHall, 1)
-	if slack := time.Minute.Milliseconds(); !ok || end < bootMs+dayMs-slack || end > time.Now().UnixMilli()+dayMs+slack {
+	if slack := time.Minute.Milliseconds(); !ok || end < bootMs+dayMs-slack || end > gameservertest.BootTime().UnixMilli()+dayMs+slack {
 		t.Fatalf("HP function row end = %d (present %v), want a day after boot %d", end, ok, bootMs)
 	}
 	if got := srv.HallFunctions.Level(moonstoneHall, 1); got != 80 {

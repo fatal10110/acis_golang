@@ -102,7 +102,7 @@ func TestHeroPages(t *testing.T) {
 		fmt.Sprintf(`INSERT INTO olympiad_fights (charOneId, charTwoId, charOneClass, charTwoClass, winner, start, time, classed)
 			SELECT obj_Id, %d, 88, 90, 2, %d, 61000, 0 FROM characters WHERE char_name = 'Login'`, alpha, lost.UnixMilli()),
 		fmt.Sprintf(`INSERT INTO olympiad_fights (charOneId, charTwoId, charOneClass, charTwoClass, winner, start, time, classed)
-			SELECT obj_Id, %d, 88, 90, 0, %d, 1000, 0 FROM characters WHERE char_name = 'Login'`, alpha, time.Now().UnixMilli()),
+			SELECT obj_Id, %d, 88, 90, 0, %d, 1000, 0 FROM characters WHERE char_name = 'Login'`, alpha, gameservertest.BootTime().UnixMilli()),
 	}
 	srv := gameservertest.Boot(t,
 		gameservertest.WithCharacter("Login", 40, 0),

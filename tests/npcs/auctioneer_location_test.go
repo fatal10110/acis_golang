@@ -50,7 +50,7 @@ func agitMapTable(t *testing.T) *restart.Table {
 // link to the chat window; no restart area or race ban steers it.
 func TestAuctioneerLocationMap(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	w := bootAuction(t, auctionSetup{halls: []hallRow{{id: moonstone, endDate: end}}},
 		gameservertest.WithRestartPoints(agitMapTable(t)))
 	oid := w.oid()

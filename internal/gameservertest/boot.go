@@ -17,7 +17,10 @@
 //     its properties files, built from the option values (the roots'
 //     defaults are production's shipped ones);
 //   - clocks and timers: the game, task and service clocks and the timer
-//     hooks, so no test follows the wall clock unless it asks;
+//     hooks. On the inline executor one harness clock feeds them all unless
+//     an option gives a subsystem its own: it starts at BootTime, a fixed
+//     day, and only Advance moves it (Server.Now), so no test follows the
+//     wall clock unless it asks;
 //   - randomness: the rolls and random sources the formulas draw from;
 //   - seeds and restores: rows written before the graph starts and the
 //     moment the restored state is released;
@@ -403,23 +406,23 @@ func WithCursedWeapons(tables ...*entity.CursedWeaponTable) Option {
 }
 
 // WithCursedWeaponClock sets the clock the cursed weapons' lifecycle reads,
-// so a suite can pin the deadlines its ticks reach.
+// so a suite can pin the deadlines its ticks reach (default: the harness
+// clock, Server.Now).
 func WithCursedWeaponClock(now func() time.Time) Option {
 	return func(o *options) { o.cursedWeaponClock = now }
 }
 
-// WithGameClockNow sets the wall clock the in-game clock reads, and with it
-// the uptime the scripts count game ticks from (default time.Now), so a
-// suite can move the ticks along with Advance.
+// WithGameClockNow sets the clock the in-game clock reads, and with it the
+// uptime the scripts count game ticks from (default: the harness clock,
+// Server.Now, so the ticks move along with Advance).
 func WithGameClockNow(now func() time.Time) Option {
 	return func(o *options) { o.gameClockNow = now }
 }
 
-// WithDrivenClockStart starts the clock Advance moves (the one the scripts'
-// Now reads) at start, and makes the in-game clock read it, so the uptime the
-// scripts count game ticks from moves with Advance too. Only the inline
-// executor has a driven clock: on the real pool both read the wall clock
-// (check DrivesClock). It replaces WithGameClockNow.
+// WithDrivenClockStart starts the harness clock, the one Advance moves, at
+// start (default: BootTime's fixed Wednesday). Only the inline executor has a
+// driven clock: on the real pool it is the wall clock (check DrivesClock).
+// It replaces WithGameClockNow.
 func WithDrivenClockStart(start time.Time) Option {
 	return func(o *options) { o.drivenStart = start }
 }
@@ -519,15 +522,15 @@ func WithResidences(halls *hallmodel.Table, castles *castledata.Table) Option {
 
 // WithTeleports supplies the destinations civilian NPCs offer (default:
 // none), charged for unless free, with the weekend half-price hours read
-// from now (nil means time.Now).
+// from now (nil means the harness clock, Server.Now).
 func WithTeleports(teleports travel.TeleportTable, instants travel.InstantTable, free bool, now func() time.Time) Option {
 	return func(o *options) {
 		o.teleports, o.instantTeleports, o.freeTeleport, o.teleportClock = teleports, instants, free, now
 	}
 }
 
-// WithTradeClock times every pending request out against now (nil means
-// time.Now): direct trade, party, command channel, party room and friend
+// WithTradeClock times every pending request out against now (nil means the
+// harness clock, Server.Now): direct trade, party, command channel, party room and friend
 // invitations and marriage requests alike, so a scenario can let a request expire without
 // waiting.
 func WithTradeClock(now func() time.Time) Option {
@@ -541,7 +544,7 @@ func WithZones(index *zone.Index) Option {
 }
 
 // WithWater wires the drowning tracker into the link, reading breath
-// deadlines from now (nil means time.Now), so water-zone entry and exit
+// deadlines from now (nil means the harness clock, Server.Now), so water-zone entry and exit
 // start and stop the breath countdown. Its one-second tick is not started;
 // a test drives drowning through Server.Water.Tick.
 func WithWater(now func() time.Time) Option {
@@ -593,8 +596,8 @@ func WithAttackStanceTracker(tracker network.AttackStanceTracker) Option {
 }
 
 // WithAttackStanceClock drives the production combat-stance tracker by now
-// (default time.Now), so tests can expire the 15-second inactivity window
-// without waiting.
+// (default: the harness clock, Server.Now), so tests can expire the
+// 15-second inactivity window without the server's timers coming due.
 func WithAttackStanceClock(now func() time.Time) Option {
 	return func(o *options) { o.attackStanceNow = now }
 }
@@ -856,7 +859,7 @@ func WithAnnouncements(file string) Option {
 	return func(o *options) { o.announcements = file }
 }
 
-// WithClanClock times clan invitations out on now instead of the wall
+// WithClanClock times clan invitations out on now instead of the harness
 // clock.
 func WithClanClock(now func() time.Time) Option {
 	return func(o *options) { o.clanClock = now }
@@ -869,14 +872,14 @@ func WithFestivalSeed(seed func(*gamesql.FestivalStore)) Option {
 }
 
 // WithFestivalClock runs the Festival of Darkness schedule and its guide
-// countdown on now instead of the wall clock.
+// countdown on now instead of the harness clock.
 func WithFestivalClock(now func() time.Time) Option {
 	return func(o *options) { o.festivalClock = now }
 }
 
 // WithFestivalTimer schedules the Festival of Darkness's timers through
-// afterFunc instead of real timers, so a test can fire each at will. The
-// call fired runs the step on the festival's queue and returns once all of
+// afterFunc, so a test can fire each at will. Without it Boot arms no
+// festival timer at all. The call fired runs the step on the festival's queue and returns once all of
 // it is done.
 func WithFestivalTimer(afterFunc func(time.Duration, func()) *time.Timer) Option {
 	return func(o *options) { o.festivalTimer = afterFunc }
@@ -904,7 +907,7 @@ func WithSevenSignsTimer(afterFunc func(time.Duration, func()) *time.Timer) Opti
 }
 
 // WithSevenSignsClock runs the Seven Signs calendar on now instead of the
-// wall clock, so the period end it reports follows a test's clock.
+// harness clock, so the period end it reports follows a test's clock.
 func WithSevenSignsClock(now func() time.Time) Option {
 	return func(o *options) { o.sevenSignsClock = now }
 }
@@ -1250,7 +1253,7 @@ type Server struct {
 	serverCrash   *gamesql.ServerCrashStore
 	autosave      *task.Autosave
 	gameClock     *task.GameClock
-	autosaveClock *autosaveClock
+	autosaveClock *ownClock
 	persist       *persist.Worker
 	quests        *questBoot
 	logs          *lockedBuffer
@@ -1326,24 +1329,18 @@ type Server struct {
 	itemEditor itemapi.Editor
 }
 
-// autosaveClock is the harness clock task.Autosave reads. EnterWorld's
-// Add and TickAutosave share it, so the time value is mutex-guarded.
-type autosaveClock struct {
-	mu  sync.Mutex
-	now time.Time
+// ownClock is a task's clock that runs ahead of base by what the harness
+// advanced it, so a task the harness ticks by hand (the autosave, the door
+// tasks) comes due without the server's other timers doing so. EnterWorld's
+// Add and TickAutosave share it, so the lead is atomic.
+type ownClock struct {
+	base func() time.Time
+	lead atomic.Int64
 }
 
-func (c *autosaveClock) Now() time.Time {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.now
-}
+func (c *ownClock) Now() time.Time { return c.base().Add(time.Duration(c.lead.Load())) }
 
-func (c *autosaveClock) Advance(d time.Duration) {
-	c.mu.Lock()
-	c.now = c.now.Add(d)
-	c.mu.Unlock()
-}
+func (c *ownClock) Advance(d time.Duration) { c.lead.Add(int64(d)) }
 
 // Account is the login account the scripted client authenticated as.
 func (s *Server) Account() string { return s.account }
@@ -1632,6 +1629,23 @@ func (l fixedSlotLimit) WeightLimit() int    { return l.owner.WeightLimit() }
 func (s *Server) PlayerInventory(tb testing.TB, objID int32) *itemcontainer.Inventory {
 	tb.Helper()
 	return s.onlineCharacter(tb, objID).Inventory()
+}
+
+// AgePlayerSession makes the live player's session d older. Playtime is
+// counted on the wall clock, which Advance does not move, so a suite ages the
+// session instead of waiting.
+func (s *Server) AgePlayerSession(tb testing.TB, objID int32, d time.Duration) {
+	tb.Helper()
+	c := s.onlineCharacter(tb, objID)
+	aged := make(chan struct{})
+	if !c.Queue().Post(func() {
+		now := time.Now()
+		c.SetOnlineTime(c.TotalOnlineTime(now), now.Add(-d))
+		close(aged)
+	}) {
+		tb.Fatalf("player %d's queue is closed", objID)
+	}
+	<-aged
 }
 
 // PlayerQueue returns the live player's actor queue so suites can park it on
@@ -2225,17 +2239,10 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	if itemTemplates == nil {
 		itemTemplates = ItemTemplates()
 	}
+	clock := newHarnessClock(t, o.realPool, o.drivenStart)
 	gameNow := o.gameClockNow
-	var drivenNow atomic.Pointer[func() time.Time]
-	if !o.drivenStart.IsZero() {
-		// The sim clock exists once the queues start: until then the
-		// clock reads its start.
-		gameNow = func() time.Time {
-			if f := drivenNow.Load(); f != nil {
-				return (*f)()
-			}
-			return o.drivenStart
-		}
+	if gameNow == nil || !o.drivenStart.IsZero() {
+		gameNow = clock.Now
 	}
 	// The seed runs before the graph is built: its ground items are
 	// restored as it is.
@@ -2252,7 +2259,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		idStart = 100
 	}
 	ids := newSequentialIDs(idStart)
-	taskClocks := newHarnessClocks()
+	taskClocks := newTaskClocks(clock)
 	// Reserved before the graph is built: it numbers the race runners.
 	ids.reserveStored(t, db)
 	roots := o.roots(t, itemTemplates, bootLevels(t, o), bootClassTemplates(t, o))
@@ -2279,7 +2286,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		jstore:        &journalStore{loadErr: o.questLoadErr},
 		loginLinkDown: new(atomic.Bool),
 	}
-	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, taskClocks), socialSeams(o, restores), populationSeams(o, calendar), sessionSeams(o), bl.seams())
+	graph := buildGraph(t, db, o.log, roots, optional.take(o), clockSeams(gameNow, o.night), taskSeams(t, o, ids, clock, taskClocks), socialSeams(o, restores, clock), populationSeams(o, calendar), sessionSeams(o), bl.seams())
 	levels := graph.Data.Levels
 	chars := graph.Characters
 	items := graph.Items
@@ -2308,7 +2315,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	cleanup(t, taskEffects.Reset)
 	effectEnv := graph.EffectEnv
 	groundStore := graph.GroundItems
-	clock := graph.GameClock
+	gameClock := graph.GameClock
 	shadowItems := graph.ShadowItems
 	templates := graph.Data.Players
 	var worldObjects *doors.WorldObjects
@@ -2331,13 +2338,6 @@ func Boot(t *testing.T, opts ...Option) *Server {
 	queues := graph.Executor.(*queues)
 	cleanup(t, queues.stop)
 	groundItems := graph.Ground
-	if !o.drivenStart.IsZero() {
-		now := time.Now
-		if queues.inline != nil {
-			now = queues.inline.Now
-		}
-		drivenNow.Store(&now)
-	}
 	// Both writers of the items table share one ordering, as production does.
 	itemInstances := graph.ItemInstances
 	petStore := graph.Pets
@@ -2680,7 +2680,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		groundStore:         groundStore,
 		serverCrash:         gamesql.NewServerCrashStore(db),
 		autosave:            autosave,
-		gameClock:           clock,
+		gameClock:           gameClock,
 		autosaveClock:       taskClocks.autosave,
 		persist:             persistWorker,
 		quests:              quests,
@@ -2789,14 +2789,14 @@ func (s *Server) SaveRelations(tb testing.TB) {
 // serviceTimer schedules the timers of a service running on queue. With a
 // test's hook, the call the hook captures runs the timer's step on queue
 // and returns once idle reports the step and its continuations done.
-// Without one, each timer runs on the wall clock and posts its step to
-// queue: the inline executor's virtual clock would fire a week-long period
-// timer whenever a test advances it for something else.
+// Without one, no timer is armed: a period change or a festival is a calendar
+// event sent to every player, which would land in whatever test advances the
+// clock across it.
 func serviceTimer[T interface{ Stop() bool }](queue *sim.Queue, hook func(time.Duration, func()) *time.Timer, idle func()) func(time.Duration, func()) T {
 	return func(d time.Duration, fn func()) T {
 		var zero T
 		if hook == nil {
-			return any(time.AfterFunc(d, func() { queue.Post(fn) })).(T)
+			return zero
 		}
 		t := hook(d, func() {
 			done := make(chan struct{})

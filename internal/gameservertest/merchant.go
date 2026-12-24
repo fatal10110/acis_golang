@@ -30,7 +30,7 @@ func WithMerchantConfig(cfg merchant.Config) Option {
 }
 
 // WithBuyListClock sets the clock the limited stock reads its restock
-// times from (default: time.Now).
+// times from (default: the harness clock, Server.Now).
 func WithBuyListClock(now func() time.Time) Option {
 	return func(o *options) { o.merchant.now = now }
 }

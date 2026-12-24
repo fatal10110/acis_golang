@@ -15,9 +15,9 @@ import (
 //
 // The other shipped features stay opt-in. The lottery and the fishing
 // championship (WithLottery, WithFishingChampionship) run on the actor
-// queues' weekly calendar: a suite that advances the clock would cross their
-// drawings and be sent the announcements, depending on the day it runs, and
-// the championship measures every catch with a random length. The monster
+// queues' weekly calendar: a suite that advances the clock far enough would
+// cross their drawings and be sent the announcements, and the championship
+// measures every catch with a random length. The monster
 // race track and the boats (WithDerbyTrack, WithBoats) are made of datapack
 // content Boot has no files for.
 

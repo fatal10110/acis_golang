@@ -17,7 +17,7 @@ import (
 // adena is taken and no bid is stored.
 func TestAuctionSiegeAttackerMayNotBid(t *testing.T) {
 	t.Parallel()
-	end := time.Now().Add(72 * time.Hour).UnixMilli()
+	end := gameservertest.BootTime().Add(72 * time.Hour).UnixMilli()
 	setup := auctionSetup{clanLevel: 2, adena: 30_000_000, halls: everyHall(end)}
 	noop := func() {}
 	w := bootAuction(t, setup, gameservertest.WithHallSiegeScript(devastatedCastle, clanhall.SiegeScript{
