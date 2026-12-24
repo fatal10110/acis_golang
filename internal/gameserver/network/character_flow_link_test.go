@@ -1,23 +1,30 @@
 package network
 
 import (
+	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/craft"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
+	"github.com/fatal10110/acis_golang/internal/gameserver/gatekeeper"
+	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
+	"github.com/fatal10110/acis_golang/internal/gameserver/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
+	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -26,6 +33,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
+	"github.com/fatal10110/acis_golang/internal/gameserver/symbolmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -75,7 +83,7 @@ func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
 	}
 	if cfg.Wedding == nil {
 		ids, _ := cfg.IDs.(wedding.IDs)
-		cfg.Wedding = wedding.NewManager(wedding.DefaultConfig(), ids, nil, cfg.TradeClock)
+		cfg.Wedding = wedding.NewManager(wedding.DefaultConfig(), ids, nil, time.Now)
 	}
 	if cfg.FishingChampionship == nil {
 		cfg.FishingChampionship = fishchamp.New(fishchamp.Config{}, nil, nil, cfg.Queues.NewQueue("fishchamp"), cfg.Log)
@@ -93,6 +101,7 @@ func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
 		cfg.Clans = clan.NewService(nil, nil, nil, cfg.IDs, clan.DefaultConfig(), nil, cfg.Log)
 	}
 	fillPlayerCollaborators(t, cfg)
+	fillRequestServices(cfg)
 	if cfg.PlayerSaves == nil {
 		cfg.PlayerSaves = &playersave.Service{
 			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
@@ -143,6 +152,43 @@ func fillPlayerCollaborators(t *testing.T, cfg *GameClientLinkConfig) {
 	}
 }
 
+// fillRequestServices gives cfg each service its players' requests run on
+// that cfg leaves out, over cfg's own settings and ids and no recipe,
+// symbol or destination.
+func fillRequestServices(cfg *GameClientLinkConfig) {
+	ids := cfg.IDs
+	nextID := func() (int32, error) {
+		if ids == nil {
+			return 0, errors.New("no object id allocator")
+		}
+		return ids.NextID()
+	}
+	if cfg.Inventory == nil {
+		cfg.Inventory = invops.NewService(ids)
+	}
+	if cfg.Trades == nil {
+		cfg.Trades = request.NewBook(nil)
+	}
+	if cfg.Parties == nil {
+		cfg.Parties = NewParties(nil)
+	}
+	if cfg.Duels == nil {
+		cfg.Duels = NewDuels()
+	}
+	if cfg.Craft == nil {
+		cfg.Craft = craft.NewService(nil, cfg.Inventory, !cfg.PlayerConfig.CraftingDisabled, nextID, nil)
+	}
+	if cfg.Symbols == nil {
+		cfg.Symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, cfg.Inventory, nextID)
+	}
+	if cfg.Gatekeeper == nil {
+		cfg.Gatekeeper = gatekeeper.NewService(nil, nil, false, nil)
+	}
+	if cfg.Multisell == nil {
+		cfg.Multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, nextID, cfg.Clans)
+	}
+}
+
 // TestNewGameClientLinkRequiresPlayerServices pins that a server composed
 // without one of the services its players live on refuses to build, naming
 // it, instead of running with that service's rules off.
@@ -150,6 +196,7 @@ func TestNewGameClientLinkRequiresPlayerServices(t *testing.T) {
 	for _, name := range []string{
 		"World", "Geo", "Zones", "NPCs", "Skills", "Levels", "Scripts",
 		"Sieges", "SevenSigns", "Festival", "ClanHallFunctions",
+		"Inventory", "Trades", "Parties", "Duels", "Craft", "Symbols", "Gatekeeper", "Multisell",
 	} {
 		t.Run(name, func(t *testing.T) {
 			var cfg GameClientLinkConfig

@@ -103,8 +103,8 @@ type NpcHost struct {
 	Spawner      *script.Spawner
 	AI           *task.AI
 	Decay        *task.Decay
-	// Rewards are the kill rewards, reaching parties, raid points, command
-	// channels and cursed weapons through the link.
+	// Rewards are the kill rewards, reading the players' parties and command
+	// channels, and reaching raid points and cursed weapons through the link.
 	Rewards killreward.Config
 	// Start brings the population up once it is wired: it spawns every "on
 	// start" spawn entry, each NPC's created script hooks running as it
@@ -113,13 +113,13 @@ type NpcHost struct {
 }
 
 // NewNpcHost returns the host of the NPC population over link, with the
-// kill rewards reaching parties, raid points, command channels and cursed
-// weapons through link, and every "on start" spawn entry spawned once the
+// kill rewards reading parties, reaching raid points and cursed weapons
+// through link, and every "on start" spawn entry spawned once the
 // population is wired.
-func NewNpcHost(link *network.GameClientLink, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards killreward.Config) NpcHost {
-	rewards.Parties = link
+func NewNpcHost(link *network.GameClientLink, parties *network.Parties, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards killreward.Config) NpcHost {
+	rewards.Parties = parties
 	rewards.RaidKills = link
-	rewards.Channels = link
+	rewards.Channels = parties
 	rewards.CursedWeapons = link
 	return NpcHost{
 		Link: link, AttackStance: attackStance, Makers: makers, Scripts: scripts, Spawner: spawner,

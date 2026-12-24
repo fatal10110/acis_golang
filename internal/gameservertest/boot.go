@@ -344,10 +344,10 @@ type options struct {
 	lottery                *lotteryFixture
 	fishChamp              *fishChampFixture
 	derby                  *derbyOptions
-	// rewardPartiesWrap wraps the link's kill-party resolver
+	// rewardPartiesWrap wraps the players' kill-party resolver
 	// (WithRewardParties).
 	rewardPartiesWrap func(killreward.Parties) killreward.Parties
-	// lootChannelsWrap wraps the link's raid loot-rights channel resolver
+	// lootChannelsWrap wraps the players' raid loot-rights channel resolver
 	// (see WithLootChannels).
 	lootChannelsWrap func(killreward.LootChannels) killreward.LootChannels
 }
@@ -2656,9 +2656,9 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		hallSupportMagic:    gcl.HallSupportMagic,
 		groundTaker:         gcl,
 		playerRules:         gcl.PlayerRules(),
-		rewardParties:       o.rewardParties(gcl),
+		rewardParties:       o.rewardParties(graph.Parties),
 		raidKills:           gcl,
-		lootChannels:        o.lootChannels(gcl),
+		lootChannels:        o.lootChannels(graph.Parties),
 		maxGeoPathFail:      o.maxGeoPathFailCount,
 		zones:               o.zones,
 		decay:               o.decay,

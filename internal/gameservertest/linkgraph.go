@@ -91,7 +91,7 @@ func (b *bootLink) configSeam() fx.Option {
 // login status and shutdown the login side provides (taking them makes the
 // login link dial first).
 func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *shutdown.Countdown) network.GameClientLinkConfig {
-	t, o, db, ids, itemTemplates := b.t, b.o, b.db, b.ids, b.itemTemplates
+	t, o, db, itemTemplates := b.t, b.o, b.db, b.itemTemplates
 	validator, state, levels := v.Sessions, v.State, v.Data.Levels
 	chars, items, shortcuts, hennas := v.Characters, v.Items, v.Shortcuts, v.Hennas
 	recipeBooks, subclasses, relations := v.RecipeBooks, v.Subclasses, v.Friends
@@ -121,7 +121,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 			Items:            items,
 			Shortcuts:        shortcuts,
 			Hennas:           hennas,
-			HennaTable:       cmp.Or(o.hennas, HennaTemplates(t)),
+			HennaTable:       v.Data.Hennas,
 			RecipeBooks:      recipeBooks,
 			GroundItems:      groundItems,
 			InventoryUpdates: inventoryUpdates,
@@ -146,65 +146,66 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 			SkillRoll: o.skillEnchantRoll,
 			ArmorSets: o.armorSets,
 		},
-		KillRewards:      killRewards,
-		Events:           v.Events,
-		QuestRates:       v.QuestRates,
-		Merchant:         shops,
-		Effects:          effectEnv,
-		LoginLink:        b.loginLinkFunc,
-		Roster:           roster,
-		Subclasses:       subclasses,
-		Recipes:          cmp.Or(o.recipes, RecipeTemplates()),
-		Multisells:       o.multisells,
-		CraftRoll:        o.craftRoll,
-		Fish:             o.fish,
-		FishingRoll:      o.fishingRoll,
-		OlympiadDraw:     o.olympiadDraw,
-		Templates:        templates,
-		ItemTemplates:    itemTemplates,
-		HTML:             v.HTML,
-		Reloads:          o.dataReloads,
-		Boats:            boats,
-		BossZones:        o.wrapBossZones(v.BossZones),
-		Crests:           crests,
-		Skills:           o.skills,
-		Spellbooks:       v.Spellbooks,
-		SignsPriest:      &signsPriest,
-		SkillTrees:       v.Data.Trees,
-		World:            state,
-		NPCs:             o.npcs, // empty without WithNPCs (fillLinkStandIns), unlike the roster's table
-		Geo:              bootGeo(o.geo),
-		GeoBugs:          o.geoBugs,
-		IDs:              b.linkIDs(ids),
-		Positions:        positions,
-		GameClock:        clock,
-		SevenSigns:       sevenSigns,
-		Festival:         fest,
-		Persist:          persistWorker,
-		ItemWrites:       itemWrites,
-		PersistWait:      o.persistWait,
-		CharacterSaves:   characterSaves,
-		PlayerSaves:      v.PlayerSaves,
-		Queues:           queues,
-		ShadowItems:      shadowItems,
-		PlayerConfig:     bootPlayerConfig(v.Config, v.Gameplay, o.freight),
-		Restarts:         v.Data.Restarts,
-		ClanHallData:     o.clanHallData,
-		CastleData:       o.castleData,
-		Observers:        v.Data.Observers,
-		Teleports:        v.Data.Teleports,
-		InstantTeleports: v.Data.InstantTeleports,
-		FreeTeleport:     v.Gameplay.FreeTeleport,
-		ShowNPCCrest:     v.Gameplay.ShowNPCCrest,
-		TeleportClock:    o.teleportClock,
-		TradeClock:       o.tradeClock,
-		Zones:            v.Data.Zones,
-		Levels:           levels,
-		Admin:            v.Data.Admin,
-		GMAudit:          o.gmAudit,
-		ItemLog:          o.itemLog,
-		Chat:             o.chat,
-		Log:              o.log,
+		KillRewards:    killRewards,
+		Events:         v.Events,
+		QuestRates:     v.QuestRates,
+		Merchant:       shops,
+		Effects:        effectEnv,
+		LoginLink:      b.loginLinkFunc,
+		Roster:         roster,
+		Subclasses:     subclasses,
+		Inventory:      v.Inventory,
+		Trades:         v.Trades,
+		Parties:        v.Parties,
+		Duels:          v.Duels,
+		Craft:          v.Craft,
+		Symbols:        v.Symbols,
+		Gatekeeper:     v.Gatekeeper,
+		Multisell:      v.Multisell,
+		Multisells:     o.multisells,
+		Fish:           o.fish,
+		FishingRoll:    o.fishingRoll,
+		OlympiadDraw:   o.olympiadDraw,
+		Templates:      templates,
+		ItemTemplates:  itemTemplates,
+		HTML:           v.HTML,
+		Reloads:        o.dataReloads,
+		Boats:          boats,
+		BossZones:      o.wrapBossZones(v.BossZones),
+		Crests:         crests,
+		Skills:         o.skills,
+		Spellbooks:     v.Spellbooks,
+		SignsPriest:    &signsPriest,
+		SkillTrees:     v.Data.Trees,
+		World:          state,
+		NPCs:           o.npcs, // empty without WithNPCs (fillLinkStandIns), unlike the roster's table
+		Geo:            bootGeo(o.geo),
+		GeoBugs:        o.geoBugs,
+		IDs:            v.PlayerServices.IDs,
+		Positions:      positions,
+		GameClock:      clock,
+		SevenSigns:     sevenSigns,
+		Festival:       fest,
+		Persist:        persistWorker,
+		ItemWrites:     itemWrites,
+		PersistWait:    o.persistWait,
+		CharacterSaves: characterSaves,
+		PlayerSaves:    v.PlayerSaves,
+		Queues:         queues,
+		ShadowItems:    shadowItems,
+		PlayerConfig:   bootPlayerConfig(v.Config, v.Gameplay, o.freight),
+		Restarts:       v.Data.Restarts,
+		ClanHallData:   o.clanHallData,
+		CastleData:     o.castleData,
+		Observers:      v.Data.Observers,
+		ShowNPCCrest:   v.Gameplay.ShowNPCCrest,
+		Zones:          v.Data.Zones,
+		Levels:         levels,
+		Admin:          v.Data.Admin,
+		GMAudit:        o.gmAudit,
+		ItemLog:        o.itemLog,
+		Chat:           o.chat,
+		Log:            o.log,
 	}
 	// The clans, castles and mail are restored once the characters are
 	// seeded, below.
@@ -328,7 +329,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 func (b *bootLink) seams() fx.Option {
 	o := b.o
 	opts := []fx.Option{
-		b.loginLinkSeam(), b.journalSeam(), b.envSeam(), b.configSeam(), b.npcSeam(),
+		b.loginLinkSeam(), b.journalSeam(), b.envSeam(), b.playerServiceSeam(), b.configSeam(), b.npcSeam(),
 	}
 	// A service no option asks for is not built: the graph hands the
 	// link's consumers none, as a server without the option runs none.
@@ -469,12 +470,12 @@ func (b *bootLink) envSeam() fx.Option {
 
 // npcSeam is the host of the WithNpcSpawns population. Its kills reward
 // under settings of their own (stock exp/sp, WithNpcDropRates' drops, one
-// item per category), and only the loot rights reach the link's command
+// item per category), and only the loot rights reach the players' command
 // channels. Its makers are the test catalog's, its AI and decay tasks the
 // ones the options give, and it is not started: Boot spawns its "on start"
 // entries once the Seven Signs are up.
 func (b *bootLink) npcSeam() fx.Option {
-	return fx.Decorate(func(link *network.GameClientLink, registry *script.Registry, spawner *script.Spawner, env *script.Env, state *world.State, clock *task.GameClock, exec app.Executor, ai *task.AI, decay *task.Decay, castles *castle.Manager, sieges *siege.Engine, objs *doors.WorldObjects, log zerolog.Logger) app.NpcHost {
+	return fx.Decorate(func(link *network.GameClientLink, parties *network.Parties, registry *script.Registry, spawner *script.Spawner, env *script.Env, state *world.State, clock *task.GameClock, exec app.Executor, ai *task.AI, decay *task.Decay, castles *castle.Manager, sieges *siege.Engine, objs *doors.WorldObjects, log zerolog.Logger) app.NpcHost {
 		o := b.o
 		if !(o.handAI || o.productionTickers) {
 			ai = task.NewAI(state, log)
@@ -502,17 +503,22 @@ func (b *bootLink) npcSeam() fx.Option {
 			Spawner:      spawner,
 			AI:           ai,
 			Decay:        decay,
-			Rewards:      killreward.Config{Settings: killreward.NewBook(rewards), Channels: o.lootChannels(link)},
+			Rewards:      killreward.Config{Settings: killreward.NewBook(rewards), Channels: o.lootChannels(parties)},
 			Start:        func(*gamemanager.Npcs) {},
 		}
 	})
 }
 
-// linkIDs is the client link's object id allocator: ids, wrapped as
-// WithLinkObjectIDs asked.
-func (b *bootLink) linkIDs(ids *sequentialIDs) interface{ NextID() (int32, error) } {
-	if b.o.linkIDs == nil {
-		return ids
-	}
-	return idFunc(b.o.linkIDs(ids.NextID))
+// playerServiceSeam is what the player services roll and number objects
+// with: WithCraftRoll's roll, and the server's ids wrapped as
+// WithLinkObjectIDs asked. The link takes its ids from here too, so one
+// wrapped allocator serves both.
+func (b *bootLink) playerServiceSeam() fx.Option {
+	return fx.Decorate(func() app.PlayerServiceOptions {
+		opts := app.PlayerServiceOptions{IDs: b.ids, CraftRoll: b.o.craftRoll}
+		if b.o.linkIDs != nil {
+			opts.IDs = idFunc(b.o.linkIDs(b.ids.NextID))
+		}
+		return opts
+	})
 }

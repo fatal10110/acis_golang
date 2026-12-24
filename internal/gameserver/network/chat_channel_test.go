@@ -19,7 +19,7 @@ import (
 // a party leader's alone; from anyone else either is dropped unheard.
 func TestChatCommandChannelDelivery(t *testing.T) {
 	in := sim.NewInline(time.Unix(0, 0))
-	l := newBareGameClientLink(t, GameClientLinkConfig{Log: zerolog.Nop(), Queues: in, TradeClock: in.Now})
+	l := newBareGameClientLink(t, GameClientLinkConfig{Log: zerolog.Nop(), Queues: in, Parties: NewParties(in.Now)})
 
 	// Players 1..6 in three parties led by 1, 3 and 5; player 1's party
 	// leads the channel the other two join. Player 4 blocks the channel

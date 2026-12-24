@@ -56,6 +56,12 @@ type Clocks struct {
 	CursedWeapons func() time.Time
 	Wedding       func() time.Time
 	BuyLists      func() time.Time
+	// Requests times out the pending requests between two players: direct
+	// trade, party, command channel, party room, duel and friend invitations.
+	Requests func() time.Time
+	// Teleports is the local wall clock the gatekeepers' weekend half-price
+	// hours are read from.
+	Teleports func() time.Time
 
 	// SevenSigns, when nil, reads the clock of the Seven Signs' queue.
 	SevenSigns func() time.Time
@@ -80,6 +86,8 @@ func NewClocks() Clocks {
 		CursedWeapons: time.Now,
 		Wedding:       time.Now,
 		BuyLists:      time.Now,
+		Requests:      time.Now,
+		Teleports:     time.Now,
 
 		Festival: time.Now,
 	}

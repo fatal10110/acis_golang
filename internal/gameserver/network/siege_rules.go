@@ -7,8 +7,7 @@ import (
 
 // castleBesieged reports whether castle castleID's siege is being fought.
 func (l *GameClientLink) castleBesieged(castleID int) bool {
-	s, ok := l.sieges.Get(castleID)
-	return ok && s.InProgress()
+	return l.sieges.Besieged(castleID)
 }
 
 // ownCastleBesieged reports whether clan clanID owns a castle whose siege

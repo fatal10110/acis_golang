@@ -13,30 +13,30 @@ import (
 // member count and its leader's character; a party outside any channel
 // has none.
 func TestLootChannelCommandChannel(t *testing.T) {
-	link := newBareGameClientLink(t, GameClientLinkConfig{TradeClock: func() time.Time { return time.Unix(0, 0) }})
+	parties := NewParties(func() time.Time { return time.Unix(0, 0) })
 	ps := make([]*livePlayer, 5)
 	for i := range ps {
 		ps[i] = newTestLivePlayer(t, int32(i+1), &testsupport.FrameCapture{})
 	}
 	form := func(leader, target *livePlayer) {
-		if status, _ := link.parties.BeginInvite(leader.ObjectID(), 0); status != party.InviteReady {
+		if status, _ := parties.registry.BeginInvite(leader.ObjectID(), 0); status != party.InviteReady {
 			t.Fatalf("BeginInvite = %v", status)
 		}
-		link.parties.Answer(leader, target, true)
+		parties.registry.Answer(leader, target, true)
 	}
 	form(ps[0], ps[1])
 	form(ps[2], ps[3])
 	form(ps[2], ps[4])
 
-	if _, ok := link.LootChannel(ps[1].ObjectID()); ok {
+	if _, ok := parties.LootChannel(ps[1].ObjectID()); ok {
 		t.Fatal("a party outside any channel has a loot channel")
 	}
-	link.parties.JoinChannel(ps[0], ps[2], nil)
-	a, ok := link.LootChannel(ps[1].ObjectID())
+	parties.registry.JoinChannel(ps[0], ps[2], nil)
+	a, ok := parties.LootChannel(ps[1].ObjectID())
 	if !ok {
 		t.Fatal("a channel member has no loot channel")
 	}
-	if b, _ := link.LootChannel(ps[4].ObjectID()); b != a {
+	if b, _ := parties.LootChannel(ps[4].ObjectID()); b != a {
 		t.Fatal("two members of one channel got different loot channels")
 	}
 	if got := a.MembersCount(); got != 5 {

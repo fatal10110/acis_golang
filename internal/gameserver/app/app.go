@@ -30,7 +30,7 @@ import (
 // builds them from its options and fixtures.
 // The *cache.HTML pages and *cache.Crests are loaded here from Paths, which
 // the test harness decorates with its own.
-var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, spawns, scripts, login, links)
+var Graph = fx.Options(boot, stores, persistence, sessions, worldCore, characters, timedTasks, residences, social, economy, calendar, worldObjects, playerServices, spawns, scripts, login, links)
 
 // boot provides the deadline constructor-time I/O runs under.
 var boot = fx.Provide(NewBootContext)

@@ -383,6 +383,12 @@ func (e *Engine) Get(castleID int) (*Siege, bool) {
 	return s, ok
 }
 
+// Besieged reports whether castle castleID's siege is being fought.
+func (e *Engine) Besieged(castleID int) bool {
+	s, ok := e.Get(castleID)
+	return ok && s.InProgress()
+}
+
 // All returns every siege, in castle order.
 func (e *Engine) All() []*Siege {
 	if e == nil {

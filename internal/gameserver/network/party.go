@@ -66,7 +66,7 @@ func (l *GameClientLink) requestJoinParty(live *livePlayer, req clientpackets.Re
 		// Not answered: neither side hears of it.
 		return
 	}
-	book := l.tradeBook()
+	book := l.trades
 	if book.ProcessingRequest(live.ObjectID()) {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageWaitingForAnotherReply))
 		return
@@ -114,7 +114,7 @@ func (l *GameClientLink) requestJoinParty(live *livePlayer, req clientpackets.Re
 // invitation pending, or its inviter gone, nothing answers: the dialog
 // closed on the client when it answered.
 func (l *GameClientLink) requestAnswerJoinParty(live *livePlayer, req clientpackets.Response) {
-	requesterID, ok := l.tradeBook().TakeInvite(request.KindParty, live.ObjectID())
+	requesterID, ok := l.trades.TakeInvite(request.KindParty, live.ObjectID())
 	if !ok {
 		return
 	}

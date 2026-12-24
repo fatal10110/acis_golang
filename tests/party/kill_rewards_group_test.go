@@ -55,9 +55,9 @@ func TestPartyKillSkipsDeadMember(t *testing.T) {
 // channel's 52, set by a member out of range, not the 40 of the rewarded
 // members. Member 30, 22 levels under it, gets a zero gain.
 //
-// No packet forms a channel before clans exist, so the link's resolver is
-// wrapped to answer for the two parties as one channel; the link's own
-// channel answer is pinned in the network package.
+// No packet forms a channel before clans exist, so the players' resolver is
+// wrapped to answer for the two parties as one channel; their own channel
+// answer is pinned in the network package.
 func TestChannelKillSharesAcrossParties(t *testing.T) {
 	t.Parallel()
 	var leaders atomic.Pointer[[2]int32]
@@ -91,7 +91,7 @@ func TestChannelKillSharesAcrossParties(t *testing.T) {
 
 // channelParties answers for the members of two parties, named by their
 // leaders, as one command channel at its highest member's level, the way
-// the registry levels a channel; anyone else gets the link's answer.
+// the registry levels a channel; anyone else gets its own party.
 type channelParties struct {
 	link    killreward.Parties
 	leaders *atomic.Pointer[[2]int32]

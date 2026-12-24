@@ -17,6 +17,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/craft"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
@@ -25,16 +26,20 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
+	"github.com/fatal10110/acis_golang/internal/gameserver/gatekeeper"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	petmodel "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
+	"github.com/fatal10110/acis_golang/internal/gameserver/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
@@ -46,6 +51,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
+	"github.com/fatal10110/acis_golang/internal/gameserver/symbolmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -181,6 +187,16 @@ type graphValues struct {
 	CursedWeapons *cursedweapon.Manager
 	Merchant      *merchant.Service
 	BuyListStock  *merchant.Stock
+
+	PlayerServices app.PlayerServiceOptions
+	Inventory      *inventory.Service
+	Trades         *request.Book
+	Parties        *network.Parties
+	Duels          *network.Duels
+	Craft          *craft.Service
+	Symbols        *symbolmaker.Service
+	Gatekeeper     *gatekeeper.Service
+	Multisell      *multisell.Service
 }
 
 // bootGraph is the started BootGraph app and the values Boot takes from it.
@@ -229,8 +245,9 @@ func newHarnessClocks() harnessClocks {
 //     WithAttackStanceClock's; the walker follows the inline executor's
 //     clock when it is the executor;
 //   - the clans read WithClanClock's clock, the cursed weapons
-//     WithCursedWeaponClock's, the marriage requests the trade clock, the
-//     limited stock WithBuyListClock's, the Seven Signs
+//     WithCursedWeaponClock's, the requests between two
+//     players, marriage included, the trade clock, the gatekeepers
+//     WithTeleports', the limited stock WithBuyListClock's, the Seven Signs
 //     WithSevenSignsClock's and the festival WithFestivalClock's, both the
 //     wall clock otherwise;
 //   - the executor is the one WithRealPool or SimExecutorEnv selects;
@@ -269,6 +286,10 @@ func taskSeams(t *testing.T, o *options, ids *sequentialIDs, clocks harnessClock
 			}
 			if o.tradeClock != nil {
 				c.Wedding = o.tradeClock
+				c.Requests = o.tradeClock
+			}
+			if o.teleportClock != nil {
+				c.Teleports = o.teleportClock
 			}
 			if o.merchant.now != nil {
 				c.BuyLists = o.merchant.now

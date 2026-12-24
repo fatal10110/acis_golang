@@ -25,7 +25,8 @@ import (
 // geodata and skills and the spawn_data table (populationSeams); and, in
 // gameservertest's bootLink, the quest journal store (the faults and the
 // record of writes), the script environment (the skills, random source,
-// item ids, zones and engine clock the suites set), the game client link's
+// item ids, zones and engine clock the suites set), the player services'
+// craft roll and ids (WithCraftRoll, WithLinkObjectIDs), the game client link's
 // whole configuration (built from Boot's options in place of production's
 // mapping, filling its stand-ins), the NPC population's host (its own
 // rewards, AI, decay, makers and no start), the login status and shutdown
