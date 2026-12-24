@@ -47,29 +47,37 @@ func (t *Table) snapshot() *definitions {
 	return noDefinitions
 }
 
-// NewTable returns a Table holding a copy of defs. A later entry silently
-// overwrites an earlier one at the same id and level.
-func NewTable(defs []Definition) *Table {
-	// Sort positions rather than the definitions themselves; the stable sort
+// NewTable returns a Table holding a copy of the definitions in batches, read
+// as one list in argument order: a later entry silently overwrites an earlier
+// one at the same id and level. A caller that builds definitions in batches
+// passes them as they are, without first joining them into one slice.
+func NewTable(batches ...[]Definition) *Table {
+	n := 0
+	for _, batch := range batches {
+		n += len(batch)
+	}
+	// Sort pointers rather than the definitions themselves; the stable sort
 	// keeps duplicates in input order, so the last of each run is the entry
 	// that overwrites the others.
-	order := make([]int, len(defs))
-	for i := range order {
-		order[i] = i
+	order := make([]*Definition, 0, n)
+	for _, batch := range batches {
+		for i := range batch {
+			order = append(order, &batch[i])
+		}
 	}
-	slices.SortStableFunc(order, func(a, b int) int { return compareDefinitions(&defs[a], &defs[b]) })
+	slices.SortStableFunc(order, compareDefinitions)
 	kept := order[:0]
-	for _, i := range order {
-		if n := len(kept); n > 0 && compareDefinitions(&defs[kept[n-1]], &defs[i]) == 0 {
-			kept[n-1] = i
+	for _, def := range order {
+		if n := len(kept); n > 0 && compareDefinitions(kept[n-1], def) == 0 {
+			kept[n-1] = def
 			continue
 		}
-		kept = append(kept, i)
+		kept = append(kept, def)
 	}
 
 	d := &definitions{defs: make([]Definition, len(kept)), byID: make(map[ID]levelSpan)}
-	for pos, i := range kept {
-		d.defs[pos] = defs[i]
+	for pos, src := range kept {
+		d.defs[pos] = *src
 		def := &d.defs[pos]
 		if pos > 0 {
 			shareExtra(def, &d.defs[pos-1])

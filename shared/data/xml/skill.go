@@ -66,7 +66,9 @@ func LoadSkillDefinitions(dir string, opts ...Option) (*skill.Table, error) {
 		return nil, err
 	}
 
-	var defs []skill.Definition
+	// The table copies each element's definitions into its own storage, so
+	// they are not joined into one slice on the way.
+	var batches [][]skill.Definition
 	for _, doc := range docs {
 		for i, el := range doc.Data.Skills {
 			parsed, err := buildSkillDefinitions(el, doc.Path, o)
@@ -77,10 +79,10 @@ func LoadSkillDefinitions(dir string, opts ...Option) (*skill.Table, error) {
 				})
 				break
 			}
-			defs = append(defs, parsed...)
+			batches = append(batches, parsed)
 		}
 	}
-	return skill.NewTable(defs), nil
+	return skill.NewTable(batches...), nil
 }
 
 // skillLoader carries the per-<skill>-element context (its id, its
@@ -241,7 +243,9 @@ func buildSkillDefinitions(el skillElement, path string, opts options) ([]skill.
 // inserted at its position within its route, and once one is missing,
 // each later insert lands past the end of the list and fails too.
 func (sl *skillLoader) buildLevels(name string, sets levelSets, levels, enchant1, enchant2 int) []skill.Definition {
-	var built []skill.Definition
+	// The counts come from the data, so they only size the slice up to a
+	// bound; a longer skill grows it.
+	built := make([]skill.Definition, 0, min(levels+enchant1+enchant2, maxPresizedLevels))
 	route := func(count, first int, vals func(i int) map[string]string) {
 		for i := 0; i < count; i++ {
 			level := first + i
@@ -269,6 +273,10 @@ func (sl *skillLoader) buildLevels(name string, sets levelSets, levels, enchant1
 	})
 	return built
 }
+
+// maxPresizedLevels bounds the room made for one skill's levels before any
+// of them is built. It is above every skill in the shipped data.
+const maxPresizedLevels = 256
 
 // levelSets are the values a skill's levels are built from: its <set>
 // values, and its <enchant1> and <enchant2> ones.
