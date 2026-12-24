@@ -16,7 +16,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/shared/model/location"
-	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/rs/zerolog"
 )
 
@@ -79,28 +78,15 @@ func (r *locatedRef) Knows(target attackable.Combatant) bool {
 	return !ok || actor.Knows(target)
 }
 
-// hostileActor is what creatureActorRef forwards. The ref is the attacker the
-// creatures this NPC hits hold on to, so next to what the attack controller
-// reads it carries the NPC's reactions to an offensive skill cast back at it.
-type hostileActor interface {
-	attack.CreatureActor
-	RecordAttacker(attacker attackable.Combatant)
-	NotifyAttacked(attacker attackable.Combatant)
-	SkillAttacked(caster attackable.Combatant, skill modelskill.Definition)
-}
-
-type (
-	creatureActorRef struct{ hostileActor }
-	statOwnerRef     struct{ effect.StatOwner }
-)
+type statOwnerRef struct{ effect.StatOwner }
 
 // walkerActorRef adapts a live Hostile plus its movement controller to
 // task.WalkerActor. Hostile's own promoted Position() returns (x, y, z int)
 // for its other controllers, not WalkerActor's location.Location shape, so
-// this narrows/adapts the mismatched methods the same way locatedRef and
-// creatureActorRef adapt Hostile for its move/attack controllers; every
-// other WalkerActor method (ObjectID, GeoPathFailCount, SayNPCString, ...)
-// promotes straight through from the embedded Hostile.
+// this narrows/adapts the mismatched methods the same way locatedRef
+// adapts Hostile for its move controller; every other WalkerActor method
+// (ObjectID, GeoPathFailCount, SayNPCString, ...) promotes straight through
+// from the embedded Hostile.
 type walkerActorRef struct {
 	*npc.Hostile
 	moveCtl *move.Controller
@@ -179,7 +165,6 @@ type hostileWiring struct {
 	control     hostileControl
 	stat        statOwnerRef
 	located     locatedRef
-	actor       creatureActorRef
 	walker      walkerActorRef
 	moveCtl     routeAwareMoveController
 	route       hostileRoute
@@ -188,9 +173,10 @@ type hostileWiring struct {
 	castEffects *actorcast.EffectHandlers
 }
 
-// NewAttack builds the NPC's attack controller on its own queue.
+// NewAttack builds the NPC's attack controller on its own queue. Its actor
+// is the NPC itself: the creatures it hits keep it as their attacker.
 func (w *hostileWiring) NewAttack() ai.AttackController {
-	return attack.New(&w.actor, &w.control, w.control.hostile.Queue())
+	return attack.New(w.control.hostile, &w.control, w.control.hostile.Queue())
 }
 
 // NewCast builds the NPC's AI cast controller on its own queue, nil when
@@ -210,10 +196,9 @@ func (w *hostileWiring) NewCast() ai.CastController {
 // newLiveHostile builds a live Hostile for inst, wiring a real movement
 // controller (over the Hostile's lifetime movement state), resolving their
 // mutual construction-order dependency on the finished Hostile via
-// locatedRef/creatureActorRef/statOwnerRef. Its attack and cast
-// controllers and its effect list (built with effectOpts) are built the
-// first time it needs each. log, castDefs, castEffects and effectOpts are
-// shared by every NPC.
+// locatedRef/statOwnerRef. Its attack and cast controllers and its effect
+// list (built with effectOpts) are built the first time it needs each. log,
+// castDefs, castEffects and effectOpts are shared by every NPC.
 func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *task.PositionUpdates, log *zerolog.Logger, castDefs actorcast.Definitions, castEffects *actorcast.EffectHandlers, walker *task.Walker, maxGeoPathFailCount int, zones *zone.Index, effectOpts []effect.Option, queue *sim.Queue) (*npc.Hostile, *walkerActorRef, error) {
 	w := &hostileWiring{castDefs: castDefs, castEffects: castEffects}
 	control := &w.control
@@ -238,7 +223,6 @@ func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *
 	}
 	moveCtl.SetLogger(log)
 
-	actorRef := &w.actor
 	routeMove := &w.routeMove
 	w.moveCtl = routeAwareMoveController{AttackableMoveController: moveCtl, routeMove: routeMove}
 	hostile, err := npc.NewHostileWithParts(inst, live, &w.moveCtl, w, castDefs)
@@ -255,7 +239,6 @@ func newLiveHostile(inst *npc.Instance, speed float64, geo move.Geo, positions *
 	hostile.SetZones(zones)
 
 	locRef.Actor = hostile
-	actorRef.hostileActor = hostile
 	statRef.StatOwner = hostile
 
 	walkerRef := &w.walker

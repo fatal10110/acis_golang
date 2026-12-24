@@ -172,8 +172,8 @@ func (c *Controller) SetQueue(q *sim.Queue) {
 }
 
 // New returns the attack controller of actor, whose Kind and Attackable
-// decide the rules it follows. They are read as an attack needs them, not
-// here: actor may still be a reference its owner fills in once built.
+// decide the rules it follows. actor is the live creature itself, not a
+// stand-in for it: every creature it hits keeps it as its attacker.
 //
 // sink receives the controller's events, among them AttackStanceRequested,
 // as each damaging hit lands, and AttackFinished, once the swing finishes
