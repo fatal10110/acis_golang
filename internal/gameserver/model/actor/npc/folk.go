@@ -70,7 +70,7 @@ type Folk struct {
 	headquarters headquarters
 
 	// massTeleport is set while a mass gatekeeper's teleport of its
-	// defenders is armed; see folk_residence_commands.go.
+	// defenders is armed; see folk_massteleport.go.
 	massTeleport atomic.Bool
 
 	// towerState is a control tower's siege and form; see folk_tower.go.

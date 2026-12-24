@@ -1,30 +1,11 @@
 package npc
 
-import (
-	"strconv"
-
-	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
-)
+import "strconv"
 
 // Merchant reports whether f is a merchant type, one a buylist purchase or
 // try-on may target.
 func (f *Folk) Merchant() bool {
 	return kindIn(hostileKind(f.Instance), familyMerchant)
-}
-
-// BuyRefused reports whether f's dialog, the one opening its buy lists,
-// refuses talker r now, so that a purchase sent without it is refused as
-// well (#5148): a castle chamberlain refuses whom its products command
-// refuses, a mercenary manager whom its hire command does. Any other seller
-// refuses no one here.
-func (f *Folk) BuyRefused(r ResidenceTalk) bool {
-	switch kind := hostileKind(f.Instance); kind {
-	case KindCastleChamberlain:
-		return r.ChamberlainRefusal(kind, clan.PrivCastleFunctions) != ""
-	case KindMercenaryManagerNpc:
-		return r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleMercenary) != talkOwner || !r.SealValidation
-	}
-	return false
 }
 
 // MercenaryManager reports whether f is a castle mercenary manager, which

@@ -1,10 +1,11 @@
-package npc
+package dialog
 
 import (
 	"strconv"
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
 
@@ -86,52 +87,52 @@ func (r ResidenceTalk) castleTalkCond(busy bool, need clan.Privilege) castleTalk
 
 // residenceChat resolves the first chat page of an NPC serving a castle or
 // a clan hall; ok is false for any other type.
-func (f *Folk) residenceChat(pages Pages, kind InstanceKind, rules ChatRules, state ChatState) (page string, outcome ChatOutcome, ok bool) {
+func (s Speaker) residenceChat(pages Pages, kind npc.InstanceKind, rules ChatRules, state ChatState) (page string, outcome ChatOutcome, ok bool) {
 	switch kind {
-	case KindCastleBlacksmith, KindCastleChamberlain, KindCastleDoorman, KindCastleGatekeeper, KindCastleMagician, KindCastleWarehouseKeeper,
-		KindClanHallDoorman, KindClanHallManagerNpc, KindDoorman, KindManorManagerNpc, KindMercenaryManagerNpc, KindWyvernManagerNpc:
+	case npc.KindCastleBlacksmith, npc.KindCastleChamberlain, npc.KindCastleDoorman, npc.KindCastleGatekeeper, npc.KindCastleMagician, npc.KindCastleWarehouseKeeper,
+		npc.KindClanHallDoorman, npc.KindClanHallManagerNpc, npc.KindDoorman, npc.KindManorManagerNpc, npc.KindMercenaryManagerNpc, npc.KindWyvernManagerNpc:
 	default:
 		return "", ChatShown, false
 	}
-	if kind == KindDoorman {
-		return f.page(pages, "data/html/doormen/"+strconv.Itoa(f.NpcID())+".htm"), ChatShown, true
+	if kind == npc.KindDoorman {
+		return s.page(pages, "data/html/doormen/"+strconv.Itoa(s.npcID())+".htm"), ChatShown, true
 	}
 	r := state.Residence()
 	switch kind {
-	case KindCastleBlacksmith:
-		page, outcome = f.blacksmithChat(pages, rules, r)
-	case KindCastleChamberlain:
-		page, outcome = f.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/chamberlain/", "no.htm", "busy.htm", "chamberlain.htm"), ChatShownReleased
-	case KindCastleDoorman:
-		page, outcome = f.castleDoormanChat(pages, r), ChatShown
-	case KindCastleGatekeeper:
-		page, outcome = f.massGatekeeperChat(pages, r)
-	case KindCastleMagician:
-		page, outcome = f.castlePage(pages, r.castleTalkCond(r.BattlefieldActive, clan.PrivNone), "data/html/castlemagician/", "magician-no.htm", "magician-busy.htm", "magician.htm"), ChatShownReleased
-	case KindCastleWarehouseKeeper:
-		page = f.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/castlewarehouse/", "castlewarehouse-no.htm", "castlewarehouse-busy.htm", "castlewarehouse.htm")
-		page, outcome = strings.ReplaceAll(page, "%npcname%", f.CharacterName()), ChatShownReleased
-	case KindClanHallDoorman:
-		page, outcome = f.hallDoormanChat(pages, r)
-	case KindClanHallManagerNpc:
+	case npc.KindCastleBlacksmith:
+		page, outcome = s.blacksmithChat(pages, rules, r)
+	case npc.KindCastleChamberlain:
+		page, outcome = s.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/chamberlain/", "no.htm", "busy.htm", "chamberlain.htm"), ChatShownReleased
+	case npc.KindCastleDoorman:
+		page, outcome = s.castleDoormanChat(pages, r), ChatShown
+	case npc.KindCastleGatekeeper:
+		page, outcome = s.massGatekeeperChat(pages, r)
+	case npc.KindCastleMagician:
+		page, outcome = s.castlePage(pages, r.castleTalkCond(r.BattlefieldActive, clan.PrivNone), "data/html/castlemagician/", "magician-no.htm", "magician-busy.htm", "magician.htm"), ChatShownReleased
+	case npc.KindCastleWarehouseKeeper:
+		page = s.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivNone), "data/html/castlewarehouse/", "castlewarehouse-no.htm", "castlewarehouse-busy.htm", "castlewarehouse.htm")
+		page, outcome = strings.ReplaceAll(page, "%npcname%", s.inst.Name()), ChatShownReleased
+	case npc.KindClanHallDoorman:
+		page, outcome = s.hallDoormanChat(pages, r)
+	case npc.KindClanHallManagerNpc:
 		file := "chamberlain-no.htm"
 		if r.HallID != 0 && r.owns() {
 			file = "chamberlain.htm"
 		}
-		page, outcome = f.page(pages, "data/html/clanHallManager/"+file), ChatShownReleased
-	case KindManorManagerNpc:
-		page, outcome = f.manorManagerChat(pages, rules, r), ChatShown
-	case KindMercenaryManagerNpc:
-		page, outcome = f.mercenaryManagerChat(pages, r), ChatPageOnly
-	case KindWyvernManagerNpc:
-		page, outcome = f.wyvernManagerChat(pages, rules, r), ChatShown
+		page, outcome = s.page(pages, "data/html/clanHallManager/"+file), ChatShownReleased
+	case npc.KindManorManagerNpc:
+		page, outcome = s.manorManagerChat(pages, rules, r), ChatShown
+	case npc.KindMercenaryManagerNpc:
+		page, outcome = s.mercenaryManagerChat(pages, r), ChatPageOnly
+	case npc.KindWyvernManagerNpc:
+		page, outcome = s.wyvernManagerChat(pages, rules, r), ChatShown
 	}
 	return page, outcome, true
 }
 
 // castlePage is the page of dir a castle NPC opens for a talker of
 // standing cond: stranger, underSiege or owner.
-func (f *Folk) castlePage(pages Pages, cond castleTalk, dir, stranger, underSiege, owner string) string {
+func (s Speaker) castlePage(pages Pages, cond castleTalk, dir, stranger, underSiege, owner string) string {
 	file := stranger
 	switch cond {
 	case talkUnderSiege:
@@ -140,7 +141,7 @@ func (f *Folk) castlePage(pages Pages, cond castleTalk, dir, stranger, underSieg
 		file = owner
 	case talkStranger:
 	}
-	return f.page(pages, dir+file)
+	return s.page(pages, dir+file)
 }
 
 // blacksmithChat is a castle blacksmith's chat window, sent alone: the
@@ -148,28 +149,28 @@ func (f *Folk) castlePage(pages Pages, cond castleTalk, dir, stranger, underSieg
 // member of the owning clan allowed to run the manor, the busy page while
 // the siege runs, and the refusal page for anyone else. A blacksmith of no
 // castle opens nothing.
-func (f *Folk) blacksmithChat(pages Pages, rules ChatRules, r ResidenceTalk) (string, ChatOutcome) {
+func (s Speaker) blacksmithChat(pages Pages, rules ChatRules, r ResidenceTalk) (string, ChatOutcome) {
 	if !rules.AllowManor {
-		return strings.ReplaceAll(f.page(pages, "data/html/npcdefault.htm"), "%npcname%", f.CharacterName()), ChatPageOnly
+		return strings.ReplaceAll(s.page(pages, "data/html/npcdefault.htm"), "%npcname%", s.inst.Name()), ChatPageOnly
 	}
 	if r.CastleID == 0 {
 		return "", ChatSilent
 	}
-	page := f.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleManor), "data/html/castleblacksmith/",
+	page := s.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleManor), "data/html/castleblacksmith/",
 		"castleblacksmith-no.htm", "castleblacksmith-busy.htm", "castleblacksmith.htm")
-	page = strings.ReplaceAll(page, "%npcname%", f.CharacterName())
+	page = strings.ReplaceAll(page, "%npcname%", s.inst.Name())
 	return strings.ReplaceAll(page, "%castleid%", strconv.Itoa(r.CastleID)), ChatPageOnly
 }
 
 // castleDoormanChat is a castle or siegable hall doorman's chat window:
 // doormen/<npcId>.htm for a member of the owning clan allowed to open its
 // gates, doormen/<npcId>-no.htm for anyone else.
-func (f *Folk) castleDoormanChat(pages Pages, r ResidenceTalk) string {
-	file := strconv.Itoa(f.NpcID()) + "-no.htm"
-	if doormanOwner(KindCastleDoorman, r) {
-		file = strconv.Itoa(f.NpcID()) + ".htm"
+func (s Speaker) castleDoormanChat(pages Pages, r ResidenceTalk) string {
+	file := strconv.Itoa(s.npcID()) + "-no.htm"
+	if doormanOwner(npc.KindCastleDoorman, r) {
+		file = strconv.Itoa(s.npcID()) + ".htm"
 	}
-	return f.page(pages, "data/html/doormen/"+file)
+	return s.page(pages, "data/html/doormen/"+file)
 }
 
 // wyvernHall reports whether the doormen of clan hall id offer the wyvern
@@ -181,7 +182,7 @@ func wyvernHall(id int) bool { return id >= 36 && id <= 41 }
 // a member of the owning clan; for anyone else the page naming the owner
 // and its leader, or the empty hall's page when no clan with a leader owns
 // it. A doorman of no hall only releases the client.
-func (f *Folk) hallDoormanChat(pages Pages, r ResidenceTalk) (string, ChatOutcome) {
+func (s Speaker) hallDoormanChat(pages Pages, r ResidenceTalk) (string, ChatOutcome) {
 	if r.HallID == 0 {
 		return "", ChatReleasedOnly
 	}
@@ -192,26 +193,26 @@ func (f *Folk) hallDoormanChat(pages Pages, r ResidenceTalk) (string, ChatOutcom
 		if wyvernHall(r.HallID) {
 			file = "doormen_wyvern.htm"
 		}
-		return strings.ReplaceAll(f.page(pages, dir+file), "%clanname%", r.OwnerName), ChatShownReleased
+		return strings.ReplaceAll(s.page(pages, dir+file), "%clanname%", r.OwnerName), ChatShownReleased
 	case r.OwnerID != 0 && r.OwnerLeader != "":
-		page := strings.ReplaceAll(f.page(pages, dir+"doormen-no.htm"), "%leadername%", r.OwnerLeader)
+		page := strings.ReplaceAll(s.page(pages, dir+"doormen-no.htm"), "%leadername%", r.OwnerLeader)
 		return strings.ReplaceAll(page, "%clanname%", r.OwnerName), ChatShownReleased
 	default:
-		return strings.ReplaceAll(f.page(pages, dir+"emptyowner.htm"), "%hallname%", r.HallName), ChatShownReleased
+		return strings.ReplaceAll(s.page(pages, dir+"emptyowner.htm"), "%hallname%", r.HallName), ChatShownReleased
 	}
 }
 
 // manorManagerChat is a manor manager's chat window: the generic page
 // while the manor is off, manager-lord.htm for the leader of the clan
 // owning its castle, manager.htm for anyone else.
-func (f *Folk) manorManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) string {
+func (s Speaker) manorManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) string {
 	switch {
 	case !rules.AllowManor:
-		return f.page(pages, "data/html/npcdefault.htm")
+		return s.page(pages, "data/html/npcdefault.htm")
 	case r.CastleID != 0 && r.owns() && r.ClanLeader:
-		return f.page(pages, "data/html/manormanager/manager-lord.htm")
+		return s.page(pages, "data/html/manormanager/manager-lord.htm")
 	default:
-		return f.page(pages, "data/html/manormanager/manager.htm")
+		return s.page(pages, "data/html/manormanager/manager.htm")
 	}
 }
 
@@ -219,7 +220,7 @@ func (f *Folk) manorManagerChat(pages Pages, rules ChatRules, r ResidenceTalk) s
 // page for a stranger, the busy page while the siege runs, and for a member
 // of the owning clan allowed to hire mercenaries the page of the cabal
 // owning the Seal of Strife.
-func (f *Folk) mercenaryManagerChat(pages Pages, r ResidenceTalk) string {
+func (s Speaker) mercenaryManagerChat(pages Pages, r ResidenceTalk) string {
 	const dir = "data/html/mercmanager/"
 	owner := "mseller001.htm"
 	switch r.StrifeOwner {
@@ -229,5 +230,20 @@ func (f *Folk) mercenaryManagerChat(pages Pages, r ResidenceTalk) string {
 		owner = "mseller001_dusk.htm"
 	case sevensigns.NoCabal:
 	}
-	return f.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleMercenary), dir, "mseller002.htm", "mseller003.htm", owner)
+	return s.castlePage(pages, r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleMercenary), dir, "mseller002.htm", "mseller003.htm", owner)
+}
+
+// BuyRefused reports whether the dialog opening the NPC's buy lists
+// refuses talker r now, so that a purchase sent without it is refused as
+// well (#5148): a castle chamberlain refuses whom its products command
+// refuses, a mercenary manager whom its hire command does. Any other seller
+// refuses no one here.
+func (s Speaker) BuyRefused(r ResidenceTalk) bool {
+	switch kind := s.kind(); kind {
+	case npc.KindCastleChamberlain:
+		return r.ChamberlainRefusal(kind, clan.PrivCastleFunctions) != ""
+	case npc.KindMercenaryManagerNpc:
+		return r.castleTalkCond(r.SiegeInProgress, clan.PrivCastleMercenary) != talkOwner || !r.SealValidation
+	}
+	return false
 }

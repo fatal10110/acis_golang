@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import (
 	"slices"
@@ -60,7 +60,7 @@ func TestDoormanTeleportGate(t *testing.T) {
 		{"Doorman", ResidenceTalk{}, "teleport 0", BypassTeleport},
 	} {
 		r := tc.r
-		f := digitsFolk(t, tc.kind, 35096)
+		f := newSpeaker(t, tc.kind, 35096)
 		got := f.Bypass(noPages{}, ChatRules{}, Talker{Residence: func() ResidenceTalk { return r }}, tc.command)
 		if got.Outcome != tc.want {
 			t.Errorf("%s %q = %v, want %v", tc.kind, tc.command, got.Outcome, tc.want)

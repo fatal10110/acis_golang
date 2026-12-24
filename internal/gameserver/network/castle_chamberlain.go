@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/residence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
@@ -41,85 +42,73 @@ type chamberlainDialog struct {
 	live     *livePlayer
 	f        *npc.Folk
 	c        *castle.Castle
-	r        npc.ResidenceTalk
-	standing npc.ChamberlainStanding
+	r        dialog.ResidenceTalk
+	standing dialog.ChamberlainStanding
 }
 
-// chamberlainBypass runs command, one of the castle chamberlain dialog's
-// own commands, for live, of standing, at f. A command needing a clan
-// privilege live lacks opens the refusal page alone. A number that does not
-// parse, or a word a command needs that is missing, stops the handling.
-// It reports false when the command aborted, so that nothing more is sent.
-func (l *GameClientLink) chamberlainBypass(live *livePlayer, f *npc.Folk, command string, standing npc.ChamberlainStanding) bool {
+// chamberlainBypass runs cmd, one of the castle chamberlain dialog's own
+// commands, for live, of standing, at f. A command needing a clan
+// privilege live lacks opens the refusal page alone, and a malformed one
+// stops the handling past that gate. It reports false when the command
+// aborted, so that nothing more is sent.
+func (l *GameClientLink) chamberlainBypass(live *livePlayer, f *npc.Folk, cmd dialog.ChamberlainCommand, standing dialog.ChamberlainStanding) bool {
 	c, _ := l.npcResidence(f.Instance)
 	if c == nil {
 		return false
 	}
 	d := chamberlainDialog{l: l, live: live, f: f, c: c, r: l.residenceTalk(live, f), standing: standing}
-	words := npc.ChamberlainWords(command)
-	actual, val, rest := words[0], "", words[1:]
-	if len(rest) > 0 {
-		val, rest = rest[0], rest[1:]
-	}
-	is := func(name string) bool { return strings.EqualFold(actual, name) }
-	switch {
-	case is("banish_foreigner"):
+	switch cmd := cmd.(type) {
+	case dialog.ChamberlainPage:
+		if d.allowed(cmd.Need) {
+			d.sendFile(cmd.File)
+		}
+	case dialog.BanishForeigners:
 		if d.allowed(clan.PrivCastleDismiss) {
 			l.banishFromCastleGrounds(c)
 			d.sendFile("banishafter.htm")
 		}
-	case is("banish_foreigner_show"):
-		d.fileIfAllowed(clan.PrivCastleDismiss, "banishfore.htm")
-	case is("manage_functions"):
-		d.fileIfAllowed(clan.PrivCastleSetFuncs, "manage.htm")
-	case is("products"):
-		d.fileIfAllowed(clan.PrivCastleFunctions, "products.htm")
-	case is("list_siege_clans"):
+	case dialog.SiegeClans:
 		if d.allowed(clan.PrivCastleSiege) {
 			live.SendFrame(l.frameSiegeInfo(live, c))
 		}
-	case is("receive_report"):
+	case dialog.CastleReport:
 		d.receiveReport()
-	case is("items"):
-		return d.items(val)
-	case is("manage_vault"):
-		return d.manageVault(val, rest)
-	case is("operate_door"):
-		return d.operateDoor(val, rest)
-	case is("tax_set"):
+	case dialog.ProductList:
+		return d.items(cmd)
+	case dialog.Vault:
+		return d.manageVault(cmd)
+	case dialog.OperateDoors:
+		return d.operateDoor(cmd)
+	case dialog.TaxPage:
 		d.taxSet()
-	case is("tax_adjust"):
-		return d.taxAdjust(val)
-	case is("manor"):
-		return d.manor(val, rest)
-	case strings.HasPrefix(command, "manor_menu_select"):
+	case dialog.TaxRate:
+		return d.taxAdjust(cmd)
+	case dialog.ManorPage:
+		return d.manor(cmd)
+	case dialog.ManorWindow:
 		if d.allowed(clan.PrivCastleManor) {
-			l.chamberlainManorWindows(live, d.r, command)
+			l.chamberlainManorWindows(live, d.r, cmd.Menu)
 		}
-	case is("siege_change"):
+	case dialog.SiegeDate:
 		d.siegeChange()
-	case is("siege_time_set"):
-		return d.siegeTimeSet(val, rest)
-	case actual == "give_crown":
+	case dialog.SiegeHour:
+		return d.siegeTimeSet(cmd)
+	case dialog.GiveCrown:
 		d.giveCrown()
-	case actual == "manor_certificate":
-		d.certificates(false)
-	case actual == "validate_certificate":
-		d.certificates(true)
-	case is("castle_devices"):
-		d.fileIfAllowed(clan.PrivCastleSetFuncs, "devices.htm")
-	case is("doors_update"):
-		return d.doorsUpdate(val, rest)
-	case is("doors_choose_upgrade"):
-		return d.doorsChooseUpgrade(val, rest)
-	case is("doors_confirm_upgrade"):
-		return d.doorsConfirmUpgrade(val, rest)
-	case is("traps_update"):
-		d.trapsUpdate(val)
-	case is("traps_choose_upgrade"):
-		return d.trapsChooseUpgrade(val, rest)
-	case is("traps_confirm_upgrade"):
-		return d.trapsConfirmUpgrade(val, rest)
+	case dialog.Certificates:
+		d.certificates(cmd.Buy)
+	case dialog.DoorUpgradePage:
+		return d.doorsUpdate(cmd)
+	case dialog.DoorUpgradeOffer:
+		return d.doorsChooseUpgrade(cmd)
+	case dialog.DoorUpgradeOrder:
+		return d.doorsConfirmUpgrade(cmd)
+	case dialog.TrapUpgradePage:
+		d.trapsUpdate(cmd.Trap)
+	case dialog.TrapUpgradeOffer:
+		return d.trapsChooseUpgrade(cmd)
+	case dialog.TrapUpgradeOrder:
+		return d.trapsConfirmUpgrade(cmd)
 	}
 	return true
 }
@@ -132,13 +121,6 @@ func (d chamberlainDialog) allowed(p clan.Privilege) bool {
 	}
 	d.l.sendFilePage(d.live, d.f.ObjectID(), chamberlainPages+"noprivs.htm", d.l.setPage(chamberlainPages+"noprivs.htm"), 0)
 	return false
-}
-
-// fileIfAllowed opens file as sendFile does for a talker holding p.
-func (d chamberlainDialog) fileIfAllowed(p clan.Privilege, file string) {
-	if d.allowed(p) {
-		d.sendFile(file)
-	}
 }
 
 // sendFile opens the chamberlain page file naming the NPC, its template
@@ -169,7 +151,7 @@ func parseInt(s string) (int, bool) {
 // leader, the castle, the Seven Signs period and each seal's owner. Another
 // member gets the refusal page.
 func (d chamberlainDialog) receiveReport() {
-	if d.standing == npc.StandingMember {
+	if d.standing == dialog.StandingMember {
 		d.sendFile("noprivs.htm")
 		return
 	}
@@ -198,15 +180,14 @@ func sealHolder(c sevensigns.Cabal) string {
 
 // items opens the castle's product buy window "items <n>" names: buylist
 // <n>1. A command naming no list answers nothing.
-func (d chamberlainDialog) items(val string) bool {
-	if !d.allowed(clan.PrivCastleFunctions) || val == "" {
-		return true
-	}
-	id, ok := parseInt(val + "1")
-	if !ok {
+func (d chamberlainDialog) items(cmd dialog.ProductList) bool {
+	switch {
+	case !d.allowed(clan.PrivCastleFunctions):
+	case cmd.Malformed:
 		return false
+	case cmd.ListID != 0:
+		d.l.showBuyWindow(d.live, d.f, cmd.ListID)
 	}
-	d.l.showBuyWindow(d.live, d.f, id)
 	return true
 }
 
@@ -216,37 +197,33 @@ func (d chamberlainDialog) items(val string) bool {
 // withdrawal the treasury covers moves it out, and one it does not cover
 // opens vault-no.htm instead of the vault page. Both pages show the
 // treasury, the tax revenue, the seed income and the amount asked.
-func (d chamberlainDialog) manageVault(val string, rest []string) bool {
+func (d chamberlainDialog) manageVault(cmd dialog.Vault) bool {
 	if !d.allowed(clan.PrivCastleTaxes) {
 		return true
 	}
-	amount := 0
-	if len(rest) > 0 {
-		n, ok := parseInt(rest[0])
-		if !ok {
-			return false
-		}
-		amount = n
+	if cmd.Malformed {
+		return false
 	}
 	file := "vault.htm"
-	if amount > 0 {
-		switch {
-		case strings.EqualFold(val, "deposit"):
-			d.c.Deposit(amount, d.pay)
-		case strings.EqualFold(val, "withdraw"):
-			enough, paid := d.c.Withdraw(amount)
+	if cmd.Amount > 0 {
+		switch cmd.Move {
+		case dialog.VaultDeposit:
+			d.c.Deposit(cmd.Amount, d.pay)
+		case dialog.VaultWithdraw:
+			enough, paid := d.c.Withdraw(cmd.Amount)
 			if !enough {
 				file = "vault-no.htm"
 			} else if paid {
-				d.live.AddRewardItem(item.AdenaID, amount, false, d.l.nextObjectID)
+				d.live.AddRewardItem(item.AdenaID, cmd.Amount, false, d.l.nextObjectID)
 			}
+		case dialog.VaultShow:
 		}
 	}
 	d.send(file,
 		"%tax_income%", textfmt.FormatNumber(d.c.Treasury()),
 		"%tax_income_reserved%", textfmt.FormatNumber(d.c.TaxRevenue()),
 		"%seed_income%", textfmt.FormatNumber(d.c.SeedIncome()),
-		"%withdraw_amount%", textfmt.FormatNumber(int64(amount)))
+		"%withdraw_amount%", textfmt.FormatNumber(int64(cmd.Amount)))
 	return true
 }
 
@@ -254,29 +231,23 @@ func (d chamberlainDialog) manageVault(val string, rest []string) bool {
 // or, with "1" or "0" and door ids, each of those gates of the castle
 // opened or closed in turn, then the page saying so. An id that does not
 // parse stops the handling once the gates before it are done.
-func (d chamberlainDialog) operateDoor(val string, rest []string) bool {
+func (d chamberlainDialog) operateDoor(cmd dialog.OperateDoors) bool {
 	if !d.allowed(clan.PrivCastleEntryExit) {
 		return true
 	}
-	if val == "" {
+	if cmd.Page {
 		d.send(strconv.Itoa(d.f.NpcID()) + "-d.htm")
 		return true
 	}
-	choice, ok := parseInt(val)
-	if !ok {
+	for _, id := range cmd.DoorIDs {
+		if d.live.ClanID() == d.c.OwnerID() {
+			d.l.setGateOfID(d.c.Gates, id, cmd.Open)
+		}
+	}
+	if cmd.Malformed {
 		return false
 	}
-	open := choice == 1
-	for _, word := range rest {
-		id, ok := parseInt(word)
-		if !ok {
-			return false
-		}
-		if d.live.ClanID() == d.c.OwnerID() {
-			d.l.setGateOfID(d.c.Gates, id, open)
-		}
-	}
-	if open {
+	if cmd.Open {
 		d.send("doors-open.htm")
 	} else {
 		d.send("doors-close.htm")
@@ -313,24 +284,19 @@ func (d chamberlainDialog) taxesAllowed() bool {
 // anyone else, a rate from 0 to the limit the Seal of Strife allows becomes
 // the next tax rate, stored, with tax-after.htm; any other opens
 // tax-toohigh.htm.
-func (d chamberlainDialog) taxAdjust(val string) bool {
+func (d chamberlainDialog) taxAdjust(cmd dialog.TaxRate) bool {
 	if !d.taxesAllowed() {
 		return true
 	}
-	limit := sevensigns.CastleTaxCap(d.r.StrifeOwner)
-	rate := 0
-	if val != "" {
-		n, ok := parseInt(val)
-		if !ok {
-			return false
-		}
-		rate = n
+	if cmd.Malformed {
+		return false
 	}
-	if rate < 0 || rate > limit {
+	limit := sevensigns.CastleTaxCap(d.r.StrifeOwner)
+	if cmd.Percent < 0 || cmd.Percent > limit {
 		d.sendRaw("tax-toohigh.htm", "%objectId%", objID(d.f), "%taxLimit%", strconv.Itoa(limit))
 		return true
 	}
-	d.c.SetNextTaxPercent(rate, true)
+	d.c.SetNextTaxPercent(cmd.Percent, true)
 	d.sendRaw("tax-after.htm", "%nextTaxRate%", strconv.Itoa(d.c.NextTaxPercent()), "%objectId%", objID(d.f))
 	return true
 }
@@ -338,27 +304,16 @@ func (d chamberlainDialog) taxAdjust(val string) bool {
 // manor answers "manor 0" with the manor page and "manor 4 <n>" with its
 // help page n; any other choice opens no.htm. While the manor is off, every
 // choice opens the generic page.
-func (d chamberlainDialog) manor(val string, rest []string) bool {
+func (d chamberlainDialog) manor(cmd dialog.ManorPage) bool {
 	if !d.allowed(clan.PrivCastleManor) {
 		return true
 	}
 	path := "data/html/npcdefault.htm"
 	if d.l.chatRules().AllowManor {
-		choice, ok := parseInt(val)
-		if !ok {
+		if cmd.Malformed {
 			return false
 		}
-		switch choice {
-		case 0:
-			path = chamberlainPages + "manor/manor.htm"
-		case 4:
-			if len(rest) == 0 {
-				return false
-			}
-			path = chamberlainPages + "manor/manor_help00" + rest[0] + ".htm"
-		default:
-			path = chamberlainPages + "no.htm"
-		}
+		path = chamberlainPages + cmd.File
 	}
 	d.l.sendFilePage(d.live, d.f.ObjectID(), path, fillPage(d.l.setPage(path), "%objectId%", objID(d.f)), 0)
 	return true
@@ -401,22 +356,16 @@ func (d chamberlainDialog) siegeDateClosedPage() string {
 // (#5114). A date closed to change refuses the command with the page
 // siege_change answers with, so a choice page kept open moves nothing
 // once the window has passed (#5114).
-func (d chamberlainDialog) siegeTimeSet(val string, rest []string) bool {
+func (d chamberlainDialog) siegeTimeSet(cmd dialog.SiegeHour) bool {
 	if !d.allowed(clan.PrivCastleSiege) {
 		return true
 	}
-	choice, ok := parseInt(val)
-	if !ok {
+	if cmd.Malformed {
 		return false
 	}
 	hour := siege.HourKept
-	if choice == 1 {
-		if len(rest) == 0 {
-			return false
-		}
-		if hour, ok = parseInt(rest[0]); !ok {
-			return false
-		}
+	if cmd.Chosen {
+		hour = cmd.Hour
 	}
 	if page := d.siegeDateClosedPage(); page != "" {
 		d.sendFile(page)
@@ -439,7 +388,7 @@ func (d chamberlainDialog) siegeTimeSet(val string, rest []string) bool {
 // gavecrown.htm naming it and the castle, or hascrown.htm when it holds
 // one; another member gets the refusal page.
 func (d chamberlainDialog) giveCrown() {
-	if d.standing != npc.StandingLord {
+	if d.standing != dialog.StandingLord {
 		d.l.sendFilePage(d.live, d.f.ObjectID(), chamberlainPages+"noprivs.htm", d.l.setPage(chamberlainPages+"noprivs.htm"), 0)
 		return
 	}
@@ -495,44 +444,36 @@ func (d chamberlainDialog) pay(adena int) bool { return reduceAdena(d.live, aden
 
 // doorsUpdate opens the gate upgrade page <npcId>-gu.htm, or with a gate
 // and its type doors-update.htm naming both.
-func (d chamberlainDialog) doorsUpdate(val string, rest []string) bool {
+func (d chamberlainDialog) doorsUpdate(cmd dialog.DoorUpgradePage) bool {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return true
 	}
-	if val == "" {
+	if cmd.Malformed {
+		return false
+	}
+	if cmd.Gate == "" {
 		d.send(strconv.Itoa(d.f.NpcID()) + "-gu.htm")
 		return true
 	}
-	if len(rest) == 0 {
-		return false
-	}
-	d.sendRaw("doors-update.htm", "%id%", val, "%type%", rest[0], "%objectId%", objID(d.f))
+	d.sendRaw("doors-update.htm", "%id%", cmd.Gate, "%type%", cmd.Type, "%objectId%", objID(d.f))
 	return true
 }
 
 // doorsChooseUpgrade answers "doors_choose_upgrade <gate> <type> <ratio>"
 // with doors-confirm.htm naming them and the upgrade's price; a type that
 // is not the gate's (see gateOfClass) answers nothing.
-func (d chamberlainDialog) doorsChooseUpgrade(val string, rest []string) bool {
+func (d chamberlainDialog) doorsChooseUpgrade(cmd dialog.DoorUpgradeOffer) bool {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return true
 	}
-	if len(rest) < 2 {
+	if cmd.Malformed {
 		return false
 	}
-	gateType, ok := parseInt(rest[0])
-	if !ok {
-		return false
-	}
-	ratio, ok := parseInt(rest[1])
-	if !ok {
-		return false
-	}
-	if !d.gateOfClass(val, gateType) {
+	if !d.gateOfClass(cmd.Gate, cmd.Type.Value) {
 		return true
 	}
-	price := castle.DoorUpgradeCost(gateType, ratio, d.r.StrifeOwner)
-	d.send("doors-confirm.htm", "%id%", val, "%level%", rest[1], "%type%", rest[0], "%price%", strconv.Itoa(price))
+	price := castle.DoorUpgradeCost(cmd.Type.Value, cmd.Ratio.Value, d.r.StrifeOwner)
+	d.send("doors-confirm.htm", "%id%", cmd.Gate, "%level%", cmd.Ratio.Text, "%type%", cmd.Type.Text, "%price%", strconv.Itoa(price))
 	return true
 }
 
@@ -543,33 +484,24 @@ func (d chamberlainDialog) doorsChooseUpgrade(val string, rest []string) bool {
 // doors-already-updated.htm naming its ratio in percent; a talker short of
 // the price not-enough-adena.htm; otherwise the price is paid, the gate
 // upgraded and stored, and doors-success.htm opens.
-func (d chamberlainDialog) doorsConfirmUpgrade(val string, rest []string) bool {
+func (d chamberlainDialog) doorsConfirmUpgrade(cmd dialog.DoorUpgradeOrder) bool {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return true
 	}
-	if len(rest) < 2 {
+	if cmd.Malformed {
 		return false
 	}
-	gateType, ok := parseInt(rest[0])
-	if !ok {
-		return false
-	}
-	ratio, ok := parseInt(rest[1])
-	if !ok {
-		return false
-	}
-	price := castle.DoorUpgradeCost(gateType, ratio, d.r.StrifeOwner)
+	price := castle.DoorUpgradeCost(cmd.Type.Value, cmd.Ratio.Value, d.r.StrifeOwner)
 	if price == 0 {
 		return true
 	}
-	id, ok := parseInt(val)
-	if !ok {
+	if cmd.BadGate {
 		return false
 	}
-	if !d.gateOfClass(val, gateType) {
+	if !d.gateOfClass(cmd.Gate, cmd.Type.Value) {
 		return true
 	}
-	switch out, current := d.c.BuyGateUpgrade(id, ratio, price, d.pay); out {
+	switch out, current := d.c.BuyGateUpgrade(cmd.GateID, cmd.Ratio.Value, price, d.pay); out {
 	case castle.PurchaseAlreadyUpgraded:
 		d.send("doors-already-updated.htm", "%level%", strconv.Itoa(current*100))
 	case castle.PurchaseShortOfAdena:
@@ -605,11 +537,11 @@ func (d chamberlainDialog) gateOfClass(gate string, gateType int) bool {
 
 // trapsUpdate opens the trap upgrade page <npcId>-tu.htm, or with a trap
 // traps-update.htm naming it, traps-update1.htm at Aden.
-func (d chamberlainDialog) trapsUpdate(val string) {
+func (d chamberlainDialog) trapsUpdate(trap string) {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return
 	}
-	if val == "" {
+	if trap == "" {
 		d.send(strconv.Itoa(d.f.NpcID()) + "-tu.htm")
 		return
 	}
@@ -617,24 +549,20 @@ func (d chamberlainDialog) trapsUpdate(val string) {
 	if strings.EqualFold(d.c.Name, "aden") {
 		file = "traps-update1.htm"
 	}
-	d.sendRaw(file, "%trapIndex%", val, "%objectId%", objID(d.f))
+	d.sendRaw(file, "%trapIndex%", trap, "%objectId%", objID(d.f))
 }
 
 // trapsChooseUpgrade answers "traps_choose_upgrade <trap> <level>" with
 // traps-confirm.htm naming them and the upgrade's price.
-func (d chamberlainDialog) trapsChooseUpgrade(val string, rest []string) bool {
+func (d chamberlainDialog) trapsChooseUpgrade(cmd dialog.TrapUpgradeOffer) bool {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return true
 	}
-	if len(rest) == 0 {
+	if cmd.Malformed {
 		return false
 	}
-	level, ok := parseInt(rest[0])
-	if !ok {
-		return false
-	}
-	price := castle.TrapUpgradeCost(level, d.r.StrifeOwner)
-	d.send("traps-confirm.htm", "%trapIndex%", val, "%level%", rest[0], "%price%", strconv.Itoa(price))
+	price := castle.TrapUpgradeCost(cmd.Level.Value, d.r.StrifeOwner)
+	d.send("traps-confirm.htm", "%trapIndex%", cmd.Trap, "%level%", cmd.Level.Text, "%price%", strconv.Itoa(price))
 	return true
 }
 
@@ -644,26 +572,21 @@ func (d chamberlainDialog) trapsChooseUpgrade(val string, rest []string) bool {
 // traps-already-updated.htm naming its level; a talker short of the price
 // not-enough-adena.htm; otherwise the price is paid, the trap upgraded and
 // stored, and traps-success.htm opens.
-func (d chamberlainDialog) trapsConfirmUpgrade(val string, rest []string) bool {
+func (d chamberlainDialog) trapsConfirmUpgrade(cmd dialog.TrapUpgradeOrder) bool {
 	if !d.allowed(clan.PrivCastleSetFuncs) {
 		return true
 	}
-	if len(rest) == 0 {
+	if cmd.Malformed {
 		return false
 	}
-	level, ok := parseInt(rest[0])
-	if !ok {
-		return false
-	}
-	price := castle.TrapUpgradeCost(level, d.r.StrifeOwner)
+	price := castle.TrapUpgradeCost(cmd.Level.Value, d.r.StrifeOwner)
 	if price == 0 {
 		return true
 	}
-	index, ok := parseInt(val)
-	if !ok {
+	if cmd.BadTrap {
 		return false
 	}
-	switch out, current := d.c.BuyTrapUpgrade(index, level, price, d.pay); out {
+	switch out, current := d.c.BuyTrapUpgrade(cmd.TrapID, cmd.Level.Value, price, d.pay); out {
 	case castle.PurchaseUnknown:
 		return false
 	case castle.PurchaseAlreadyUpgraded:

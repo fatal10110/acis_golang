@@ -136,8 +136,8 @@ func (t TownFreight) ItemByTemplateID(templateID int32) *item.Instance {
 // town that comes first in byContainerOrder. Every "which stack of this
 // template?" question the freight container answers goes through here — the
 // lookup and the deposit merge target alike — so a deposit can't grow one
-// stack while a lookup names another. It scans for the best candidate rather than sorting
-// the whole container, matching Container.itemByTemplateIDLocked.
+// stack while a lookup names another. It scans for the best candidate rather
+// than sorting the whole container, matching Container.itemByTemplateIDLocked.
 func (t TownFreight) itemByTemplateIDLocked(templateID int32) *item.Instance {
 	var best orderedItem
 	for _, inst := range t.container.items {

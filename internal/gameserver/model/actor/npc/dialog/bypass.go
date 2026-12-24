@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import (
 	"strconv"
@@ -8,6 +8,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
 	"github.com/fatal10110/acis_golang/internal/gameserver/classmaster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
+	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
@@ -185,17 +187,17 @@ const (
 	// BypassAlreadyTrading tells a talker tied up in a trade that it is,
 	// and does nothing else.
 	BypassAlreadyTrading
-	// BypassChamberlain runs one of the castle chamberlain dialog's own
-	// commands for a talker of Standing.
+	// BypassChamberlain runs Chamberlain, one of the castle chamberlain
+	// dialog's own commands, for a talker of Standing.
 	BypassChamberlain
 	// BypassWyvernRide takes Count B-grade crystals from the talker, which
 	// leaves its strider for a wyvern, then opens HTML and releases the
 	// client with ActionFailed; a talker holding too few gets ShortHTML
 	// instead, keeping its strider.
 	BypassWyvernRide
-	// BypassFestival runs a festival guide's or witch's "Festival <Index>"
-	// command, or its "FestivalDesc <Index>" one when FestivalDesc is set;
-	// see festival.Manager.Command and Description.
+	// BypassFestival runs Festival, a festival guide's or witch's
+	// "Festival <n>" or "FestivalDesc <n>" command; see
+	// festival.Manager.Command and Description.
 	BypassFestival
 )
 
@@ -285,11 +287,12 @@ type BypassReply struct {
 	Count     int
 	ShortHTML string
 	ShortFile string
-	// Standing is the talker's standing at the chamberlain dialog
-	// BypassChamberlain runs.
-	Standing ChamberlainStanding
-	// FestivalDesc is set when BypassFestival runs a description command.
-	FestivalDesc bool
+	// Chamberlain is the command BypassChamberlain runs, and Standing the
+	// talker's standing at the dialog.
+	Chamberlain ChamberlainCommand
+	Standing    ChamberlainStanding
+	// Festival is the command BypassFestival runs.
+	Festival festival.GuideCommand
 }
 
 // Bypass answers command, the part of an npc_<objectId>_<command> dialog
@@ -327,68 +330,68 @@ type BypassReply struct {
 // clan hall doorman lets only its owners teleport. A siege messenger has no
 // command of its own: every command it gets is a generic one (#4975).
 // Every other command belongs to a system not in place yet.
-func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command string) BypassReply {
+func (s Speaker) Bypass(pages Pages, rules ChatRules, talker Talker, command string) BypassReply {
 	karma := talker.Karma
-	kind := hostileKind(f.Instance)
-	reply := BypassReply{LeadingActionFailed: kind == KindDungeonGatekeeper}
-	if out, ok := f.dungeonGatekeeperCommand(pages, kind, talker, command, reply); ok {
+	kind := s.kind()
+	reply := BypassReply{LeadingActionFailed: kind == npc.KindDungeonGatekeeper}
+	if out, ok := s.dungeonGatekeeperCommand(pages, kind, talker, command, reply); ok {
 		return out
 	}
-	if kind == KindWeddingManagerNpc {
+	if kind == npc.KindWeddingManagerNpc {
 		reply.Outcome = BypassWedding
 		return reply
 	}
-	if kind == KindAuctioneer {
+	if kind == npc.KindAuctioneer {
 		reply.Outcome = BypassAuction
 		return reply
 	}
-	if kind == KindClanHallManagerNpc {
+	if kind == npc.KindClanHallManagerNpc {
 		reply.Outcome = BypassClanHallManager
 		return reply
 	}
-	if out, ok := f.residenceCommand(pages, kind, rules, talker, command, reply); ok {
+	if out, ok := s.residenceCommand(pages, kind, rules, talker, command, reply); ok {
 		return out
 	}
-	if kind == KindOlympiadManagerNpc {
+	if kind == npc.KindOlympiadManagerNpc {
 		switch {
 		case strings.HasPrefix(command, "OlympiadNoble"):
-			return f.olympiadNobleCommand(pages, talker, command, reply)
+			return s.olympiadNobleCommand(pages, talker, command, reply)
 		case strings.HasPrefix(command, "Olympiad"):
-			return f.olympiadCommand(pages, talker, command, reply)
+			return s.olympiadCommand(pages, talker, command, reply)
 		}
 	}
-	if out, ok := f.signsPriestBypass(pages, kind, talker, command, reply); ok {
+	if out, ok := s.signsPriestBypass(pages, kind, talker, command, reply); ok {
 		return out
 	}
-	if out, ok := f.festivalGuideBypass(pages, kind, talker, command, reply); ok {
+	if out, ok := s.festivalGuideBypass(pages, kind, talker, command, reply); ok {
 		return out
 	}
-	if _, ok := classmaster.ParseCommand(command); kind == KindClassMaster && ok {
+	if _, ok := classmaster.ParseCommand(command); kind == npc.KindClassMaster && ok {
 		reply.Outcome = BypassClassMaster
 		return reply
 	}
-	if f.VillageMaster() && strings.HasPrefix(command, "Subclass") {
+	if s.roles.VillageMaster() && strings.HasPrefix(command, "Subclass") {
 		reply.Outcome = BypassSubclass
 		return reply
 	}
-	if f.VillageMaster() && VillageMasterClanCommand(command) {
+	if s.roles.VillageMaster() && villageMasterClanCommand(command) {
 		reply.Outcome = BypassClan
 		return reply
 	}
-	if kind == KindSchemeBuffer && schemebuffer.Command(command) {
+	if kind == npc.KindSchemeBuffer && schemebuffer.Command(command) {
 		reply.Outcome = BypassSchemeBuffer
 		return reply
 	}
-	if f.DerbyTrackManager() && derby.Command(command) {
+	if kind == npc.KindDerbyTrackManagerNpc && derby.Command(command) {
 		reply.Outcome = BypassDerby
 		return reply
 	}
 	chat := folkChats[kind]
-	if page, refused := f.pkRefusal(pages, chat, rules, karma); refused {
+	if page, refused := s.pkRefusal(pages, chat, rules, karma); refused {
 		reply.Outcome, reply.HTML = BypassKarmaRefused, page
 		return reply
 	}
-	if kind == KindFisherman {
+	if kind == npc.KindFisherman {
 		if strings.HasPrefix(command, "FishSkillList") {
 			reply.Outcome = BypassFishSkillList
 			return reply
@@ -403,7 +406,7 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 			reply.Outcome = BypassFishingReward
 			return reply
 		}
-		if page, refused := f.pkRefusal(pages, folkChats[KindMerchant], rules, karma); refused {
+		if page, refused := s.pkRefusal(pages, folkChats[npc.KindMerchant], rules, karma); refused {
 			reply.Outcome, reply.HTML = BypassKarmaRefused, page
 			return reply
 		}
@@ -411,12 +414,12 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 	// A merchant or fisherman keeps its sale's empty page in its own folder.
 	if merchantKind(kind) && strings.EqualFold(firstToken(command), "Sell") {
 		reply.Outcome = BypassSellList
-		if page, ok := pages.Get("data/html/" + chat.dir + "/" + strconv.Itoa(f.NpcID()) + "-empty.htm"); ok {
-			reply.HTML = strings.ReplaceAll(page, "%objectId%", strconv.Itoa(int(f.ObjectID())))
+		if page, ok := pages.Get("data/html/" + chat.dir + "/" + strconv.Itoa(s.npcID()) + "-empty.htm"); ok {
+			reply.HTML = strings.ReplaceAll(page, "%objectId%", strconv.Itoa(int(s.objectID())))
 		}
 		return reply
 	}
-	if kind == KindSymbolMaker {
+	if kind == npc.KindSymbolMaker {
 		switch command {
 		case "Draw":
 			reply.Outcome = BypassHennaDraw
@@ -426,11 +429,11 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 			return reply
 		}
 	}
-	if (kind == KindWarehouseKeeper || kind == KindCastleWarehouseKeeper) && talker.Trading {
+	if (kind == npc.KindWarehouseKeeper || kind == npc.KindCastleWarehouseKeeper) && talker.Trading {
 		reply.Outcome = BypassAlreadyTrading
 		return reply
 	}
-	reply.CancelEnchant = kind == KindWarehouseKeeper || kind == KindCastleWarehouseKeeper
+	reply.CancelEnchant = kind == npc.KindWarehouseKeeper || kind == npc.KindCastleWarehouseKeeper
 	if reply.CancelEnchant {
 		if cmd := warehouseCommand(command); cmd != WarehouseNoCommand {
 			reply.Outcome, reply.Warehouse = BypassWarehouse, cmd
@@ -439,15 +442,15 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 		}
 	}
 	if merchantKind(kind) {
-		if out, ok := f.merchantMultisell(pages, talker, command, reply); ok {
+		if out, ok := s.merchantMultisell(pages, talker, command, reply); ok {
 			return out
 		}
 		if shop, ok := merchantCommand(reply, rules, command); ok {
 			return shop
 		}
 	}
-	if kind == KindAdventurer {
-		if out, ok := f.adventurerCommand(pages, command, reply); ok {
+	if kind == npc.KindAdventurer {
+		if out, ok := s.adventurerCommand(pages, command, reply); ok {
 			return out
 		}
 	}
@@ -459,7 +462,7 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 		reply.Outcome = BypassEnchantSkillList
 		return reply
 	}
-	if out, ok := f.dialogCommand(pages, kind, chat, talker, command, reply); ok {
+	if out, ok := s.genericCommand(pages, kind, chat, talker, command, reply); ok {
 		return out
 	}
 	switch {
@@ -508,40 +511,40 @@ func (f *Folk) Bypass(pages Pages, rules ChatRules, talker Talker, command strin
 	}
 	if strings.HasPrefix(command, "CPRecovery") {
 		reply.Outcome = BypassRefused
-		if arenaManager(f.NpcID()) {
+		if npc.ArenaManager(s.npcID()) {
 			reply.Outcome = BypassCPRecovery
 		}
 	}
 	return reply
 }
 
-// dialogCommand answers the generic dialog commands; see
-// ParseDialogCommand. A residence NPC's or an Olympiad manager's chat page
+// genericCommand answers the generic dialog commands; see
+// ParseGeneric. A residence NPC's or an Olympiad manager's chat page
 // comes from its own pages, any other from chat. ok is false for every
 // other command.
-func (f *Folk) dialogCommand(pages Pages, kind InstanceKind, chat folkChat, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
-	dialog := ParseDialogCommand(command)
-	switch dialog.Command {
-	case DialogTerritoryStatus:
+func (s Speaker) genericCommand(pages Pages, kind npc.InstanceKind, chat folkChat, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+	generic := ParseGeneric(command)
+	switch generic.Command {
+	case GenericTerritoryStatus:
 		reply.Outcome = BypassTerritoryStatus
-	case DialogQuest:
+	case GenericQuest:
 		reply.Outcome = BypassQuest
-	case DialogChat:
-		if page, how, ok := f.residenceChatPage(pages, kind, talker.residence(), dialog.Val); ok {
+	case GenericChat:
+		if page, how, ok := s.residenceChatPage(pages, kind, talker.residence(), generic.Val); ok {
 			reply.Outcome, reply.HTML, reply.Chat = BypassChatAs, page, how
 			return reply, true
 		}
 		reply.Outcome = BypassChatWindow
-		if kind == KindOlympiadManagerNpc {
-			reply.HTML = f.olympiadChat(pages, dialog.Val, talker.Noble, talker.Hero, talker.InactiveHero)
+		if kind == npc.KindOlympiadManagerNpc {
+			reply.HTML = s.olympiadChat(pages, generic.Val, talker.Noble, talker.Hero, talker.InactiveHero)
 		} else {
-			reply.HTML = f.chatPage(pages, chat, dialog.Val)
+			reply.HTML = s.chatPage(pages, chat, generic.Val)
 		}
-	case DialogLink:
-		reply.Outcome, reply.HTML = BypassPage, f.page(pages, dialog.Path)
-	case DialogRefused:
+	case GenericLink:
+		reply.Outcome, reply.HTML = BypassPage, s.page(pages, generic.Path)
+	case GenericRefused:
 		reply.Outcome = BypassRefused
-	case DialogAborted:
+	case GenericAborted:
 		reply.Outcome = BypassAborted
 	default:
 		return reply, false
@@ -552,9 +555,9 @@ func (f *Folk) dialogCommand(pages Pages, kind InstanceKind, chat folkChat, talk
 // merchantKind reports whether kind answers the merchant's shop commands: a
 // merchant, a fisherman, a manor manager, and a castle chamberlain or a
 // wyvern manager past their own dialogs.
-func merchantKind(kind InstanceKind) bool {
+func merchantKind(kind npc.InstanceKind) bool {
 	switch kind {
-	case KindMerchant, KindFisherman, KindManorManagerNpc, KindCastleChamberlain, KindWyvernManagerNpc:
+	case npc.KindMerchant, npc.KindFisherman, npc.KindManorManagerNpc, npc.KindCastleChamberlain, npc.KindWyvernManagerNpc:
 		return true
 	}
 	return false
@@ -562,7 +565,7 @@ func merchantKind(kind InstanceKind) bool {
 
 // gateTeleport refuses a parsed teleport the NPC of kind does not let the
 // talker take; see teleportAllowed.
-func gateTeleport(reply BypassReply, kind InstanceKind, talker Talker) BypassReply {
+func gateTeleport(reply BypassReply, kind npc.InstanceKind, talker Talker) BypassReply {
 	if (reply.Outcome == BypassTeleport || reply.Outcome == BypassInstantTeleport) && !teleportAllowed(kind, talker) {
 		reply.Outcome = BypassRefused
 	}
@@ -613,7 +616,7 @@ func teleportCommand(reply BypassReply, outcome BypassOutcome, command string) B
 // window. The level is read from the tenth character on: a command too
 // short to hold one, or whose level does not parse, aborts. ok is false
 // for every other command.
-func (f *Folk) adventurerCommand(pages Pages, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) adventurerCommand(pages Pages, command string, reply BypassReply) (BypassReply, bool) {
 	switch {
 	case strings.HasPrefix(command, "raidInfo"):
 		arg, ok := commandChars(command, 9, -1)
@@ -630,7 +633,7 @@ func (f *Folk) adventurerCommand(pages Pages, command string, reply BypassReply)
 		if level != 0 {
 			path = "data/html/adventurer_guildsman/raid_info/level" + strconv.FormatInt(level, 10) + ".htm"
 		}
-		reply.Outcome, reply.HTML = BypassChatWindow, f.page(pages, path)
+		reply.Outcome, reply.HTML = BypassChatWindow, s.page(pages, path)
 		return reply, true
 	case strings.EqualFold(command, "questlist"):
 		reply.Outcome = BypassQuestInfo
@@ -676,7 +679,7 @@ func merchantCommand(reply BypassReply, rules ChatRules, command string) (Bypass
 // others are told off for, and Multisell_Shadow, the shadow weapon page for
 // the talker's level. A list command naming no list answers nothing. ok is
 // false for every other command.
-func (f *Folk) merchantMultisell(pages Pages, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) merchantMultisell(pages Pages, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
 	words := strings.FieldsFunc(command, func(r rune) bool { return r == ' ' })
 	if len(words) == 0 {
 		return reply, false
@@ -688,7 +691,7 @@ func (f *Folk) merchantMultisell(pages Pages, talker Talker, command string, rep
 			return reply, true
 		}
 		if strings.EqualFold(words[0], "Newbie_Exc_Multisell") && !talker.LowLevelNewbie {
-			reply.Outcome, reply.HTML = BypassChatWindow, f.page(pages, "data/html/exchangelvlimit.htm")
+			reply.Outcome, reply.HTML = BypassChatWindow, s.page(pages, "data/html/exchangelvlimit.htm")
 			return reply, true
 		}
 		reply.Outcome, reply.Multisell = BypassMultisell, words[1]
@@ -704,7 +707,7 @@ func (f *Folk) merchantMultisell(pages Pages, talker Talker, command string, rep
 		case talker.Level < 52:
 			page = "data/html/common/shadow_item_hi_c.htm"
 		}
-		reply.Outcome, reply.HTML = BypassPage, f.page(pages, page)
+		reply.Outcome, reply.HTML = BypassPage, s.page(pages, page)
 		return reply, true
 	}
 	return reply, false
@@ -740,7 +743,7 @@ func commandChars(command string, begin, end int) (string, bool) {
 // and 6 claims the status, answering nothing to anyone else; 7 opens the
 // Monument of Heroes' main page; 3 lists the stadiums, whose links watch
 // one. Any other choice answers nothing.
-func (f *Folk) olympiadCommand(pages Pages, talker Talker, command string, reply BypassReply) BypassReply {
+func (s Speaker) olympiadCommand(pages Pages, talker Talker, command string, reply BypassReply) BypassReply {
 	arg, ok := commandChars(command, 9, 10)
 	if !ok {
 		reply.Outcome = BypassAborted
@@ -761,12 +764,12 @@ func (f *Folk) olympiadCommand(pages Pages, talker Talker, command string, reply
 	case 5:
 		reply.Outcome = BypassRefused
 		if talker.InactiveHero {
-			reply.Outcome, reply.HTML = BypassPage, f.page(pages, olympiadPages+"hero_confirm.htm")
+			reply.Outcome, reply.HTML = BypassPage, s.page(pages, olympiadPages+"hero_confirm.htm")
 		}
 	case 6:
 		reply.Outcome = BypassHeroClaim
 	case 7:
-		reply.Outcome, reply.HTML = BypassPage, f.heroMainPage(pages, talker.InactiveHero)
+		reply.Outcome, reply.HTML = BypassPage, s.heroMainPage(pages, talker.InactiveHero)
 	default:
 		reply.Outcome = BypassRefused
 	}

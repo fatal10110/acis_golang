@@ -1,9 +1,8 @@
-package npc
+package dialog
 
 import (
-	"strings"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 )
 
 // ChamberlainStanding is how a castle chamberlain, or a wyvern manager
@@ -29,11 +28,11 @@ const (
 // clan owning its residence. Both answer a clan member as under siege while
 // their castle's siege runs: the wyvern manager forwards no chamberlain
 // command then either (#5147).
-func (r ResidenceTalk) ChamberlainStanding(kind InstanceKind) ChamberlainStanding {
+func (r ResidenceTalk) ChamberlainStanding(kind npc.InstanceKind) ChamberlainStanding {
 	switch {
 	case r.ClanID == 0:
 		return StandingStranger
-	case kind == KindCastleChamberlain && r.CastleID == 0:
+	case kind == npc.KindCastleChamberlain && r.CastleID == 0:
 		return StandingStranger
 	case r.CastleID != 0 && r.SiegeInProgress:
 		return StandingUnderSiege
@@ -49,7 +48,7 @@ func (r ResidenceTalk) ChamberlainStanding(kind InstanceKind) ChamberlainStandin
 // answers a command with when the talker may not run it, "" when the talker
 // may: the busy page while its castle's siege runs, the refusal page for a
 // stranger or for a member not holding need.
-func (r ResidenceTalk) ChamberlainRefusal(kind InstanceKind, need clan.Privilege) string {
+func (r ResidenceTalk) ChamberlainRefusal(kind npc.InstanceKind, need clan.Privilege) string {
 	const dir = "data/html/chamberlain/"
 	switch r.ChamberlainStanding(kind) {
 	case StandingUnderSiege:
@@ -64,58 +63,19 @@ func (r ResidenceTalk) ChamberlainRefusal(kind InstanceKind, need clan.Privilege
 	return ""
 }
 
-// chamberlainCommands are the chamberlain dialog's own commands, by their
-// first space-separated word matched in any case; caseSensitiveCommands
-// match exactly.
-var (
-	chamberlainCommands = []string{
-		"banish_foreigner", "banish_foreigner_show", "manage_functions", "products", "list_siege_clans",
-		"receive_report", "items", "manage_vault", "operate_door", "tax_set", "tax_adjust", "manor",
-		"siege_change", "siege_time_set", "castle_devices", "doors_update", "doors_choose_upgrade",
-		"doors_confirm_upgrade", "traps_update", "traps_choose_upgrade", "traps_confirm_upgrade",
-	}
-	caseSensitiveCommands = []string{"give_crown", "manor_certificate", "validate_certificate"}
-)
-
-// ChamberlainWords splits a chamberlain dialog command into its words,
-// around runs of spaces.
-func ChamberlainWords(command string) []string {
-	return strings.FieldsFunc(command, func(r rune) bool { return r == ' ' })
-}
-
-// chamberlainCommand reports whether command is one of the chamberlain
-// dialog's own commands, manor_menu_select windows included. Any other
-// command reaches the merchant's.
-func chamberlainCommand(command string) bool {
-	words := ChamberlainWords(command)
-	if len(words) == 0 {
-		return false
-	}
-	for _, c := range chamberlainCommands {
-		if strings.EqualFold(words[0], c) {
-			return true
-		}
-	}
-	for _, c := range caseSensitiveCommands {
-		if words[0] == c {
-			return true
-		}
-	}
-	return strings.HasPrefix(command, "manor_menu_select")
-}
-
 // chamberlainBypass answers a command at the chamberlain dialog of an NPC
 // of kind: the busy page or the refusal page, alone, to a talker under
 // siege or a stranger; the dialog's own commands for anyone else. ok is
 // false for a command left to the merchant's.
-func (f *Folk) chamberlainBypass(pages Pages, kind InstanceKind, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) chamberlainBypass(pages Pages, kind npc.InstanceKind, r ResidenceTalk, command string, reply BypassReply) (BypassReply, bool) {
 	if page := r.ChamberlainRefusal(kind, clan.PrivNone); page != "" {
 		reply.Outcome, reply.HTML = BypassPage, rawPage(pages, page)
 		return reply, true
 	}
-	if !chamberlainCommand(command) {
+	cmd := parseChamberlainCommand(command)
+	if cmd == nil {
 		return reply, false
 	}
-	reply.Outcome, reply.Standing = BypassChamberlain, r.ChamberlainStanding(kind)
+	reply.Outcome, reply.Chamberlain, reply.Standing = BypassChamberlain, cmd, r.ChamberlainStanding(kind)
 	return reply, true
 }

@@ -44,7 +44,7 @@ func partyLeader(take func() (count int, held, taken bool)) GuideTalker {
 }
 
 func (h *scheduleHarness) registerScore(t GuideTalker) GuideReply {
-	return h.m.Command(dawnGuide, t, t.ObjectID, 3, "Festival 3")
+	return h.m.Command(dawnGuide, t, t.ObjectID, GuideCommand{Val: 3})
 }
 
 func TestScoreRegistersOncePerRun(t *testing.T) {

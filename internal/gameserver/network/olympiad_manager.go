@@ -19,7 +19,7 @@ const classRankingTimeout = 5 * time.Second
 const passesMultisell = "102"
 
 // olympiadNobleBypass runs an Olympiad manager's "OlympiadNoble <choice>"
-// service for live; see npc.BypassOlympiadNoble.
+// service for live; see dialog.BypassOlympiadNoble.
 func (l *GameClientLink) olympiadNobleBypass(live *livePlayer, f *npc.Folk, choice int) {
 	o := l.olympiad
 	if o == nil {
@@ -33,11 +33,11 @@ func (l *GameClientLink) olympiadNobleBypass(live *livePlayer, f *npc.Folk, choi
 		l.sendUnregisterResult(live, o.Unregister(id, live.IsNoble()))
 	case 2:
 		classed, nonClassed := o.WaitingList()
-		page := f.OlympiadPage(pages, "noble_registered.htm",
+		page := speaker(f).OlympiadPage(pages, "noble_registered.htm",
 			"%listClassed%", strconv.Itoa(classed), "%listNonClassed%", strconv.Itoa(nonClassed))
 		l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 	case 3:
-		page := f.OlympiadPage(pages, "noble_points1.htm", "%points%", strconv.Itoa(o.Points(id)))
+		page := speaker(f).OlympiadPage(pages, "noble_points1.htm", "%points%", strconv.Itoa(o.Points(id)))
 		l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 	case 4, 5:
 		kind := olympiad.NonClassed
@@ -50,7 +50,7 @@ func (l *GameClientLink) olympiadNobleBypass(live *livePlayer, f *npc.Folk, choi
 		if o.Points(id) >= 50 || l.olympiadHero(live) {
 			page = "noble_settle.htm"
 		}
-		l.sendFilePage(live, f.ObjectID(), pages.file, f.OlympiadPage(pages, page), 0)
+		l.sendFilePage(live, f.ObjectID(), pages.file, speaker(f).OlympiadPage(pages, page), 0)
 	case 7:
 		l.openMultisell(live, f, passesMultisell, false)
 	case 10:
@@ -118,7 +118,7 @@ func (l *GameClientLink) registerOlympiad(live *livePlayer, f *npc.Folk, kind ol
 		msg = serverpackets.SystemMessageAlreadyRegisteredInEventWaitingList
 	case olympiad.RegisterNoPoints:
 		pages := l.pages()
-		l.sendFilePage(live, f.ObjectID(), pages.file, f.OlympiadPage(pages, "noble_nopoints1.htm"), 0)
+		l.sendFilePage(live, f.ObjectID(), pages.file, speaker(f).OlympiadPage(pages, "noble_nopoints1.htm"), 0)
 		return
 	}
 	live.SendFrame(serverpackets.FrameSystemMessage(msg))
@@ -202,6 +202,6 @@ func (l *GameClientLink) showClassRanking(live *livePlayer, f *npc.Folk, classID
 // sendClassRanking sends live Olympiad manager f's ranking page naming names.
 func (l *GameClientLink) sendClassRanking(live *livePlayer, f *npc.Folk, names []string) {
 	pages := l.pages()
-	page := f.OlympiadRankingPage(pages, names)
+	page := speaker(f).OlympiadRankingPage(pages, names)
 	l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 }

@@ -2,6 +2,7 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
@@ -24,7 +25,7 @@ func (l *GameClientLink) dungeonGate(live *livePlayer, f *npc.Folk, in bool) {
 // dungeonRefusal turns live away from the Seven Signs dungeon behind f: the
 // message naming the only cabal admitted, when the refusal names one, then
 // the refusal page.
-func (l *GameClientLink) dungeonRefusal(live *livePlayer, f *npc.Folk, reply npc.BypassReply, file string) {
+func (l *GameClientLink) dungeonRefusal(live *livePlayer, f *npc.Folk, reply dialog.BypassReply, file string) {
 	switch reply.DungeonOnly {
 	case sevensigns.Dawn:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageCanBeUsedByDawn))

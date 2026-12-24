@@ -1,9 +1,10 @@
-package npc
+package dialog
 
 import (
 	"strconv"
 	"strings"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
 
@@ -16,14 +17,14 @@ import (
 // SevenSigns runs the Seven Signs dialog, and a Mammon NPC's Chat <n> opens
 // its chat page n with its refusals. The rest falls through to the generic
 // dialog.
-func (f *Folk) signsPriestBypass(pages Pages, kind InstanceKind, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+func (s Speaker) signsPriestBypass(pages Pages, kind npc.InstanceKind, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
 	var own sevensigns.Cabal
 	switch kind {
-	case KindDawnPriest:
+	case npc.KindDawnPriest:
 		own = sevensigns.Dawn
-	case KindDuskPriest:
+	case npc.KindDuskPriest:
 		own = sevensigns.Dusk
-	case KindSignsPriest:
+	case npc.KindSignsPriest:
 	default:
 		return reply, false
 	}
@@ -39,7 +40,7 @@ func (f *Folk) signsPriestBypass(pages Pages, kind InstanceKind, talker Talker, 
 			prefix = "dawn"
 		}
 		reply.Outcome, reply.Chat = BypassSignsChat, ChatShownReleased
-		reply.HTML = f.page(pages, sevenSignsPages+priestPage(prefix, own, record()))
+		reply.HTML = s.page(pages, sevenSignsPages+priestPage(prefix, own, record()))
 		return reply, true
 	}
 	if !talker.CurrentFolk {
@@ -59,12 +60,12 @@ func (f *Folk) signsPriestBypass(pages Pages, kind InstanceKind, talker Talker, 
 			return reply, true
 		}
 		reply.Outcome = BypassChatWindow
-		reply.HTML = f.page(pages, sevenSignsPages+"desc_"+strconv.FormatInt(n, 10)+".htm")
+		reply.HTML = s.page(pages, sevenSignsPages+"desc_"+strconv.FormatInt(n, 10)+".htm")
 		return reply, true
 	case strings.HasPrefix(command, "SevenSigns"):
 		reply.Outcome, reply.DawnPriest = BypassSevenSigns, own == sevensigns.Dawn
 		return reply, true
-	case kind == KindSignsPriest && strings.HasPrefix(command, "Chat"):
+	case kind == npc.KindSignsPriest && strings.HasPrefix(command, "Chat"):
 		val := 0
 		if arg, ok := commandChars(command, 5, -1); ok {
 			if n, err := strconv.ParseInt(arg, 10, 32); err == nil {
@@ -72,7 +73,7 @@ func (f *Folk) signsPriestBypass(pages Pages, kind InstanceKind, talker Talker, 
 			}
 		}
 		reply.Outcome = BypassSignsChat
-		reply.HTML, reply.Chat = f.mammonChat(pages, record(), val)
+		reply.HTML, reply.Chat = s.mammonChat(pages, record(), val)
 		return reply, true
 	}
 	return reply, false

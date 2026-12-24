@@ -1,8 +1,9 @@
-package npc
+package dialog
 
 import (
 	"strings"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 )
 
@@ -12,8 +13,8 @@ import (
 // Gnosis; see sevensigns.Record.DungeonEntry. A refused talker is shown
 // seven_signs/necro_no.htm or cata_no.htm. exit takes the talker out. ok is
 // false for every other command, and at any other NPC.
-func (f *Folk) dungeonGatekeeperCommand(pages Pages, kind InstanceKind, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
-	if kind != KindDungeonGatekeeper {
+func (s Speaker) dungeonGatekeeperCommand(pages Pages, kind npc.InstanceKind, talker Talker, command string, reply BypassReply) (BypassReply, bool) {
+	if kind != npc.KindDungeonGatekeeper {
 		return reply, false
 	}
 	var seal sevensigns.Seal
@@ -43,6 +44,6 @@ func (f *Folk) dungeonGatekeeperCommand(pages Pages, kind InstanceKind, talker T
 		reply.DungeonOnly = sevensigns.Dusk
 	case sevensigns.DungeonRefused:
 	}
-	reply.Outcome, reply.HTML = BypassDungeonRefused, f.page(pages, "data/html/seven_signs/"+refusal)
+	reply.Outcome, reply.HTML = BypassDungeonRefused, s.page(pages, "data/html/seven_signs/"+refusal)
 	return reply, true
 }
