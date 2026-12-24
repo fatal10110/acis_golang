@@ -22,15 +22,12 @@ func WeaponSkillLands(caster Creature, target Actor, def modelskill.Definition) 
 // each icon effect target resisted.
 func LandCritSkill(caster Creature, target Actor, def modelskill.Definition, shield formulas.ShieldDefense) Result {
 	messages := &messageLog{}
-	result := Result{messages: messages}
-	cast := Cast{Caster: caster, Skill: def, Targets: []Actor{target}, resisted: &result, messages: messages}
+	cast := Cast{Caster: caster, Skill: def, Targets: []Actor{target}, messages: messages}
 	if t, ok := asCreature(target); ok {
 		if e := firstEffectByID(t.EffectList(), def.ID); e != nil {
 			t.EffectList().Remove(e)
 		}
 	}
 	applyCastEffects(cast, target, def, def.Effects, shield, false)
-	result.messages = nil
-	result.Messages = messages.pending
-	return result
+	return Result{Messages: messages.pending}
 }

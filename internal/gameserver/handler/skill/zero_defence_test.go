@@ -51,8 +51,8 @@ func TestZeroDefenceDamageNarrowsLikeAnIntCast(t *testing.T) {
 			Defence: 0, RandomMul: 1, RaceMul: 1, WeaponVulnMul: 1, PvPMul: 1, ElementalMul: 1,
 		}}
 		result := use(target, "PDAM")
-		if target.hp != hp || result.AttackFailed != 1 || len(damageMessages(t, result.Messages)) != 0 {
-			t.Fatalf("hp = %v AttackFailed = %d messages = %#v, want untouched and ATTACK_FAILED", target.hp, result.AttackFailed, result.Messages)
+		if target.hp != hp || len(messagesOf[AttackFailedMessage](result)) != 1 || len(damageMessages(t, result.Messages)) != 0 {
+			t.Fatalf("hp = %v AttackFailed = %d messages = %#v, want untouched and ATTACK_FAILED", target.hp, len(messagesOf[AttackFailedMessage](result)), result.Messages)
 		}
 	})
 
@@ -99,8 +99,8 @@ func TestZeroDefenceDamageNarrowsLikeAnIntCast(t *testing.T) {
 		if target.mp != 0 {
 			t.Fatalf("mp = %v, want the +Inf drain clamped to the 100 the target had", target.mp)
 		}
-		if len(result.ManaDrains) != 1 || result.ManaDrains[0].MP != 100 || len(result.OpponentMPReduced) != 1 || result.OpponentMPReduced[0] != 100 {
-			t.Fatalf("drains = %#v reduced = %v, want 100 both", result.ManaDrains, result.OpponentMPReduced)
+		if len(messagesOf[ManaDrain](result)) != 1 || messagesOf[ManaDrain](result)[0].MP != 100 || len(messagesOf[OpponentMPReducedMessage](result)) != 1 || messagesOf[OpponentMPReducedMessage](result)[0].MP != 100 {
+			t.Fatalf("drains = %#v reduced = %v, want 100 both", messagesOf[ManaDrain](result), messagesOf[OpponentMPReducedMessage](result))
 		}
 	})
 }

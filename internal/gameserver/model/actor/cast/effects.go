@@ -45,17 +45,9 @@ type CorpseDecayer interface {
 // EffectResult reports whether effect dispatch reached a skill handler and
 // which player-visible outcomes that handler produced.
 type EffectResult struct {
-	Handled           bool
-	Messages          []any
-	AttackFailed      int
-	Counterattacks    []handlerskill.Counterattack
-	Lethals           []handlerskill.Lethal
-	Dodges            []handlerskill.Dodge
-	Resisted          []handlerskill.Resisted
-	MagicResists      []handlerskill.MagicResist
-	ManaDamageMissed  int
-	ManaDrains        []handlerskill.ManaDrain
-	OpponentMPReduced []int32
+	Handled bool
+	// Messages are the outcomes in the order the handler produced them.
+	Messages          []handlerskill.Message
 	CubicAdded        bool
 	CubicAddedTargets []handlerskill.Actor
 }
@@ -328,15 +320,6 @@ func effectResultOf(result handlerskill.Result) EffectResult {
 	return EffectResult{
 		Handled:           true,
 		Messages:          result.Messages,
-		AttackFailed:      result.AttackFailed,
-		Counterattacks:    result.Counterattacks,
-		Lethals:           result.Lethals,
-		Dodges:            result.Dodges,
-		Resisted:          result.Resisted,
-		MagicResists:      result.MagicResists,
-		ManaDamageMissed:  result.ManaDamageMissed,
-		ManaDrains:        result.ManaDrains,
-		OpponentMPReduced: result.OpponentMPReduced,
 		CubicAdded:        result.CubicAdded,
 		CubicAddedTargets: result.CubicAddedTargets,
 	}

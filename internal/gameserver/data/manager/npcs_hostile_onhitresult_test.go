@@ -3,6 +3,7 @@ package manager
 import (
 	"testing"
 
+	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -63,12 +64,12 @@ func TestNewLiveHostileWiresOnHitResultFromEffects(t *testing.T) {
 		t.Fatal("AIController.OnHitResult is nil, want it wired from EffectHandlers.OnHitResult")
 	}
 
-	aiController.OnHitResult(actorcast.EffectResult{AttackFailed: 1})
+	aiController.OnHitResult(actorcast.EffectResult{Messages: []handlerskill.Message{handlerskill.AttackFailedMessage{}}})
 	if calls != 1 {
 		t.Fatalf("OnHitResult calls = %d, want 1", calls)
 	}
-	if got.AttackFailed != 1 {
-		t.Fatalf("OnHitResult AttackFailed = %d, want 1", got.AttackFailed)
+	if len(got.Messages) != 1 {
+		t.Fatalf("OnHitResult Messages = %+v, want one attack failure", got.Messages)
 	}
 }
 

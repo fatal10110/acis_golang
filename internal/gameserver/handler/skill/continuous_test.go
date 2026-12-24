@@ -37,8 +37,8 @@ func TestContinuousDebuffSkipsInvulnerableTargetWithoutAttackFailed(t *testing.T
 		}),
 		Targets: []Actor{target},
 	})
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0 (land roll succeeded; apply refused)", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0 (land roll succeeded; apply refused)", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if got := len(target.list.All()); got != 0 {
 		t.Fatalf("invulnerable target received %d effects, want 0", got)
@@ -75,8 +75,8 @@ func TestContinuousDebuffSkipsWhenCasterCannotGiveDamage(t *testing.T) {
 		}),
 		Targets: []Actor{target},
 	})
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0 (land roll succeeded; apply refused)", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0 (land roll succeeded; apply refused)", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if got := len(target.list.All()); got != 0 {
 		t.Fatalf("denied-damage caster landed %d effects, want 0", got)
@@ -95,8 +95,8 @@ func TestContinuousRollsLethalAfterLandingRoll(t *testing.T) {
 	t.Run("failed landing", func(t *testing.T) {
 		target := &skillTarget{hp: 500, lethalInput: sureLethal, lethalOK: true}
 		result, _ := NewDefaultRegistry().UseResult(Cast{Caster: &skillTarget{hp: 500}, Skill: fear, Targets: []Actor{target}})
-		if result.AttackFailed != 1 || target.hp != 1 {
-			t.Fatalf("AttackFailed = %d, target HP = %v; want 1 and a lethal strike to 1 HP", result.AttackFailed, target.hp)
+		if len(messagesOf[AttackFailedMessage](result)) != 1 || target.hp != 1 {
+			t.Fatalf("AttackFailed = %d, target HP = %v; want 1 and a lethal strike to 1 HP", len(messagesOf[AttackFailedMessage](result)), target.hp)
 		}
 		if len(result.Messages) != 2 {
 			t.Fatalf("messages = %#v, want ATTACK_FAILED then the lethal", result.Messages)
@@ -116,16 +116,16 @@ func TestContinuousRollsLethalAfterLandingRoll(t *testing.T) {
 		if caster.hp != 1 || target.hp != 500 {
 			t.Fatalf("caster HP = %v, target HP = %v; want the reflected lethal on the caster only", caster.hp, target.hp)
 		}
-		if len(result.Lethals) != 1 {
-			t.Fatalf("lethals = %+v, want one", result.Lethals)
+		if len(messagesOf[Lethal](result)) != 1 {
+			t.Fatalf("lethals = %+v, want one", messagesOf[Lethal](result))
 		}
 	})
 
 	t.Run("raid related target", func(t *testing.T) {
 		target := &skillTarget{hp: 500, raidRelated: true, lethalInput: sureLethal, lethalOK: true}
 		result, _ := NewDefaultRegistry().UseResult(Cast{Caster: &skillTarget{hp: 500}, Skill: fear, Targets: []Actor{target}})
-		if target.hp != 500 || len(result.Lethals) != 0 {
-			t.Fatalf("raid target HP = %v, lethals = %+v; want untouched", target.hp, result.Lethals)
+		if target.hp != 500 || len(messagesOf[Lethal](result)) != 0 {
+			t.Fatalf("raid target HP = %v, lethals = %+v; want untouched", target.hp, messagesOf[Lethal](result))
 		}
 	})
 

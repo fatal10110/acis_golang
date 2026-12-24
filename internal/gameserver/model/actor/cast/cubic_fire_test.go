@@ -1,6 +1,7 @@
 package cast
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -177,8 +178,8 @@ func TestApplyCubicEffect_FailedOffensiveContinuousRollReportsAttackFailed(t *te
 	if !result.Handled {
 		t.Fatal("ApplyCubicEffect() Handled = false, want true (DEBUFF has a registered handler)")
 	}
-	if result.AttackFailed != 1 {
-		t.Fatalf("ApplyCubicEffect() AttackFailed = %d, want 1", result.AttackFailed)
+	if want := []handlerskill.Message{handlerskill.AttackFailedMessage{}}; !slices.Equal(result.Messages, want) {
+		t.Fatalf("ApplyCubicEffect() Messages = %+v, want one attack failure", result.Messages)
 	}
 }
 

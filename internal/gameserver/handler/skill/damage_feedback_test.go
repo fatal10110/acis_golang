@@ -32,8 +32,8 @@ func TestMdamTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for MDAM")
 		}
-		if len(result.Resisted) != 1 || !result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 1 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=1", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || !messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 1 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=1", messagesOf[Resisted](result))
 		}
 	})
 
@@ -50,8 +50,8 @@ func TestMdamTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for MDAM")
 		}
-		if len(result.Resisted) != 1 || result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 }
@@ -75,8 +75,8 @@ func TestBlowTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for BLOW")
 		}
-		if len(result.Resisted) != 1 || !result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || !messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 
@@ -93,8 +93,8 @@ func TestBlowTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for BLOW")
 		}
-		if len(result.Resisted) != 1 || result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 }
@@ -207,10 +207,9 @@ func (interleavedMessageHandler) Types() []modelskill.SkillType {
 }
 func (interleavedMessageHandler) Use(Cast) {}
 func (interleavedMessageHandler) UseResult(cast Cast) Result {
-	result := Result{messages: cast.messages, AttackFailed: 1}
+	result := Result{messages: cast.messages}
 	result.record(AttackFailedMessage{})
 	cast.reportResisted(cast.Targets[0], cast.Skill, 1)
-	result.AttackFailed++
 	result.record(AttackFailedMessage{})
 	return result
 }
@@ -218,7 +217,7 @@ func (interleavedMessageHandler) UseResult(cast Cast) Result {
 func TestRegistryInterleavesGenericEffectReports(t *testing.T) {
 	registry := NewRegistry(interleavedMessageHandler{})
 	result, ok := registry.UseResult(Cast{Skill: modelskill.Definition{ID: 7, Level: 1, SkillType: "ORDER_TEST"}, Targets: []Actor{&skillTarget{}}})
-	if !ok || result.AttackFailed != 2 || len(result.Resisted) != 1 || len(result.Messages) != 3 {
+	if !ok || len(messagesOf[AttackFailedMessage](result)) != 2 || len(messagesOf[Resisted](result)) != 1 || len(result.Messages) != 3 {
 		t.Fatalf("result = %+v, want two failures with a resist between", result)
 	}
 	if _, ok := result.Messages[1].(Resisted); !ok {
@@ -247,8 +246,8 @@ func TestChargeDamTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for CHARGEDAM")
 		}
-		if len(result.Resisted) != 1 || !result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || !messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 
@@ -265,8 +264,8 @@ func TestChargeDamTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for CHARGEDAM")
 		}
-		if len(result.Resisted) != 1 || result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 }
@@ -291,8 +290,8 @@ func TestChargeDamEvasionReportsDodgeBeforeEffects(t *testing.T) {
 	if !ok {
 		t.Fatal("UseResult() handled = false, want true for CHARGEDAM")
 	}
-	if len(result.Dodges) != 1 || len(result.Resisted) != 0 {
-		t.Fatalf("Dodges = %d, Resisted = %+v; want one dodge and no resist", len(result.Dodges), result.Resisted)
+	if len(messagesOf[Dodge](result)) != 1 || len(messagesOf[Resisted](result)) != 0 {
+		t.Fatalf("Dodges = %d, Resisted = %+v; want one dodge and no resist", len(messagesOf[Dodge](result)), messagesOf[Resisted](result))
 	}
 	if target.hp != 1000 || len(target.effects.All()) != 0 {
 		t.Fatalf("hp = %v, effects = %d; want untouched target", target.hp, len(target.effects.All()))
@@ -319,8 +318,8 @@ func TestManaDamageTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for MANADAM")
 		}
-		if len(result.Resisted) != 1 || !result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || !messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=true, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 
@@ -337,8 +336,8 @@ func TestManaDamageTagsResistedByOrigin(t *testing.T) {
 		if !ok {
 			t.Fatal("UseResult() handled = false, want true for MANADAM")
 		}
-		if len(result.Resisted) != 1 || result.Resisted[0].Unconditional || result.Resisted[0].SkillLevel != 20 {
-			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", result.Resisted)
+		if len(messagesOf[Resisted](result)) != 1 || messagesOf[Resisted](result)[0].Unconditional || messagesOf[Resisted](result)[0].SkillLevel != 20 {
+			t.Fatalf("Resisted = %+v, want one entry with Unconditional=false, SkillLevel=20", messagesOf[Resisted](result))
 		}
 	})
 }

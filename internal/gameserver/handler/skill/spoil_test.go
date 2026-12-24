@@ -135,8 +135,8 @@ func TestSpoilReportsFailedMagicRollAtLevelOne(t *testing.T) {
 	if !ok || target.pool.IsSpoiled() {
 		t.Fatalf("UseResult() handled = %t, spoiled = %t; want failed SPOIL", ok, target.pool.IsSpoiled())
 	}
-	if len(caster.resisted) != 1 || caster.resisted[0] != (Resisted{SkillID: 254, SkillLevel: 1}) || len(result.Resisted) != 0 {
-		t.Fatalf("direct resists = %+v, deferred resists = %+v; want one direct level-1 report", caster.resisted, result.Resisted)
+	if len(caster.resisted) != 1 || caster.resisted[0] != (Resisted{SkillID: 254, SkillLevel: 1}) || len(messagesOf[Resisted](result)) != 0 {
+		t.Fatalf("direct resists = %+v, deferred resists = %+v; want one direct level-1 report", caster.resisted, messagesOf[Resisted](result))
 	}
 }
 

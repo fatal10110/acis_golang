@@ -113,7 +113,7 @@ func TestDrainAtFullHPReportsNoCasterStatus(t *testing.T) {
 	caster, target, def := drainFixture()
 	caster.hp = caster.maxHP
 	result, _ := NewDefaultRegistry().UseResult(Cast{Caster: caster, Skill: def, Targets: []Actor{target}})
-	if caster.hp != caster.maxHP || slices.Contains(result.Messages, any(CasterVitalsChanged{})) {
+	if caster.hp != caster.maxHP || slices.Contains(result.Messages, Message(CasterVitalsChanged{})) {
 		t.Fatalf("caster hp %v, messages %+v; want full HP and no status change", caster.hp, result.Messages)
 	}
 }
@@ -222,8 +222,8 @@ func TestDrainEffectRollResistsAtLevelOne(t *testing.T) {
 	target.skillSuccessChance = chanceOf(0)
 	result, _ := NewDefaultRegistry().UseResult(Cast{Caster: caster, Skill: def, Targets: []Actor{target}})
 	want := []Resisted{{TargetName: "Target", SkillID: 1090, SkillLevel: 1, Unconditional: true}}
-	if !slices.Equal(result.Resisted, want) || len(target.effects.All()) != 0 {
-		t.Fatalf("Resisted = %+v, effects %d; want %+v and none landed", result.Resisted, len(target.effects.All()), want)
+	if !slices.Equal(messagesOf[Resisted](result), want) || len(target.effects.All()) != 0 {
+		t.Fatalf("Resisted = %+v, effects %d; want %+v and none landed", messagesOf[Resisted](result), len(target.effects.All()), want)
 	}
 }
 
@@ -235,8 +235,8 @@ func TestDrainMagicFailureUsesDrainMessages(t *testing.T) {
 	target.isPlayer = true
 	target.magicInput.Failure = formulas.MagicFailureHalf
 	result, _ := NewDefaultRegistry().UseResult(Cast{Caster: caster, Skill: def, Targets: []Actor{target}})
-	if result.AttackFailed != 0 {
-		t.Fatalf("AttackFailed = %d, want 0 for a drain", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 0 {
+		t.Fatalf("AttackFailed = %d, want 0 for a drain", len(messagesOf[AttackFailedMessage](result)))
 	}
 	if len(result.Messages) < 2 || result.Messages[0] != any(DrainHalfSucceededMessage{}) || result.Messages[1] != any(MagicResist{TargetID: 2, AttackerName: "Caster", Drain: true}) {
 		t.Fatalf("messages = %+v, want DrainHalfSucceeded then a drain MagicResist", result.Messages)

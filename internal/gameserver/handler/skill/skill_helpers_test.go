@@ -808,7 +808,18 @@ type guardedSkillTarget struct {
 func (t *guardedSkillTarget) Invul() bool     { return t.invul }
 func (t *guardedSkillTarget) Paralyzed() bool { return t.paralyzed }
 
-func damageMessages(t *testing.T, messages []any) []Damage {
+// messagesOf returns result's messages of kind T, in order.
+func messagesOf[T Message](result Result) []T {
+	var out []T
+	for _, m := range result.Messages {
+		if v, ok := m.(T); ok {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func damageMessages(t *testing.T, messages []Message) []Damage {
 	t.Helper()
 	var out []Damage
 	for _, m := range messages {

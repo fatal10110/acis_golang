@@ -54,7 +54,7 @@ func TestWireSummonAIForwardsManaFieldsToOwner(t *testing.T) {
 	aiController := l.wireSummonAI(servitor)
 
 	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []any{
+		Messages: []handlerskill.Message{
 			handlerskill.ManaDamageMissedMessage{},
 			handlerskill.ManaDrain{TargetID: 200, CasterName: "Servitor", MP: 15},
 			handlerskill.OpponentMPReducedMessage{MP: 999},
@@ -109,7 +109,7 @@ func TestWireSummonAIForwardsDodgeAndCounterattackToTarget(t *testing.T) {
 	aiController := l.wireSummonAI(servitor)
 
 	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []any{
+		Messages: []handlerskill.Message{
 			handlerskill.Dodge{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
 			handlerskill.Counterattack{AttackerID: 300, AttackerName: "Servitor", DefenderID: 200, DefenderName: "Target"},
 		},
@@ -157,7 +157,7 @@ func TestWireSummonAIForwardsOnlyUnconditionalResistedToOwner(t *testing.T) {
 	aiController := l.wireSummonAI(servitor)
 
 	aiController.OnHitResult(actorcast.EffectResult{
-		Messages: []any{
+		Messages: []handlerskill.Message{
 			handlerskill.AttackFailedMessage{},
 			handlerskill.Resisted{TargetName: "Orc", SkillID: 2, SkillLevel: 1},
 			handlerskill.Resisted{TargetName: "Orc", SkillID: 1, SkillLevel: 1, Unconditional: true},
