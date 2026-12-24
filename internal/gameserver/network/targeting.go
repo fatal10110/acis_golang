@@ -36,7 +36,7 @@ func (l *GameClientLink) broadcastAttack(attacker *livePlayer, snapshot event.At
 			return
 		}
 		for o := range l.world.KnownPlayers(attacker) {
-			if receiver, ok := o.(frameReceiver); ok {
+			if receiver, ok := viewerOf(attacker, o); ok {
 				send(receiver)
 			}
 		}
@@ -1175,7 +1175,7 @@ func (l *GameClientLink) broadcastTargetSelected(live *livePlayer, target world.
 		return serverpackets.FrameTargetSelected(live.ObjectID(), target.ObjectID(), at)
 	}, func(send func(frameReceiver)) {
 		for o := range l.world.KnownPlayers(live) {
-			if receiver, ok := o.(frameReceiver); ok {
+			if receiver, ok := viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}
@@ -1195,7 +1195,7 @@ func (l *GameClientLink) broadcastTargetUnselected(live *livePlayer) {
 			return
 		}
 		for o := range l.world.KnownPlayers(live) {
-			if receiver, ok := o.(frameReceiver); ok {
+			if receiver, ok := viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}

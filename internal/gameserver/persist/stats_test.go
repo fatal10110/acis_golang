@@ -69,12 +69,15 @@ func TestStatsCountsHeldWritesUntilTheyLand(t *testing.T) {
 		QueueWrite(w, 1, zerolog.Nop(), "second write", write)
 		time.Sleep(time.Second)
 		synctest.Wait()
-		wantStats(t, w, Stats{Held: 2, OldestWait: 2 * time.Second})
+		// Three attempts at the first write, and one more as the second
+		// queues behind it.
+		wantStats(t, w, Stats{Held: 2, OldestWait: 2 * time.Second, Failed: writeAttempts + 1})
 
 		down = false
 		w.RetryHeld()
 		synctest.Wait()
-		wantStats(t, w, Stats{})
+		// The failed attempts stay counted once the writes land.
+		wantStats(t, w, Stats{Failed: writeAttempts + 1})
 	})
 }
 
