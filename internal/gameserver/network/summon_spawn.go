@@ -308,7 +308,7 @@ func (s *gameSummonSpawner) spawnRestoredPet(controlItem *item.Instance, summonI
 	cfg.Inventory = link.newPetInventory(live)
 	cfg.SkillDefs = link.skills
 	cfg.Zones = link.zones
-	cfg.LOS = link.summonLineOfSight()
+	cfg.LOS = link.geo
 	pet, err := link.newPet(cfg)
 	if err != nil {
 		link.log.Error().Err(err).Int("npc_id", int(summonItem.NPCID)).Msg("summon: build pet")
@@ -379,7 +379,7 @@ func (s *gameSummonSpawner) SpawnServitor(owner *player.Character, def modelskil
 	cfg.OwnerInventory = live.Inventory()
 	cfg.SkillDefs = link.skills
 	cfg.Zones = link.zones
-	cfg.LOS = link.summonLineOfSight()
+	cfg.LOS = link.geo
 	servitor, err := summon.NewServitor(cfg)
 	if err != nil {
 		link.log.Error().Err(err).Int("npc_id", def.Extra().NpcID).Msg("summon: build servitor")
@@ -538,19 +538,6 @@ func (l *GameClientLink) sendSummonSkillResultVia(send frameSender, actor *summo
 		}
 	}
 	l.sendSkillHandlerResultVia(send, owner, actorcast.EffectResult{Messages: messages})
-}
-
-// The production movement geo answers the sight queries a summon takes from
-// it.
-var _ summon.LineOfSight = move.EngineGeo{}
-
-// summonLineOfSight returns the geodata query summons use for attack
-// visibility, or nil when the geodata collaborator provides none.
-func (l *GameClientLink) summonLineOfSight() summon.LineOfSight {
-	if los, ok := l.geo.(summon.LineOfSight); ok {
-		return los
-	}
-	return nil
 }
 
 func (l *GameClientLink) broadcastSummonStatus(actor *summon.Actor) {

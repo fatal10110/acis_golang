@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -30,9 +31,10 @@ type intentionFixture struct {
 
 func newIntentionFixture(t *testing.T) intentionFixture {
 	t.Helper()
-	live := newTestLivePlayer(t, 1, &testsupport.FrameCapture{})
-	live.cast = actorcast.NewController(live, nil, live.Queue())
-	live.Character.SetCastController(live.cast)
+	live := newTestLivePlayerWith(t, 1, &testsupport.FrameCapture{}, func(p *livePlayer, a *player.Assembly) {
+		p.cast = actorcast.NewController(p, nil, a.Queue)
+		a.Cast = p.cast
+	})
 	f := intentionFixture{link: newBareGameClientLink(t, GameClientLinkConfig{Log: zerolog.Nop()}), live: live, world: world.New()}
 	f.spawn(t, live)
 	return f

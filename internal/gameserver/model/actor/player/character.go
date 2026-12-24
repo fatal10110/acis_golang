@@ -216,7 +216,7 @@ type Character struct {
 	levelTable      *LevelTable
 	// ruleBook holds the server rules c reads; see rules.
 	ruleBook atomic.Pointer[RuleBook]
-	// itemDrops answers the multiple item drop rule; set by Configure.
+	// itemDrops answers the multiple item drop rule; set by Assemble.
 	itemDrops ItemDropRule
 	skillDefs skillDefinitions
 	inventory *itemcontainer.Inventory
@@ -225,7 +225,7 @@ type Character struct {
 	warehouse *itemcontainer.Container
 	world     *world.State
 	// worldHandle is the object the world registers c under when c is
-	// embedded in one; nil means c itself. See SetWorldHandle.
+	// embedded in one; nil means c itself. See Assembly.Holder.
 	worldHandle        world.Tracked
 	los                LineOfSight
 	zones              ZoneQuery
@@ -267,7 +267,7 @@ type Character struct {
 	// that already imports this one.
 	cast atomic.Pointer[CastController]
 	// intention reads the creature c's current intention acts on; see
-	// SetIntentionSource.
+	// Assembly.Holder.
 	intention atomic.Pointer[IntentionSource]
 	// festival tells whether the character is signed up for a festival;
 	// nil until the network layer attaches it.
@@ -393,7 +393,7 @@ type Character struct {
 	// detachGate orders the script's writes to c, which may come from any
 	// queue, against MarkDetaching: see whileAttached.
 	detachGate detachGate
-	// scriptRuns counts the script invocations in flight; Configure sets
+	// scriptRuns counts the script invocations in flight; Assemble sets
 	// it, and ownScriptRuns stands in until then.
 	scriptRuns    *ScriptRuns
 	ownScriptRuns ScriptRuns

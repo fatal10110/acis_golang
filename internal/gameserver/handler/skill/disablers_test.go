@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -523,27 +523,6 @@ func TestCheckSkillSuccessUsesLivePlayerShieldDefense(t *testing.T) {
 	}
 }
 
-type liveShieldGeo struct{}
-
-func (liveShieldGeo) CanMove(_, _, _, _, _, _ int) bool { return true }
-func (liveShieldGeo) Height(_, _, _ int) int16          { return 0 }
-func (liveShieldGeo) FindPath(_, _ location.Location) ([]location.Location, bool) {
-	return nil, false
-}
-func (liveShieldGeo) Walkable(int, int, int) bool { return true }
-
-func (g liveShieldGeo) CanFly(ox, oy, oz int, _ float64, tx, ty, tz int) bool {
-	return g.CanMove(ox, oy, oz, tx, ty, tz)
-}
-
-func (g liveShieldGeo) ValidFlyLocation(ox, oy, oz int, _ float64, tx, ty, tz int) location.Location {
-	return g.ValidLocation(ox, oy, oz, tx, ty, tz)
-}
-
-func (liveShieldGeo) ValidLocation(ox, oy, oz, _, _, _ int) location.Location {
-	return location.Location{X: ox, Y: oy, Z: oz}
-}
-
 func liveShieldItems() *item.Table {
 	return item.NewTable([]*item.Template{
 		{ID: 1, Kind: item.KindWeapon, Slot: item.SlotRHand, Weapon: &item.WeaponDetail{Type: item.WeaponFist}},
@@ -573,15 +552,11 @@ func liveShieldCharacter(t *testing.T, id int32, items *item.Table, equipped ...
 	c.SetClassID(tmpl.ID)
 	c.SetBaseClassID(tmpl.ID)
 	c.SetResourceValues(player.Resources{MaxHP: 100, CurrentHP: 100, MaxMP: 30, CurrentMP: 30})
-	c.AttachRuntime(tmpl, restoredInventory(c.ID, items, equipped))
-	live, err := creature.NewLive(c.Location, 0, liveShieldGeo{}, c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	live.SetQueue(idleQueue())
-	c.Live = live
+	playertest.Assemble(c, func(a *player.Assembly) {
+		a.Template, a.Inventory = tmpl, restoredInventory(c.ID, items, equipped)
+		a.Rules = player.NewRuleBook(player.Rules{PerfectShieldBlockRate: 5})
+	})
 	c.SetRollSource(func(int) int { return 99 })
-	c.Configure(player.Runtime{Rules: player.NewRuleBook(player.Rules{PerfectShieldBlockRate: 5})})
 	return c
 }
 

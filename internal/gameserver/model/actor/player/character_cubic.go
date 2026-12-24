@@ -15,10 +15,6 @@ func (c *Character) cubicMaxSlots() int {
 	return c.SkillLevel(cubicMasterySkillID)
 }
 
-// SetCubicHost wires what c's cubics act through, called once by the network
-// layer when it attaches c, before c is published into the world.
-func (c *Character) SetCubicHost(h cubic.Host) { c.cubics.SetHost(h) }
-
 // AddOrRefreshCubic admits the cubic g describes to c's active cubics,
 // recording whether another player granted it, or restarts the lifetime of an
 // already-active one. added reports whether it was newly admitted, which

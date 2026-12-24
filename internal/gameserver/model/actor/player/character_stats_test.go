@@ -462,7 +462,7 @@ func TestRefreshExpertisePenalty(t *testing.T) {
 	}
 
 	c := &Character{ID: 1}
-	c.AttachRuntime(nil, inv)
+	c.attachRuntime(nil, inv)
 	c.SetSkillLevel(expertiseSkillID, 1)
 	rec := recordEvents(c)
 

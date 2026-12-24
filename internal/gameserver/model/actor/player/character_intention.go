@@ -12,12 +12,6 @@ type IntentionSource interface {
 	IntentionFinalTarget() int32
 }
 
-// SetIntentionSource wires the reader of c's current intention, called
-// once by the network layer when it attaches c.
-func (c *Character) SetIntentionSource(s IntentionSource) {
-	c.intention.Store(&s)
-}
-
 // IntentionAimsAt reports whether c's current intention acts on t. A
 // character with no intention source has none.
 func (c *Character) IntentionAimsAt(t target.Actor) bool {

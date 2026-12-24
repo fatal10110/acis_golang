@@ -1,21 +1,34 @@
 package network
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/announcement"
 	"github.com/fatal10110/acis_golang/internal/gameserver/bbs"
+	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
+	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	castledata "github.com/fatal10110/acis_golang/internal/gameserver/model/residence/castle"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
+	"github.com/fatal10110/acis_golang/internal/gameserver/script"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
+	"github.com/fatal10110/acis_golang/internal/gameserver/siege"
+	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
+	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/geo/engine"
 )
 
@@ -25,11 +38,25 @@ import (
 // required domain service cfg leaves out.
 func newBareGameClientLink(t *testing.T, cfg GameClientLinkConfig) *GameClientLink {
 	t.Helper()
+	fillBareConfig(t, &cfg)
+	link, err := NewGameClientLink(cfg)
+	if err != nil {
+		t.Fatalf("new game client link: %v", err)
+	}
+	return link
+}
+
+// fillBareConfig fills in what newBareGameClientLink adds to cfg.
+func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
+	t.Helper()
 	if cfg.Queues == nil {
 		cfg.Queues = testQueues(t)
 	}
 	if cfg.Effects.Activity == nil {
 		cfg.Effects.Activity = task.NewEffects()
+	}
+	if cfg.World == nil {
+		cfg.World = world.New()
 	}
 	if cfg.Relations == nil {
 		cfg.Relations = relation.NewManager(nil)
@@ -65,17 +92,75 @@ func newBareGameClientLink(t *testing.T, cfg GameClientLinkConfig) *GameClientLi
 	if cfg.Clans == nil {
 		cfg.Clans = clan.NewService(nil, nil, nil, cfg.IDs, clan.DefaultConfig(), nil, cfg.Log)
 	}
+	fillPlayerCollaborators(t, cfg)
 	if cfg.PlayerSaves == nil {
 		cfg.PlayerSaves = &playersave.Service{
 			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
 			Items: cfg.Belongings.ItemInstances, Lanes: cfg.Persist, Log: cfg.Log,
 		}
 	}
-	link, err := NewGameClientLink(cfg)
-	if err != nil {
-		t.Fatalf("new game client link: %v", err)
+}
+
+// fillPlayerCollaborators gives cfg a stand-in for each service its players
+// live on that cfg leaves out: open terrain with no zone, NPC template,
+// skill, script or castle, and calendars that never started.
+func fillPlayerCollaborators(t *testing.T, cfg *GameClientLinkConfig) {
+	t.Helper()
+	if cfg.Geo == nil {
+		cfg.Geo = testGeo{}
 	}
-	return link
+	if cfg.Zones == nil {
+		cfg.Zones = zone.NewIndex()
+	}
+	if cfg.NPCs == nil {
+		cfg.NPCs = npc.NewTable(nil)
+	}
+	if cfg.Skills == nil {
+		cfg.Skills = skillstate.NewPersistence(nil, skillTable())
+	}
+	if cfg.Levels == nil {
+		levels, err := player.NewLevelTable(map[int]player.Level{1: {}})
+		if err != nil {
+			t.Fatalf("new level table: %v", err)
+		}
+		cfg.Levels = levels
+	}
+	if cfg.Scripts == nil {
+		cfg.Scripts = script.Build(nil, script.Catalog{}, script.Config{})
+	}
+	if cfg.Sieges == nil {
+		clans := cfg.Clans.Table()
+		cfg.Sieges = siege.New(siege.DefaultConfig(), castle.NewManager(&castledata.Table{}, clans, nil, nil, cfg.Log), clans, nil, nil, nil, cfg.Log)
+	}
+	if cfg.SevenSigns == nil {
+		cfg.SevenSigns = sevensigns.NewState(staticSevenSignsStore{}, nil, cfg.Log, nil, nil, nil, nil)
+	}
+	if cfg.Festival == nil {
+		cfg.Festival = festival.New(festival.DefaultConfig(), nil, cfg.SevenSigns, cfg.Log, nil, nil, nil, nil)
+	}
+	if cfg.ClanHallFunctions == nil {
+		cfg.ClanHallFunctions = clanhall.New(nil, nil, nil, nil, nil, cfg.Log)
+	}
+}
+
+// TestNewGameClientLinkRequiresPlayerServices pins that a server composed
+// without one of the services its players live on refuses to build, naming
+// it, instead of running with that service's rules off.
+func TestNewGameClientLinkRequiresPlayerServices(t *testing.T) {
+	for _, name := range []string{
+		"World", "Geo", "Zones", "NPCs", "Skills", "Levels", "Scripts",
+		"Sieges", "SevenSigns", "Festival", "ClanHallFunctions",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var cfg GameClientLinkConfig
+			fillBareConfig(t, &cfg)
+			reflect.ValueOf(&cfg).Elem().FieldByName(name).SetZero()
+			_, err := NewGameClientLink(cfg)
+			if want := "network: GameClientLinkConfig." + name + " is required"; err == nil || err.Error() != want {
+				t.Fatalf("NewGameClientLink() error = %v, want %q", err, want)
+			}
+		})
+	}
 }
 
 // TestNewGameClientLinkRequiresServices pins that the link builds no

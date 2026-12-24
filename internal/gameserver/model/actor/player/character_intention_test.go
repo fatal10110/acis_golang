@@ -33,11 +33,11 @@ func TestSummonCastMainTargetReadsOwnerIntention(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c, tgt := policyPair(t, tc.g, policySide{}, tc.ts)
-			aim := fixedIntention(0)
+			var aim IntentionSource = fixedIntention(0)
 			if tc.aimed {
 				aim = fixedIntention(tgt.ObjectID())
 			}
-			c.SetIntentionSource(aim)
+			c.intention.Store(&aim)
 			if got := c.CanCastOnPlayable(tgt, policyDamage, true, true, false); got != tc.allowed {
 				t.Fatalf("summon's CTRL damage cast allowed = %v, want %v", got, tc.allowed)
 			}

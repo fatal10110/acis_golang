@@ -52,7 +52,7 @@ func (l *GameClientLink) adminSetClass(gm, target *livePlayer, value string, has
 			return
 		}
 		l.adminRespawn(target, func() {
-			if l.changeOccupation(target, classID, tmpl) && !target.SubclassActive() {
+			if l.promoter(target).ChangeOccupation(target.Character, target, classID, tmpl) && !target.SubclassActive() {
 				l.setLiveBaseClass(target, classID, tmpl)
 			}
 		}, func() {

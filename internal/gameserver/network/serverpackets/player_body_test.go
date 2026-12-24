@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 )
 
 type fakeMountBodies map[int32][2]float64
@@ -60,9 +61,10 @@ func TestPlayerFramesWriteBaseClassAndMountCollision(t *testing.T) {
 			c := &player.Character{ID: 0x10000001, Race: player.RaceHuman}
 			c.SetName("Rider")
 			c.SetSex(tc.sex)
-			c.AttachRuntime(active, nil)
-			c.SetBaseTemplate(base)
-			c.Configure(player.Runtime{Mounts: fakeMountBodies{12526: {23, 31}}})
+			playertest.Assemble(c, func(a *player.Assembly) {
+				a.Template, a.BaseTemplate = active, base
+				a.Mounts = fakeMountBodies{12526: {23, 31}}
+			})
 
 			for name, got := range bodyFrames(t, c) {
 				if !bytes.Contains(got, bodyBlock(c, tc.radius, tc.height)) {

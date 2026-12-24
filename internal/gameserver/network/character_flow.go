@@ -10,7 +10,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
+	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
@@ -751,12 +751,9 @@ func skillListEntriesGreyed(c *player.Character, skills *skillstate.Persistence,
 // The attack controller finds a player's own rules through this surface.
 var _ attack.PlayerActor = (*livePlayer)(nil)
 
-// The production movement geo answers the sight queries a player takes from
-// it; a double without them leaves the player seeing everything.
-var (
-	_ player.LineOfSight         = move.EngineGeo{}
-	_ player.LineOfSightIgnoring = move.EngineGeo{}
-)
+// The production geodata answers the sight query that leaves a closed door
+// out; a double without it hides the door behind itself.
+var _ player.LineOfSightIgnoring = move.EngineGeo{}
 
 // waterSurface is the water query a mover over zones takes: the surface
 // level of the water zone at a position, and whether the position lies in
@@ -779,114 +776,57 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	inv := itemcontainer.NewPlayerInventoryWithDelivery(c.ID, l.itemTemplates, delivery, l.itemPersister(c.ID))
 	inv.SetItemLog(l.itemLog, func() string { return c.CharacterName() })
 	inv.Restore(items)
-	c.AttachRuntime(tmpl, inv)
-	// The body stays the base class's while a subclass is played.
-	if base, ok := l.templates.Get(c.BaseClassID()); ok {
-		c.SetBaseTemplate(base)
-	}
-	// The characters row stores finalized max snapshots (Save writes
-	// ResourceValues), but the vitals fields are raw calculator bases once a
-	// template is attached — re-seed them from the class tables so the CON/MEN
-	// finalize applies exactly once per login instead of compounding across
-	// save→load cycles. Current HP/MP/CP stay as restored from the row.
-	c.RestoreVitals(tmpl)
-	// Filter/populate ITEM shortcuts against the live inventory just attached
-	// above: a stale ITEM shortcut (its item consumed/traded/destroyed since last
+	// Filter/populate ITEM shortcuts against the live inventory just restored:
+	// a stale ITEM shortcut (its item consumed/traded/destroyed since last
 	// logout) is dropped, and every surviving one gets SharedReuseGroup from
 	// its item's etc-item data.
 	shortcuts = shortcut.RestoreItemShortcuts(shortcuts, inv.SharedReuseGroup)
-	rt := player.Runtime{
-		World:  l.world,
-		Social: socialGraph{parties: l.parties, clans: l.clans},
-		// HallFunctions gives the clan hall recovery bonuses.
-		HallFunctions: l.hallFunctions,
-		// PartyLoot hands a partied character's auto-loot and sweep to its
-		// party's loot rule.
-		PartyLoot: l,
-		// Tutorial hands the tutorial events to the player's tutorial
-		// quest.
-		Tutorial: l.scripts,
-		// Deaths hands the deaths of the player and its summon to the
-		// player's quests.
-		Deaths: l.scripts,
-		Skills: l.skills,
-		Levels: l.levels,
-		Log:    l.log,
-		Rules:  l.playerRules,
-		// ItemDrops answers the multiple item drop rule party loot, the
-		// kill rewards and the scripts read too.
-		ItemDrops: l.killRewards,
-	}
-	if l.scripts != nil {
-		// A script invocation that wrote the player holds its departure
-		// until it ends.
-		rt.ScriptRuns = l.scripts.ScriptRuns()
-	}
-	if los, ok := l.geo.(player.LineOfSight); ok {
-		rt.LOS = los
-	}
-	if l.zones != nil {
-		rt.Zones = l.zones
-	}
-	if l.sieges != nil {
-		rt.Sieges = l.sieges
-	}
-	if l.sevenSigns != nil {
-		rt.Seals = l.sevenSigns
-	}
-	if l.npcs != nil {
-		rt.Mounts = l.npcs
-		rt.MountData = mountDataTable{npcs: l.npcs}
-	}
-	c.Configure(rt)
-	// Restored rows leave the carried weight at 0. Compute it here, while the
-	// inventory has no live delivery target, so it stays silent: every login
-	// frame carries the real load, and finishEnterWorld reports it between
-	// UserInfo and ItemList. The penalty band waits for the restored stats
-	// that move the weight limit (finishEnterWorld, after the effect replay).
-	if inv := c.Inventory(); inv != nil {
-		inv.UpdateWeight()
-	}
-	c.RefreshExpertisePenalty()
-	// The worn equipment's stat functions, item skills and set bonuses apply
-	// with the restore, still silent before anything reports c, so the
-	// selection already carries the stats they move.
-	if l.skills != nil {
-		if err := l.skills.RestoreEquippedItemStats(c, c.Inventory()); err != nil {
-			return nil, fmt.Errorf("attach live player: restore equipped item stats: %w", err)
-		}
-	}
-
-	x, y, z := c.Position()
-	// A player swims while its zones hold it in water, not wherever the
-	// water query finds it.
-	creatureLive, err := creature.NewLive(location.Location{X: x, Y: y, Z: z}, c.MoveSpeed(), l.geo, c,
-		creature.WithEffects(effect.WithEnv(l.effects)),
-		creature.WithMovement(move.WithWaterSurface(waterSurface(l.zones)), move.WithZoneSwim()))
-	if err != nil {
-		return nil, fmt.Errorf("attach live player: %w", err)
-	}
-	creatureLive.SetQueue(l.queues.NewQueue(fmt.Sprintf("player-%d", c.ObjectID())))
 	access := l.admin.Resolve(c.AccessLevel)
 	live := &livePlayer{Character: c, link: l, session: client.Session.SendFrame, npcs: l.npcs, items: items, shortcuts: shortcut.NewList(shortcuts), visibilitySend: client.Session.SendFrame, log: l.log}
 	live.rights.Grant(access)
 	live.remoteIP = client.Session.remoteIP()
+	queue := l.queues.NewQueue(fmt.Sprintf("player-%d", c.ObjectID()))
+	// Build cast here, like the attack controller below: pickup-lock's timer
+	// goroutine reads live.cast unguarded, so a later write from the read-loop
+	// goroutine would race it (issue #1183). live is the caster, and the sink
+	// the controller's abort, stop and finish events reach.
+	live.cast = actorcast.NewController(live, live, queue)
+	// The body stays the base class's while a subclass is played.
+	base, _ := l.templates.Get(c.BaseClassID())
+	if err := c.Assemble(player.Assembly{
+		Runtime:      l.playerRuntime(),
+		Template:     tmpl,
+		BaseTemplate: base,
+		Inventory:    inv,
+		Queue:        queue,
+		Geo:          l.geo,
+		WaterSurface: waterSurface(l.zones),
+		Effects:      l.effects,
+		Holder:       live,
+		Cast:         live.cast,
+		Cubics:       cubicHost{live},
+		Scripts:      newScriptRules(live),
+	}); err != nil {
+		queue.Close()
+		return nil, fmt.Errorf("attach live player: %w", err)
+	}
+	// The inventory reports its changes from here on: what the assembly did
+	// to it, finishEnterWorld shows.
 	delivery.live = live
 	// The restored HP raises its low-HP tutorial event once the restored
 	// equipment and effects make its maximum (noteRestoredHP).
 	live.restoredHP.Store(math.Float64bits(c.ResourceValues().CurrentHP))
 	live.restoredHPPending.Store(true)
-	c.Attach(creatureLive, live)
-	c.SetWorldHandle(live)
 	// The controllers act as live, the object the world registers: the
 	// creatures a swing or a follow reaches see the same player the world,
 	// the AI and every known list hold.
 	moveCtl, err := move.NewController(c.Move(), live, live, l.positions)
 	if err != nil {
+		queue.Close()
 		return nil, fmt.Errorf("attach live player: %w", err)
 	}
 	moveCtl.SetLogger(&l.log)
-	attackCtl := attack.New(live, live, creatureLive.Queue())
+	attackCtl := attack.New(live, live, queue)
 	combat := ai.NewPlayerAttack(live, moveCtl, attackCtl)
 	combat.SetLogger(l.log)
 
@@ -895,23 +835,38 @@ func (l *GameClientLink) attachLivePlayer(ctx context.Context, client *Client, c
 	live.attack, live.move, live.combat = attackCtl, moveCtl, combat
 	live.kick = client.Session.Evict
 	live.performFloodProtected = client.performFloodProtected
-	var scripts zoneScripts
-	if l.scripts != nil {
-		scripts = l.scripts
-	}
-	live.zoneActor = newPlayerZones(live, scripts)
-	// Build cast here, like attackCtl above: pickup-lock's timer goroutine
-	// reads live.cast unguarded, so a later write from the read-loop
-	// goroutine would race it (issue #1183).
-	attachCastController(live)
-	// The intention source reads cast, combat and move, all built above.
-	c.SetIntentionSource(live)
-	c.SetCubicHost(cubicHost{live})
-	c.SetScriptRules(newScriptRules(live))
-	if l.festival != nil {
-		c.SetFestivalRoster(l.festival)
-	}
+	live.zoneActor = newPlayerZones(live, l.scripts)
 	return live, nil
+}
+
+// playerRuntime is the shared services every player of l lives on.
+func (l *GameClientLink) playerRuntime() player.Runtime {
+	return player.Runtime{
+		World:         l.world,
+		LOS:           l.geo,
+		Zones:         l.zones,
+		Social:        socialGraph{parties: l.parties, clans: l.clans},
+		HallFunctions: l.hallFunctions,
+		Sieges:        l.sieges,
+		Seals:         l.sevenSigns,
+		Festival:      l.festival,
+		PartyLoot:     l,
+		// The scripts hand the tutorial events to the player's tutorial
+		// quest and the deaths to its quests. One of their invocations that
+		// wrote the player holds its departure until it ends.
+		Tutorial:   l.scripts,
+		Deaths:     l.scripts,
+		ScriptRuns: l.scripts.ScriptRuns(),
+		Mounts:     l.npcs,
+		MountData:  mountDataTable{npcs: l.npcs},
+		Skills:     l.skills,
+		Levels:     l.levels,
+		Log:        l.log,
+		Rules:      l.playerRules,
+		// The multiple item drop rule is the one party loot, the kill
+		// rewards and the scripts read too.
+		ItemDrops: l.killRewards,
+	}
 }
 
 // takeOverSelected finishes a selection once its player live is registered

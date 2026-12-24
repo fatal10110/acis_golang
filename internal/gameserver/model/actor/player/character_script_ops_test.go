@@ -48,7 +48,7 @@ func TestDetachingCharacterGetsNoScriptReward(t *testing.T) {
 		t.Fatalf("NewCharacter() error: %v", err)
 	}
 	w := &scriptWrites{}
-	c.SetScriptRules(ScriptRules{Class: w, Clan: w})
+	c.scriptRules = ScriptRules{Class: w, Clan: w}
 	reward := func() {
 		c.AddScriptClanReputation(10)
 		c.MakeScriptNoble()

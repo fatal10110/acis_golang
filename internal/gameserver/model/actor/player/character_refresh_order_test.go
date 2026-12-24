@@ -66,7 +66,7 @@ func TestExpertisePenaltyRefreshNeverStoresAnOlderReading(t *testing.T) {
 	tmpl, _ := templates.Get(1)
 	inv.EquipItem(inst, tmpl)
 	c := &Character{ID: 1}
-	c.AttachRuntime(nil, inv)
+	c.attachRuntime(nil, inv)
 	recordEvents(c)
 	c.RefreshExpertisePenalty()
 	for round := range refreshRounds {
@@ -94,7 +94,7 @@ func TestExpertisePenaltyRefreshNeverStoresAnOlderReading(t *testing.T) {
 func TestWeightPenaltyRefreshNeverStoresAnOlderReading(t *testing.T) {
 	inv := itemcontainer.NewPlayerInventory(1, item.NewTable([]*item.Template{{ID: 1, Kind: item.KindEtcItem, Weight: 1, Stackable: true, EtcItem: &item.EtcItemDetail{}}}))
 	c := &Character{}
-	c.AttachRuntime(&Template{CON: 20}, inv)
+	c.attachRuntime(&Template{CON: 20}, inv)
 	setRules(c, func(r *Rules) { r.WeightLimitMultiplier = 1 })
 	recordEvents(c)
 	heavy := int(math.Ceil(float64(c.WeightLimit()) * .7))

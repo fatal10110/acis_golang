@@ -9,12 +9,15 @@ func (s *sequentialIDs) NextID() (int32, error) {
 	return s.next, nil
 }
 
-// testGeo is an always-passable move.Geo double for tests that don't
+// testGeo is an always-passable Geodata double for tests that don't
 // exercise geodata behavior.
 type testGeo struct{}
 
 func (testGeo) CanMove(int, int, int, int, int, int) bool { return true }
-func (testGeo) Height(_, _, z int) int16                  { return int16(z) }
+func (testGeo) CanSeeActor(int, int, int, float64, int, int, int, float64) bool {
+	return true
+}
+func (testGeo) Height(_, _, z int) int16 { return int16(z) }
 
 func (testGeo) FindPath(_, _ location.Location) ([]location.Location, bool) { return nil, false }
 func (testGeo) Walkable(int, int, int) bool                                 { return true }

@@ -23,7 +23,7 @@ func newScriptRules(live *livePlayer) player.ScriptRules {
 func (r scriptRules) ChangeClass(classID int) {
 	l := r.live.link
 	if tmpl, ok := l.scriptClassTemplate(r.live, classID); ok {
-		l.changeOccupation(r.live, classID, tmpl)
+		l.promoter(r.live).ChangeOccupation(r.live.Character, r.live, classID, tmpl)
 	}
 }
 
@@ -36,7 +36,9 @@ func (r scriptRules) SetBaseClass(classID int) {
 	}
 }
 
-func (r scriptRules) MakeNoble() { r.live.link.makeNoble(r.live) }
+func (r scriptRules) MakeNoble() {
+	r.live.link.promoter(r.live).MakeNoble(r.live.Character, r.live)
+}
 
 func (r scriptRules) AddReputation(points int) { r.live.link.addScriptClanReputation(r.live, points) }
 

@@ -13,7 +13,7 @@ func TestReduceHPForwardsDamageToCastController(t *testing.T) {
 	c.SetHP(100)
 	c.SetRollSource(func(int) int { return 42 })
 	spy := &spyCastController{casting: true, magic: true}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.ReduceHP(30, nil, modelskill.Definition{})
 
@@ -42,7 +42,7 @@ func TestReduceHPRollsCastBreakOnZeroDamage(t *testing.T) {
 	c := liveCharacter(1, combatTemplate(), combatItems())
 	c.SetHP(100)
 	spy := &spyCastController{casting: true, magic: true}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.ReduceHP(0, nil, modelskill.Definition{})
 
@@ -88,7 +88,7 @@ func TestReduceHPZeroDamageReportsStatusOnlyForPlayableCPHit(t *testing.T) {
 			attachTestLive(t, c)
 			addCharacterEffect(t, c, "Sleep")
 			spy := &spyCastController{casting: true, magic: true}
-			c.SetCastController(spy)
+			c.setCastController(spy)
 			rec := recordEvents(c)
 
 			c.ReduceHP(0, tt.attacker(c), tt.def)
@@ -121,7 +121,7 @@ func TestReduceHPWithoutCastBreakSkipsOnlyTheBreakRoll(t *testing.T) {
 	withBreak.SetResourceValues(Resources{MaxHP: 500, CurrentHP: 500, MaxCP: 200, CurrentCP: 30})
 	withBreak.SetRollSource(zeroRoll)
 	breakSpy := &spyCastController{casting: true, magic: true}
-	withBreak.SetCastController(breakSpy)
+	withBreak.setCastController(breakSpy)
 
 	withBreak.ReduceHP(50, attacker, modelskill.Definition{})
 
@@ -139,7 +139,7 @@ func TestReduceHPWithoutCastBreakSkipsOnlyTheBreakRoll(t *testing.T) {
 	noBreak.SetResourceValues(Resources{MaxHP: 500, CurrentHP: 500, MaxCP: 200, CurrentCP: 30})
 	noBreak.SetRollSource(zeroRoll)
 	noBreakSpy := &spyCastController{casting: true, magic: true}
-	noBreak.SetCastController(noBreakSpy)
+	noBreak.setCastController(noBreakSpy)
 
 	noBreak.ReduceHPWithoutCastBreak(50, attacker, modelskill.Definition{})
 
@@ -171,7 +171,7 @@ func TestTakeDamageForwardsDamageToCastController(t *testing.T) {
 	c.SetHP(100)
 	c.SetRollSource(zeroRoll)
 	spy := &spyCastController{casting: true, magic: false}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.TakeDamage(15, nil)
 	if len(spy.damageCalls) != 0 {
@@ -196,7 +196,7 @@ func TestTakeDamageForwardsZeroDamageToCastController(t *testing.T) {
 	c.SetHP(100)
 	c.SetRollSource(zeroRoll)
 	spy := &spyCastController{casting: true, magic: false}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.BreakCastOnDamage(0)
 
@@ -211,7 +211,7 @@ func TestTakeDamageForwardsZeroDamageToCastController(t *testing.T) {
 func TestCharacterInterruptCastDelegatesToController(t *testing.T) {
 	c := liveCharacter(1, combatTemplate(), combatItems())
 	spy := &spyCastController{}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	c.InterruptCast()
 	if spy.interruptCalls != 1 {
@@ -244,7 +244,7 @@ func TestCharacterDieStopsInFlightCast(t *testing.T) {
 	c := liveCharacter(1, combatTemplate(), combatItems())
 	c.SetHP(1)
 	spy := &spyCastController{casting: true}
-	c.SetCastController(spy)
+	c.setCastController(spy)
 
 	if !c.Die(nil) {
 		t.Fatal("Die() = false on a live character, want true")

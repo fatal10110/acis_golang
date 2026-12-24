@@ -9,13 +9,11 @@ import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
-	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 	modelitem "github.com/fatal10110/acis_golang/shared/model/item"
-	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -826,7 +824,6 @@ func (noKnownCreatures) ForEachKnownCreatureInRadius(skilltarget.Actor, int, fun
 func newUseCaster(t *testing.T) *player.Character {
 	t.Helper()
 	ch := newPlayer(1, nil)
-	goLive(t, ch)
 	return ch
 }
 
@@ -1202,20 +1199,10 @@ func definitions(defs ...modelskill.Definition) *modelskill.Table {
 func newPlayer(id int32, templates []*modelitem.Template, items ...*modelitem.Instance) *player.Character {
 	ch := &player.Character{ID: id}
 	ch.SetResourceValues(player.Resources{MaxHP: 100, CurrentHP: 100, MaxMP: 100, CurrentMP: 100})
-	ch.AttachRuntime(&player.Template{}, restoredInventory(id, modelitem.NewTable(templates), items))
+	playertest.Assemble(ch, func(a *player.Assembly) {
+		a.Inventory = restoredInventory(id, modelitem.NewTable(templates), items)
+	})
 	return ch
-}
-
-// goLive gives ch a creature runtime on an idle queue, which its timed
-// state (the short-buff HUD countdown) is scheduled on.
-func goLive(t *testing.T, ch *player.Character) {
-	t.Helper()
-	live, err := creature.NewLive(location.Location{}, 100, openGeo{}, ch)
-	if err != nil {
-		t.Fatal(err)
-	}
-	live.SetQueue(sim.NewInline(time.Unix(0, 0)).NewQueue("test"))
-	ch.Attach(live, nil)
 }
 
 // newServitor returns a live servitor charging ss beast soulshots and sps
@@ -1227,30 +1214,6 @@ func newServitor(t *testing.T, id int32, ss, sps int) *summon.Actor {
 		t.Fatal(err)
 	}
 	return s
-}
-
-// openGeo is a move.Geo with no walls, needed only because creature.NewLive
-// requires one.
-type openGeo struct{}
-
-func (openGeo) CanMove(int, int, int, int, int, int) bool { return true }
-
-func (openGeo) Height(_, _, z int) int16 { return int16(z) }
-
-func (openGeo) FindPath(location.Location, location.Location) ([]location.Location, bool) {
-	return nil, false
-}
-
-func (openGeo) Walkable(int, int, int) bool { return true }
-
-func (openGeo) CanFly(int, int, int, float64, int, int, int) bool { return true }
-
-func (openGeo) ValidFlyLocation(_, _, _ int, _ float64, tx, ty, tz int) location.Location {
-	return location.Location{X: tx, Y: ty, Z: tz}
-}
-
-func (openGeo) ValidLocation(_, _, _, tx, ty, tz int) location.Location {
-	return location.Location{X: tx, Y: ty, Z: tz}
 }
 
 // restoredInventory returns a player inventory holding items, restored

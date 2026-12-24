@@ -158,9 +158,12 @@ delete the fake and call the real type.
 
 ## Actor construction in core tests
 
-Tier-2 tests construct `&player.Character{ID: N}` directly and rely on zero-value safety, adding
-`creature.NewLive(loc, heading, geoStub, ch)` + `ch.Live = live` only when live-actor behavior is
-exercised (see `persistenceTestGeo` in `internal/gameserver/skill/persistence_test.go`). Behavior
+Tier-2 tests construct `&player.Character{ID: N}` directly and rely on zero-value safety: a bare
+character is what a stored row is. A test that exercises the live character makes it one through
+`playertest.Assemble` (`internal/testsupport/playertest`), which runs the production step,
+`Character.Assemble`, over explicit fakes the test replaces as it needs; do not wire a collaborator
+into the character any other way. Older tests that only need a runtime still add
+`creature.NewLive(loc, heading, geoStub, ch)` + `ch.Live = live`; do not add more. Behavior
 suites never hand-build actors — they enter the world through packets and use `gameservertest`
 handles. Apply the Rule of Three before extracting any new shared builder.
 

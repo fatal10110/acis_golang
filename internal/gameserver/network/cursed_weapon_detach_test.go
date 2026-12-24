@@ -11,11 +11,13 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/sql/sqltest"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/entity"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
+	"github.com/fatal10110/acis_golang/internal/testsupport/playertest"
 )
 
 // TestCursedWeaponEndBehindLogoutDeletesStoredWeapon: a weapon whose end
@@ -56,14 +58,15 @@ func TestCursedWeaponEndBehindLogoutDeletesStoredWeapon(t *testing.T) {
 	// The holder's queue runs only when the test drives it, so the order
 	// of the logout and the release is the order they were posted in.
 	loop := sim.NewInline(time.Unix(0, 0))
-	holder.Character.Live.SetQueue(loop.NewQueue("holder"))
 	tmpl, ok := testTemplates(t).Get(0)
 	if !ok {
 		t.Fatal("missing test class template")
 	}
 	id := holder.ObjectID()
 	inv := itemcontainer.NewPlayerInventoryWithDelivery(id, link.itemTemplates, nil, link.itemPersister(id))
-	holder.Character.AttachRuntime(tmpl, inv)
+	playertest.Assemble(holder.Character, func(a *player.Assembly) {
+		a.Template, a.Inventory, a.Queue = tmpl, inv, loop.NewQueue("holder")
+	})
 	inv.AddNew(weaponID, 1, weaponObjectID)
 	if _, ok := link.cursed.Activate(weaponID, cursedweapon.Holder{ObjectID: id, Karma: 100, PKKills: 3}, func(int) int { return 0 }); !ok {
 		t.Fatal("Activate refused the weapon")

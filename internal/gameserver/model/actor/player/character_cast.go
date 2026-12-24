@@ -22,9 +22,8 @@ type CastController interface {
 	CanAbortCast() bool
 }
 
-// SetCastController wires c's live cast controller, called once by the
-// network layer when it creates one for c.
-func (c *Character) SetCastController(cast CastController) {
+// setCastController installs c's live cast controller.
+func (c *Character) setCastController(cast CastController) {
 	c.cast.Store(&cast)
 }
 
