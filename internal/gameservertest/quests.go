@@ -9,8 +9,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
@@ -234,7 +234,7 @@ func (o *options) scriptRoots() (app.ScriptSources, script.EventRules, script.Ra
 // castles NPCs belong to with their sieges, the clan halls telling which
 // residence ids name siegable halls, the halls with their sieges, and the
 // clans; a nil one stays unset.
-func (q *questBoot) bindResidences(doors *gamemanager.WorldObjects, castles *castle.Manager, halls *hallmodel.Table, sieges *siege.Engine, live *clanhall.Halls, clans *clan.Table) {
+func (q *questBoot) bindResidences(doors *doors.WorldObjects, castles *castle.Manager, halls *hallmodel.Table, sieges *siege.Engine, live *clanhall.Halls, clans *clan.Table) {
 	if doors != nil {
 		q.env.Doors = doors
 		q.registry.WatchDoors(doors)

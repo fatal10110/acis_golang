@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	gamexml "github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/route"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 )
@@ -43,7 +44,7 @@ func startBoats(lc fx.Lifecycle, fleet *boat.Fleet, log zerolog.Logger) {
 	startTicker(lc, log, fleet.Start)
 }
 
-func startWorldObjects(objs *manager.WorldObjects, log zerolog.Logger) {
+func startWorldObjects(objs *doors.WorldObjects, log zerolog.Logger) {
 	log.Info().Int("doors", len(objs.Doors())).Int("static_objects", len(objs.StaticObjects())).Msg("world objects spawned")
 }
 

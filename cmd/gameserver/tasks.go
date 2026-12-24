@@ -13,6 +13,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
@@ -201,7 +202,7 @@ func startDoorTask(lc fx.Lifecycle, d *task.Door, log zerolog.Logger) {
 
 // startDoorRegen runs damaged doors' regeneration ticks through the world
 // objects that own them.
-func startDoorRegen(lc fx.Lifecycle, r *task.DoorRegen, objs *manager.WorldObjects, log zerolog.Logger) {
+func startDoorRegen(lc fx.Lifecycle, r *task.DoorRegen, objs *doors.WorldObjects, log zerolog.Logger) {
 	startTicker(lc, log, func(log zerolog.Logger) *scheduler.Ticker { return r.Start(objs, log) })
 }
 

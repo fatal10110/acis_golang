@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/loginserver/data/manager"
 
@@ -97,7 +98,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 	crests, cursedState := b.crests, v.CursedWeapons
 	effectEnv, groundItems, clock, playerClock := v.EffectEnv, v.Ground, v.GameClock, v.PlayerClock
 	shadowItems, templates := v.ShadowItems, v.Data.Players
-	var worldObjects *gamemanager.WorldObjects
+	var worldObjects *doors.WorldObjects
 	if len(o.doors) > 0 {
 		worldObjects = v.WorldObjects
 	}
@@ -468,7 +469,7 @@ func (b *bootLink) envSeam() fx.Option {
 // ones the options give, and it is not started: Boot spawns its "on start"
 // entries once the Seven Signs are up.
 func (b *bootLink) npcSeam() fx.Option {
-	return fx.Decorate(func(link *network.GameClientLink, registry *script.Registry, spawner *script.Spawner, env *script.Env, state *world.State, clock *task.GameClock, exec app.Executor, ai *task.AI, decay *task.Decay, castles *castle.Manager, sieges *siege.Engine, objs *gamemanager.WorldObjects, log zerolog.Logger) app.NpcHost {
+	return fx.Decorate(func(link *network.GameClientLink, registry *script.Registry, spawner *script.Spawner, env *script.Env, state *world.State, clock *task.GameClock, exec app.Executor, ai *task.AI, decay *task.Decay, castles *castle.Manager, sieges *siege.Engine, objs *doors.WorldObjects, log zerolog.Logger) app.NpcHost {
 		o := b.o
 		if !(o.handAI || o.productionTickers) {
 			ai = task.NewAI(state, log)

@@ -15,7 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 )
 
 // TestBootStagesAreOrderedByTheirConstructorInputs pins the boot order the
@@ -35,7 +35,7 @@ func TestBootStagesAreOrderedByTheirConstructorInputs(t *testing.T) {
 		{"clans", "crest cache", app.NewClans, reflect.TypeFor[*datacache.Crests]()},
 		{"castles", "clans", app.NewCastles, reflect.TypeFor[*clan.Service]()},
 		{"castles", "the doors their gate upgrades reach", app.NewCastles, reflect.TypeFor[castle.Doors]()},
-		{"castle doors", "world objects", app.NewCastleDoors, reflect.TypeFor[*manager.WorldObjects]()},
+		{"castle doors", "world objects", app.NewCastleDoors, reflect.TypeFor[*doors.WorldObjects]()},
 		{"clan hall functions", "clans", app.NewClanHallFunctions, reflect.TypeFor[*clan.Service]()},
 		{"clan halls", "clan hall functions", app.NewClanHalls, reflect.TypeFor[*clanhall.Functions]()},
 		{"clan halls", "clans", app.NewClanHalls, reflect.TypeFor[*clan.Service]()},

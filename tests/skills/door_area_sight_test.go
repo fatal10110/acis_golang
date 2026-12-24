@@ -7,7 +7,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	gamemanager "github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/staticobject"
@@ -193,7 +193,7 @@ func TestDoorSightStartsAtDoorEyeHeight(t *testing.T) {
 // in a world of its own.
 func spawnDoorOn(t *testing.T, eng *engine.Engine, tmpl *door.Template) *door.Object {
 	t.Helper()
-	doors, err := door.NewTable([]*door.Template{tmpl})
+	doorTable, err := door.NewTable([]*door.Template{tmpl})
 	if err != nil {
 		t.Fatalf("door table: %v", err)
 	}
@@ -206,7 +206,7 @@ func spawnDoorOn(t *testing.T, eng *engine.Engine, tmpl *door.Template) *door.Ob
 		t.Fatalf("door timers: %v", err)
 	}
 	state := world.New()
-	objs, err := gamemanager.NewWorldObjects(doors, statics, &doorIDs{next: 1 << 28}, eng, state, timers, task.NewDoorRegen(nil), network.DoorSinks(state), zerolog.Nop())
+	objs, err := doors.NewWorldObjects(doorTable, statics, &doorIDs{next: 1 << 28}, eng, state, timers, task.NewDoorRegen(nil), network.DoorSinks(state), zerolog.Nop())
 	if err != nil {
 		t.Fatalf("world objects: %v", err)
 	}

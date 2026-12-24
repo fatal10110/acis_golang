@@ -11,8 +11,8 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
-	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
+	"github.com/fatal10110/acis_golang/internal/gameserver/doors"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/questlog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
@@ -98,7 +98,7 @@ func NewScriptSpawner(log zerolog.Logger) *script.Spawner {
 // script reads, the Seven Signs state, the grand boss wait times, the doors
 // scripts open and close, the castles NPCs belong to with their sieges, and
 // the clan halls with the siegable halls' sieges, and the clans.
-func NewScriptEnv(rewards killreward.Config, journals *script.Quests, ids ObjectIDs, spawner *script.Spawner, state *world.State, data *Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay GameplayConfig, doors *manager.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
+func NewScriptEnv(rewards killreward.Config, journals *script.Quests, ids ObjectIDs, spawner *script.Spawner, state *world.State, data *Data, clock *task.GameClock, html *datacache.HTML, sevenSigns *sevensigns.State, gameplay GameplayConfig, doors *doors.WorldObjects, castles *castle.Manager, sieges *siege.Engine, halls *clanhall.Halls, clans *clan.Service, events *script.EventBook, rates *script.RateBook) *script.Env {
 	return &script.Env{
 		Quests:       journals,
 		Rates:        rates,
@@ -164,7 +164,7 @@ func NewScriptRegistry(src ScriptSources, env *script.Env, engine ScriptEngine, 
 // from the game clock, finds the castles and their sieges and the doors,
 // draws from the scripts' random source and reads the wall clock the NPC
 // population runs on.
-func NewMakers(clock *task.GameClock, castles *castle.Manager, sieges *siege.Engine, doors *manager.WorldObjects, log zerolog.Logger) (*script.Makers, error) {
+func NewMakers(clock *task.GameClock, castles *castle.Manager, sieges *siege.Engine, doors *doors.WorldObjects, log zerolog.Logger) (*script.Makers, error) {
 	makers, err := catalog.MakerCatalog()
 	if err != nil {
 		return nil, err
