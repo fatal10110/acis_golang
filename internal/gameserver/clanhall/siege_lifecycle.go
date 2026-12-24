@@ -45,13 +45,13 @@ func addMonths(y int, m time.Month, d, n int) (int, time.Month, int) {
 	return first.Year(), first.Month(), min(d, last)
 }
 
-// decide runs step deciding under the halls' mu, then runs the world
-// effects it decided with no lock held.
-func (hs *Halls) decide(step func(fx *sim.Effects)) {
+// decide runs step deciding under mu, then runs the world effects it
+// decided with no lock held but the one its own step runs under (stepMu).
+func (ss *sieges) decide(step func(fx *sim.Effects)) {
 	var fx sim.Effects
-	hs.mu.Lock()
+	ss.mu.Lock()
 	step(&fx)
-	hs.mu.Unlock()
+	ss.mu.Unlock()
 	fx.Run()
 }
 
@@ -59,8 +59,8 @@ func (hs *Halls) decide(step func(fx *sim.Effects)) {
 // script's override when it has one, else the base step. A step whose due
 // reports false as its turn comes does not run.
 func (s *HallSiege) runStep(due func() bool, override func(SiegeScript) func(SiegeBase), base func(SiegeBase)) {
-	s.hs.stepMu.Lock()
-	defer s.hs.stepMu.Unlock()
+	s.ss.stepMu.Lock()
+	defer s.ss.stepMu.Unlock()
 	if due != nil && !due() {
 		return
 	}
@@ -100,47 +100,45 @@ func (s *HallSiege) endStep(due func() bool) {
 	s.runStep(func() bool {
 		if !s.InProgress() {
 			s.SetMissionAccomplished(false)
-			s.hs.log.Debug().Int32("hall_id", s.h.id()).Msg("clanhall: siege end dropped, the siege is not fought")
+			s.ss.log.Debug().Int32("hall_id", s.st.id()).Msg("clanhall: siege end dropped, the siege is not fought")
 			return false
 		}
 		return due == nil || due()
 	}, func(sc SiegeScript) func(SiegeBase) { return sc.End }, SiegeBase.End)
 }
 
-// setSiege runs f, a change of the sieges' state, under siegeMu. The halls'
-// mu is held too: every change of a hall siege holds both, so a read holds
-// either.
-func (hs *Halls) setSiege(f func()) {
-	hs.siegeMu.Lock()
-	defer hs.siegeMu.Unlock()
+// setSiege runs f, a change of the sieges' state, under stateMu. mu is held
+// too: every change of a hall siege holds both, so a read holds either.
+func (ss *sieges) setSiege(f func()) {
+	ss.stateMu.Lock()
+	defer ss.stateMu.Unlock()
 	f()
 }
 
-// armLocked arms fire after d as h's only step: the step armed before it
+// armLocked arms fire after d as st's only step: the step armed before it
 // is stopped, and fire is handed the check that it is still the step armed
 // last, which drops it once another step is armed or the task cancelled
 // while its expiry was under way (#4693).
-func (hs *Halls) armLocked(h *hall, d time.Duration, fire func(due func() bool)) {
-	st := h.siege
+func (ss *sieges) armLocked(st *hallSiege, d time.Duration, fire func(due func() bool)) {
 	var gen uint64
-	hs.setSiege(func() {
+	ss.setSiege(func() {
 		stopTaskLocked(st)
 		gen = st.gen
 	})
 	due := func() bool {
-		hs.siegeMu.Lock()
-		defer hs.siegeMu.Unlock()
+		ss.stateMu.Lock()
+		defer ss.stateMu.Unlock()
 		return st.gen == gen
 	}
 	var t *sim.Timer
-	if hs.queue != nil {
-		t = hs.queue.After(max(d, 0), func() { fire(due) })
+	if ss.queue != nil {
+		t = ss.queue.After(max(d, 0), func() { fire(due) })
 	}
-	hs.setSiege(func() { st.task, st.armed = t, true })
+	ss.setSiege(func() { st.task, st.armed = t, true })
 }
 
 // stopTaskLocked stops st's step armed last and drops its expiry if under
-// way. siegeMu is held.
+// way. stateMu is held.
 func stopTaskLocked(st *hallSiege) {
 	if st.task != nil {
 		st.task.Stop()
@@ -149,25 +147,25 @@ func stopTaskLocked(st *hallSiege) {
 	st.gen++
 }
 
-// armPrepareLocked arms h's registrations' close an hour before its siege
+// armPrepareLocked arms st's registrations' close an hour before its siege
 // date, the siege then starting at that date.
-func (hs *Halls) armPrepareLocked(h *hall) {
-	next := h.siege.next
-	s := &HallSiege{hs: hs, h: h}
-	hs.armLocked(h, hs.siegeDelay(next-registrationCloseMs), func(due func() bool) {
-		s.prepareStep(due, time.Duration(s.Date()-hs.Now())*time.Millisecond)
+func (ss *sieges) armPrepareLocked(st *hallSiege) {
+	next := st.next
+	s := &HallSiege{ss: ss, st: st}
+	ss.armLocked(st, ss.siegeDelay(next-registrationCloseMs), func(due func() bool) {
+		s.prepareStep(due, time.Duration(s.Date()-ss.now())*time.Millisecond)
 	})
-	hs.log.Info().Int32("hall_id", h.id()).Time("date", time.UnixMilli(next)).Msg("clanhall: siege scheduled")
+	ss.log.Info().Int32("hall_id", st.id()).Time("date", time.UnixMilli(next)).Msg("clanhall: siege scheduled")
 }
 
-// armEndLocked arms the end of h's siege after d.
-func (hs *Halls) armEndLocked(h *hall, d time.Duration) {
-	hs.armLocked(h, d, (&HallSiege{hs: hs, h: h}).endStep)
+// armEndLocked arms the end of st's siege after d.
+func (ss *sieges) armEndLocked(st *hallSiege, d time.Duration) {
+	ss.armLocked(st, d, (&HallSiege{ss: ss, st: st}).endStep)
 }
 
-// armStartLocked arms the start of h's siege after d.
-func (hs *Halls) armStartLocked(h *hall, d time.Duration) {
-	hs.armLocked(h, d, (&HallSiege{hs: hs, h: h}).startStep)
+// armStartLocked arms the start of st's siege after d.
+func (ss *sieges) armStartLocked(st *hallSiege, d time.Duration) {
+	ss.armLocked(st, d, (&HallSiege{ss: ss, st: st}).startStep)
 }
 
 // Instant closes the registrations now and starts the siege at once,
@@ -193,72 +191,73 @@ func (s *HallSiege) End() bool {
 
 // CancelTask stops the step armed last, its expiry dropped if under way.
 func (s *HallSiege) CancelTask() {
-	s.hs.siegeMu.Lock()
-	defer s.hs.siegeMu.Unlock()
-	stopTaskLocked(s.h.siege)
+	s.ss.stateMu.Lock()
+	defer s.ss.stateMu.Unlock()
+	stopTaskLocked(s.st)
 }
 
 func (s *HallSiege) script() *SiegeScript {
-	s.hs.siegeMu.Lock()
-	defer s.hs.siegeMu.Unlock()
-	return s.h.siege.script
+	s.ss.stateMu.Lock()
+	defer s.ss.stateMu.Unlock()
+	return s.st.script
 }
 
-// prepareLocked closes h's registrations: an owner that is a clan joins the
+// prepareLocked closes st's registrations: an owner that is a clan joins the
 // attackers and the hall is remembered as owned, the hall is freed, the
 // players of every clan are thrown out of its grounds, everyone is told and
-// the siege starts after delay.
-func (hs *Halls) prepareLocked(h *hall, fx *sim.Effects, delay time.Duration) {
-	st := h.siege
-	owned := h.ownerID > 0
-	_, ownerIsClan := hs.clans.Get(h.ownerID)
-	hs.setSiege(func() {
+// the siege starts after delay. o is held for the whole step, so no other
+// change of the owner slips in, and nobody reads the hall freed with its
+// registrations still open.
+func (ss *sieges) prepareLocked(st *hallSiege, o hallOwner, fx *sim.Effects, delay time.Duration) {
+	owner := o.OwnerID()
+	owned := owner > 0
+	_, ownerIsClan := ss.clans.Get(owner)
+	ss.setSiege(func() {
 		st.previouslyOwned = owned
-		if owned && ownerIsClan && !slices.Contains(st.attackers, h.ownerID) {
-			st.attackers = append(st.attackers, h.ownerID)
-			hs.saveAttackersLocked(h)
+		if owned && ownerIsClan && !slices.Contains(st.attackers, owner) {
+			st.attackers = append(st.attackers, owner)
+			ss.saveAttackersLocked(st)
 		}
 	})
-	hs.freeLocked(h)
-	hs.banishLocked(h, fx, 0)
-	hs.setSiege(func() { st.status = siege.StatusRegistrationOver })
-	hs.armStartLocked(h, delay)
-	hs.announceLocked(fx, siege.Message{ID: siege.MsgRegistrationTermEnded, CastleID: int(h.id())})
+	o.Free()
+	ss.banishLocked(st, fx, 0)
+	ss.setSiege(func() { st.status = siege.StatusRegistrationOver })
+	ss.armStartLocked(st, delay)
+	ss.announceLocked(fx, siege.Message{ID: siege.MsgRegistrationTermEnded, CastleID: int(st.id())})
 }
 
-// startLocked starts h's siege. With no attacker, and the hall not the
+// startLocked starts st's siege. With no attacker, and the hall not the
 // Fortress of Resistance, it is called off instead: the next date is set,
 // the registrations open again and everyone is told. Otherwise the hall's
 // doors stand again, everyone is thrown out of its grounds, its battlefield
 // turns on, the attackers' members in the world take the attacker state,
 // the siege is under way, the script spawns its NPCs and the siege ends
 // once its length has passed.
-func (hs *Halls) startLocked(h *hall, fx *sim.Effects) {
-	st := h.siege
-	id := h.id()
+func (ss *sieges) startLocked(st *hallSiege, fx *sim.Effects) {
+	id := st.id()
 	if len(st.attackers) == 0 && id != FortressOfResistance {
-		hs.updateNextSiegeLocked(h)
-		hs.armPrepareLocked(h)
-		hs.setSiege(func() { st.status = siege.StatusRegistrationOpened })
-		hs.announceLocked(fx, siege.Message{ID: siege.MsgSiegeCanceledNoInterest, CastleID: int(id)})
+		ss.withOwner(id, func(o hallOwner) { ss.updateNextSiegeLocked(st, o) })
+		ss.armPrepareLocked(st)
+		ss.setSiege(func() { st.status = siege.StatusRegistrationOpened })
+		ss.announceLocked(fx, siege.Message{ID: siege.MsgSiegeCanceledNoInterest, CastleID: int(id)})
 		return
 	}
-	s := &HallSiege{hs: hs, h: h}
-	hs.respawnDoorsLocked(h, fx)
-	hs.banishLocked(h, fx, -1)
+	s := &HallSiege{ss: ss, st: st}
+	ss.respawnDoorsLocked(st, fx)
+	ss.banishLocked(st, fx, -1)
 	fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { f.SetActive(true) }) })
-	if n := hs.siegeNotify; n != nil {
-		attackers := hs.resolveClans(st.attackers)
+	if n := ss.notify; n != nil {
+		attackers := ss.resolveClans(st.attackers)
 		fx.Add(func() { n.SetSiegeState(attackers, siege.StateAttacker) })
 	}
-	hs.setSiege(func() { st.status = siege.StatusInProgress })
+	ss.setSiege(func() { st.status = siege.StatusInProgress })
 	if sc := st.script; sc.SpawnNPCs != nil {
 		fx.Add(sc.SpawnNPCs)
 	}
-	hs.armEndLocked(h, time.Duration(h.data.SiegeLength)*time.Millisecond)
+	ss.armEndLocked(st, time.Duration(st.data.SiegeLength)*time.Millisecond)
 }
 
-// endLocked ends h's siege, winnerID being the clan the script names. A won
+// endLocked ends st's siege, winnerID being the clan the script names. A won
 // siege gives the hall to the winner, if still a clan, and tells everyone;
 // otherwise everyone is told of a draw. Everyone is told the siege is over,
 // the battlefield turns off, the next date is set, the hall's doors stand
@@ -266,40 +265,39 @@ func (hs *Halls) startLocked(h *hall, fx *sim.Effects) {
 // grounds, each attacker loses its headquarters and its members in the
 // world their siege state, the players still on the battlefield are
 // flagged, the attackers are dropped, the registrations open again for the
-// next siege and the script takes its NPCs away.
-func (hs *Halls) endLocked(h *hall, fx *sim.Effects, winnerID int32) {
-	st := h.siege
-	id := h.id()
-	s := &HallSiege{hs: hs, h: h}
-	winner, isClan := hs.clans.Get(winnerID)
+// next siege and the script takes its NPCs away. o is held for the whole
+// step, so nobody reads the new owner with the siege still fought.
+func (ss *sieges) endLocked(st *hallSiege, o hallOwner, fx *sim.Effects, winnerID int32) {
+	id := st.id()
+	s := &HallSiege{ss: ss, st: st}
+	winner, isClan := ss.clans.Get(winnerID)
 	if st.accomplished && winnerID != 0 && isClan {
-		hs.setOwnerLocked(h, winner)
-		hs.announceLocked(fx, siege.Message{ID: MsgClanDefeated, Text: winner.Name(), CastleID: int(id)})
+		o.Set(winner)
+		ss.announceLocked(fx, siege.Message{ID: MsgClanDefeated, Text: winner.Name(), CastleID: int(id)})
 	} else {
-		hs.announceLocked(fx, siege.Message{ID: siege.MsgSiegeDraw, CastleID: int(id)})
+		ss.announceLocked(fx, siege.Message{ID: siege.MsgSiegeDraw, CastleID: int(id)})
 	}
-	hs.announceLocked(fx, siege.Message{ID: MsgSiegeFinished, CastleID: int(id)})
-	hs.setSiege(func() { st.accomplished = false })
+	ss.announceLocked(fx, siege.Message{ID: MsgSiegeFinished, CastleID: int(id)})
+	ss.setSiege(func() { st.accomplished = false })
 	fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { f.SetActive(false) }) })
-	hs.updateNextSiegeLocked(h)
-	hs.respawnDoorsLocked(h, fx)
-	hs.banishLocked(h, fx, h.ownerID)
-	hs.releaseAttackersLocked(h, fx)
-	hs.armPrepareLocked(h)
-	hs.setSiege(func() { st.status = siege.StatusRegistrationOpened })
+	ss.updateNextSiegeLocked(st, o)
+	ss.respawnDoorsLocked(st, fx)
+	ss.banishLocked(st, fx, o.OwnerID())
+	ss.releaseAttackersLocked(st, fx, o.OwnerID())
+	ss.armPrepareLocked(st)
+	ss.setSiege(func() { st.status = siege.StatusRegistrationOpened })
 	if sc := st.script; sc.UnspawnNPCs != nil {
 		fx.Add(sc.UnspawnNPCs)
 	}
 }
 
-// releaseAttackersLocked lets h's attackers go: each loses its
+// releaseAttackersLocked lets st's attackers go: each loses its
 // headquarters and its members in the world their siege state, the players
 // still on the battlefield are flagged and the attackers are dropped.
-func (hs *Halls) releaseAttackersLocked(h *hall, fx *sim.Effects) {
-	st := h.siege
-	s := &HallSiege{hs: hs, h: h}
-	n := hs.siegeNotify
-	for _, cl := range hs.resolveClans(st.attackers) {
+func (ss *sieges) releaseAttackersLocked(st *hallSiege, fx *sim.Effects, ownerID int32) {
+	s := &HallSiege{ss: ss, st: st}
+	n := ss.notify
+	for _, cl := range ss.resolveClans(st.attackers) {
 		fx.Add(func() {
 			cl.DropHeadquarters()
 			if n != nil {
@@ -308,65 +306,66 @@ func (hs *Halls) releaseAttackersLocked(h *hall, fx *sim.Effects) {
 		})
 	}
 	if n != nil {
-		id, owner := h.id(), h.ownerID
-		fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { n.FlagPvP(f, id, owner) }) })
+		id := st.id()
+		fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { n.FlagPvP(f, id, ownerID) }) })
 	}
-	hs.setSiege(func() {
+	ss.setSiege(func() {
 		st.attackers = nil
-		hs.saveAttackersLocked(h)
+		ss.saveAttackersLocked(st)
 	})
 }
 
-// updateNextSiegeLocked sets h's next siege date from now and stores the
+// updateNextSiegeLocked sets st's next siege date from now and stores the
 // hall's row.
-func (hs *Halls) updateNextSiegeLocked(h *hall) {
-	next := NextSiegeDate(sim.ClockNow(hs.queue), h.data.ScheduleConfig).UnixMilli()
-	hs.setSiege(func() { h.siege.next = next })
-	hs.updateLocked(h)
+func (ss *sieges) updateNextSiegeLocked(st *hallSiege, o hallOwner) {
+	next := NextSiegeDate(sim.ClockNow(ss.queue), st.data.ScheduleConfig).UnixMilli()
+	ss.setSiege(func() { st.next = next })
+	o.Store()
 }
 
-// banishLocked throws every player not of clan clanID out of h's grounds,
+// banishLocked throws every player not of clan clanID out of st's grounds,
 // everyone for -1.
-func (hs *Halls) banishLocked(h *hall, fx *sim.Effects, clanID int32) {
-	if g := hs.grounds; g != nil {
-		id := h.id()
+func (ss *sieges) banishLocked(st *hallSiege, fx *sim.Effects, clanID int32) {
+	if g := ss.grounds; g != nil {
+		id := st.id()
 		fx.Add(func() { g.BanishForeigners(id, clanID) })
 	}
 }
 
-// respawnDoorsLocked stands h's doors again at full HP, closed.
-func (hs *Halls) respawnDoorsLocked(h *hall, fx *sim.Effects) {
-	if n := hs.siegeNotify; n != nil && len(h.data.Gates) > 0 {
-		gates := h.data.Gates
+// respawnDoorsLocked stands st's doors again at full HP, closed.
+func (ss *sieges) respawnDoorsLocked(st *hallSiege, fx *sim.Effects) {
+	if n := ss.notify; n != nil && len(st.data.Gates) > 0 {
+		gates := st.data.Gates
 		fx.Add(func() { n.RespawnDoors(gates, false) })
 	}
 }
 
 // announceLocked tells every player in the world m.
-func (hs *Halls) announceLocked(fx *sim.Effects, m siege.Message) {
-	if n := hs.siegeNotify; n != nil {
+func (ss *sieges) announceLocked(fx *sim.Effects, m siege.Message) {
+	if n := ss.notify; n != nil {
 		fx.Add(func() { n.Announce(m) })
 	}
 }
 
 // resolveClans resolves ids to the clans still existing, in order.
-func (hs *Halls) resolveClans(ids []int32) []*clan.Clan {
+func (ss *sieges) resolveClans(ids []int32) []*clan.Clan {
 	out := make([]*clan.Clan, 0, len(ids))
 	for _, id := range ids {
-		if cl, ok := hs.clans.Get(id); ok {
+		if cl, ok := ss.clans.Get(id); ok {
 			out = append(out, cl)
 		}
 	}
 	return out
 }
 
-// restoreSiegeDateLocked sets h's next siege date from next, its stored
-// row's, at boot: a date already passed is set anew from now and the row
-// stored.
-func (hs *Halls) restoreSiegeDateLocked(h *hall, next int64) {
-	if next-hs.nowLocked() < 0 {
-		hs.updateNextSiegeLocked(h)
+// restoreDateLocked sets the next siege date of o's hall hallID from next,
+// its stored row's, at boot: a date already passed is set anew from now and
+// the row stored.
+func (ss *sieges) restoreDateLocked(hallID int32, next int64, o hallOwner) {
+	st := ss.byID[hallID]
+	if next-ss.nowLocked() < 0 {
+		ss.updateNextSiegeLocked(st, o)
 		return
 	}
-	hs.setSiege(func() { h.siege.next = next })
+	ss.setSiege(func() { st.next = next })
 }

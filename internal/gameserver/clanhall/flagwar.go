@@ -46,16 +46,16 @@ type FlagWarClan struct {
 // exist. Each clan's members are every member row stored for that clan,
 // whichever hall it names.
 func (s *HallSiege) FlagWarClans() []FlagWarClan {
-	hs := s.hs
-	hs.siegeMu.Lock()
-	rows := hs.flagWar
-	hs.siegeMu.Unlock()
+	ss := s.ss
+	ss.stateMu.Lock()
+	rows := ss.flagWar
+	ss.stateMu.Unlock()
 	var out []FlagWarClan
 	for _, r := range rows.Clans {
-		if r.HallID != s.h.id() {
+		if r.HallID != s.st.id() {
 			continue
 		}
-		if _, ok := hs.clans.Get(r.ClanID); !ok {
+		if _, ok := ss.clans.Get(r.ClanID); !ok {
 			continue
 		}
 		c := FlagWarClan{ClanID: r.ClanID, Flag: r.Flag, NPC: r.NPC}
@@ -72,11 +72,11 @@ func (s *HallSiege) FlagWarClans() []FlagWarClan {
 // FlagWarOwnerNPC returns the first stored owner NPC row of the hall: the
 // clan it was saved for and its NPC; ok is false when there is none.
 func (s *HallSiege) FlagWarOwnerNPC() (clanID, npcID int32, ok bool) {
-	hs := s.hs
-	hs.siegeMu.Lock()
-	rows := hs.flagWar.OwnerNPCs
-	hs.siegeMu.Unlock()
-	i := slices.IndexFunc(rows, func(r FlagWarOwnerNPCRow) bool { return r.HallID == s.h.id() })
+	ss := s.ss
+	ss.stateMu.Lock()
+	rows := ss.flagWar.OwnerNPCs
+	ss.stateMu.Unlock()
+	i := slices.IndexFunc(rows, func(r FlagWarOwnerNPCRow) bool { return r.HallID == s.st.id() })
 	if i < 0 {
 		return 0, 0, false
 	}
@@ -88,13 +88,13 @@ func (s *HallSiege) FlagWarOwnerNPC() (clanID, npcID int32, ok bool) {
 // its rows of all of them, so it must not overtake a held insert of another
 // hall's.
 func (s *HallSiege) writeFlagWar(what string, fn func(context.Context, SiegeStore) error) {
-	s.hs.writeSiegeOn(what, BanditStronghold, s.h.id(), fn)
+	s.ss.writeOn(what, BanditStronghold, s.st.id(), fn)
 }
 
 // StoreFlagWarClan stores clanID as registered on the hall's flag war
 // under flag, with no NPC picked.
 func (s *HallSiege) StoreFlagWarClan(clanID, flag int32) {
-	row := FlagWarClanRow{HallID: s.h.id(), Flag: flag, ClanID: clanID}
+	row := FlagWarClanRow{HallID: s.st.id(), Flag: flag, ClanID: clanID}
 	s.writeFlagWar("store flag war clan", func(ctx context.Context, st SiegeStore) error {
 		return st.InsertFlagWarClan(ctx, row)
 	})
@@ -111,7 +111,7 @@ func (s *HallSiege) StoreFlagWarNPC(clanID, npcID int32) {
 // StoreFlagWarMember stores the player objectID as registered for clanID
 // on the hall's flag war.
 func (s *HallSiege) StoreFlagWarMember(clanID, objectID int32) {
-	row := FlagWarMemberRow{HallID: s.h.id(), ClanID: clanID, ObjectID: objectID}
+	row := FlagWarMemberRow{HallID: s.st.id(), ClanID: clanID, ObjectID: objectID}
 	s.writeFlagWar("store flag war member", func(ctx context.Context, st SiegeStore) error {
 		return st.InsertFlagWarMember(ctx, row)
 	})
@@ -120,7 +120,7 @@ func (s *HallSiege) StoreFlagWarMember(clanID, objectID int32) {
 // StoreFlagWarOwnerNPC stores npcID as the NPC the hall's owner clanID
 // fights with.
 func (s *HallSiege) StoreFlagWarOwnerNPC(clanID, npcID int32) {
-	row := FlagWarOwnerNPCRow{HallID: s.h.id(), NPCID: npcID, ClanID: clanID}
+	row := FlagWarOwnerNPCRow{HallID: s.st.id(), NPCID: npcID, ClanID: clanID}
 	s.writeFlagWar("store flag war owner npc", func(ctx context.Context, st SiegeStore) error {
 		return st.InsertFlagWarOwnerNPC(ctx, row)
 	})
@@ -129,7 +129,7 @@ func (s *HallSiege) StoreFlagWarOwnerNPC(clanID, npcID int32) {
 // DeleteFlagWarOwnerNPC deletes the stored owner NPC rows whose clan id is
 // the hall's id.
 func (s *HallSiege) DeleteFlagWarOwnerNPC() {
-	id := s.h.id()
+	id := s.st.id()
 	s.writeFlagWar("delete flag war owner npc", func(ctx context.Context, st SiegeStore) error {
 		return st.DeleteFlagWarOwnerNPCs(ctx, id)
 	})
@@ -137,7 +137,7 @@ func (s *HallSiege) DeleteFlagWarOwnerNPC() {
 
 // ClearFlagWar deletes the hall's stored flag war clans and members.
 func (s *HallSiege) ClearFlagWar() {
-	id := s.h.id()
+	id := s.st.id()
 	s.writeFlagWar("clear flag war", func(ctx context.Context, st SiegeStore) error {
 		return st.ClearFlagWar(ctx, id)
 	})
