@@ -49,7 +49,7 @@ func disableDoor(cast Cast, d *door.Object, skillType modelskill.SkillType, bsps
 	}
 	succeeded, ok := doorLands(cast.Caster, d, cast.Skill, bsps, formulas.ShieldFailed)
 	if ok && !succeeded && player {
-		appendResisted(cast.resisted, d, cast.Skill, level, false)
+		cast.record(resistedReport(d, cast.Skill, level, false))
 	}
 }
 
@@ -61,7 +61,6 @@ func continuousOnDoor(cast Cast, d *door.Object, def modelskill.Definition, bsps
 		return
 	}
 	if succeeded, ok := doorLands(cast.Caster, d, def, bsps, formulas.ShieldFailed); !ok || !succeeded {
-		result.AttackFailed++
 		result.record(AttackFailedMessage{})
 	}
 }
@@ -80,7 +79,6 @@ func manaDamageDoor(cast Cast, d *door.Object, result *Result) {
 		return
 	}
 	if !in.Affected {
-		result.ManaDamageMissed++
 		result.record(ManaDamageMissedMessage{})
 		return
 	}
@@ -96,7 +94,6 @@ func manaDamageDoor(cast Cast, d *door.Object, result *Result) {
 		mp = 0
 	}
 	if _, player := asPlayer(cast.Caster); player {
-		result.OpponentMPReduced = append(result.OpponentMPReduced, commons.TruncInt32Sat(mp))
 		result.record(OpponentMPReducedMessage{MP: commons.TruncInt32Sat(mp)})
 	}
 }

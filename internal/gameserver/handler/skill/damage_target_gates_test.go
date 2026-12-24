@@ -60,8 +60,8 @@ func TestPdamSparesPlayablesForFearSparingSkills(t *testing.T) {
 			if !tc.wantHit && len(target.lethalOutcomes) != 0 {
 				t.Fatalf("lethal outcomes = %v, want none on an untouched target", target.lethalOutcomes)
 			}
-			if len(result.Dodges) != tc.wantDodg {
-				t.Fatalf("dodges = %d, want %d", len(result.Dodges), tc.wantDodg)
+			if len(messagesOf[Dodge](result)) != tc.wantDodg {
+				t.Fatalf("dodges = %d, want %d", len(messagesOf[Dodge](result)), tc.wantDodg)
 			}
 		})
 	}

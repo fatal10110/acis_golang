@@ -33,8 +33,8 @@ func (a *AIController) CallSkill(target attackable.Combatant, ref modelskill.Ref
 	a.Caster.BroadcastSkillUse(target.ObjectID(), tx, ty, tz, int32(def.ID), int32(def.Level), def.HitTime, 0)
 	handlers := a.Effects
 	if a.OnHitResult != nil && handlers.Sink == nil {
-		handlers.Sink = func(message any) {
-			a.OnHitResult(EffectResult{Messages: []any{message}})
+		handlers.Sink = func(message handlerskill.Message) {
+			a.OnHitResult(EffectResult{Messages: []handlerskill.Message{message}})
 		}
 	}
 	result := CallSkill(handlers, caster, actor, *def)

@@ -171,9 +171,9 @@ func ApplyCubicHeal(power float32, target Target) (healed bool) {
 // cast-participant surface a skill handler acts on, so a target that isn't
 // actor-shaped is dropped here instead of reaching the handlers as a value
 // none of their assertions can match.
-// The returned EffectResult carries AttackFailed (and any other handler
-// outcome) back to the caller: a failed offensive continuous roll must
-// still reach the owner as ATTACK_FAILED, not be dropped silently.
+// The returned EffectResult carries every handler message back to the
+// caller: a failed offensive continuous roll must still reach the owner as
+// ATTACK_FAILED, not be dropped silently.
 // The skill goes through the registry's cubic dispatch (UseCubic) with
 // mAtk, the cubic's own M.Atk fixed when it was granted: its landing rolls
 // and damage come from the cubic, and it never spends the owner's
@@ -192,19 +192,5 @@ func ApplyCubicEffect(skills *handlerskill.Registry, caster handlerskill.Creatur
 	if !ok {
 		return EffectResult{}
 	}
-	return EffectResult{
-		Handled:           true,
-		Messages:          result.Messages,
-		AttackFailed:      result.AttackFailed,
-		Counterattacks:    result.Counterattacks,
-		Lethals:           result.Lethals,
-		Dodges:            result.Dodges,
-		Resisted:          result.Resisted,
-		MagicResists:      result.MagicResists,
-		ManaDamageMissed:  result.ManaDamageMissed,
-		ManaDrains:        result.ManaDrains,
-		OpponentMPReduced: result.OpponentMPReduced,
-		CubicAdded:        result.CubicAdded,
-		CubicAddedTargets: result.CubicAddedTargets,
-	}
+	return effectResultOf(result)
 }

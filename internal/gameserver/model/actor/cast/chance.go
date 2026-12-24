@@ -44,27 +44,6 @@ type ChanceProcs struct {
 	Deliver func(caster handlerskill.Creature, ownHit bool, apply func(sink handlerskill.MessageSink) EffectResult)
 }
 
-// ChanceConditionFailed is a triggered cast refused by one of its skill's
-// <cond> clauses. Its message goes to the owner, as a failed cast's does.
-type ChanceConditionFailed struct {
-	Skill  *modelskill.Definition
-	Clause modelskill.ConditionClause
-}
-
-// ChanceWeaponNotAllowed is a triggered cast refused because its skill
-// needs a weapon or shield type the owner does not hold. Its message goes
-// to the owner, as a failed cast's does.
-type ChanceWeaponNotAllowed struct {
-	Skill *modelskill.Definition
-}
-
-// WeaponSkillActivated is a weapon's on-magic skill about to run for a
-// player caster. Its message goes to that player before the skill's own
-// results.
-type WeaponSkillActivated struct {
-	Skill *modelskill.Definition
-}
-
 // chanceEvents is the set of trigger events one proc point raises.
 type chanceEvents uint8
 
@@ -228,7 +207,7 @@ func (p *ChanceProcs) weaponCritSkill(attackerObj, targetObj any) {
 		return
 	}
 	p.deliver(caster, true, func(handlerskill.MessageSink) EffectResult {
-		return handlerEffectResult(handlerskill.LandCritSkill(caster, target, *def, shield))
+		return effectResultOf(handlerskill.LandCritSkill(caster, target, *def, shield))
 	})
 }
 
@@ -255,7 +234,7 @@ func (p *ChanceProcs) weaponMagicSkill(casterObj any, target skilltarget.Actor, 
 	}
 	if caster.Kind() == actor.KindPlayer {
 		p.deliver(caster, true, func(handlerskill.MessageSink) EffectResult {
-			return EffectResult{Messages: []any{WeaponSkillActivated{Skill: def}}}
+			return EffectResult{Messages: []handlerskill.Message{handlerskill.WeaponSkillActivated{Skill: def}}}
 		})
 	}
 	if p.Skills != nil {
@@ -264,7 +243,7 @@ func (p *ChanceProcs) weaponMagicSkill(casterObj any, target skilltarget.Actor, 
 			if !ok {
 				return EffectResult{}
 			}
-			return handlerEffectResult(result)
+			return effectResultOf(result)
 		})
 	}
 	// A player's proc is seen by the NPCs around it, then reaches its
@@ -349,14 +328,14 @@ func (p *ChanceProcs) castChanceSkill(owner chanceOwner, ownHit bool, def *model
 	}
 	if !WeaponAllowed(def, held) {
 		p.deliver(owner, ownHit, func(handlerskill.MessageSink) EffectResult {
-			return EffectResult{Messages: []any{ChanceWeaponNotAllowed{Skill: def}}}
+			return EffectResult{Messages: []handlerskill.Message{handlerskill.ChanceWeaponNotAllowed{Skill: def}}}
 		})
 		return
 	}
 	if caster, ok := owner.(conditions.Source); ok {
 		if clause, ok := conditions.EvaluateSkill(def, caster, target); !ok {
 			p.deliver(owner, ownHit, func(handlerskill.MessageSink) EffectResult {
-				return EffectResult{Messages: []any{ChanceConditionFailed{Skill: def, Clause: clause}}}
+				return EffectResult{Messages: []handlerskill.Message{handlerskill.ChanceConditionFailed{Skill: def, Clause: clause}}}
 			})
 			return
 		}
@@ -430,7 +409,7 @@ func (p *ChanceProcs) cast(owner chanceOwner, caster chanceCaster, ownHit bool, 
 		if !ok {
 			return EffectResult{}
 		}
-		return handlerEffectResult(result)
+		return effectResultOf(result)
 	})
 }
 
@@ -447,22 +426,4 @@ func (p *ChanceProcs) definition(id, level int) (*modelskill.Definition, bool) {
 		return nil, false
 	}
 	return p.Definitions.Definition(modelskill.Ref{ID: modelskill.ID(id), Level: level})
-}
-
-func handlerEffectResult(result handlerskill.Result) EffectResult {
-	return EffectResult{
-		Handled:           true,
-		Messages:          result.Messages,
-		AttackFailed:      result.AttackFailed,
-		Counterattacks:    result.Counterattacks,
-		Lethals:           result.Lethals,
-		Dodges:            result.Dodges,
-		Resisted:          result.Resisted,
-		MagicResists:      result.MagicResists,
-		ManaDamageMissed:  result.ManaDamageMissed,
-		ManaDrains:        result.ManaDrains,
-		OpponentMPReduced: result.OpponentMPReduced,
-		CubicAdded:        result.CubicAdded,
-		CubicAddedTargets: result.CubicAddedTargets,
-	}
 }

@@ -3,6 +3,7 @@ package cast
 import (
 	"time"
 
+	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -392,8 +393,8 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 			}
 			handlers := a.Effects
 			if a.OnHitResult != nil && handlers.Sink == nil {
-				handlers.Sink = func(message any) {
-					a.OnHitResult(EffectResult{Messages: []any{message}})
+				handlers.Sink = func(message handlerskill.Message) {
+					a.OnHitResult(EffectResult{Messages: []handlerskill.Message{message}})
 				}
 			}
 			result := ApplyResolvedEffectsResult(handlers, a.Caster, launchTargets, *def)

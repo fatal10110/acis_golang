@@ -105,7 +105,6 @@ func (h continuousHandler) UseResult(cast Cast) Result {
 				fireAggressionEvent(cast.Caster, effected, def)
 			}
 		} else {
-			result.AttackFailed++
 			result.record(AttackFailedMessage{})
 		}
 
