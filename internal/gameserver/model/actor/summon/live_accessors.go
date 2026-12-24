@@ -450,6 +450,13 @@ func (a *Actor) SiegeSummon() bool { return a.siegeSummon }
 // SummonOwner returns this summon's owning player.
 func (a *Actor) SummonOwner() Owner { return a.currentOwner() }
 
+// ActingPlayerInOlympiad reports whether a's owner is in Olympiad mode; an
+// ownerless summon never is.
+func (a *Actor) ActingPlayerInOlympiad() bool {
+	owner := a.currentOwner()
+	return owner != nil && owner.OlympiadMode()
+}
+
 // UnSummon despawns this summon as an owner-directed removal (this actor
 // already knows its own owner, so the parameter only satisfies the
 // owner-directed contract).

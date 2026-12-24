@@ -10,7 +10,7 @@ import (
 func newFullFreight(size int) *Freight {
 	f := NewFreightWithPersister(0x10000001, testTemplates(), nil, func() int { return 256 })
 	for i := 0; i < size; i++ {
-		inst := f.AddNew(1, daggerTemplateID, 1, int32(0x20000000+i))
+		inst := addFreight(f, 1, daggerTemplateID, 1, int32(0x20000000+i))
 		if i%2 == 0 {
 			inst.LocationData = 2
 		}
@@ -29,27 +29,27 @@ func newWeightedInventory(size int) *Inventory {
 	return inv
 }
 
-// TestFreight_VisibleItemsAllocationsDoNotScaleWithSize guards what the
-// allocation budget is actually for: VisibleItems must not allocate per item.
+// TestTownFreight_ItemsAllocationsDoNotScaleWithSize guards what the
+// allocation budget is actually for: TownFreight.Items must not allocate per item.
 // It allocates twice — the result slice, and the ordering-key slice
 // sortContainerOrder copies entry times into so the comparison never reads
 // live state — and both are one allocation each however many items are held.
 // Comparing two sizes pins that, where a bare count would quietly admit a
 // per-item allocation the next time the budget is raised.
-func TestFreight_VisibleItemsAllocationsDoNotScaleWithSize(t *testing.T) {
+func TestTownFreight_ItemsAllocationsDoNotScaleWithSize(t *testing.T) {
 	measure := func(size int) float64 {
 		f := newFullFreight(size)
 		return testing.AllocsPerRun(100, func() {
-			_ = f.VisibleItems(1)
+			_ = f.At(1).Items()
 		})
 	}
 
 	small, large := measure(8), measure(64)
 	if small != large {
-		t.Fatalf("VisibleItems() allocs/run = %.0f at 8 items, %.0f at 64; allocations must not scale with size", small, large)
+		t.Fatalf("Items() allocs/run = %.0f at 8 items, %.0f at 64; allocations must not scale with size", small, large)
 	}
 	if large > 2 {
-		t.Fatalf("VisibleItems() allocs/run = %.0f, want at most the result slice plus the ordering-key slice", large)
+		t.Fatalf("Items() allocs/run = %.0f, want at most the result slice plus the ordering-key slice", large)
 	}
 }
 
@@ -69,7 +69,7 @@ func BenchmarkFreightValidateCapacity(b *testing.B) {
 
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		_ = f.ValidateCapacity(1, 1)
+		_ = f.At(1).ValidateCapacity(1)
 	}
 }
 

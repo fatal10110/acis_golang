@@ -16,10 +16,10 @@ import (
 // FinalDelay 210ms — comfortably past every threshold the scheduling tests
 // below exercise (410ms gauge, interrupt window).
 func scalingActor() *testActor {
-	return &testActor{mp: 100, hp: 1000, mAtkSpd: 666, pAtkSpd: 333, magicReuseRate: 1.25, initialCost: 7, spiritshot: true}
+	return &testActor{mp: 100, hp: 1000, mAtkSpd: 666, pAtkSpd: 333, magicReuseRate: 1.25, spiritshot: true}
 }
 
-var scalingDef = modelskill.Definition{ID: 10, Level: 2, Magic: true, HitTime: 1500, CoolTime: 600, ReuseDelay: 12000}
+var scalingDef = modelskill.Definition{ID: 10, Level: 2, Magic: true, HitTime: 1500, CoolTime: 600, ReuseDelay: 12000, MPInitialConsume: 7}
 
 func TestScheduleRunsLaunchHitAndFinishInOrder(t *testing.T) {
 	clock := newCastClock()
@@ -96,7 +96,7 @@ func TestScheduleStopsWhenLaunchRejectsTheCast(t *testing.T) {
 
 func TestScheduleFailedHitStopsBeforeFinish(t *testing.T) {
 	clock := newCastClock()
-	actor := &testActor{mp: 100, hp: 100, hitCost: 50}
+	actor := &testActor{mp: 100, hp: 100}
 	ctrl := NewController(actor, nil, clock.q)
 	now := time.Unix(1000, 0)
 

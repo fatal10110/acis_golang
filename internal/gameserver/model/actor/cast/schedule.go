@@ -110,15 +110,15 @@ func (c *Controller) runSignetLaunch(seq uint64, launch func() int, failed func(
 	if !c.stillCasting(seq) {
 		return
 	}
-	if mp := c.actor.MPCost(def); mp > 0 {
-		if mp > c.actor.MP() {
+	if mp := c.mpCost(def); mp > 0 {
+		if mp > c.mp() {
 			if failed != nil {
 				failed(ErrNotEnoughMP)
 			}
 			c.Stop()
 			return
 		}
-		c.actor.ReduceMP(mp)
+		c.actor.ConsumeMP(float64(mp))
 	}
 
 	c.mu.Lock()

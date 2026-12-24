@@ -194,7 +194,7 @@ func TestInventory_UnequipSlot(t *testing.T) {
 	if f.inv.ItemAt(RHand) != nil {
 		t.Errorf("RHand should be empty after unequip")
 	}
-	if sword.Location != f.inv.Location() {
+	if sword.Location != f.inv.container.Location() {
 		t.Errorf("unequipped item should move to the inventory's base location, got %v", sword.Location)
 	}
 }

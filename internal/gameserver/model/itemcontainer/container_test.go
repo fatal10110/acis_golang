@@ -249,7 +249,7 @@ func TestContainer_Transfer_UsesFreightVisibleTownHooks(t *testing.T) {
 	src := NewContainer(0x10000001, item.LocationWarehouse, freightTestTemplates())
 	dst := newFreight(0x10000002, freightTestTemplates())
 
-	townOne := dst.AddNew(1, freightTestStackableID, 10, 0x20000002)
+	townOne := addFreight(dst, 1, freightTestStackableID, 10, 0x20000002)
 	inst := src.AddNew(freightTestStackableID, 5, 0x20000001)
 
 	result, _, freed, _ := src.Transfer(inst.ObjectID, 5, dst.At(2), nil)

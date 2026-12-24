@@ -183,8 +183,8 @@ func TestInventoryIndex_RestoreAndDestroyAll(t *testing.T) {
 		{ObjectID: 0x20000003, TemplateID: daggerTemplateID, Count: 1, Location: item.LocationPaperdoll, LocationData: rhand},
 		{ObjectID: 0x20000004, TemplateID: daggerTemplateID, Count: 1, Location: item.LocationInventory},
 	})
-	assertHolds(t, inv.Container, potionTemplateID, false)
-	assertHolds(t, inv.Container, adenaTemplateID, true)
+	assertHolds(t, inv.container, potionTemplateID, false)
+	assertHolds(t, inv.container, adenaTemplateID, true)
 	if got := len(inv.ItemsByTemplateID(daggerTemplateID)); got != 2 {
 		t.Fatalf("ItemsByTemplateID(dagger) = %d instances, want 2", got)
 	}
@@ -198,30 +198,30 @@ func TestInventoryIndex_RestoreAndDestroyAll(t *testing.T) {
 	inv.Restore([]*item.Instance{
 		{ObjectID: 0x20000005, TemplateID: potionTemplateID, Count: 2, Location: item.LocationInventory},
 	})
-	assertHolds(t, inv.Container, adenaTemplateID, false)
-	assertHolds(t, inv.Container, daggerTemplateID, false)
-	assertHolds(t, inv.Container, potionTemplateID, true)
+	assertHolds(t, inv.container, adenaTemplateID, false)
+	assertHolds(t, inv.container, daggerTemplateID, false)
+	assertHolds(t, inv.container, potionTemplateID, true)
 
 	inv.DestroyAllItems()
-	assertHolds(t, inv.Container, potionTemplateID, false)
+	assertHolds(t, inv.container, potionTemplateID, false)
 }
 
 func TestFreightIndex_FollowsAdd(t *testing.T) {
 	t.Parallel()
 	f := newFreight(0x10000001, freightTestTemplates())
-	f.AddNew(1, freightTestItemID, 1, 0x20000001)
-	if _, err := f.AddCreated(1, freightTestStackableID, 5, func() (int32, error) { return 0x20000002, nil }); err != nil {
+	addFreight(f, 1, freightTestItemID, 1, 0x20000001)
+	if _, err := f.At(1).AddCreated(freightTestStackableID, 5, func() (int32, error) { return 0x20000002, nil }); err != nil {
 		t.Fatalf("AddCreated() error = %v", err)
 	}
-	f.Add(2, &item.Instance{ObjectID: 0x20000003, TemplateID: freightTestItemID, Count: 1})
-	f.AddNew(2, freightTestStackableID, 3, 0x20000004) // a stack at another town stays separate
+	f.At(2).Add(&item.Instance{ObjectID: 0x20000003, TemplateID: freightTestItemID, Count: 1})
+	addFreight(f, 2, freightTestStackableID, 3, 0x20000004) // a stack at another town stays separate
 
-	assertHolds(t, f.Container, freightTestItemID, true)
-	assertHolds(t, f.Container, freightTestStackableID, true)
-	if got := len(f.Container.ItemsByTemplateID(freightTestStackableID)); got != 2 {
+	assertHolds(t, f.container, freightTestItemID, true)
+	assertHolds(t, f.container, freightTestStackableID, true)
+	if got := len(f.container.ItemsByTemplateID(freightTestStackableID)); got != 2 {
 		t.Fatalf("Container.ItemsByTemplateID(stackable) = %d instances, want one per town", got)
 	}
-	if got := len(f.Container.ItemsByTemplateID(freightTestItemID)); got != 2 {
+	if got := len(f.container.ItemsByTemplateID(freightTestItemID)); got != 2 {
 		t.Fatalf("Container.ItemsByTemplateID(item) = %d instances, want 2", got)
 	}
 }
@@ -247,12 +247,12 @@ func TestHeldTransferIndex(t *testing.T) {
 		}
 	})
 
-	assertHolds(t, a.Container, adenaTemplateID, true)
-	assertHolds(t, a.Container, daggerTemplateID, false)
-	assertHolds(t, a.Container, potionTemplateID, false)
-	assertHolds(t, b.Container, adenaTemplateID, true)
-	assertHolds(t, b.Container, daggerTemplateID, true)
-	assertHolds(t, b.Container, potionTemplateID, true)
+	assertHolds(t, a.container, adenaTemplateID, true)
+	assertHolds(t, a.container, daggerTemplateID, false)
+	assertHolds(t, a.container, potionTemplateID, false)
+	assertHolds(t, b.container, adenaTemplateID, true)
+	assertHolds(t, b.container, daggerTemplateID, true)
+	assertHolds(t, b.container, potionTemplateID, true)
 }
 
 // TestContainerIndex_OrderSurvivesBucketReshuffle pins that the index never

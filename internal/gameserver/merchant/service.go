@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/admin"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/shared/commons"
@@ -45,6 +46,8 @@ type Service struct {
 	stock *Stock
 	ids   IDs
 	cfg   Config
+	// inventory takes the price of a sale and hands its items over.
+	inventory *inventory.Service
 
 	// reloadMu keeps one reload's stock and lists swaps together (write
 	// lock) and holds a purchase's stock check and its sale on one side of
@@ -54,7 +57,7 @@ type Service struct {
 
 // NewService builds a Service over lists and their stock.
 func NewService(lists *buylist.Table, stock *Stock, ids IDs, cfg Config) *Service {
-	s := &Service{stock: stock, ids: ids, cfg: cfg}
+	s := &Service{stock: stock, ids: ids, cfg: cfg, inventory: inventory.NewService(ids)}
 	s.lists.Store(lists)
 	return s
 }
@@ -272,7 +275,7 @@ func (s *Service) Buy(inv *itemcontainer.Inventory, list buylist.List, rows []Bu
 	if len(lots) > 0 && (s.stock == nil || !s.stock.Take(lots...)) {
 		return Purchase{}, nil
 	}
-	if !reduceAdena(inv, subtotal) {
+	if !s.pay(inv, subtotal) {
 		if len(lots) > 0 {
 			s.stock.Return(lots...)
 		}
@@ -281,7 +284,7 @@ func (s *Service) Buy(inv *itemcontainer.Inventory, list buylist.List, rows []Bu
 
 	var errs []error
 	for _, row := range rows {
-		if _, err := inv.AddCreated(row.ItemID, int(row.Count), ids.Next); err != nil {
+		if _, err := s.inventory.Give(inv, row.ItemID, int(row.Count), ids.Next); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -358,19 +361,19 @@ func (s *Service) TryOn(inv *itemcontainer.Inventory, list buylist.List, itemIDs
 	if total < 0 {
 		return TryOn{Outcome: TryOnNegativePrice}
 	}
-	if !reduceAdena(inv, total) {
+	if !s.pay(inv, total) {
 		return TryOn{Outcome: TryOnNotEnoughAdena}
 	}
 	res.Outcome, res.Paid = TryOnDone, int(total)
 	return res
 }
 
-// reduceAdena takes count adena from inv, reporting false when inv holds
-// less. Nothing is taken for a count of 0.
-func reduceAdena(inv *itemcontainer.Inventory, count int64) bool {
+// pay takes count adena from inv, reporting false when inv holds less.
+// Nothing is taken for a count of 0.
+func (s *Service) pay(inv *itemcontainer.Inventory, count int64) bool {
 	if count > int64(inv.Adena()) {
 		return false
 	}
-	_, ok := inv.PayAdena(int(count))
+	_, ok := s.inventory.Pay(inv, int(count))
 	return ok
 }

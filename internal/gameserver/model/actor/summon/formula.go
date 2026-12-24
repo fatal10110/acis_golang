@@ -397,6 +397,9 @@ func (a *Actor) MAtkSpd() float64 {
 	return creaturestat.SummonMagicAttackSpeed(summonChain{a}, summonStatActor{a}, a.hungryHalved())
 }
 
+// MagicAttackSpeed is MAtkSpd in whole points, the speed a cast is timed by.
+func (a *Actor) MagicAttackSpeed() int { return int(a.MAtkSpd()) }
+
 // AttackType returns this summon's current physical attack style.
 func (a *Actor) AttackType() item.WeaponType { return item.WeaponFist }
 
@@ -705,6 +708,9 @@ func (a *Actor) applyHitSideEffects() {
 		list.StopByType(effect.TypeStun)
 	}
 }
+
+// ConsumeMP pays one of a's own skill MP costs.
+func (a *Actor) ConsumeMP(amount float64) { a.ReduceMP(amount) }
 
 // ConsumeHP pays one of a's own skill HP costs. The summon is its own
 // attacker here: an invulnerable summon still pays the cost, while an owner

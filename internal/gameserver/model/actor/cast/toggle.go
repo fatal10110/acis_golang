@@ -25,7 +25,7 @@ func (c *Controller) CanCastToggle(def *modelskill.Definition) error {
 	if def.Activation != modelskill.ActivationToggle {
 		return fmt.Errorf("cast: skill %d level %d is not a toggle skill", def.ID, def.Level)
 	}
-	if c.actor.AllSkillsDisabled() {
+	if c.allSkillsDisabled() {
 		return ErrAllSkillsDisabled
 	}
 	if c.actor.SkillDisabled(ReuseKey(def)) {
@@ -86,17 +86,17 @@ func (c *Controller) CastToggle(alreadyActive bool, def *modelskill.Definition) 
 		defer c.releaseToggle(seq)
 	}
 
-	if mp := c.actor.MPCost(def); mp > 0 {
-		if mp > c.actor.MP() {
+	if mp := c.mpCost(def); mp > 0 {
+		if mp > c.mp() {
 			return false, ErrNotEnoughMP
 		}
-		c.actor.ReduceMP(mp)
+		c.actor.ConsumeMP(float64(mp))
 	}
 	if hp := def.HPConsume; hp > 0 {
-		if hp > c.actor.HP() {
+		if hp > c.hp() {
 			return false, ErrNotEnoughHP
 		}
-		c.actor.ReduceHP(hp)
+		c.actor.ConsumeHP(float64(hp))
 	}
 	return true, nil
 }

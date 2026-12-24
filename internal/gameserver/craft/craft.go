@@ -7,7 +7,9 @@ package craft
 import (
 	"sync/atomic"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/privatestore"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -16,20 +18,22 @@ import (
 
 // Service applies the recipe book rules against the loaded recipe table.
 type Service struct {
-	recipes *recipe.Table
-	enabled atomic.Bool
-	roll    func(n int) int
-	nextID  func() (int32, error)
+	recipes   *recipe.Table
+	inventory *inventory.Service
+	enabled   atomic.Bool
+	roll      func(n int) int
+	nextID    func() (int32, error)
 }
 
-// NewService returns a Service over recipes. enabled is the CraftingEnabled
-// switch; nextID allocates a crafted product's object ids. A nil roll uses
-// the shared random source; it returns a value in [0, n).
-func NewService(recipes *recipe.Table, enabled bool, nextID func() (int32, error), roll func(n int) int) *Service {
+// NewService returns a Service over recipes, taking materials and recipe
+// items through inv. enabled is the CraftingEnabled switch; nextID allocates a
+// crafted product's object ids. A nil roll uses the shared random source; it
+// returns a value in [0, n).
+func NewService(recipes *recipe.Table, inv *inventory.Service, enabled bool, nextID func() (int32, error), roll func(n int) int) *Service {
 	if roll == nil {
 		roll = rnd.Get
 	}
-	s := &Service{recipes: recipes, roll: roll, nextID: nextID}
+	s := &Service{recipes: recipes, inventory: inv, roll: roll, nextID: nextID}
 	s.SetEnabled(enabled)
 	return s
 }
@@ -197,7 +201,7 @@ func (s *Service) MakeSelf(c *player.Character, recipeID int, busy bool) Attempt
 	for _, m := range r.Materials {
 		// A material that cannot be taken ends the craft with nothing made,
 		// so a stack that shrank since the check never pays for a product.
-		if m.Count > 0 && inv.DestroyByTemplateID(m.ItemID, m.Count) == nil {
+		if !s.takeMaterial(inv, m) {
 			return a
 		}
 		a.Notices = append(a.Notices, MaterialConsumed{ItemID: m.ItemID, Count: m.Count})
@@ -210,6 +214,16 @@ func (s *Service) MakeSelf(c *player.Character, recipeID int, busy bool) Attempt
 	a.Notices = append(a.Notices, ProductEarned{ItemID: r.Product.ItemID, Count: r.Product.Count})
 	a.Success = true
 	return a
+}
+
+// takeMaterial takes m out of inv, reporting false when it cannot be taken.
+// A material of no units takes nothing.
+func (s *Service) takeMaterial(inv *itemcontainer.Inventory, m recipe.Ingredient) bool {
+	if m.Count <= 0 {
+		return true
+	}
+	_, ok := s.inventory.TakeByTemplateID(inv, m.ItemID, m.Count)
+	return ok
 }
 
 // missingMaterials names every material c holds too few of. Only the first
@@ -283,7 +297,7 @@ func (s *Service) Register(c *player.Character, inst *item.Instance, tmpl *item.
 	case book.Count(r.Dwarven) >= limit:
 		return Registration{Notices: []any{BookFull{Limit: limit}}}, true
 	}
-	if c.Inventory().DestroyByObjectID(inst.ObjectID, 1) == nil {
+	if _, ok := s.inventory.Take(c.Inventory(), inst, 1); !ok {
 		return Registration{}, true
 	}
 	stored := !c.SubclassActive()
@@ -373,7 +387,7 @@ func (s *Service) MakeFor(crafter, customer *player.Character, r recipe.Recipe, 
 	}
 	inv := customer.Inventory()
 	for _, m := range r.Materials {
-		if m.Count > 0 && inv.DestroyByTemplateID(m.ItemID, m.Count) == nil {
+		if !s.takeMaterial(inv, m) {
 			return a
 		}
 		a.ToCustomer = append(a.ToCustomer, MaterialConsumed{ItemID: m.ItemID, Count: m.Count})
