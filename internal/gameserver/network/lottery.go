@@ -174,7 +174,7 @@ func (l *GameClientLink) buyLotteryTicket(live *livePlayer) bool {
 	marks := itemcontainer.Marks{
 		Enchant: int(numbers.Low), CustomType1: int(round), CustomType2: int(numbers.High), TellCustomType1: true,
 	}
-	if _, err := inv.AddMarked(lottery.TicketID, marks, ids.Next); err != nil {
+	if _, err := l.inventory.GiveMarked(inv, lottery.TicketID, marks, ids.Next); err != nil {
 		l.log.Error().Err(err).Msg("lottery: create ticket")
 	}
 	live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageEarnedItemS1, lottery.TicketID))
@@ -223,7 +223,7 @@ func (l *GameClientLink) claimLotteryTicket(live *livePlayer, objectID int32) {
 // naming what disappeared; one it cannot destroy reads as not enough items.
 func destroyHeldItem(live *livePlayer, inst *item.Instance, count int) bool {
 	st := inst.Snapshot()
-	if live.Inventory().DestroyItem(inst, count) == nil {
+	if _, ok := live.inventoryService().Take(live.Inventory(), inst, count); !ok {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotEnoughItems))
 		return false
 	}
