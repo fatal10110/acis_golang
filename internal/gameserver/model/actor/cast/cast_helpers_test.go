@@ -43,6 +43,15 @@ func (a *abortActor) EnableAllSkills() {
 
 func (a *abortActor) ExitSignetGround() { a.signetExits++ }
 
+// castingPlayer is a real character as a caster, with its swing in flight or
+// not: the live player that embeds the character owns the swing.
+type castingPlayer struct {
+	*player.Character
+	swinging bool
+}
+
+func (p castingPlayer) AttackingNow() bool { return p.swinging }
+
 func newAbortController() (*Controller, *abortActor, *event.Recorder) {
 	actor := &abortActor{testActor: scalingActor()}
 	rec := &event.Recorder{}

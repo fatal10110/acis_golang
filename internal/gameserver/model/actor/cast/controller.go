@@ -123,7 +123,7 @@ type Controller struct {
 	// playable and player are actor's playable-only and player-only sides,
 	// nil for a caster of another kind.
 	playable PlayableActor
-	player   playerCaster
+	player   PlayerActor
 
 	mu      sync.RWMutex
 	casting bool
@@ -196,8 +196,8 @@ type Controller struct {
 // needs one.
 //
 // actor's kind decides which rules its casts follow. A playable that is no
-// PlayableActor, or a player that is no player caster, is a wiring mistake
-// and panics here: its casts would skip those rules.
+// PlayableActor, or a player that is no PlayerActor, is a wiring mistake and
+// panics here: its casts would skip those rules.
 func NewController(actor Actor, sink event.Sink, queue *sim.Queue) *Controller {
 	c := &Controller{actor: actor, sink: sink, queue: queue}
 	if actor == nil {
@@ -208,7 +208,7 @@ func NewController(actor Actor, sink event.Sink, queue *sim.Queue) *Controller {
 		c.playable = actor.(PlayableActor)
 	}
 	if kind == modelactor.KindPlayer {
-		c.player = actor.(playerCaster)
+		c.player = actor.(PlayerActor)
 	}
 	return c
 }

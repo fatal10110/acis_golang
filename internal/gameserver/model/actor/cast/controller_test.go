@@ -557,7 +557,7 @@ func TestStartCarriedConsumesCarrierBeforeCosts(t *testing.T) {
 	})
 }
 
-func TestPlayerActorExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
+func TestPlayerExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
 	ch := &player.Character{ID: 1}
 	live, err := creature.NewLive(location.Location{}, 100, permissiveGeo{}, ch)
 	if err != nil {
@@ -571,7 +571,7 @@ func TestPlayerActorExitSignetGroundDropsOnlyTheSignetEffect(t *testing.T) {
 	ch.EffectList().Add(&effect.Effect{Skill: effect.Skill{ID: 8}, Template: lasting, Type: effect.TypeBuff})
 	ch.EffectList().Add(signet)
 
-	PlayerActor{Character: ch}.ExitSignetGround()
+	ch.ExitSignetGround()
 
 	remaining := ch.EffectList().All()
 	if len(remaining) != 1 || remaining[0].Type != effect.TypeBuff {

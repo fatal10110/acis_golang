@@ -57,8 +57,8 @@ type PlayableActor interface {
 	ActingPlayerInOlympiad() bool
 }
 
-// playerCaster is what a player's casts need on top of PlayableActor.
-type playerCaster interface {
+// PlayerActor is what a player's casts need on top of PlayableActor.
+type PlayerActor interface {
 	PlayableActor
 
 	// SkillMastery rolls whether def's cast skips its reuse.

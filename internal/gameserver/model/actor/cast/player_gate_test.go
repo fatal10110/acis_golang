@@ -22,7 +22,7 @@ func newGatePlayer(t *testing.T) (*Controller, *player.Character) {
 	}
 	live.SetQueue(idleQueue())
 	ch.Live = live
-	return NewController(PlayerActor{Character: ch}, nil, nil), ch
+	return NewController(castingPlayer{Character: ch}, nil, nil), ch
 }
 
 func fakeDie(t *testing.T, ch *player.Character) {
@@ -191,11 +191,6 @@ func TestSummonAsksItsOwnerAboutOlympiad(t *testing.T) {
 	}
 }
 
-// swingState is a player's swing, in flight or not.
-type swingState bool
-
-func (s swingState) AttackingNow() bool { return bool(s) }
-
 // TestServitorSummonMidSwingAnswersCannotSummonInCombat pins the in-combat
 // half of the servitor gate, PlayerCast.canCast's
 // YOU_CANNOT_SUMMON_IN_COMBAT (PlayerCast.java:279-283). A request made
@@ -210,7 +205,7 @@ func TestServitorSummonMidSwingAnswersCannotSummonInCombat(t *testing.T) {
 	for _, tt := range []struct {
 		name     string
 		def      modelskill.Definition
-		swinging swingState
+		swinging bool
 		want     error
 	}{
 		{name: "servitor mid-swing", def: servitor, swinging: true, want: ErrSummonInCombat},
@@ -218,7 +213,7 @@ func TestServitorSummonMidSwingAnswersCannotSummonInCombat(t *testing.T) {
 		{name: "cubic mid-swing", def: cubic, swinging: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := NewController(PlayerActor{Character: ch, Attack: tt.swinging}, nil, nil)
+			ctrl := NewController(castingPlayer{Character: ch, swinging: tt.swinging}, nil, nil)
 			if err := ctrl.CanCast(ch, &tt.def); !errors.Is(err, tt.want) {
 				t.Fatalf("CanCast = %v, want %v", err, tt.want)
 			}

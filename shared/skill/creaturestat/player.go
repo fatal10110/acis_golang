@@ -413,6 +413,12 @@ func PlayerAttackCancel(r Resolver, f PlayerFacts, rate float64) float64 {
 	return Calc(r, stat.AttackCancel, f, rate, nil, nil)
 }
 
+// PlayerSkillMastery returns the skill mastery power formulas.SkillMasteryRate
+// takes.
+func PlayerSkillMastery(r Resolver, f PlayerFacts) float64 {
+	return Calc(r, stat.SkillMastery, f, 0, nil, nil)
+}
+
 // PlayerMaxHP returns the maximum HP from base, the class's value at the
 // player's level, in whole points.
 func PlayerMaxHP(r Resolver, f PlayerFacts, base float64) float64 {
