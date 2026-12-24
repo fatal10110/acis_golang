@@ -6,6 +6,8 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
@@ -15,71 +17,66 @@ import (
 // skill definitions, target handlers or resource costs itself. It satisfies
 // the ai package's CastController interface structurally, without either
 // package importing the other.
+//
+// It reports what its casts come to through its cast controller's sink:
+//   - CastStarted, right after the cast's MagicSkillUse broadcast;
+//   - CastFailed, for a playable's cast AttemptCast or CanCastPlayable
+//     refuses, and for a cast stopped at its launch, or at its hit for lack
+//     of the final MP or HP cost, ahead of that stop's CastAborted;
+//   - SkillMessage, for each message of the skill it lands, as the skill's
+//     handler raises it;
+//   - SkillLanded, once the skill is done with its targets.
 type AIController struct {
-	Controller  *Controller
-	Definitions Definitions
-	Effects     EffectHandlers
-	// Caster is the actor casting the skill, used both to start the cast
+	controller  *Controller
+	definitions Definitions
+	effects     EffectHandlers
+	// caster is the actor casting the skill, used both to start the cast
 	// and as ApplyEffects' caster.
-	Caster AICaster
-	// OnLaunchAbort sends the caster-visible result of a launch-phase gate
-	// failure. Network wiring owns the system-message encoding.
-	OnLaunchAbort func(LaunchAbortReason)
-	// OnTargetRejection sends the caster-visible result of a failed target
-	// condition (CanCastPlayable's last gate). Network wiring owns the
-	// system-message encoding.
-	OnTargetRejection func(skilltarget.CastRejection, *modelskill.Definition)
-	// OnCastRefusal sends the caster-visible reason of a playable cast
-	// refused by AttemptCast or CanCastPlayable, or stopped at its hit for
-	// lack of the final MP or HP cost: the error names the failed gate
-	// (ErrSkillDisabled, ErrNotEnoughMP, ErrCantSeeTarget, a
-	// *ConditionError, ...). At the hit it runs before the cancel
-	// broadcast. Network wiring owns the system-message encoding.
-	OnCastRefusal func(error, *modelskill.Definition)
-	// OnCastStart sends the caster-visible cast-start message, right after
-	// the MagicSkillUse broadcast. Casters with no client to tell leave it
-	// nil. Network wiring owns the system-message encoding.
-	OnCastStart func(*modelskill.Definition)
-	// OnHitResult receives the EffectResult of a resolved Hit-phase cast.
-	// Summon casters wire it to forward the result to the owner, as a
-	// summon forwards its packets. Hostile NPC casters wire it to a
-	// nil-live-safe delivery hook so target-addressed messages (MagicResist,
-	// ManaDrain) still reach a real online target even though
-	// caster-addressed ones go nowhere for an NPC caster (issue #2350).
-	// Each handler message reaches it as its own
-	// one-message result the moment the handler produces it, so the message
-	// keeps its place among the frames the hit itself sends; the result
-	// that follows the hit carries the rest.
-	OnHitResult func(EffectResult)
-	// HitNeedsPresence drops the hit when the caster has left the world
-	// since launch. Set it only for casters whose every removal aborts the
-	// cast first, so the drop never fires where a removed caster would
-	// still land its skill.
-	HitNeedsPresence bool
+	caster AICaster
+	// hitNeedsPresence drops the hit when the caster has left the world
+	// since launch (see RequireHitPresence).
+	hitNeedsPresence bool
 }
 
+// NewAIController returns the AI cast controller of caster, which casts the
+// skills of definitions through controller and lands them through effects.
+// Their messages go to controller's sink, whatever effects' own Sink. A nil
+// controller is a wiring mistake and panics: every cast needs one.
+func NewAIController(controller *Controller, caster AICaster, definitions Definitions, effects EffectHandlers) *AIController {
+	if controller == nil {
+		panic("cast: an AI controller without a cast controller")
+	}
+	a := &AIController{controller: controller, definitions: definitions, effects: effects, caster: caster}
+	a.effects.Sink = func(message handlerskill.Message) { controller.emit(event.SkillMessage{Message: message}) }
+	return a
+}
+
+// RequireHitPresence drops each hit whose caster has left the world since
+// launch. It is for a caster whose every removal aborts the cast first, so
+// the drop never fires where a removed caster would still land its skill.
+// Call it before the first cast.
+func (a *AIController) RequireHitPresence() { a.hitNeedsPresence = true }
+
+// CastControl returns the cast controller a's casts run on, for whoever
+// stops or breaks them.
+func (a *AIController) CastControl() npc.CastControl { return a.controller }
+
 // Disabled reports whether the actor cannot attempt a new cast right now:
-// already mid-cast, or (when Controller's actor optionally exposes it) every
-// skill disabled.
+// already mid-cast, or every skill disabled.
 func (a *AIController) Disabled() bool {
-	if a.Controller == nil {
+	if a.controller.CastingNow() {
 		return true
 	}
-	if a.Controller.CastingNow() {
-		return true
-	}
-	return a.Controller.actor.AllSkillsDisabled()
+	return a.controller.actor.AllSkillsDisabled()
 }
 
 func (a *AIController) CastingNow() bool {
-	return a.Controller != nil && a.Controller.CastingNow()
+	return a.controller.CastingNow()
 }
 
 // Stop aborts an in-flight AI cast.
 func (a *AIController) Stop() {
-	if a.Controller != nil {
-		a.Controller.Stop()
-	}
+	a.controller.Stop()
 }
 
 // Range returns ref's cast range, used to decide whether the actor must
@@ -113,14 +110,14 @@ func (a *AIController) SkillType(ref modelskill.Ref) modelskill.SkillType {
 // cooldown) for ref, before the actor commits to closing distance on
 // target.
 func (a *AIController) CanAttempt(target attackable.Combatant, ref modelskill.Ref) bool {
-	if a.Controller == nil || target == nil {
+	if target == nil {
 		return false
 	}
 	def, ok := a.definition(ref)
 	if !ok {
 		return false
 	}
-	return !a.Controller.SkillOnCooldown(def)
+	return !a.controller.SkillOnCooldown(def)
 }
 
 // CanDesire runs the gates an AI cast request for ref passes before it is
@@ -135,7 +132,7 @@ func (a *AIController) CanDesire(target attackable.Combatant, ref modelskill.Ref
 		// HP left to charge.
 		return true
 	}
-	actor := a.Controller.actor
+	actor := a.controller.actor
 	if mp := actor.MPCost(def); mp > 0 && mp > actor.MP() {
 		return false
 	}
@@ -155,7 +152,7 @@ func (a *AIController) SkillMP(ref modelskill.Ref) int {
 // CanCast validates the final HP/MP/mute/reuse/item gates immediately before
 // the cast commits.
 func (a *AIController) CanCast(target attackable.Combatant, ref modelskill.Ref) bool {
-	if a.Controller == nil || target == nil {
+	if target == nil {
 		return false
 	}
 	def, ok := a.definition(ref)
@@ -166,7 +163,7 @@ func (a *AIController) CanCast(target attackable.Combatant, ref modelskill.Ref) 
 	if !ok {
 		return false
 	}
-	return a.Controller.CanCast(castTarget, def) == nil
+	return a.controller.CanCast(castTarget, def) == nil
 }
 
 // FinalTarget resolves the creature ref's target type aims at, given the
@@ -175,26 +172,26 @@ func (a *AIController) CanCast(target attackable.Combatant, ref modelskill.Ref) 
 // nil means the skill has no final target, and the request is dropped.
 func (a *AIController) FinalTarget(target attackable.Combatant, ref modelskill.Ref) attackable.Combatant {
 	def, ok := a.definition(ref)
-	if !ok || a.Caster == nil || a.Effects.Targets == nil {
+	if !ok || a.caster == nil || a.effects.Targets == nil {
 		return nil
 	}
-	handler, ok := a.Effects.Targets.Handler(def.Target)
+	handler, ok := a.effects.Targets.Handler(def.Target)
 	if !ok {
 		return nil
 	}
 	selected, _ := any(target).(skilltarget.Actor)
-	final, _ := handler.FinalTarget(a.Caster, selected, def).(attackable.Combatant)
+	final, _ := handler.FinalTarget(a.caster, selected, def).(attackable.Combatant)
 	return final
 }
 
 // AttemptCast is CanAttempt for a playable caster's cast request: a skill
-// still cooling down is reported through OnCastRefusal.
+// still cooling down is reported as CastFailed.
 func (a *AIController) AttemptCast(target attackable.Combatant, ref modelskill.Ref) bool {
 	if a.CanAttempt(target, ref) {
 		return true
 	}
-	if def, ok := a.definition(ref); ok && a.Controller != nil && target != nil {
-		a.refuse(ErrSkillDisabled, def)
+	if def, ok := a.definition(ref); ok && target != nil {
+		a.fail(ErrSkillDisabled, def)
 	}
 	return false
 }
@@ -203,10 +200,10 @@ func (a *AIController) AttemptCast(target attackable.Combatant, ref modelskill.R
 // commits, in the specified order: HP/MP and mute, line of sight to the
 // target of a ranged skill, the skill's own conditions, the Olympiad skill
 // ban and item cost (CanCastSighted), and last the target conditions judged
-// with ctrl. The first failure is reported through OnCastRefusal, or
-// OnTargetRejection for a target condition.
+// with ctrl. The first failure is reported as CastFailed, with a *TargetError
+// for a target condition.
 func (a *AIController) CanCastPlayable(target attackable.Combatant, ref modelskill.Ref, ctrl bool) bool {
-	if a.Controller == nil || a.Caster == nil || target == nil {
+	if a.caster == nil || target == nil {
 		return false
 	}
 	def, ok := a.definition(ref)
@@ -217,53 +214,50 @@ func (a *AIController) CanCastPlayable(target attackable.Combatant, ref modelski
 	if !ok {
 		return false
 	}
-	if err := a.Controller.CanCastSighted(a.Caster, castTarget, def); err != nil {
-		a.refuse(err, def)
+	if err := a.controller.CanCastSighted(a.caster, castTarget, def); err != nil {
+		a.fail(err, def)
 		return false
 	}
 	return a.meetsCastConditions(target, def, ctrl)
 }
 
-func (a *AIController) refuse(err error, def *modelskill.Definition) {
-	if a.OnCastRefusal != nil {
-		a.OnCastRefusal(err, def)
-	}
+// fail reports a cast of def refused or stopped for err.
+func (a *AIController) fail(err error, def *modelskill.Definition) {
+	a.controller.emit(event.CastFailed{Skill: def, Reason: err})
 }
 
 // meetsCastConditions applies def's target-type conditions for a playable
 // caster against target, the last check before a playable's cast commits.
-// A failure is reported through OnTargetRejection.
+// A failure is reported as CastFailed.
 func (a *AIController) meetsCastConditions(target attackable.Combatant, def *modelskill.Definition, ctrl bool) bool {
 	aimed, ok := any(target).(skilltarget.Actor)
-	if !ok || a.Caster == nil {
+	if !ok || a.caster == nil {
 		return false
 	}
-	rejection := skilltarget.CastRejectionFor(def.Target, a.Caster, aimed, def, ctrl)
+	rejection := skilltarget.CastRejectionFor(def.Target, a.caster, aimed, def, ctrl)
 	if rejection == skilltarget.CastRejectNone {
 		return true
 	}
-	if a.OnTargetRejection != nil {
-		a.OnTargetRejection(rejection, def)
-	}
+	a.fail(&TargetError{Rejection: rejection}, def)
 	return false
 }
 
 // MeetsHPMPDisabled reports whether the actor currently has the HP/MP and is
 // not muted for ref against target.
 func (a *AIController) MeetsHPMPDisabled(target attackable.Combatant, ref modelskill.Ref) bool {
-	return a.meets(target, ref, a.Controller.MeetsHPMPDisabled)
+	return a.meets(target, ref, a.controller.MeetsHPMPDisabled)
 }
 
 // MeetsHPMP reports whether the actor currently has the MP and HP ref's cast
 // at target takes, whatever mutes it.
 func (a *AIController) MeetsHPMP(target attackable.Combatant, ref modelskill.Ref) bool {
-	return a.meets(target, ref, a.Controller.MeetsHPMP)
+	return a.meets(target, ref, a.controller.MeetsHPMP)
 }
 
-// meets runs gate on ref's definition at target: false for no controller,
-// no target, a skill the actor's table lacks, or a refusal.
+// meets runs gate on ref's definition at target: false for no target, a
+// skill the actor's table lacks, or a refusal.
 func (a *AIController) meets(target attackable.Combatant, ref modelskill.Ref, gate func(Target, *modelskill.Definition) error) bool {
-	if a.Controller == nil || target == nil {
+	if target == nil {
 		return false
 	}
 	def, ok := a.definition(ref)
@@ -306,16 +300,16 @@ func (a *AIController) CastUnchecked(target attackable.Combatant, ref modelskill
 }
 
 func (a *AIController) startChecked(target Target, def *modelskill.Definition) (Plan, error) {
-	return a.Controller.Start(a.Controller.Now(), target, def)
+	return a.controller.Start(a.controller.Now(), target, def)
 }
 
 func (a *AIController) startUnchecked(target Target, def *modelskill.Definition) (Plan, error) {
-	return a.Controller.StartUnchecked(a.Controller.Now(), target, def)
+	return a.controller.StartUnchecked(a.controller.Now(), target, def)
 }
 
 // cast starts ref's cast at target through start and schedules its phases.
 func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, start func(Target, *modelskill.Definition) (Plan, error)) {
-	if a.Controller == nil || target == nil {
+	if target == nil {
 		return
 	}
 	def, ok := a.definition(ref)
@@ -332,11 +326,9 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 	// MagicSkillUse broadcasts the instant the cast starts, before the
 	// launch timer is even scheduled.
 	tx, ty, tz := castTarget.Position()
-	a.Caster.BroadcastSkillUse(castTarget.ObjectID(), tx, ty, tz, int32(def.ID), int32(def.Level),
+	a.caster.BroadcastSkillUse(castTarget.ObjectID(), tx, ty, tz, int32(def.ID), int32(def.Level),
 		int(plan.HitTime/time.Millisecond), int(plan.ReuseDelay/time.Millisecond))
-	if a.OnCastStart != nil {
-		a.OnCastStart(def)
-	}
+	a.controller.emit(event.CastStarted{Skill: def})
 
 	// launchTargets is resolved once, in the Launch hook, and reused
 	// unchanged by Hit: the launch assigns the target list once and the
@@ -350,21 +342,21 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 	// targets.
 	var launchRan bool
 
-	a.Controller.Schedule(plan, Hooks{
+	a.controller.Schedule(plan, Hooks{
 		Launch: func() bool {
-			if reason := RevalidateLaunch(a.Caster, castTarget, def); reason != LaunchAbortNone {
-				if a.OnLaunchAbort != nil && reason != LaunchAbortTargetLost {
-					a.OnLaunchAbort(reason)
+			if reason := RevalidateLaunch(a.caster, castTarget, def); reason != LaunchAbortNone {
+				if reason != LaunchAbortTargetLost {
+					a.fail(&LaunchError{Reason: reason}, def)
 				}
 				return false
 			}
-			launchTargets, launchRan = resolveLaunchTargets(a.Effects, a.Caster, castTarget, *def)
-			a.Controller.SetLaunchTargets(len(launchTargets))
+			launchTargets, launchRan = resolveLaunchTargets(a.effects, a.caster, castTarget, *def)
+			a.controller.SetLaunchTargets(len(launchTargets))
 			var first attackable.Combatant
 			if len(launchTargets) > 0 {
 				first, _ = launchTargets[0].(attackable.Combatant)
 			}
-			a.Controller.setLaunchFirst(first)
+			a.controller.setLaunchFirst(first)
 			// The target list is recomputed at the launch timer and that
 			// full set is broadcast; when resolution finds no affected
 			// targets, the empty list is broadcast as-is
@@ -374,7 +366,7 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 			for i, t := range launchTargets {
 				targetIDs[i] = t.ObjectID()
 			}
-			a.Caster.BroadcastSkillLaunched(int32(def.ID), int32(def.Level), targetIDs)
+			a.caster.BroadcastSkillLaunched(int32(def.ID), int32(def.Level), targetIDs)
 			return true
 		},
 		Hit: func() {
@@ -388,31 +380,19 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 				return
 			}
 			// Off the grid, an object knows nothing, itself included.
-			if a.HitNeedsPresence && !a.Caster.Knows(a.Caster) {
+			if a.hitNeedsPresence && !a.caster.Knows(a.caster) {
 				return
 			}
-			handlers := a.Effects
-			if a.OnHitResult != nil && handlers.Sink == nil {
-				handlers.Sink = func(message handlerskill.Message) {
-					a.OnHitResult(EffectResult{Messages: []handlerskill.Message{message}})
-				}
-			}
-			result := ApplyResolvedEffectsResult(handlers, a.Caster, launchTargets, *def)
-			if a.OnHitResult != nil {
-				a.OnHitResult(result)
-			}
+			ApplyResolvedEffectsResult(a.effects, a.caster, launchTargets, *def)
+			a.controller.emit(event.SkillLanded{})
 		},
-		Failed: func(err error) {
-			if a.OnCastRefusal != nil {
-				a.OnCastRefusal(err, def)
-			}
-		},
+		Failed: func(err error) { a.fail(err, def) },
 	})
 }
 
 func (a *AIController) definition(ref modelskill.Ref) (*modelskill.Definition, bool) {
-	if a.Definitions == nil {
+	if a.definitions == nil {
 		return nil, false
 	}
-	return a.Definitions.Definition(ref)
+	return a.definitions.Definition(ref)
 }

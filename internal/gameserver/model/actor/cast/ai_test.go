@@ -1,6 +1,7 @@
 package cast
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ import (
 func TestAIControllerDisabledReflectsCastingNow(t *testing.T) {
 	actor := &testActor{mp: 100, hp: 100}
 	ctrl := NewController(actor, nil, nil)
-	ai := &AIController{Controller: ctrl, Definitions: definitions()}
+	ai := NewAIController(ctrl, nil, definitions(), EffectHandlers{})
 
 	if ai.Disabled() {
 		t.Fatal("Disabled() = true before any cast started")
@@ -37,7 +38,7 @@ func TestAIControllerDisabledReflectsCastingNow(t *testing.T) {
 
 func TestAIControllerDisabledReflectsAllSkillsDisabled(t *testing.T) {
 	actor := &testActor{mp: 100, hp: 100}
-	ai := &AIController{Controller: NewController(actor, nil, nil), Definitions: definitions()}
+	ai := NewAIController(NewController(actor, nil, nil), nil, definitions(), EffectHandlers{})
 
 	if ai.Disabled() {
 		t.Fatal("Disabled() = true before the lock is set")
@@ -56,9 +57,8 @@ func TestAIControllerDisabledReflectsAllSkillsDisabled(t *testing.T) {
 
 func TestAIControllerRangeAndStopsMovementReadDefinition(t *testing.T) {
 	ref := modelskill.Ref{ID: 5, Level: 1}
-	ai := &AIController{
-		Definitions: definitions(modelskill.Definition{ID: 5, Level: 1, CastRange: 600, HitTime: 1200}),
-	}
+	ai := NewAIController(NewController(&testActor{}, nil, nil), nil,
+		definitions(modelskill.Definition{ID: 5, Level: 1, CastRange: 600, HitTime: 1200}), EffectHandlers{})
 
 	if got := ai.Range(ref); got != 600 {
 		t.Fatalf("Range() = %d, want 600", got)
@@ -68,7 +68,7 @@ func TestAIControllerRangeAndStopsMovementReadDefinition(t *testing.T) {
 	}
 
 	shortRef := modelskill.Ref{ID: 6, Level: 1}
-	ai.Definitions = definitions(modelskill.Definition{ID: 6, Level: 1, HitTime: 40})
+	ai.definitions = definitions(modelskill.Definition{ID: 6, Level: 1, HitTime: 40})
 	if ai.StopsMovement(shortRef) {
 		t.Fatal("StopsMovement() = true for a 40ms hit time, want false")
 	}
@@ -83,7 +83,7 @@ func TestAIControllerCanAttemptReflectsCooldown(t *testing.T) {
 	def := modelskill.Definition{ID: 5, Level: 1}
 	actor := &testActor{mp: 100, hp: 100}
 	ctrl := NewController(actor, nil, nil)
-	ai := &AIController{Controller: ctrl, Definitions: definitions(def)}
+	ai := NewAIController(ctrl, nil, definitions(def), EffectHandlers{})
 	target := &fakeCastCreature{id: 2}
 
 	if !ai.CanAttempt(target, ref) {
@@ -101,7 +101,7 @@ func TestAIControllerCanCastReflectsControllerGates(t *testing.T) {
 	def := modelskill.Definition{ID: 5, Level: 1, MPConsume: 10}
 	actor := &testActor{mp: 5, hp: 100}
 	ctrl := NewController(actor, nil, nil)
-	ai := &AIController{Controller: ctrl, Definitions: definitions(def)}
+	ai := NewAIController(ctrl, nil, definitions(def), EffectHandlers{})
 	target := &fakeCastCreature{id: 2}
 
 	if ai.CanCast(target, ref) {
@@ -119,7 +119,7 @@ func TestAIControllerMeetsHPMPDisabledIgnoresReuse(t *testing.T) {
 	def := modelskill.Definition{ID: 5, Level: 1, MPConsume: 10}
 	actor := &testActor{mp: 10, hp: 100, disabledKeys: map[int32]bool{ReuseKey(&def): true}}
 	ctrl := NewController(actor, nil, nil)
-	ai := &AIController{Controller: ctrl, Definitions: definitions(def)}
+	ai := NewAIController(ctrl, nil, definitions(def), EffectHandlers{})
 	target := &fakeCastCreature{id: 2}
 
 	if !ai.MeetsHPMPDisabled(target, ref) {
@@ -137,7 +137,7 @@ func TestAIControllerMeetsHPMPDisabledIgnoresReuse(t *testing.T) {
 	actor.mp = 10
 	actor.magicMuted = true
 	def.Magic = true
-	ai.Definitions = definitions(def)
+	ai.definitions = definitions(def)
 	if ai.MeetsHPMPDisabled(target, ref) {
 		t.Fatal("MeetsHPMPDisabled() = true while magic muted")
 	}
@@ -162,12 +162,7 @@ func TestAIControllerCastStartsSchedulesAndAppliesEffectsOnHit(t *testing.T) {
 	caster := &fakeCastCreature{id: 1, kind: modelactor.KindNPC}
 	target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
 
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec),
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec))
 
 	ai.Cast(target, ref)
 
@@ -216,12 +211,7 @@ func TestAIControllerCastBroadcastsSkillUseAtStartAndLaunchedOnLaunch(t *testing
 	target := &fakeCastCreature{id: 2, x: 10, y: 20, z: 30, kind: modelactor.KindNPC}
 	caster, events := newAICaster(t, 1, target)
 
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec),
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec))
 
 	ai.Cast(target, ref)
 
@@ -290,12 +280,7 @@ func TestAIControllerCastBroadcastsSkillLaunchedWithFullTargetList(t *testing.T)
 	bystander := &fakeCastCreature{id: 3, x: 20, kind: modelactor.KindPlayer}
 	caster, events := newAICaster(t, 1, selected, bystander)
 
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     newEffectHandlers(effectsKnown{caster, selected, bystander}, "DUMMYCAST", rec),
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), newEffectHandlers(effectsKnown{caster, selected, bystander}, "DUMMYCAST", rec))
 
 	ai.Cast(selected, ref)
 	clock.advance(125 * time.Millisecond) // Launch
@@ -358,12 +343,7 @@ func TestAIControllerCastReusesLaunchResolvedTargetsAtHit(t *testing.T) {
 	caster, events := newAICaster(t, 1, selected, bystander)
 
 	known := &mutableKnown{creatures: []skilltarget.Actor{caster, selected, bystander}}
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     EffectHandlers{Targets: skilltarget.NewRegistry(known), Skills: handlerskill.NewRegistry(rec)},
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), EffectHandlers{Targets: skilltarget.NewRegistry(known), Skills: handlerskill.NewRegistry(rec)})
 
 	ai.Cast(selected, ref)
 	clock.advance(125 * time.Millisecond) // Launch — resolves & broadcasts [selected, bystander]
@@ -405,12 +385,8 @@ func TestAIControllerCastBroadcastsEmptyTargetListWhenLaunchResolutionFails(t *t
 	target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
 	caster, events := newAICaster(t, 1, target)
 
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     EffectHandlers{}, // no Targets registry: resolution always fails
-		Caster:      caster,
-	}
+	// No Targets registry: resolution always fails.
+	ai := NewAIController(ctrl, caster, definitions(def), EffectHandlers{})
 
 	ai.Cast(target, ref)
 	clock.advance(125 * time.Millisecond) // Launch
@@ -444,11 +420,7 @@ func TestAIControllerCastReportsAbortOnLaunchRevalidationFailure(t *testing.T) {
 
 	target := &fakeCastCreature{id: 2, x: 200, kind: modelactor.KindNPC}
 	caster, events := newAICaster(t, 1, target)
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), EffectHandlers{})
 
 	ai.Cast(target, ref)
 	clock.advance(125 * time.Millisecond) // Launch — RevalidateLaunch rejects (too far), aborts
@@ -461,89 +433,194 @@ func TestAIControllerCastReportsAbortOnLaunchRevalidationFailure(t *testing.T) {
 	}
 }
 
+// TestAIControllerCastReportsLaunchAbort verifies a launch gate that stops
+// the cast is reported by name, ahead of the stop's CastAborted, and that a
+// launch that only lost its target reports no failure.
 func TestAIControllerCastReportsLaunchAbort(t *testing.T) {
-	clock := newCastClock()
-	ctrl := NewController(scalingActor(), nil, clock.q)
+	for _, tc := range []struct {
+		name string
+		lost bool
+	}{{"too far", false}, {"target lost", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			clock := newCastClock()
+			rec := &event.Recorder{}
+			ctrl := NewController(scalingActor(), rec, clock.q)
 
-	ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}
-	def := scalingDef
-	def.Target = modelskill.TargetOne
-	def.SkillType = "DUMMYCAST"
-	def.EffectRange = 100
+			ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}
+			def := scalingDef
+			def.Target = modelskill.TargetOne
+			def.SkillType = "DUMMYCAST"
+			def.EffectRange = 100
 
-	var got LaunchAbortReason
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Caster:      &fakeCastCreature{id: 1, kind: modelactor.KindNPC},
-		OnLaunchAbort: func(reason LaunchAbortReason) {
-			got = reason
-		},
-	}
+			target := &fakeCastCreature{id: 2, x: 200, kind: modelactor.KindNPC}
+			seer, _ := newAICaster(t, 1, target)
+			var caster AICaster = seer
+			if tc.lost {
+				caster = unknowingCaster{seer}
+			}
+			table := definitions(def)
+			NewAIController(ctrl, caster, table, EffectHandlers{}).Cast(target, ref)
+			clock.advance(125 * time.Millisecond)
 
-	ai.Cast(&fakeCastCreature{id: 2, x: 200, kind: modelactor.KindNPC}, ref)
-	clock.advance(125 * time.Millisecond)
-
-	if got != LaunchAbortTooFar {
-		t.Fatalf("launch abort = %v, want LaunchAbortTooFar", got)
+			skill, _ := table.Definition(ref)
+			got := outcomes(rec)
+			started, finished := event.CastStarted{Skill: skill}, event.CastFinished{Interrupted: true, Skill: skill, Target: target}
+			if tc.lost {
+				if want := []event.Event{started, event.CastAborted{}, finished}; !slices.Equal(got, want) {
+					t.Fatalf("events = %#v, want %#v", got, want)
+				}
+				return
+			}
+			if len(got) != 4 || got[0] != started || got[2] != (event.CastAborted{}) || got[3] != finished {
+				t.Fatalf("events = %#v, want CastStarted, CastFailed, CastAborted, CastFinished", got)
+			}
+			failed, ok := got[1].(event.CastFailed)
+			var launch *LaunchError
+			if !ok || failed.Skill != skill || !errors.As(failed.Reason, &launch) || launch.Reason != LaunchAbortTooFar {
+				t.Fatalf("second event = %#v, want CastFailed for LaunchAbortTooFar", got[1])
+			}
+		})
 	}
 }
 
-// TestAIControllerCastReportsHitResult verifies the Hit-phase EffectResult
-// reaches OnHitResult instead of being discarded (issue 1572: a summon's
-// failed-skill roll never notified the owner because AIController's Hit hook
-// dropped ApplyResolvedEffectsResult's return value). Network wiring uses
-// this hook to forward the result to the summon's owner, mirroring
-// Summon.sendPacket's owner-forward; NPC casters simply leave it unset.
-func TestAIControllerCastReportsHitResult(t *testing.T) {
-	clock := newCastClock()
-	actor := scalingActor()
-	ctrl := NewController(actor, nil, clock.q)
+// unknowingCaster no longer knows anyone, its target included.
+type unknowingCaster struct{ AICaster }
 
-	ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}
-	def := scalingDef
-	def.Target = modelskill.TargetOne
-	def.SkillType = "DUMMYCAST"
+func (unknowingCaster) Knows(attackable.Combatant) bool { return false }
 
-	rec := &recordingSkillHandler{result: handlerskill.Result{Messages: []handlerskill.Message{handlerskill.AttackFailedMessage{}}}}
+// outcomes returns rec's events without CastStopAck, which every stop
+// answers with.
+func outcomes(rec *event.Recorder) []event.Event {
+	return slices.DeleteFunc(rec.Events(), func(e event.Event) bool {
+		_, ack := e.(event.CastStopAck)
+		return ack
+	})
+}
+
+// TestAIControllerReportsRefusedPlayableCast verifies each refusal of a
+// playable's cast request is reported by the error naming its gate.
+func TestAIControllerReportsRefusedPlayableCast(t *testing.T) {
+	ref := modelskill.Ref{ID: 5, Level: 1}
+	def := modelskill.Definition{ID: 5, Level: 1, MPConsume: 10, Target: modelskill.TargetCorpseMob}
+	rec := &event.Recorder{}
+	actor := &testActor{mp: 5, hp: 100, disabledKeys: map[int32]bool{ReuseKey(&def): true}}
+	caster := &fakeCastCreature{id: 1, kind: modelactor.KindSummon}
 	target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
-	caster, _ := newAICaster(t, 1, target)
+	ai := NewAIController(NewController(actor, rec, nil), caster, definitions(def), EffectHandlers{})
 
-	var calls []EffectResult
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec),
-		Caster:      caster,
-		OnHitResult: func(result EffectResult) { calls = append(calls, result) },
+	if ai.AttemptCast(target, ref) {
+		t.Fatal("AttemptCast() = true on reuse cooldown")
+	}
+	actor.disabledKeys = nil
+	if ai.CanCastPlayable(target, ref, false) {
+		t.Fatal("CanCastPlayable() = true without enough MP")
+	}
+	actor.mp = 10
+	if ai.CanCastPlayable(target, ref, false) {
+		t.Fatal("CanCastPlayable() = true for a corpse skill on a live target")
 	}
 
-	ai.Cast(target, ref)
-	clock.advance(125 * time.Millisecond) // Launch
-	clock.advance(400 * time.Millisecond) // Hit
-
-	if len(calls) != 2 {
-		t.Fatalf("OnHitResult calls = %+v, want the message, then the hit's result", calls)
+	got := event.Of[event.CastFailed](rec)
+	if len(got) != 3 || len(rec.Events()) != 3 {
+		t.Fatalf("events = %#v, want three CastFailed", rec.Events())
 	}
-	if !slices.Equal(calls[0].Messages, rec.result.Messages) {
-		t.Fatalf("first OnHitResult Messages = %+v, want one attack failure", calls[0].Messages)
+	if !errors.Is(got[0].Reason, ErrSkillDisabled) || !errors.Is(got[1].Reason, ErrNotEnoughMP) {
+		t.Fatalf("reasons = %v, %v; want ErrSkillDisabled, ErrNotEnoughMP", got[0].Reason, got[1].Reason)
 	}
-	if !calls[1].Handled || len(calls[1].Messages) != 0 {
-		t.Fatalf("last OnHitResult = %+v, want a handled result without messages", calls[1])
+	var condition *TargetError
+	if !errors.As(got[2].Reason, &condition) || condition.Rejection == skilltarget.CastRejectNone {
+		t.Fatalf("third reason = %#v, want a *TargetError naming the rejection", got[2].Reason)
+	}
+	for i, failed := range got {
+		if failed.Skill == nil || failed.Skill.ID != def.ID {
+			t.Fatalf("CastFailed %d skill = %+v, want %d", i, failed.Skill, def.ID)
+		}
 	}
 }
 
-// TestAIControllerCastStreamsHandlerMessagesToOnHitResult pins how NPC and
-// summon casts deliver skill-handler messages: each message reaches
-// OnHitResult on its own the moment the handler records it, ahead of the
-// hit's later work on the target, and the final OnHitResult carries no
-// messages. A summon MDAM that kills its target must report the owner's
-// damage message before the target's death frames, as Mdam.java sends the
-// damage message before reduceCurrentHp.
-func TestAIControllerCastStreamsHandlerMessagesToOnHitResult(t *testing.T) {
+// TestNewAIControllerRefusesNoController pins that an AI cast controller is
+// never built without the cast controller every one of its casts runs on.
+func TestNewAIControllerRefusesNoController(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("NewAIController(nil, ...) returned, want a panic")
+		}
+	}()
+	NewAIController(nil, &fakeCastCreature{id: 1}, definitions(), EffectHandlers{})
+}
+
+// TestAIControllerReportsSkillMessages verifies the messages of a landed
+// skill are reported instead of being discarded, whether the skill is cast
+// or called by a script: each on its own, then SkillLanded.
+func TestAIControllerReportsSkillMessages(t *testing.T) {
+	ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}
+	def := scalingDef
+	def.Target = modelskill.TargetOne
+	def.SkillType = "DUMMYCAST"
+
+	for _, tc := range []struct {
+		name string
+		land func(ai *AIController, target *fakeCastCreature, clock *castClock)
+	}{
+		{"cast", func(ai *AIController, target *fakeCastCreature, clock *castClock) {
+			ai.Cast(target, ref)
+			clock.advance(125 * time.Millisecond) // Launch
+			clock.advance(400 * time.Millisecond) // Hit
+		}},
+		{"called", func(ai *AIController, target *fakeCastCreature, _ *castClock) { ai.CallSkill(target, ref) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clock := newCastClock()
+			rec := &event.Recorder{}
+			handler := &recordingSkillHandler{result: handlerskill.Result{Messages: []handlerskill.Message{handlerskill.AttackFailedMessage{}, handlerskill.InvalidTargetMessage{}}}}
+			target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
+			caster, _ := newAICaster(t, 1, target)
+			ai := NewAIController(NewController(scalingActor(), rec, clock.q), caster, definitions(def), newEffectHandlers(effectsKnown{}, "DUMMYCAST", handler))
+
+			tc.land(ai, target, clock)
+
+			got := slices.DeleteFunc(rec.Events(), func(e event.Event) bool {
+				switch e.(type) {
+				case event.SkillMessage, event.SkillLanded:
+					return false
+				}
+				return true
+			})
+			want := []event.Event{
+				event.SkillMessage{Message: handlerskill.AttackFailedMessage{}},
+				event.SkillMessage{Message: handlerskill.InvalidTargetMessage{}},
+				event.SkillLanded{},
+			}
+			if !slices.Equal(got, want) {
+				t.Fatalf("events = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+// logSink appends the skill events it receives to a log shared with the
+// target the skill lands on.
+type logSink struct{ log *[]any }
+
+func (s logSink) Emit(e event.Event) {
+	switch e := e.(type) {
+	case event.SkillMessage:
+		*s.log = append(*s.log, e.Message)
+	case event.SkillLanded:
+		*s.log = append(*s.log, e)
+	}
+}
+
+// TestAIControllerCastStreamsHandlerMessages pins how NPC and summon casts
+// deliver skill-handler messages: each is reported the moment the handler
+// records it, ahead of the hit's later work on the target. A summon MDAM
+// that kills its target must report the owner's damage message before the
+// target's death frames, as Mdam.java sends the damage message before
+// reduceCurrentHp.
+func TestAIControllerCastStreamsHandlerMessages(t *testing.T) {
 	clock := newCastClock()
-	actor := scalingActor()
-	ctrl := NewController(actor, nil, clock.q)
+	var log []any
+	ctrl := NewController(scalingActor(), logSink{&log}, clock.q)
 
 	ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}
 	def := scalingDef
@@ -551,46 +628,23 @@ func TestAIControllerCastStreamsHandlerMessagesToOnHitResult(t *testing.T) {
 	def.SkillType = "MDAM"
 	def.Offensive = true
 
-	var log []any
 	caster := &streamingSummonCaster{fakeCastCreature: fakeCastCreature{id: 1, kind: modelactor.KindSummon}, ownerID: 77}
 	target := &mdamMarkerTarget{fakeCastCreature: fakeCastCreature{id: 2, kind: modelactor.KindNPC}, log: &log}
-
-	var calls []EffectResult
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects: EffectHandlers{
-			Targets: skilltarget.NewRegistry(effectsKnown{}),
-			Skills:  handlerskill.NewDefaultRegistryWithSignet(nil, true, nil, handlerskill.SignetDeps{}),
-		},
-		Caster: caster,
-		OnHitResult: func(result EffectResult) {
-			calls = append(calls, result)
-			for _, message := range result.Messages {
-				log = append(log, message)
-			}
-		},
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), EffectHandlers{
+		Targets: skilltarget.NewRegistry(effectsKnown{}),
+		Skills:  handlerskill.NewDefaultRegistryWithSignet(nil, true, nil, handlerskill.SignetDeps{}),
+	})
 
 	ai.Cast(target, ref)
 	clock.advance(125 * time.Millisecond) // Launch
 	clock.advance(400 * time.Millisecond) // Hit
 
-	if len(calls) != 2 {
-		t.Fatalf("OnHitResult calls = %d (%+v), want 2: the streamed damage message, then the final result", len(calls), calls)
+	if len(log) != 3 || log[1] != mdamReduceHPMarker || log[2] != (event.SkillLanded{}) {
+		t.Fatalf("delivery order = %+v, want [damage message, target ReduceHP, SkillLanded]", log)
 	}
-	if len(calls[0].Messages) != 1 {
-		t.Fatalf("first OnHitResult Messages = %+v, want exactly the one damage message", calls[0].Messages)
-	}
-	damage, ok := calls[0].Messages[0].(handlerskill.Damage)
+	damage, ok := log[0].(handlerskill.Damage)
 	if !ok || damage.RecipientID != 77 || damage.Source != handlerskill.DamageByServitor || damage.Amount <= 0 {
-		t.Fatalf("streamed message = %#v, want the servitor Damage for owner 77", calls[0].Messages[0])
-	}
-	if got := calls[1].Messages; len(got) != 0 {
-		t.Fatalf("final OnHitResult Messages = %+v, want none (already streamed)", got)
-	}
-	if len(log) != 2 || log[1] != mdamReduceHPMarker {
-		t.Fatalf("delivery order = %+v, want [damage message, target ReduceHP]", log)
+		t.Fatalf("streamed message = %#v, want the servitor Damage for owner 77", log[0])
 	}
 }
 
@@ -640,12 +694,7 @@ func TestAIControllerCastSkipsEffectsForFusionSkill(t *testing.T) {
 	target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
 	caster, events := newAICaster(t, 1, target)
 
-	ai := &AIController{
-		Controller:  ctrl,
-		Definitions: definitions(def),
-		Effects:     newEffectHandlers(effectsKnown{}, "FUSION", rec),
-		Caster:      caster,
-	}
+	ai := NewAIController(ctrl, caster, definitions(def), newEffectHandlers(effectsKnown{}, "FUSION", rec))
 
 	ai.Cast(target, ref)
 
@@ -668,7 +717,7 @@ func TestAIControllerCastSkipsEffectsForFusionSkill(t *testing.T) {
 func TestAIControllerCastNoOpsForUnknownSkill(t *testing.T) {
 	actor := &testActor{mp: 100, hp: 100}
 	ctrl := NewController(actor, nil, nil)
-	ai := &AIController{Controller: ctrl, Definitions: definitions()}
+	ai := NewAIController(ctrl, nil, definitions(), EffectHandlers{})
 	target := &fakeCastCreature{id: 2}
 
 	ai.Cast(target, modelskill.Ref{ID: 999})

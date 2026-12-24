@@ -188,15 +188,15 @@ func (s *Server) SpawnCastingHostileNPC(t *testing.T, tmpl *npc.Template, defs a
 func (s *Server) installCastSeam(hostile *npc.Hostile, defs actorcast.Definitions) *actorcast.AIController {
 	ctl := actorcast.NewController(actorcast.HostileActor{Hostile: hostile}, castCanceledBroadcast{hostile}, hostile.Queue())
 	ctl.OutliveQueueClose()
-	aiCtl := &actorcast.AIController{Controller: ctl, Definitions: defs, Effects: s.castEffects, Caster: hostile, OnHitResult: s.castEffects.OnHitResult}
+	aiCtl := actorcast.NewAIController(ctl, hostile, defs, s.castEffects)
 	hostile.AI().SetCastController(aiCtl)
 	hostile.SetCastController(ctl)
 	return aiCtl
 }
 
 // castCanceledBroadcast closes an aborted fixture AI cast with its cancel
-// animation, enters the stance an offensive cast earns and hands every cast
-// end to the AI, as production's hostile controller sink does.
+// animation, enters the stance an offensive cast earns, hands every cast
+// end to the AI and passes on its skill messages, as production's hostile controller sink does.
 type castCanceledBroadcast struct{ hostile *npc.Hostile }
 
 func (c castCanceledBroadcast) Emit(ev event.Event) {
@@ -207,6 +207,8 @@ func (c castCanceledBroadcast) Emit(ev event.Event) {
 		c.hostile.BroadcastSkillCanceled(c.hostile.ObjectID())
 	case event.CastFinished:
 		_ = c.hostile.CastFinished(e)
+	case event.SkillMessage:
+		c.hostile.ReportSkillMessage(e)
 	}
 }
 

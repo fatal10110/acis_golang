@@ -9,6 +9,7 @@ import (
 	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
@@ -853,7 +854,13 @@ func sendMagicCastFailureReason(live *livePlayer, def *modelskill.Definition, er
 		return
 	}
 	var condErr *actorcast.ConditionError
+	var targetErr *actorcast.TargetError
+	var launchErr *actorcast.LaunchError
 	switch {
+	case errors.As(err, &targetErr):
+		sendTargetCastRejection(live, targetErr.Rejection, def)
+	case errors.As(err, &launchErr):
+		sendLaunchAbort(live, launchErr.Reason)
 	case errors.As(err, &condErr):
 		sendSkillConditionFailure(live, condErr.Clause, def.ID)
 	case errors.Is(err, actorcast.ErrNotEnoughMP):
@@ -949,22 +956,27 @@ func sendMagicActionFailed(live *livePlayer) {
 	}
 }
 
-// DeliverHitResult forwards a caster's target-addressed skill-handler
-// messages (MagicResist, ManaDrain, ...) to their online target when the
-// caster itself has no live connection to send caster-addressed messages
-// through — a hostile NPC's AIController.OnHitResult (issue #2350).
-func (l *GameClientLink) DeliverHitResult(result actorcast.EffectResult) {
-	l.sendSkillHandlerResult(nil, result)
+// sendNPCSkillMessage delivers one message of a skill an NPC landed. The
+// caster has no client: what its target reads (MagicResist, ManaDrain, ...)
+// reaches the target when it is online, and what the caster would read goes
+// nowhere.
+func (l *GameClientLink) sendNPCSkillMessage(e event.SkillMessage) {
+	l.sendSkillHandlerResult(nil, skillMessageResult(e))
 }
 
-// HostileCastEffects returns the effect handlers a hostile NPC's AI cast
-// dispatches through: the link's own target and skill registries (both
-// read-only after construction, so NPC and player queues share them) and
-// DeliverHitResult for target-addressed messages.
+// skillMessageResult is e as the one-message result the skill message
+// senders take. A payload that is no skill message comes out nil, which they
+// report as an unknown kind.
+func skillMessageResult(e event.SkillMessage) actorcast.EffectResult {
+	message, _ := e.Message.(skillhandler.Message)
+	return actorcast.EffectResult{Messages: []skillhandler.Message{message}}
+}
+
+// HostileCastEffects returns the effect handlers an NPC's AI cast
+// dispatches through: the link's own target and skill registries, both
+// read-only after construction, so NPC and player queues share them.
 func (l *GameClientLink) HostileCastEffects() actorcast.EffectHandlers {
-	handlers := l.castEffects()
-	handlers.OnHitResult = l.DeliverHitResult
-	return handlers
+	return l.castEffects()
 }
 
 // playerMessageSink delivers a player caster's skill-handler messages as the

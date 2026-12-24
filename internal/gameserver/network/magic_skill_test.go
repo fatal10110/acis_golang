@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/creature"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/door"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
@@ -23,7 +24,7 @@ import (
 
 // TestSendSkillHandlerResultDeliversTargetMessagesWithNilCaster pins the
 // nil-live-safe split (issue #2350): a caster with no live connection (a
-// hostile NPC's AIController.OnHitResult) still delivers target-addressed
+// hostile NPC) still delivers target-addressed
 // messages resolved by ID lookup, while caster-addressed messages, which
 // have nowhere to go, are silently skipped instead of panicking on the nil
 // receiver.
@@ -167,25 +168,30 @@ func TestSkillMessageOrderThroughCastAdapters(t *testing.T) {
 	}
 }
 
-// TestDeliverHitResultForwardsToSendSkillHandlerResult pins the exported
-// wrapper boot wiring uses to give a hostile NPC's OnHitResult a delivery
-// path with no live caster connection (issue #2350).
-func TestDeliverHitResultForwardsToSendSkillHandlerResult(t *testing.T) {
+// TestNPCSinksDeliverSkillMessages pins the delivery path of an NPC's skill
+// messages, whose caster has no live connection (issue #2350): both NPC
+// kinds' sinks hand them to the target they name, and send nothing for the
+// caster's own cast outcomes.
+func TestNPCSinksDeliverSkillMessages(t *testing.T) {
 	frames := &testsupport.FrameCapture{}
 	target := newTestLivePlayer(t, 43, frames)
 	state := world.New()
 	state.AddPlayer(target)
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state})
 
-	l.DeliverHitResult(actorcast.EffectResult{
-		Messages: []handlerskill.Message{handlerskill.ManaDrain{TargetID: 43, CasterName: "Orc", MP: 12}},
-	})
+	for _, sink := range []event.Sink{&hostileSink{world: state, link: l}, &folkSink{world: state, link: l}} {
+		sink.Emit(event.CastStarted{Skill: &modelskill.Definition{ID: 1, Level: 1}})
+		sink.Emit(event.CastFailed{Skill: &modelskill.Definition{ID: 1, Level: 1}, Reason: actorcast.ErrNotEnoughMP})
+		landSkill(sink, handlerskill.AttackFailedMessage{}, handlerskill.ManaDrain{TargetID: 43, CasterName: "Orc", MP: 12})
+	}
 
 	got := frames.Frames()
-	if len(got) != 1 {
-		t.Fatalf("frame count = %d, want 1 (ManaDrain)", len(got))
+	if len(got) != 2 {
+		t.Fatalf("frame count = %d, want 2 (one ManaDrain from each kind)", len(got))
 	}
-	assertSystemMessageStringNumberFrame(t, got[0], serverpackets.SystemMessageS2MPHasBeenDrainedByS1, "Orc", 12)
+	for _, frame := range got {
+		assertSystemMessageStringNumberFrame(t, frame, serverpackets.SystemMessageS2MPHasBeenDrainedByS1, "Orc", 12)
+	}
 }
 
 func TestTargetCastRejectionsSendMessageBeforeActionFailed(t *testing.T) {

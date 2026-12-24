@@ -30,6 +30,12 @@ const (
 	LaunchAbortTargetPeaceZone
 )
 
+// LaunchError is an AI-driven cast stopped at its launch by the gate Reason
+// names.
+type LaunchError struct{ Reason LaunchAbortReason }
+
+func (*LaunchError) Error() string { return "cast: launch revalidation failed" }
+
 // LaunchCaster is the creature whose skill launch is revalidated.
 type LaunchCaster interface {
 	attackable.Combatant

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
-	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
@@ -425,7 +424,7 @@ func (l *GameClientLink) payContract(live *livePlayer, summonLevel int) {
 // summon.Spawn, which installs the runtime before the world can show the
 // summon to another queue. The runtime's ticks start once it is out.
 func (l *GameClientLink) spawnSummon(live *livePlayer, actor *summon.Actor) {
-	rt, _, start := l.summonRuntime(actor)
+	rt, start := l.summonRuntime(actor)
 	at, heading := l.summonSpawnPoint(live)
 	summon.Spawn(l.world, actor, live, rt, at, heading)
 	start()
@@ -433,10 +432,9 @@ func (l *GameClientLink) spawnSummon(live *livePlayer, actor *summon.Actor) {
 
 // summonRuntime builds actor's AI brain with its move, attack and cast
 // controllers and the sink its events reach. It returns the runtime to
-// install, the cast controller so a test can drive it directly rather than
-// reaching into the brain's unexported state, and start, which starts the
-// runtime's ticks once the runtime is installed.
-func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, castAI *actorcast.AIController, start func()) {
+// install and start, which starts the runtime's ticks once the runtime is
+// installed.
+func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, start func()) {
 	sink := &summonSink{link: l, actor: actor}
 	// A summon's work runs on its owner's queue.
 	owner, _ := liveSummonOwner(actor)
@@ -476,77 +474,10 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 	brain.SetLogger(l.log)
 	castController := actorcast.NewController(actorcast.SummonActor{Summon: actor}, sink, queue)
 	rt.Cast = castController
-	aiController := &actorcast.AIController{
-		Controller:  castController,
-		Definitions: l.skills,
-		Effects:     l.castEffects(),
-		Caster:      actor,
-		// Every summon removal aborts first, so a hit reaching a summon
-		// that has left the world lost a race with that abort.
-		HitNeedsPresence: true,
-		// A summon's launch-gate message reaches its owner, the only
-		// client a summon sends to.
-		OnLaunchAbort: func(reason actorcast.LaunchAbortReason) {
-			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
-				sendLaunchAbort(owner, reason)
-			}
-		},
-		// A failed target condition is reported to the owner the same way.
-		OnTargetRejection: func(rejection skilltarget.CastRejection, def *modelskill.Definition) {
-			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
-				sendTargetCastRejection(owner, rejection, def)
-			}
-		},
-		// So is every other refused gate (reuse, costs, sight, skill
-		// conditions), with the reason message a player's own cast reads.
-		OnCastRefusal: func(err error, def *modelskill.Definition) {
-			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
-				sendMagicCastFailureReason(owner, def, err)
-			}
-		},
-		// The owner reads USE_S1 for each cast its summon starts.
-		OnCastStart: func(def *modelskill.Definition) {
-			if owner, ok := l.livePlayerByID(actor.OwnerID()); ok {
-				owner.SendFrame(serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageUseS1, int32(def.ID), int32(def.Level)))
-			}
-		},
-	}
-	// A summon forwards every packet sent to it to the owner (a plain
-	// creature drops them), but only some messages are sent to the caster
-	// unconditionally: ATTACK_FAILED (Pdam, Manadam), MISSED_TARGET
-	// (Manadam), and the Lethal Strike messages; the target-side
-	// LETHAL_STRIKE message is itself Player-gated, so lethal.TargetID's
-	// lookup naturally covers only real targets. S1_DODGES_ATTACK and
-	// S1_PERFORMING_COUNTERATTACK (Blow) and the generic per-effect
-	// resisted message are all gated on a Player caster/effector and never
-	// fire for a Summon at all — but Mdam, Blow, Manadam and charge-damage
-	// skills send S1_RESISTED_YOUR_S2 unconditionally for the skill's own
-	// effect-landing resist, so that subset (Resisted.Unconditional) is
-	// forwarded below alongside AttackFailedMessage, Lethal, MagicResist,
-	// ManaDamageMissedMessage and ManaDrain
-	// (ManaDrain is itself gated on a Player target, independent of caster
-	// type), but YOUR_OPPONENTS_MP_WAS_REDUCED_BY_S1 is gated on a Player
-	// caster and stays unforwarded; a
-	// hostile NPC caster routes through DeliverHitResult (nil live) instead:
-	// caster-addressed messages like this one are dropped there too, but
-	// target-addressed ones still reach an online target (issue #2350).
-	// AVOIDED_S1_ATTACK and COUNTERED_S1_ATTACK (Blow) are
-	// gated on the *target* being a Player, independent of caster type, so
-	// Dodge and Counterattack are forwarded here too; sendSkillHandlerResult
-	// resolves attacker/defender by ID regardless of the live argument, so
-	// the caster-addressed halves (S1_DODGES_ATTACK,
-	// S1_PERFORMING_COUNTERATTACK) still correctly stay dropped since the
-	// summon itself is never resolvable as a livePlayer (issue #2353).
-	// Damage feedback already names the owner as its recipient and is
-	// forwarded unchanged.
-	//
-	// The hit runs on the owner's queue: a PK kill it just made takes the
-	// owner's items off and resets its flag before each message that
-	// follows the killing blow, and before the hit ends.
-	aiController.OnHitResult = func(result actorcast.EffectResult) {
-		l.settleSummonOwnerPvPChanges(actor)
-		l.sendSummonSkillResult(actor, result)
-	}
+	aiController := actorcast.NewAIController(castController, actor, l.skills, l.castEffects())
+	// Every summon removal aborts first, so a hit reaching a summon that has
+	// left the world lost a race with that abort.
+	aiController.RequireHitPresence()
 	brain.SetCastController(aiController)
 	start = func() {
 		// Once the summon is out, another actor's ERASE or signet can
@@ -564,7 +495,7 @@ func (l *GameClientLink) summonRuntime(actor *summon.Actor) (rt summon.Runtime, 
 			sink.onDespawn(func() { l.combat.ai.Remove(runner) })
 		}
 	}
-	return rt, aiController, start
+	return rt, start
 }
 
 // sendSummonSkillResult delivers the result of a skill summon cast to its
@@ -580,10 +511,18 @@ func (l *GameClientLink) sendSummonSkillResultVia(send frameSender, actor *summo
 	if !ok {
 		return
 	}
-	// Only the unconditional skill-level Resisted entries (Mdam, Blow,
-	// Manadam and charge damage — no Player gate) reach the owner through
-	// the summon's unconditional forwarding; the generic per-effect resist
-	// is gated on a Player effector and never fires for a Summon caster.
+	// A summon forwards every packet sent to it to the owner (a plain
+	// creature drops them), but only some messages are sent to the caster
+	// unconditionally: ATTACK_FAILED, MISSED_TARGET, the Lethal Strike
+	// messages, and the resist of a skill's own effects (MDAM, BLOW, MANADAM
+	// and charge damage: Resisted.Unconditional). The generic per-effect
+	// resist and YOUR_OPPONENTS_MP_WAS_REDUCED_BY_S1 are gated on a player
+	// caster, so they stay out. The caster-addressed halves of a dodge and a
+	// counterattack are gated the same way: they are looked up by attacker
+	// id, and a summon is no live player. What is addressed to the target
+	// (AVOIDED_S1_ATTACK, COUNTERED_S1_ATTACK, a magic resist, an MP drain)
+	// reaches a player target whoever casts, and damage feedback already
+	// names the owner as its recipient.
 	var messages []handlerskill.Message
 	for _, message := range result.Messages {
 		switch m := message.(type) {
