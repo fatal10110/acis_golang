@@ -165,10 +165,10 @@ type olympiadOwner struct{ *player.Character }
 
 func (olympiadOwner) OlympiadMode() bool { return true }
 
-// TestSummonActorAsksItsOwnerAboutOlympiad pins that a summon's Olympiad ban
+// TestSummonAsksItsOwnerAboutOlympiad pins that a summon's Olympiad ban
 // follows its acting player, the owner: the summon itself is never in
 // Olympiad mode.
-func TestSummonActorAsksItsOwnerAboutOlympiad(t *testing.T) {
+func TestSummonAsksItsOwnerAboutOlympiad(t *testing.T) {
 	_, ch := newGatePlayer(t)
 	for _, tt := range []struct {
 		name  string
@@ -184,7 +184,7 @@ func TestSummonActorAsksItsOwnerAboutOlympiad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := (SummonActor{Actor: pet}).ActingPlayerInOlympiad(); got != tt.want {
+			if got := pet.ActingPlayerInOlympiad(); got != tt.want {
 				t.Fatalf("ActingPlayerInOlympiad = %t, want %t", got, tt.want)
 			}
 		})

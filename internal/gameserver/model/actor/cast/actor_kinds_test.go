@@ -6,13 +6,15 @@ import (
 
 	modelactor "github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
 // The live creatures the controller casts for, as they are.
 var (
-	_ Actor = (*npc.Folk)(nil)
-	_ Actor = (*npc.Hostile)(nil)
+	_ Actor         = (*npc.Folk)(nil)
+	_ Actor         = (*npc.Hostile)(nil)
+	_ PlayableActor = (*summon.Actor)(nil)
 
 	_ npc.FolkCastAI = (*AIController)(nil)
 	_ AICaster       = (*npc.Folk)(nil)
