@@ -173,7 +173,9 @@ func TestRaidPrivateHealerBuffsAndRunsAfterHealing(t *testing.T) {
 	t.Parallel()
 	w := bootRhw(t, raidBoot{})
 	w.draws.set(1)
-	master := w.spawn(t, rhwMasterID, 400, 0)
+	// The healer follows its master between casts: beside it, however long
+	// they take, it stays within 200 of the character.
+	master := w.spawn(t, rhwMasterID, 100, 50)
 	quiet := w.raise(t, master, rhwHealerID, 3000, 0, script.Params{})
 	w.srv.Advance(t, 2*time.Second)
 	w.ticks(t, 1)
