@@ -195,11 +195,11 @@ func TestConnWriteFailureWithoutAbortIsLogged(t *testing.T) {
 }
 
 func TestTopOpcodesOrdersByCount(t *testing.T) {
-	ops := []byte{0x16, 0x03, 0x03, 0xfe, 0x03, 0x16, 0x31, 0x32, 0x33, 0x34}
-	if got, want := topOpcodes(ops, 3), "0x03=3,0x16=2,0x31=1"; got != want {
+	counts := [256]int{0x16: 2, 0x03: 3, 0xfe: 1, 0x31: 1, 0x32: 1, 0x33: 1, 0x34: 1}
+	if got, want := topOpcodes(counts, 3), "0x03=3,0x16=2,0x31=1"; got != want {
 		t.Fatalf("topOpcodes = %q, want %q", got, want)
 	}
-	if got := topOpcodes(nil, 3); got != "" {
-		t.Fatalf("topOpcodes(nil) = %q, want empty", got)
+	if got := topOpcodes([256]int{}, 3); got != "" {
+		t.Fatalf("topOpcodes of no frames = %q, want empty", got)
 	}
 }
