@@ -63,7 +63,7 @@ func (a *Actor) SkillItemCount(itemID int) int {
 // pet's work runs during the move, and work that queue accepted before it
 // moves on to q (Post).
 func (a *Actor) RelinkOwner(owner Owner, inv *itemcontainer.Inventory, q *sim.Queue) bool {
-	if a == nil || !a.isPet || owner == nil || q == nil || owner.ObjectID() != a.OwnerID() {
+	if a == nil || a.pet == nil || owner == nil || q == nil || owner.ObjectID() != a.OwnerID() {
 		return false
 	}
 	a.vitals.mu.Lock()
@@ -96,10 +96,10 @@ func (a *Actor) RelinkOwner(owner Owner, inv *itemcontainer.Inventory, q *sim.Qu
 // login, so its restore refreshes nothing either, and the EnterWorld burst's
 // own pet frames show the lifted level.
 func (a *Actor) liftCollar(inv *itemcontainer.Inventory) {
-	if inv == nil || a.controlItemID == 0 {
+	if inv == nil || a.pet == nil || a.pet.controlItemID == 0 {
 		return
 	}
-	if inst := inv.ItemByObjectID(a.controlItemID); inst != nil && inst.Snapshot().EnchantLevel != a.Level() {
+	if inst := inv.ItemByObjectID(a.pet.controlItemID); inst != nil && inst.Snapshot().EnchantLevel != a.Level() {
 		inv.SetEnchantLevel(inst, a.Level())
 	}
 }

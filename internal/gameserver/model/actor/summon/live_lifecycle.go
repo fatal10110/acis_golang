@@ -60,7 +60,7 @@ func (a *Actor) ApplyCommand(ctx CommandContext) CommandResult {
 // servitor leaves: after its PetDelete, with the icons its departure
 // cleared. A dead servitor's lifetime stands still.
 func (a *Actor) TickServitor(state *world.State) {
-	if a == nil || a.isPet || a.Dead() {
+	if a == nil || a.pet != nil || a.Dead() {
 		return
 	}
 	cost := a.timeLostIdle
@@ -111,21 +111,22 @@ func (a *Actor) payUpkeep() bool {
 // while hungry and runs otherwise, and its status is broadcast. A dead pet
 // is not fed: its gauge and food stay as they were until it is revived.
 func (a *Actor) TickPet(state *world.State) {
-	if a == nil || !a.isPet || a.Dead() {
+	if a == nil || a.pet == nil || a.Dead() {
 		return
 	}
+	p := a.pet
 	inCombat := a.InCombat()
 	a.statusMu.Lock()
-	consume := a.mealInNormal
+	consume := p.mealInNormal
 	if inCombat {
-		consume = a.mealInBattle
+		consume = p.mealInBattle
 	}
-	a.fed = petmodel.NextFed(a.fed, consume)
-	a.belowUnsummonLimit = petmodel.BelowShare(a.fed, a.maxMeal, a.unsummonLimit)
-	fed, maxMeal := a.fed, a.maxMeal
+	p.fed = petmodel.NextFed(p.fed, consume)
+	p.belowUnsummonLimit = petmodel.BelowShare(p.fed, p.maxMeal, p.unsummonLimit)
+	fed, maxMeal := p.fed, p.maxMeal
 	a.statusMu.Unlock()
 
-	if food := a.petFood(); food != nil && petmodel.BelowShare(fed, maxMeal, a.autoFeedLimit) {
+	if food := a.petFood(); food != nil && petmodel.BelowShare(fed, maxMeal, p.autoFeedLimit) {
 		a.emit(event.PetFoodDue{ObjectID: food.ObjectID})
 	} else if tier := petmodel.Classify(fed, maxMeal); tier != petmodel.StarvationNone {
 		a.emit(event.PetHungry{Starving: tier == petmodel.StarvationSevere})
@@ -145,12 +146,13 @@ func (a *Actor) TickPet(state *world.State) {
 // petFood is the food a pet would eat from its own inventory: its first
 // food, else its second, or nil when it carries neither.
 func (a *Actor) petFood() *item.Instance {
-	if a.petInventory == nil {
+	inv := a.pet.inventory
+	if inv == nil {
 		return nil
 	}
-	food := a.petInventory.ItemByTemplateID(a.food1)
-	if food == nil && a.food2 != 0 {
-		food = a.petInventory.ItemByTemplateID(a.food2)
+	food := inv.ItemByTemplateID(a.pet.food1)
+	if food == nil && a.pet.food2 != 0 {
+		food = inv.ItemByTemplateID(a.pet.food2)
 	}
 	return food
 }
@@ -217,14 +219,14 @@ func (a *Actor) CancelDeparture() {
 // with its owner, since nothing would ever remove it. A corpse whose owner
 // already left is not left again.
 func (a *Actor) LeaveWithOwner() {
-	if !a.Dead() || (!a.isPet && !a.HasCorpse()) {
+	if !a.Dead() || (a.pet == nil && !a.HasCorpse()) {
 		a.despawn(nil)
 		return
 	}
 	if !a.ownerLeft.CompareAndSwap(false, true) {
 		return
 	}
-	if !a.isPet && a.world != nil {
+	if a.pet == nil && a.world != nil {
 		a.world.RemoveSummon(a.OwnerID(), a)
 	}
 	a.emit(event.CorpseLeftBehind{})
@@ -239,7 +241,7 @@ func (a *Actor) OwnerLeft() bool { return a.ownerLeft.Load() }
 // behind is nobody's, revived or not, since its owner may already have
 // summoned another.
 func (a *Actor) ShownAsOwnedBy(playerID int32) bool {
-	return a.OwnerID() == playerID && (a.isPet || !a.OwnerLeft())
+	return a.OwnerID() == playerID && (a.pet != nil || !a.OwnerLeft())
 }
 
 // despawn takes a out of the world and reports whether this call did so.
@@ -288,13 +290,14 @@ func (a *Actor) resolveRequest(ctx CommandContext) Request {
 		ownerLevel = owner.LevelValue()
 	}
 	a.statusMu.RLock()
-	level, belowUnsummonLimit := a.level, a.belowUnsummonLimit
+	level := a.level
+	belowUnsummonLimit := a.pet != nil && a.pet.belowUnsummonLimit
 	a.statusMu.RUnlock()
 	dead := a.Dead()
 	return Request{
 		Command:                ctx.Command,
 		HasSummon:              a != nil,
-		IsPet:                  a.isPet,
+		IsPet:                  a.pet != nil,
 		SummonIsDead:           dead,
 		OutOfControl:           a.OutOfControl(),
 		InCombat:               a.InCombat(),

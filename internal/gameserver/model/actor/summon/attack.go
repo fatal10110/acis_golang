@@ -24,7 +24,7 @@ var _ attack.Target = (*Actor)(nil)
 // gates movement instead.
 // See effectHeld for the effects it counts while AbortAll runs.
 func (a *Actor) AttackDisabled() bool {
-	return a.AlikeDead() || a.paralyzedLock() || a.effectHeld(effect.AIDenyFlags)
+	return a.AlikeDead() || a.ParalysisLockHeld() || a.effectHeld(effect.AIDenyFlags)
 }
 
 // MovementDisabled reports whether this summon cannot move. Fear is not
@@ -34,17 +34,10 @@ func (a *Actor) MovementDisabled() bool {
 	if a.AlikeDead() || a.Paralyzed() || a.Teleporting() || a.Immobilized() {
 		return true
 	}
-	if a.effects == nil {
-		return false
-	}
-	return a.effects.IsAffected(effect.FlagStunned | effect.FlagMeditating | effect.FlagSleep | effect.FlagRooted)
+	return a.EffectList().IsAffected(effect.FlagStunned | effect.FlagMeditating | effect.FlagSleep | effect.FlagRooted)
 }
 
 func (a *Actor) IsMoving() bool { return a.Move().Moving() }
-
-// MovingTo returns the target of a's leg in flight and whether it is walking
-// at all.
-func (a *Actor) MovingTo() (location.Location, bool) { return a.Move().MovingTo() }
 
 func (a *Actor) InAttackRange(target attackable.Combatant) bool {
 	x, y, z := a.Position()

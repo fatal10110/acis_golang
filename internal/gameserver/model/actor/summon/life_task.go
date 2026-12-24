@@ -49,8 +49,8 @@ func (a *Actor) startLifeTask() {
 		return
 	}
 	period := servitorLifePeriod
-	if a.isPet {
-		period = a.feedPeriod
+	if a.pet != nil {
+		period = a.pet.feedPeriod
 	}
 	gen := t.gen
 	t.ticker = q.Every(period, func() { a.runLifeTick(gen) })
@@ -97,7 +97,7 @@ func (a *Actor) runLifeTick(gen uint64) {
 	if !current {
 		return
 	}
-	if a.isPet {
+	if a.pet != nil {
 		a.TickPet(a.world)
 		return
 	}

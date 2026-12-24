@@ -79,7 +79,7 @@ func (a *Actor) die(killer attackable.Combatant) {
 	a.emit(event.DeathSettled{})
 	// A pet killed while its owner duels, or inside a PvP zone other than a
 	// siege battlefield, keeps its experience.
-	if a.isPet && owner != nil && !owner.InDuel() && (!a.InPvPZone() || a.InSiegeZone()) {
+	if a.pet != nil && owner != nil && !owner.InDuel() && (!a.InPvPZone() || a.InSiegeZone()) {
 		a.applyDeathPenalty()
 	}
 }
@@ -95,12 +95,12 @@ func (a *Actor) die(killer attackable.Combatant) {
 func (a *Actor) applyDeathPenalty() {
 	a.statusMu.Lock()
 	lost := petDeathPenalty(a.level, a.expForLevelLocked(a.level), a.expForLevelLocked(a.level+1))
-	a.expBeforeDeath = a.exp
-	if a.exp-lost < 0 {
+	a.pet.expBeforeDeath = a.pet.exp
+	if a.pet.exp-lost < 0 {
 		a.statusMu.Unlock()
 		return
 	}
-	a.exp -= lost
+	a.pet.exp -= lost
 	leveled := a.lowerLevelToExpLocked()
 	a.statusMu.Unlock()
 	if leveled {
@@ -119,21 +119,21 @@ func petDeathPenalty(level int, levelExp, nextLevelExp int64) int64 {
 // expForLevelLocked is the experience level starts at in a's growth table,
 // or 0 for a level the table has no row for. statusMu must be held.
 func (a *Actor) expForLevelLocked(level int) int64 {
-	if a.growth == nil {
+	if a.pet.growth == nil {
 		return 0
 	}
-	return a.growth.Levels[level].MaxExp
+	return a.pet.growth.Levels[level].MaxExp
 }
 
 // lowerLevelToExpLocked drops a's level until its experience reaches the
 // level's threshold, applies that level's growth row, and reports whether the
 // level changed. statusMu must be held.
 func (a *Actor) lowerLevelToExpLocked() bool {
-	if a.growth == nil {
+	if a.pet.growth == nil {
 		return false
 	}
 	level := a.level
-	for level > 1 && a.exp < a.expForLevelLocked(level) {
+	for level > 1 && a.pet.exp < a.expForLevelLocked(level) {
 		level--
 	}
 	if level == a.level {
@@ -147,7 +147,7 @@ func (a *Actor) lowerLevelToExpLocked() bool {
 // DecayDelay is how long a's corpse stays in the world before it decays: 20
 // minutes for a pet, its npc template's corpse time for a servitor.
 func (a *Actor) DecayDelay() time.Duration {
-	if a.isPet {
+	if a.pet != nil {
 		return petCorpseTime
 	}
 	return a.corpseTime
@@ -166,13 +166,13 @@ func (a *Actor) DecayDelay() time.Duration {
 // (claimCorpse). A servitor a player revived keeps its decay (see
 // ReviveRestoringExp) and leaves the world at its deadline, alive.
 func (a *Actor) Decay(state *world.State, _ func()) bool {
-	if !a.OwnerStillLinked() || (a.isPet && !a.claimCorpse()) {
+	if !a.OwnerStillLinked() || (a.pet != nil && !a.claimCorpse()) {
 		return false
 	}
 	if !a.despawn(state) {
 		return false
 	}
-	if a.isPet {
+	if a.pet != nil {
 		a.emit(event.PetCorpseDecayed{})
 	}
 	return true

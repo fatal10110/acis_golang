@@ -18,7 +18,7 @@ func (a *Actor) SkillDisabled(key int32) bool {
 	if empty {
 		return false
 	}
-	// AllSkillsDisabled takes stateMu and the effect list's lock, so it runs
+	// AllSkillsDisabled takes the effect list's lock, so it runs
 	// outside skillsMu to keep that lock a leaf.
 	if a.AllSkillsDisabled() {
 		return true
@@ -41,7 +41,7 @@ func (a *Actor) SkillDisabled(key int32) bool {
 // or an immobile-until-attacked hold. See effectHeld for the effects it
 // counts while AbortAll runs.
 func (a *Actor) AllSkillsDisabled() bool {
-	return a.paralyzedLock() || a.effectHeld(effect.AIDenyFlags)
+	return a.ParalysisLockHeld() || a.effectHeld(effect.AIDenyFlags)
 }
 
 // DisableSkill marks key unusable until delay elapses.

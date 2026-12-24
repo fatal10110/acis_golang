@@ -47,7 +47,7 @@ type babyHealTask struct {
 }
 
 // IsBabyPet reports whether a is a baby pet, which heals its owner.
-func (a *Actor) IsBabyPet() bool { return a.babyPet }
+func (a *Actor) IsBabyPet() bool { return a.pet != nil && a.pet.baby }
 
 // startBabyHeal starts a living baby pet's owner-heal task on its queue,
 // unless it already runs.
@@ -62,10 +62,10 @@ func (a *Actor) startBabyHeal() {
 // just moved to: the task stops on the queue a left and carries on, at its
 // usual period, on the new one. A task that is not running stays stopped.
 func (a *Actor) moveBabyHeal() {
-	if !a.babyPet {
+	if !a.IsBabyPet() {
 		return
 	}
-	t := &a.babyHeal
+	t := &a.pet.heal
 	t.mu.Lock()
 	running := t.ticker != nil
 	t.mu.Unlock()
@@ -79,10 +79,10 @@ func (a *Actor) moveBabyHeal() {
 // runBabyHeal starts the owner-heal task, its first skip ticks doing
 // nothing, unless the pet is dead, gone, or the task already runs.
 func (a *Actor) runBabyHeal(skip int) {
-	if !a.babyPet {
+	if !a.IsBabyPet() {
 		return
 	}
-	t := &a.babyHeal
+	t := &a.pet.heal
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	// Read under mu, so a death that stops the task after marking the pet
@@ -107,10 +107,10 @@ func (a *Actor) runBabyHeal(skip int) {
 // stopBabyHeal stops a baby pet's owner-heal task, if it runs. gone also
 // keeps it from ever starting again.
 func (a *Actor) stopBabyHeal(gone bool) {
-	if !a.babyPet {
+	if !a.IsBabyPet() {
 		return
 	}
-	t := &a.babyHeal
+	t := &a.pet.heal
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if gone {

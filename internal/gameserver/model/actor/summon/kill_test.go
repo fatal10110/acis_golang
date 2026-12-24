@@ -60,7 +60,7 @@ func assertOneDeath(t *testing.T, pet *Actor, rec *event.Recorder) {
 		t.Fatalf("pet exp = %d, want one penalty off: %d", got, want)
 	}
 	pet.statusMu.Lock()
-	before := pet.expBeforeDeath
+	before := pet.pet.expBeforeDeath
 	pet.statusMu.Unlock()
 	if before != killPetExp {
 		t.Fatalf("expBeforeDeath = %d, want the pre-death %d", before, killPetExp)

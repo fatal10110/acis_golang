@@ -22,9 +22,10 @@ type Live struct {
 	effects     atomic.Pointer[effect.List]
 	effectOwner effect.StatOwner
 	effectOpts  []effect.Option
-	// queue runs this creature's work; set once before the creature is
-	// published into the world.
-	queue *sim.Queue
+	// queue runs this creature's work. It is set before the creature is
+	// published into the world and, for all but a summon, never again; see
+	// SetQueue. Atomic, as any goroutine reads it to post work.
+	queue atomic.Pointer[sim.Queue]
 
 	// Status flags are independent of each other and settable from any
 	// goroutine; no reader needs two of them to change together.
@@ -41,10 +42,39 @@ type Live struct {
 // unapplied. Movement arrivals run on the queue SetQueue installs.
 func NewLive(origin location.Location, speed float64, geo move.Geo, owner effect.StatOwner, opts ...Option) (*Live, error) {
 	live := &Live{effectOwner: owner}
+	moveOpts := live.configure(opts)
+	if err := live.InitMovement(origin, speed, geo, moveOpts...); err != nil {
+		return nil, err
+	}
+	return live, nil
+}
+
+// NewStationaryLive creates runtime state that cannot move until
+// InitMovement gives it geodata, which may never come: its movement is the
+// inert zero value until then. The effect list, built with effects, exists
+// from the start, so that a SetQueue moving the creature to another queue
+// always reaches it.
+func NewStationaryLive(owner effect.StatOwner, effects ...effect.Option) *Live {
+	live := &Live{effectOwner: owner, effectOpts: effects}
+	live.effects.Store(effect.NewList(owner, effects...))
+	return live
+}
+
+// InitMovement gives movement state still at its zero value a position, a
+// speed and geodata, configured by opts. NewLive has already done so for its
+// creature; one from NewStationaryLive may call it once, before its movement
+// is driven. Arrivals run on whichever queue the creature is on when they
+// are armed.
+func (l *Live) InitMovement(origin location.Location, speed float64, geo move.Geo, opts ...move.Option) error {
+	return l.movement.Init(origin, speed, geo, l, opts...)
+}
+
+// configure applies opts to l and returns the movement options among them.
+func (l *Live) configure(opts []Option) []move.Option {
 	var moveOpts []move.Option
 	for _, opt := range opts {
 		if opt.effects != nil {
-			live.effectOpts = opt.effects
+			l.effectOpts = opt.effects
 		}
 		if moveOpts == nil {
 			moveOpts = opt.move
@@ -53,10 +83,7 @@ func NewLive(origin location.Location, speed float64, geo move.Geo, owner effect
 			moveOpts = append(moveOpts[:len(moveOpts):len(moveOpts)], opt.move...)
 		}
 	}
-	if err := live.movement.Init(origin, speed, geo, live, moveOpts...); err != nil {
-		return nil, err
-	}
-	return live, nil
+	return moveOpts
 }
 
 // Option configures a Live when NewLive builds it.
@@ -78,10 +105,13 @@ func WithMovement(opts ...move.Option) Option {
 }
 
 // SetQueue makes q the queue this creature's work runs on, movement
-// arrivals included. Call it once, before the creature is published into
-// the world.
+// arrivals and effects included. Call it once, before the creature is
+// published into the world. Only a summon changes queues after that, by the
+// rules of summon.Actor.MoveTo; its effect list is built from the start
+// (NewStationaryLive), since one being built during the change could keep
+// the queue left.
 func (l *Live) SetQueue(q *sim.Queue) {
-	l.queue = q
+	l.queue.Store(q)
 	if e := l.effects.Load(); e != nil {
 		e.SetQueue(q)
 	}
@@ -92,7 +122,7 @@ func (l *Live) Queue() *sim.Queue {
 	if l == nil {
 		return nil
 	}
-	return l.queue
+	return l.queue.Load()
 }
 
 // Now reads the clock this creature's queue runs on. Reuse windows and other
@@ -141,7 +171,7 @@ func (l *Live) EffectList() *effect.List {
 		return e
 	}
 	e := effect.NewList(l.effectOwner, l.effectOpts...)
-	e.SetQueue(l.queue)
+	e.SetQueue(l.queue.Load())
 	l.effects.CompareAndSwap(nil, e)
 	return l.effects.Load()
 }
@@ -246,6 +276,15 @@ func (l *Live) SetParalyzed(v bool) bool {
 	return l.paralyzed.CompareAndSwap(!v, v)
 }
 
+// ParalysisLockHeld reports whether the transient paralysis lock
+// (SetParalyzed) is set, leaving paralyze effects out.
+func (l *Live) ParalysisLockHeld() bool {
+	if l == nil {
+		return false
+	}
+	return l.paralyzed.Load()
+}
+
 // Invul reports whether this creature is currently invulnerable: any
 // invulnerability source is active, or it is teleporting.
 func (l *Live) Invul() bool {
@@ -253,6 +292,15 @@ func (l *Live) Invul() bool {
 		return false
 	}
 	return l.invul.Held() || l.teleporting.Load()
+}
+
+// InvulSourceHeld reports whether any invulnerability source is active,
+// leaving a teleport out.
+func (l *Live) InvulSourceHeld() bool {
+	if l == nil {
+		return false
+	}
+	return l.invul.Held()
 }
 
 // SetInvul sets or clears the direct (command or script) invulnerability
