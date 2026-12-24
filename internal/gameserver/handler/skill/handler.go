@@ -288,22 +288,21 @@ type Cast struct {
 	// kill rewards). A message a sink received is not returned in
 	// Result.Messages.
 	Sink     MessageSink
-	resisted *Result
 	messages *messageLog
 }
 
 // MessageSink delivers one handler message.
-type MessageSink func(message any)
+type MessageSink func(message Message)
 
 // messageLog is the ordered message stream a registry dispatch shares
 // between a cast and its result: each message goes to sink when there is
 // one and is kept in pending otherwise.
 type messageLog struct {
 	sink    MessageSink
-	pending []any
+	pending []Message
 }
 
-func (l *messageLog) add(message any) {
+func (l *messageLog) add(message Message) {
 	if l.sink != nil {
 		l.sink(message)
 		return
@@ -313,14 +312,16 @@ func (l *messageLog) add(message any) {
 
 // record hands a caster-visible message to the dispatching registry's
 // message stream; a cast used outside a registry drops it.
-func (c Cast) record(message any) {
+func (c Cast) record(message Message) {
 	if c.messages != nil {
 		c.messages.add(message)
 	}
 }
 
 func (c Cast) reportResisted(target Actor, def modelskill.Definition, count int) {
-	appendResistedCount(c.resisted, target, def, count)
+	for range count {
+		c.record(resistedReport(target, def, def.Level, false))
+	}
 }
 
 // Definitions resolves loaded skill definitions.
@@ -441,23 +442,8 @@ type (
 // Result reports player-visible outcomes produced while a skill handler ran.
 type Result struct {
 	// Messages retains the order in which handler messages were produced.
-	Messages       []any
-	messages       *messageLog
-	AttackFailed   int
-	Counterattacks []Counterattack
-	Lethals        []Lethal
-	Dodges         []Dodge
-	Resisted       []Resisted
-	MagicResists   []MagicResist
-	// ManaDamageMissed counts MANADAM casts that missed their target
-	// (invulnerable or the magic-affected roll failed), reported to the caster.
-	ManaDamageMissed int
-	// ManaDrains reports MP drained from a player target by a MANADAM cast,
-	// delivered to the target as MP-drained.
-	ManaDrains []ManaDrain
-	// OpponentMPReduced reports, per successful MANADAM drain, the MP amount
-	// to report to the caster.
-	OpponentMPReduced []int32
+	Messages []Message
+	messages *messageLog
 	// CubicAdded reports that the caster gained a cubic it did not have, so
 	// its visible cubics changed. A refreshed cubic does not set it.
 	CubicAdded bool
@@ -466,7 +452,7 @@ type Result struct {
 	CubicAddedTargets []Actor
 }
 
-func (r *Result) record(message any) {
+func (r *Result) record(message Message) {
 	if r.messages != nil {
 		r.messages.add(message)
 		return
@@ -635,21 +621,22 @@ func (r *Registry) Use(cast Cast) bool {
 func (r *Registry) UseResult(cast Cast) (Result, bool) {
 	messages := &messageLog{sink: cast.Sink}
 	cast.messages = messages
-	reported := Result{messages: messages}
-	cast.resisted = &reported
 	h, ok := r.Handler(cast.Skill.SkillType)
 	if !ok {
 		return Result{}, false
 	}
 	if rh, ok := h.(resultHandler); ok {
 		result := rh.UseResult(cast)
-		result.Resisted = append(result.Resisted, reported.Resisted...)
+		// A handler that built its result without the shared stream still
+		// has its messages delivered.
+		for _, message := range result.Messages {
+			messages.add(message)
+		}
 		result.Messages = messages.pending
 		return result, true
 	}
 	h.Use(cast)
-	reported.Messages = messages.pending
-	return reported, true
+	return Result{Messages: messages.pending}, true
 }
 
 type dummyHandler struct{}

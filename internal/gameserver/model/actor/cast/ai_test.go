@@ -1,6 +1,7 @@
 package cast
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -504,32 +505,31 @@ func TestAIControllerCastReportsHitResult(t *testing.T) {
 	def.Target = modelskill.TargetOne
 	def.SkillType = "DUMMYCAST"
 
-	rec := &recordingSkillHandler{result: handlerskill.Result{AttackFailed: 1}}
+	rec := &recordingSkillHandler{result: handlerskill.Result{Messages: []handlerskill.Message{handlerskill.AttackFailedMessage{}}}}
 	target := &fakeCastCreature{id: 2, kind: modelactor.KindNPC}
 	caster, _ := newAICaster(t, 1, target)
 
-	var got EffectResult
-	var calls int
+	var calls []EffectResult
 	ai := &AIController{
 		Controller:  ctrl,
 		Definitions: definitions(def),
 		Effects:     newEffectHandlers(effectsKnown{}, "DUMMYCAST", rec),
 		Caster:      caster,
-		OnHitResult: func(result EffectResult) {
-			got = result
-			calls++
-		},
+		OnHitResult: func(result EffectResult) { calls = append(calls, result) },
 	}
 
 	ai.Cast(target, ref)
 	clock.advance(125 * time.Millisecond) // Launch
 	clock.advance(400 * time.Millisecond) // Hit
 
-	if calls != 1 {
-		t.Fatalf("OnHitResult calls = %d, want 1", calls)
+	if len(calls) != 2 {
+		t.Fatalf("OnHitResult calls = %+v, want the message, then the hit's result", calls)
 	}
-	if got.AttackFailed != 1 {
-		t.Fatalf("OnHitResult AttackFailed = %d, want 1", got.AttackFailed)
+	if !slices.Equal(calls[0].Messages, rec.result.Messages) {
+		t.Fatalf("first OnHitResult Messages = %+v, want one attack failure", calls[0].Messages)
+	}
+	if !calls[1].Handled || len(calls[1].Messages) != 0 {
+		t.Fatalf("last OnHitResult = %+v, want a handled result without messages", calls[1])
 	}
 }
 
@@ -566,7 +566,9 @@ func TestAIControllerCastStreamsHandlerMessagesToOnHitResult(t *testing.T) {
 		Caster: caster,
 		OnHitResult: func(result EffectResult) {
 			calls = append(calls, result)
-			log = append(log, result.Messages...)
+			for _, message := range result.Messages {
+				log = append(log, message)
+			}
 		},
 	}
 

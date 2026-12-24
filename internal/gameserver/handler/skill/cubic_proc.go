@@ -29,7 +29,6 @@ func (r *Registry) UseCubic(cast Cast, mAtk float64) (Result, bool) {
 	messages := &messageLog{sink: cast.Sink}
 	cast.messages = messages
 	result := Result{messages: messages}
-	cast.resisted = &result
 	if cast.Caster != nil {
 		for _, obj := range cast.Targets {
 			if target, ok := asCreature(obj); ok {
@@ -102,7 +101,6 @@ func cubicContinuous(cast Cast, target Creature, mAtk float64, result *Result) {
 	if cast.Skill.Offensive {
 		shield := resolveShieldDefense(cast.Caster, target, cast.Skill)
 		if !cubicLands(cast, target, mAtk, blessedSpiritshotCharged(cast.Caster), shield) {
-			result.AttackFailed++
 			result.record(AttackFailedMessage{})
 			return
 		}

@@ -57,8 +57,8 @@ func TestRegistryReportsAttackFailedForPhysicalSkillWithNoDamage(t *testing.T) {
 	if !ok {
 		t.Fatal("UseResult() handled = false, want true for PDAM")
 	}
-	if result.AttackFailed != 1 {
-		t.Fatalf("AttackFailed = %d, want 1", result.AttackFailed)
+	if len(messagesOf[AttackFailedMessage](result)) != 1 {
+		t.Fatalf("AttackFailed = %d, want 1", len(messagesOf[AttackFailedMessage](result)))
 	}
 }
 

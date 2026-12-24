@@ -104,7 +104,7 @@ func TestCubicMdamDamageComesFromTheCubicFormula(t *testing.T) {
 	if !slices.Equal(target.hitLog, []string{"cast break", "hp -567 with 0 effects"}) {
 		t.Fatalf("hit log = %v, want the cast break before the HP", target.hitLog)
 	}
-	if !slices.Equal(result.Messages, []any{Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: want}}) {
+	if !slices.Equal(result.Messages, []Message{Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: want}}) {
 		t.Fatalf("messages = %+v, want the owner's damage report only", result.Messages)
 	}
 	if len(owner.shots) != 0 {
@@ -125,7 +125,7 @@ func TestCubicMdamCriticalQuadruples(t *testing.T) {
 	if got := target.maxHP - target.hp; got != want {
 		t.Fatalf("target lost %v HP, want %d", got, want)
 	}
-	if !slices.Equal(result.Messages, []any{Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: want, MagicCrit: true}}) {
+	if !slices.Equal(result.Messages, []Message{Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: want, MagicCrit: true}}) {
 		t.Fatalf("messages = %+v, want a critical damage report", result.Messages)
 	}
 }
@@ -229,8 +229,8 @@ func TestCubicContinuousFailedRollTellsOwner(t *testing.T) {
 		Effects: []modelskill.EffectTemplate{{Name: "DamOverTime", Count: 10, Time: 3, Value: 144}},
 	}
 	result := useCubic(t, newCubicProcOwner(), target, def, 1975)
-	if result.AttackFailed != 1 || !slices.Equal(result.Messages, []any{AttackFailedMessage{}}) {
-		t.Fatalf("AttackFailed = %d, messages = %+v; want one ATTACK_FAILED", result.AttackFailed, result.Messages)
+	if len(messagesOf[AttackFailedMessage](result)) != 1 || !slices.Equal(result.Messages, []Message{AttackFailedMessage{}}) {
+		t.Fatalf("AttackFailed = %d, messages = %+v; want one ATTACK_FAILED", len(messagesOf[AttackFailedMessage](result)), result.Messages)
 	}
 	if n := len(target.effects.All()); n != 0 {
 		t.Fatalf("target holds %d effects, want none", n)
@@ -247,8 +247,8 @@ func TestCubicDisablerFailureIsSilent(t *testing.T) {
 		Effects: []modelskill.EffectTemplate{{Name: "Paralyze", Time: 120}},
 	}
 	result := useCubic(t, newCubicProcOwner(), target, def, 1975)
-	if len(result.Messages) != 0 || len(result.Resisted) != 0 || len(target.effects.All()) != 0 {
-		t.Fatalf("messages %+v, resisted %+v, effects %d; want a silent miss", result.Messages, result.Resisted, len(target.effects.All()))
+	if len(result.Messages) != 0 || len(messagesOf[Resisted](result)) != 0 || len(target.effects.All()) != 0 {
+		t.Fatalf("messages %+v, resisted %+v, effects %d; want a silent miss", result.Messages, messagesOf[Resisted](result), len(target.effects.All()))
 	}
 }
 
@@ -286,7 +286,7 @@ func TestCubicDrainFeedsOwnerFromFullDamage(t *testing.T) {
 	if !slices.Equal(target.hitLog, []string{"hp -1234 with 0 effects", "cast break"}) {
 		t.Fatalf("hit log = %v, want the HP before the cast break", target.hitLog)
 	}
-	want := []any{CasterVitalsChanged{}, Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: damage}}
+	want := []Message{CasterVitalsChanged{}, Damage{RecipientID: owner.objectID, TargetID: target.objectID, Amount: damage}}
 	if !slices.Equal(result.Messages, want) {
 		t.Fatalf("messages = %+v, want %+v", result.Messages, want)
 	}

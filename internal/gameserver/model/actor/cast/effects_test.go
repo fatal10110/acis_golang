@@ -1,6 +1,7 @@
 package cast
 
 import (
+	"slices"
 	"testing"
 
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
@@ -84,7 +85,7 @@ func (a *effectsActor) Summon() (skilltarget.Actor, bool) {
 
 func TestApplyEffectsResultCarriesSkillHandlerAttackFailed(t *testing.T) {
 	caster := &effectsActor{id: 1, kind: modelactor.KindPlayer}
-	rec := &recordingSkillHandler{result: handlerskill.Result{AttackFailed: 2}}
+	rec := &recordingSkillHandler{result: handlerskill.Result{Messages: []handlerskill.Message{handlerskill.AttackFailedMessage{}, handlerskill.AttackFailedMessage{}}}}
 	handlers := newEffectHandlers(effectsKnown{}, "DUMMY", rec)
 	def := modelskill.Definition{ID: 99, Target: modelskill.TargetSelf, SkillType: "DUMMY"}
 
@@ -92,8 +93,8 @@ func TestApplyEffectsResultCarriesSkillHandlerAttackFailed(t *testing.T) {
 	if !result.Handled {
 		t.Fatal("ApplyEffectsResult() handled = false, want true")
 	}
-	if result.AttackFailed != 2 {
-		t.Fatalf("AttackFailed = %d, want 2", result.AttackFailed)
+	if !slices.Equal(result.Messages, rec.result.Messages) {
+		t.Fatalf("Messages = %+v, want two attack failures", result.Messages)
 	}
 }
 
@@ -114,15 +115,15 @@ func TestApplyEffectsResultCarriesCubicAddedTargets(t *testing.T) {
 
 func TestApplyEffectsResultCarriesSkillHandlerCounterattack(t *testing.T) {
 	caster := &effectsActor{id: 1, kind: modelactor.KindPlayer}
-	rec := &recordingSkillHandler{result: handlerskill.Result{Counterattacks: []handlerskill.Counterattack{{
+	rec := &recordingSkillHandler{result: handlerskill.Result{Messages: []handlerskill.Message{handlerskill.Counterattack{
 		AttackerID: 1, AttackerName: "Attacker", DefenderID: 2, DefenderName: "Defender",
 	}}}}
 	handlers := newEffectHandlers(effectsKnown{}, "DUMMY", rec)
 	def := modelskill.Definition{ID: 99, Target: modelskill.TargetSelf, SkillType: "DUMMY"}
 
 	result := ApplyEffectsResult(handlers, caster, caster, def)
-	if got := result.Counterattacks; len(got) != 1 || got[0].AttackerName != "Attacker" || got[0].DefenderName != "Defender" {
-		t.Fatalf("Counterattacks = %+v, want attacker and defender", got)
+	if !slices.Equal(result.Messages, rec.result.Messages) {
+		t.Fatalf("Messages = %+v, want attacker and defender", result.Messages)
 	}
 }
 

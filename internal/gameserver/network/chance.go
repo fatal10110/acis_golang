@@ -4,7 +4,6 @@ import (
 	handlerskill "github.com/fatal10110/acis_golang/internal/gameserver/handler/skill"
 	actorcast "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/cast"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/summon"
-	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -52,37 +51,16 @@ func (l *GameClientLink) deliverChanceCast(caster handlerskill.Creature, ownHit 
 			recipient.SendFrame(frame)
 		}
 	}
-	deliver := l.chanceResultTo(live, send)
+	// With a nil live (an NPC caster, or a player offline) only the messages
+	// addressed to the players they name go out.
+	deliver := func(result actorcast.EffectResult) { l.sendSkillHandlerResultVia(send, live, result) }
 	if summonCaster != nil {
 		deliver = func(result actorcast.EffectResult) { l.sendSummonSkillResultVia(send, summonCaster, result) }
 	}
-	result := apply(func(message any) {
+	result := apply(func(message handlerskill.Message) {
 		settle()
-		deliver(actorcast.EffectResult{Messages: []any{message}})
+		deliver(actorcast.EffectResult{Messages: []handlerskill.Message{message}})
 	})
 	settle()
 	deliver(result)
-}
-
-// chanceResultTo delivers a chance-triggered skill's result for the player
-// caster live through send: the proc's own refusal and activation notices,
-// then the skill-handler messages. With a nil live (an NPC caster, or a
-// player offline) only the messages addressed to the players they name go
-// out.
-func (l *GameClientLink) chanceResultTo(live *livePlayer, send frameSender) func(actorcast.EffectResult) {
-	return func(result actorcast.EffectResult) {
-		if live != nil {
-			for _, message := range result.Messages {
-				switch m := message.(type) {
-				case actorcast.ChanceConditionFailed:
-					sendSkillConditionFailureVia(send, live, m.Clause, m.Skill.ID)
-				case actorcast.ChanceWeaponNotAllowed:
-					send(live, serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageS1CannotBeUsed, int32(m.Skill.ID), int32(m.Skill.Level)))
-				case actorcast.WeaponSkillActivated:
-					send(live, serverpackets.FrameSystemMessageSkillName(serverpackets.SystemMessageS1HasBeenActivated, int32(m.Skill.ID), int32(m.Skill.Level)))
-				}
-			}
-		}
-		l.sendSkillHandlerResultVia(send, live, result)
-	}
 }

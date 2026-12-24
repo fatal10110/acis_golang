@@ -48,7 +48,6 @@ func (h striderSiegeAssaultHandler) UseResult(cast Cast) Result {
 		recordDamage(&result, cast.Caster, target, damage, false, false)
 		target.ReduceHP(float64(damage), cast.Caster, cast.Skill)
 	} else {
-		result.AttackFailed++
 		result.record(AttackFailedMessage{})
 	}
 	dischargeSoulshot(cast)

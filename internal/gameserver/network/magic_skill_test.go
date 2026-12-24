@@ -35,7 +35,7 @@ func TestSendSkillHandlerResultDeliversTargetMessagesWithNilCaster(t *testing.T)
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state})
 
 	l.sendSkillHandlerResult(nil, actorcast.EffectResult{
-		Messages: []any{
+		Messages: []handlerskill.Message{
 			handlerskill.MagicResist{TargetID: 42, AttackerName: "Orc"},
 			handlerskill.ManaDrain{TargetID: 42, CasterName: "Orc", MP: 30},
 			handlerskill.Resisted{TargetName: "Orc", SkillID: 1, SkillLevel: 1},
@@ -58,13 +58,13 @@ func TestSendSkillHandlerResultKeepsTargetMessageOrder(t *testing.T) {
 	counter := handlerskill.Counterattack{AttackerID: 1, DefenderID: 3, DefenderName: "Second"}
 	for _, tc := range []struct {
 		name     string
-		messages []any
+		messages []handlerskill.Message
 		want     []int
 	}{
-		{"blow resist before counter", []any{resist, counter}, []int{serverpackets.SystemMessageS1ResistedYourS2, serverpackets.SystemMessageS1PerformingCounterattack}},
-		{"pdam dodge before later counter", []any{handlerskill.Dodge{AttackerID: 1, DefenderID: 2}, counter}, []int{serverpackets.SystemMessageS1DodgesAttack, serverpackets.SystemMessageS1PerformingCounterattack}},
-		{"pdam failure before later lethal", []any{handlerskill.AttackFailedMessage{}, handlerskill.Lethal{AttackerID: 1, TargetID: 3}}, []int{serverpackets.SystemMessageAttackFailed, serverpackets.SystemMessageLethalStrikeSuccessful}},
-		{"manadam miss before later resist", []any{handlerskill.ManaDamageMissedMessage{}, resist}, []int{serverpackets.SystemMessageMissedTarget, serverpackets.SystemMessageS1ResistedYourS2}},
+		{"blow resist before counter", []handlerskill.Message{resist, counter}, []int{serverpackets.SystemMessageS1ResistedYourS2, serverpackets.SystemMessageS1PerformingCounterattack}},
+		{"pdam dodge before later counter", []handlerskill.Message{handlerskill.Dodge{AttackerID: 1, DefenderID: 2}, counter}, []int{serverpackets.SystemMessageS1DodgesAttack, serverpackets.SystemMessageS1PerformingCounterattack}},
+		{"pdam failure before later lethal", []handlerskill.Message{handlerskill.AttackFailedMessage{}, handlerskill.Lethal{AttackerID: 1, TargetID: 3}}, []int{serverpackets.SystemMessageAttackFailed, serverpackets.SystemMessageLethalStrikeSuccessful}},
+		{"manadam miss before later resist", []handlerskill.Message{handlerskill.ManaDamageMissedMessage{}, resist}, []int{serverpackets.SystemMessageMissedTarget, serverpackets.SystemMessageS1ResistedYourS2}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frames := &testsupport.FrameCapture{}
@@ -178,7 +178,7 @@ func TestDeliverHitResultForwardsToSendSkillHandlerResult(t *testing.T) {
 	l := newBareGameClientLink(t, GameClientLinkConfig{World: state})
 
 	l.DeliverHitResult(actorcast.EffectResult{
-		Messages: []any{handlerskill.ManaDrain{TargetID: 43, CasterName: "Orc", MP: 12}},
+		Messages: []handlerskill.Message{handlerskill.ManaDrain{TargetID: 43, CasterName: "Orc", MP: 12}},
 	})
 
 	got := frames.Frames()
@@ -338,7 +338,7 @@ func TestSkillDamageFrames(t *testing.T) {
 			bystander := &testsupport.FrameCapture{}
 			state.AddPlayer(newTestLivePlayer(t, 1, bystander))
 			tc.m.RecipientID = 9
-			newBareGameClientLink(t, GameClientLinkConfig{World: state}).sendSkillHandlerResult(nil, actorcast.EffectResult{Messages: []any{tc.m}})
+			newBareGameClientLink(t, GameClientLinkConfig{World: state}).sendSkillHandlerResult(nil, actorcast.EffectResult{Messages: []handlerskill.Message{tc.m}})
 			got := frames.Frames()
 			if len(got) != len(tc.want) {
 				t.Fatalf("frame count = %d, want %d", len(got), len(tc.want))
