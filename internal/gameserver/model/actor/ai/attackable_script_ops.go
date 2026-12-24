@@ -9,7 +9,7 @@ import "github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attack
 // inside the think loop calls it.
 func (a *Attackable) CleanAllHate() {
 	a.threats.Load().ZeroHate()
-	a.desires.Load().RemoveIf(func(d *Desire) bool { return d.Kind == IntentionAttack })
+	a.desires.Load().RemoveKind(IntentionAttack)
 }
 
 // CanAttack reports whether the actor may physically attack target now, as

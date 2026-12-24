@@ -60,7 +60,7 @@ func TestPartyLeaderHeretic2AggressiveCallsHelpAndHeals(t *testing.T) {
 	if got := ind1Slot(n, script.SlotIntAI3); got != 0 {
 		t.Fatalf("created i_ai3 = %d, want 0", got)
 	}
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != x || d.Location.Y != y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != x || d.Action.(actorai.MoveToAction).Location.Y != y {
 		t.Fatalf("created move desire = %+v (%v), want weight 30 to %d,%d", d, ok, x, y)
 	}
 	w.heard.take()
@@ -269,7 +269,7 @@ func TestPartyLeaderHeretic2AggressiveWalksHomeWhenIdle(t *testing.T) {
 	w.teleport(t, n, 200, 0)
 	w.clearDesires(t, n)
 	w.ticks(t, 2)
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != x || d.Location.Y != y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != x || d.Action.(actorai.MoveToAction).Location.Y != y {
 		t.Fatalf("move desire when idle = %+v (%v), want weight 30 to %d,%d", d, ok, x, y)
 	}
 }
@@ -332,7 +332,7 @@ func TestPartyLeaderHereticsHeadHomeOutOfTerritory(t *testing.T) {
 			t.Fatalf("%d: attack desire outside its territory = %+v, want none", row.id, d)
 		}
 		home := slices.ContainsFunc(n.AI().Desires().Snapshot(), func(d actorai.Desire) bool {
-			return d.Kind == actorai.IntentionMoveTo && d.Weight == 100 && d.Location.X == row.home.X && d.Location.Y == row.home.Y
+			return d.Kind() == actorai.IntentionMoveTo && d.Weight == 100 && d.Action.(actorai.MoveToAction).Location.X == row.home.X && d.Action.(actorai.MoveToAction).Location.Y == row.home.Y
 		})
 		if !home {
 			t.Fatalf("%d: desires outside its territory = %+v, want a move back to %v with weight 100", row.id, n.AI().Desires().Snapshot(), row.home)

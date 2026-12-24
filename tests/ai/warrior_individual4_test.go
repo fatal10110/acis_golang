@@ -172,7 +172,7 @@ func ind4Skills() *modelskill.Table {
 func wantDesire(t *testing.T, when string, h *npc.Hostile, kind actorai.Intention, target int32, weight float64) {
 	t.Helper()
 	d, ok := desire(h, kind)
-	if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target || d.Weight != weight {
+	if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target || d.Weight != weight {
 		t.Fatalf("%s: %v desire = %+v (%v), want weight %v on %d", when, kind, d, ok, weight, target)
 	}
 }
@@ -421,7 +421,7 @@ func TestPartyPrivateCannibaliAggressiveRunsToItsMaster(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 1000 || d.Location.X != lx || d.Location.Y != ly {
+			if !ok || d.Weight != 1000 || d.Action.(actorai.MoveToAction).Location.X != lx || d.Action.(actorai.MoveToAction).Location.Y != ly {
 				t.Fatalf("move desire hit 300 from its master = %+v (%v), want weight 1000 to %d,%d", d, ok, lx, ly)
 			}
 		})

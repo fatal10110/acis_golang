@@ -335,6 +335,6 @@ func TestWizardSaintSelfRangeDDMagicWalksCastsAndRuns(t *testing.T) {
 	w.hit(t, runner, 10)
 	w.i6lCastsUntil(t, runner, "the run from the character after a cast", func() bool {
 		d, ok := desire(runner, actorai.IntentionFlee)
-		return ok && d.Weight == 1000000 && d.FinalTarget != nil && d.FinalTarget.ObjectID() == me
+		return ok && d.Weight == 1000000 && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == me
 	})
 }

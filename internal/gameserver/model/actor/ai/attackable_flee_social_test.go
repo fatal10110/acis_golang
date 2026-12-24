@@ -133,7 +133,7 @@ func TestSocialDesireEqualityAndSleep(t *testing.T) {
 	brain.AddSocialDesire(2, 5000, 5)
 	brain.AddSocialDesire(3, 1000, 1)
 	got := brain.Desires().Snapshot()
-	if len(got) != 2 || got[0].ItemObjectID != 2 || got[0].Weight != 15 || got[0].Timer != 1000 || got[1].ItemObjectID != 3 {
+	if len(got) != 2 || got[0].Action.(SocialAction).ID != 2 || got[0].Weight != 15 || got[0].Action.(SocialAction).HoldMillis != 1000 || got[1].Action.(SocialAction).ID != 3 {
 		t.Fatalf("queued socials = %+v, want id 2 (weight 15, timer 1000) then id 3", got)
 	}
 
@@ -194,7 +194,7 @@ func TestFleeDesireFoldsOnItsTarget(t *testing.T) {
 	owner.x = 50
 	brain.AddFleeDesire(target, 500, 5)
 	got := brain.Desires().Snapshot()
-	if len(got) != 1 || got[0].Weight != 15 || got[0].Distance != 300 || got[0].Location != (location.Location{}) {
+	if len(got) != 1 || got[0].Weight != 15 || got[0].Action.(FleeAction).Distance != 300 || got[0].Action.(FleeAction).Start != (location.Location{}) {
 		t.Fatalf("queued flees = %+v, want one of weight 15, distance 300, from the origin", got)
 	}
 }

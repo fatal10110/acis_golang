@@ -165,13 +165,13 @@ func TestRecycleCanSweepsThenLeaves(t *testing.T) {
 
 	weights := map[int32]float64{}
 	for _, d := range can.Desires().Snapshot() {
-		if d.Kind != actorai.IntentionPickUp {
+		if d.Kind() != actorai.IntentionPickUp {
 			continue
 		}
-		obj, ok := w.srv.State.Object(d.ItemObjectID)
+		obj, ok := w.srv.State.Object(d.Action.(actorai.PickUpAction).ItemObjectID)
 		g, isGround := obj.(*grounditem.Item)
 		if !ok || !isGround {
-			t.Fatalf("pick-up desire on %d, no ground item", d.ItemObjectID)
+			t.Fatalf("pick-up desire on %d, no ground item", d.Action.(actorai.PickUpAction).ItemObjectID)
 		}
 		weights[g.ItemID()] = d.Weight
 	}

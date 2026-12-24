@@ -78,7 +78,7 @@ func TestReturnHomeDropsQueuedAttack(t *testing.T) {
 			hostile := srv.SpawnMovingHostileNPCAt(t, tc.kind, home, home)
 			drainUntilQuiet(t, c)
 			hostile.AddDamageHate(victim, 10, 50)
-			hostile.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim, Weight: 50})
+			hostile.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.AttackAction{Target: victim}, Weight: 50})
 
 			hostile.SetXYZ(hostileX, hostileY+tc.drift, hostileZ)
 			if !hostile.ReturnHome() {

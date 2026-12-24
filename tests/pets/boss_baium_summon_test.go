@@ -204,11 +204,11 @@ func TestBaiumCallsTheSummonItSawWhenItsWakerIsGone(t *testing.T) {
 	}
 	var cast *actorai.Desire
 	for _, d := range baiumNPC.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast {
+		if d.Kind() == actorai.IntentionCast {
 			cast = &d
 		}
 	}
-	if cast == nil || cast.Skill.ID != 4136 || cast.Weight != 1100000 || cast.FinalTarget == nil || cast.FinalTarget.ObjectID() != wolf.ObjectID() {
+	if cast == nil || cast.Action.(actorai.CastAction).Skill.ID != 4136 || cast.Weight != 1100000 || cast.FinalTarget() == nil || cast.FinalTarget().ObjectID() != wolf.ObjectID() {
 		t.Fatalf("Baium's cast desire = %s, want 4136 at the wolf with 1100000", fmt.Sprint(cast))
 	}
 }

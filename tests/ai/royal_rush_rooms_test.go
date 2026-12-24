@@ -162,8 +162,8 @@ func rrStatusWeight(t *testing.T, h *npc.Hostile) float64 {
 	if !ok {
 		return 0
 	}
-	if d.FinalTarget.ObjectID() != h.ObjectID() {
-		t.Fatalf("status effect cast aimed at %d, want the charm itself (%d)", d.FinalTarget.ObjectID(), h.ObjectID())
+	if d.FinalTarget().ObjectID() != h.ObjectID() {
+		t.Fatalf("status effect cast aimed at %d, want the charm itself (%d)", d.FinalTarget().ObjectID(), h.ObjectID())
 	}
 	return d.Weight
 }

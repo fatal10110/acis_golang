@@ -226,7 +226,7 @@ func TestHookPointMoveFinishedPrecedesDesireDrop(t *testing.T) {
 	pastFirstCycle(t, brain)
 	owner.hooks.points = nil // the first cycle's see-creature point
 	dest := location.Location{X: 300}
-	walk := &Desire{Kind: IntentionMoveTo, Location: dest}
+	walk := MoveToAction{Location: dest}
 	brain.AddMoveToDesire(dest, 1_000)
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
@@ -269,7 +269,7 @@ func TestHookPointMoveFinishedAtDestination(t *testing.T) {
 	here := location.Location{X: 100}
 	owner.hooks.at = func(p HookPoint) {
 		assertBrainUnlocked(t, brain, p)
-		if !brain.Desires().Has(&Desire{Kind: IntentionMoveTo, Location: here}) {
+		if !brain.Desires().Has(MoveToAction{Location: here}) {
 			t.Fatal("walk desire dropped before the move-finished point")
 		}
 	}

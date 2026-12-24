@@ -8,14 +8,11 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// TestAttackableLayoutSize pins the per-NPC AI loop size: one inline
-// intention, the latch and queued next behind one pointer made on first use.
+// TestAttackableLayoutSize pins the per-NPC AI loop size: one current action,
+// the latch and queued next behind one pointer made on first use.
 func TestAttackableLayoutSize(t *testing.T) {
-	if got := unsafe.Sizeof(intention{}); got != 112 {
-		t.Errorf("unsafe.Sizeof(intention{}) = %d, want 112", got)
-	}
-	if got := unsafe.Sizeof(Attackable{}); got != 424 {
-		t.Errorf("unsafe.Sizeof(Attackable{}) = %d, want 424", got)
+	if got := unsafe.Sizeof(Attackable{}); got != 328 {
+		t.Errorf("unsafe.Sizeof(Attackable{}) = %d, want 328", got)
 	}
 }
 
@@ -23,8 +20,8 @@ func TestAttackableLayoutSize(t *testing.T) {
 // next intention leaves it unmade, and a set reads back.
 func TestPendingIntentionsMadeOnFirstSet(t *testing.T) {
 	brain := NewAttackable(actor(1), &recordingMove{}, &recordingAttack{})
-	brain.setLatched(intention{})
-	brain.setNext(intention{})
+	brain.setLatched(nil)
+	brain.setNext(nil)
 	if brain.pending != nil || brain.hasLatch() {
 		t.Fatal("clearing an unset latch or next intention made the pending pair")
 	}
@@ -33,19 +30,19 @@ func TestPendingIntentionsMadeOnFirstSet(t *testing.T) {
 	}
 
 	target := actor(2)
-	brain.setNext(intention{kind: IntentionAttack, target: target})
+	brain.setNext(AttackAction{Target: target})
 	if kind, got, ok := brain.NextIntention(); !ok || kind != IntentionAttack || got != target {
 		t.Fatalf("NextIntention() = %v, %v, %v, want attack on the target", kind, got, ok)
 	}
 	if brain.hasLatch() {
 		t.Fatal("setting the next intention latched an attack")
 	}
-	brain.setLatched(intention{kind: IntentionAttack, target: target})
+	brain.setLatched(AttackAction{Target: target})
 	if !brain.hasLatch() {
 		t.Fatal("a set latch does not read back")
 	}
-	brain.setLatched(intention{})
-	brain.setNext(intention{})
+	brain.setLatched(nil)
+	brain.setNext(nil)
 	if brain.hasLatch() {
 		t.Fatal("a cleared latch still reads as set")
 	}
@@ -74,8 +71,8 @@ func TestAddCastDesireRepeatFoldsInPlace(t *testing.T) {
 		t.Fatalf("queued %d desires, want 2 (the folded cast and the other skill's)", len(queued))
 	}
 	d, _ := queuedCast(brain, target)
-	if d.Skill != desireRef || d.Weight != 15 || !d.QueuedAt.Equal(first) || !d.MoveToTarget {
-		t.Fatalf("folded cast = skill %v weight %v queued %v moving %v, want %v, 15, %v, true", d.Skill, d.Weight, d.QueuedAt, d.MoveToTarget, desireRef, first)
+	if d.Action.(CastAction).Skill != desireRef || d.Weight != 15 || !d.QueuedAt.Equal(first) || !MovesToTarget(d.Action) {
+		t.Fatalf("folded cast = skill %v weight %v queued %v moving %v, want %v, 15, %v, true", d.Action.(CastAction).Skill, d.Weight, d.QueuedAt, MovesToTarget(d.Action), desireRef, first)
 	}
 
 	allocs := testing.AllocsPerRun(100, func() {

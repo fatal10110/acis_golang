@@ -634,7 +634,7 @@ func TestPartyLeaderCouplePhysicalSpecialRallies(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me || d.Weight != 1000 {
+			if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me || d.Weight != 1000 {
 				t.Fatalf("attack desire after the private died = %+v (%v), want weight 1000 on the character", d, ok)
 			}
 			if got := leader.AggroHate(w.player); got != 1000 {

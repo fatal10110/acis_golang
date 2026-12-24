@@ -439,7 +439,7 @@ func TestBaiumSleepsAndWakes(t *testing.T) {
 	}
 	w.appear(t)
 	d, ok := desire(boss.(*npc.Hostile), actorai.IntentionCast)
-	if !ok || d.Skill.ID != 4136 || d.Weight != 1100000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != 4136 || d.Weight != 1100000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("Baium's cast desire = %+v (%v), want 4136 at the waker with 1100000", d, ok)
 	}
 
@@ -561,7 +561,7 @@ func TestBaiumRanksWhatItSees(t *testing.T) {
 		t.Fatalf("Baium's damage count = %d, want 8", got)
 	}
 	d, ok := desire(boss, actorai.IntentionCast)
-	if !ok || d.Skill.ID != 4128 || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != 4128 || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("Baium's cast desire = %+v (%v), want 4128 at the character with 1000000", d, ok)
 	}
 	if got := handle.Int(ptsSlot); got != 500 {

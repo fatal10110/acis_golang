@@ -345,7 +345,7 @@ func TestDietrichWalksToAHealerAndCurses(t *testing.T) {
 	x, y, z := w.srv.PlayerPosition(t, w.player.ObjectID())
 	bishop := location.Location{X: x, Y: y, Z: z}
 	d, ok := desire(dietrich, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 100000000 || d.Location != bishop {
+	if !ok || d.Weight != 100000000 || d.Action.(actorai.MoveToAction).Location != bishop {
 		t.Fatalf("Dietrich move desire = %+v, %v, want one to the Bishop at %v, weight 100000000", d, ok, bishop)
 	}
 

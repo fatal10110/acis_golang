@@ -192,7 +192,7 @@ func TestPartyPrivatePhysicalSpecialPowerShotRunsFromCloseAttackers(t *testing.T
 	drift := script.NPCOf(near).MaxDriftRange()
 	w.srv.Advance(t, 2*time.Second)
 	d, ok := desire(near, actorai.IntentionFlee)
-	if !ok || d.Weight != 10000 || d.Distance != drift || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if !ok || d.Weight != 10000 || d.Action.(actorai.FleeAction).Distance != drift || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("flee desire after the timer = %+v (%v), want a %d run from the character, weight 10000", d, ok, drift)
 	}
 	if got := ind1Slot(near, script.SlotIntAI2); got != 0 {
@@ -287,7 +287,7 @@ func TestPartyPrivatePrimevalFollowsItsMasterOrWalksHome(t *testing.T) {
 	w.teleport(t, private, 200, 0)
 	w.clearDesires(t, private)
 	w.ticks(t, 2)
-	if d, ok := desire(private, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(private, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire with its master dead = %+v (%v), want weight 30 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 	if d, ok := desire(private, actorai.IntentionFollow); ok {
@@ -371,7 +371,7 @@ func TestPartyPrivateHereticZealotWalksHomeFromOutside(t *testing.T) {
 			if zealot.InTerritory() {
 				t.Fatal("setup: the walk ended inside the territory")
 			}
-			if d, ok := desire(zealot, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if d, ok := desire(zealot, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 			}
 		})

@@ -25,23 +25,18 @@ func (a *Attackable) SetRoute(r Route) {
 // desire never loses weight and stays queued for the actor's life, so the
 // actor walks the route whenever nothing outweighs it.
 func (a *Attackable) AddMoveRouteDesire(name string, weight float64) {
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:      IntentionMoveRoute,
-		RouteName: name,
-		Weight:    weight,
-		QueuedAt:  a.now(),
-	})
+	a.Desires().AddOrUpdate(Desire{Action: MoveRouteAction{Route: name}, Weight: weight, QueuedAt: a.now()})
 }
 
 // thinkMoveRoute steps the current route intention: an actor not on its
 // route heads for the nearest node, one already on it walks on undisturbed.
 // Callers hold mu.
-func (a *Attackable) thinkMoveRoute() {
+func (a *Attackable) thinkMoveRoute(walk MoveRouteAction) {
 	if a.route == nil {
 		return
 	}
 	a.onRoute = true
-	a.route.Walk(a.current.route)
+	a.route.Walk(walk.Route)
 }
 
 // leaveRoute takes the actor off its route as its AI takes up another

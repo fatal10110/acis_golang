@@ -163,7 +163,7 @@ func TestFolkBehaviorFightOps(t *testing.T) {
 	f := srv.SpawnFolkNPCAt(t, folkFighterTemplate(folkPatrolID), location.Location{X: at.X + 40, Y: at.Y, Z: at.Z})
 	id := f.ObjectID()
 	srv.ReadQueued(t, srv.Client)
-	onPlayer := &actorai.Desire{Kind: actorai.IntentionAttack, FinalTarget: player}
+	onPlayer := actorai.AttackAction{Target: player}
 
 	hitFolk(t, srv, f, player, 10)
 	if got, want := log.take(), []string{"stunned=false paralyzed=false geofail=0 canattack=true"}; !slices.Equal(got, want) {

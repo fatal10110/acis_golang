@@ -184,7 +184,7 @@ func TestPartyPrivateWizardHereticAnswersItsMaster(t *testing.T) {
 		t.Fatalf("int slot 4 after its leader's call home = %d, want 0", got)
 	}
 	home := script.NPCOf(private).SpawnLocation()
-	if d, ok := desire(private, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(private, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after its leader's call home = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 	}
 
@@ -316,7 +316,7 @@ func TestPartyPrivateWizardHereticWalksHomeFromOutside(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 			}
 		})
@@ -601,7 +601,7 @@ func TestDoormanOfDrainKeepsToItsPost(t *testing.T) {
 		t.Fatalf("AddMoveToDesire(%+v) = false, want the walk queued", to)
 	}
 	walk("away")
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after arriving away = %+v (%v), want its spawn point %d,%d with weight 30", d, ok, home.X, home.Y)
 	}
 	walk("home")

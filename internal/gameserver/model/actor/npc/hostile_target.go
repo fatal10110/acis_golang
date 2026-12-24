@@ -68,7 +68,7 @@ func (h *Hostile) AutoAttackTargetValid(target attackable.Combatant, rangeVal in
 		return false
 	}
 
-	if _, ok := h.brain.DesiresIfBuilt().NonMovingAttack(target); ok {
+	if h.brain.DesiresIfBuilt().NonMovingAttack(target) {
 		following, err := h.brain.MaybeStartOffensiveFollow(target)
 		if err != nil {
 			move.TraceError(h.logger(), h.ObjectID(), "offensive follow", err)

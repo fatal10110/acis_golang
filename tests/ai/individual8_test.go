@@ -166,7 +166,7 @@ func ind8Slot(c attackable.Combatant, slot script.IntSlot) int32 {
 func ind8Desires(h *npc.Hostile, kind actorai.Intention) []actorai.Desire {
 	var out []actorai.Desire
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == kind {
+		if d.Kind() == kind {
 			out = append(out, d)
 		}
 	}
@@ -260,7 +260,7 @@ func TestImperialGravekeeperStepsDownItsHPShares(t *testing.T) {
 	hit(int(maxHP / 4))
 	shares("hit at full HP", 50, 80)
 	casts := ind8Desires(keeper, actorai.IntentionCast)
-	if len(casts) != 1 || casts[0].Skill.ID != 4080 || casts[0].Weight != 1000000 || casts[0].FinalTarget.ObjectID() != keeper.ObjectID() {
+	if len(casts) != 1 || casts[0].Action.(actorai.CastAction).Skill.ID != 4080 || casts[0].Weight != 1000000 || casts[0].FinalTarget().ObjectID() != keeper.ObjectID() {
 		t.Fatalf("cast desires after a hit = %+v, want 4080 on itself with weight 1000000", casts)
 	}
 	if got := len(keeper.Minions()); got != 0 {
@@ -383,7 +383,7 @@ func TestRoyalRushMissionNpcCallsForHelpThenDropsItsKeyBox(t *testing.T) {
 		t.Fatalf("victim lines on its spawn = %q, want the 1010483 line naming Hunter", got)
 	}
 	follow := ind8Desires(victim, actorai.IntentionFollow)
-	if len(follow) != 1 || follow[0].Weight != 100 || follow[0].FinalTarget.ObjectID() != w.player.ObjectID() {
+	if len(follow) != 1 || follow[0].Weight != 100 || follow[0].FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("follow desires = %+v, want the character with weight 100", follow)
 	}
 
@@ -432,7 +432,7 @@ func TestRoyalRushMissionNpcFleesAndLeavesItsStrongNPC(t *testing.T) {
 	}
 	w.hit(t, victim, 10)
 	flee := ind8Desires(victim, actorai.IntentionFlee)
-	if len(flee) != 1 || flee[0].Weight != 100 || flee[0].FinalTarget.ObjectID() != w.player.ObjectID() {
+	if len(flee) != 1 || flee[0].Weight != 100 || flee[0].FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("flee desires after a hit = %+v, want the character with weight 100", flee)
 	}
 
@@ -684,7 +684,7 @@ func TestAltarDoorControllerCallsTheAltarOnWhatItSees(t *testing.T) {
 func daimonCasts(f *npc.Folk) []actorai.Desire {
 	var out []actorai.Desire
 	for _, d := range f.Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast {
+		if d.Kind() == actorai.IntentionCast {
 			out = append(out, d)
 		}
 	}
@@ -703,7 +703,7 @@ func TestDaimonTheWhiteEyedCursesOrBlessesWhoTalks(t *testing.T) {
 	w := bootIndividual8(t, raidBoot{}, ind8Folk(ind8DaimonID, nil))
 	c, _ := w.place(t, ind8DaimonID, 40, 0)
 	daimon := c.(*npc.Folk)
-	if !daimon.Desires().Has(&actorai.Desire{Kind: actorai.IntentionMoveRoute, RouteName: "argos_daemon_roaming"}) {
+	if !daimon.Desires().Has(actorai.MoveRouteAction{Route: "argos_daemon_roaming"}) {
 		t.Fatalf("desires once created = %+v, want the argos_daemon_roaming route", daimon.Desires().Snapshot())
 	}
 	talk := func(when string, wantLines []string, cast modelskill.Ref, weight float64) {
@@ -720,7 +720,7 @@ func TestDaimonTheWhiteEyedCursesOrBlessesWhoTalks(t *testing.T) {
 		}
 		casts := daimonCasts(daimon)
 		if !slices.ContainsFunc(casts, func(d actorai.Desire) bool {
-			return d.Skill == cast && d.Weight == weight && d.FinalTarget.ObjectID() == w.player.ObjectID()
+			return d.Action.(actorai.CastAction).Skill == cast && d.Weight == weight && d.FinalTarget().ObjectID() == w.player.ObjectID()
 		}) {
 			t.Fatalf("%s: cast desires = %+v, want %+v on the character with weight %v", when, casts, cast, weight)
 		}
@@ -763,7 +763,7 @@ func TestDaimonTheWhiteEyedCursesOrBlessesAMystic(t *testing.T) {
 		w.talk(t, daimon)
 		casts := daimonCasts(daimon)
 		if !slices.ContainsFunc(casts, func(d actorai.Desire) bool {
-			return d.Skill == tc.cast && d.Weight == 1000000 && d.FinalTarget.ObjectID() == w.player.ObjectID()
+			return d.Action.(actorai.CastAction).Skill == tc.cast && d.Weight == 1000000 && d.FinalTarget().ObjectID() == w.player.ObjectID()
 		}) {
 			t.Fatalf("draw %d: cast desires = %+v, want %+v on the mystic with weight 1000000", tc.draw, casts, tc.cast)
 		}
@@ -802,11 +802,11 @@ func TestRoyalRushMissionNpcCastsAtWhatItSeesOnceItsBoxDropped(t *testing.T) {
 		t.Fatalf("victim lines on seeing the character = %q, want none", got)
 	}
 	follow := ind8Desires(victim, actorai.IntentionFollow)
-	if len(follow) != 1 || follow[0].Weight != 100 || follow[0].FinalTarget.ObjectID() != w.player.ObjectID() {
+	if len(follow) != 1 || follow[0].Weight != 100 || follow[0].FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("follow desires = %+v, want the character with weight 100", follow)
 	}
 	casts := ind8Desires(victim, actorai.IntentionCast)
-	if len(casts) != 1 || casts[0].Skill != (modelskill.Ref{ID: 4386, Level: 1}) || casts[0].Weight != 1000000 || casts[0].FinalTarget.ObjectID() != w.player.ObjectID() {
+	if len(casts) != 1 || casts[0].Action.(actorai.CastAction).Skill != (modelskill.Ref{ID: 4386, Level: 1}) || casts[0].Weight != 1000000 || casts[0].FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("cast desires = %+v, want 4386 on the character with weight 1000000", casts)
 	}
 }

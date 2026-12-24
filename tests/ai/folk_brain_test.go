@@ -137,7 +137,7 @@ func TestFolkChaseOutOfTerritorySweepsStaleAggro(t *testing.T) {
 	f := srv.SpawnFolkNPCAt(t, folkFighterTemplate(folkPatrolID), home)
 	id := f.ObjectID()
 	srv.ReadQueued(t, srv.Client)
-	onPlayer := &actorai.Desire{Kind: actorai.IntentionAttack, FinalTarget: player}
+	onPlayer := actorai.AttackAction{Target: player}
 
 	f.AddAttackDesire(player, 2000)
 	if chase := framesOf(srv.ReadQueued(t, srv.Client), serverpackets.OpcodeMoveToLocation, id); len(chase) != 1 {

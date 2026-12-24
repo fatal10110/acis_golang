@@ -70,7 +70,7 @@ func agitClanSeed(t *testing.T) gameservertest.Option {
 // character, 0 for none.
 func (w *warriorWorld) folkWeight(f *npc.Folk) float64 {
 	for _, d := range f.Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == w.player.ObjectID() {
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == w.player.ObjectID() {
 			return d.Weight
 		}
 	}

@@ -598,8 +598,8 @@ func TestAdminInfoNpcDropPages(t *testing.T) {
 	// queued desire with its weight, in the order queued.
 	refresh := `<button value="Refresh" action="bypass -h admin_info desire" width=65 height=19 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2">`
 	assertInfoPage(t, gm, "info desire", defaultPage(t, "This NPC's Desires are empty.<br>"+refresh))
-	wolf.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionMoveRoute, RouteName: "den", Weight: 12.5})
-	wolf.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionNothing, Weight: 3})
+	wolf.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.MoveRouteAction{Route: "den"}, Weight: 12.5})
+	wolf.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.NothingAction{}, Weight: 3})
 	assertInfoPage(t, gm, "info desire", defaultPage(t, refresh+
 		`<br><table width="280"><tr><td><font color="LEVEL">Type</font></td><td><font color="LEVEL">Weight</font></td></tr>`+
 		`<tr><td>MOVE_ROUTE</td><td>12.5</td></tr><tr><td>NOTHING</td><td>3.0</td></tr>`+

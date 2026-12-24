@@ -180,7 +180,7 @@ func TestAttackableTickRunsLatchedAttackThenIdles(t *testing.T) {
 	if got := a.CurrentIntention(); got != IntentionAttack {
 		t.Fatalf("CurrentIntention() = %v, want %v", got, IntentionAttack)
 	}
-	if !a.Desires().Has(&Desire{Kind: IntentionWander}) {
+	if !a.Desires().Has(WanderAction{}) {
 		t.Fatal("wander desire missing after the latched tick's idle")
 	}
 }
@@ -250,7 +250,7 @@ func TestAttackableThinkFromIdleLeavesQueuedAttackForRunAI(t *testing.T) {
 	strike := &recordingAttack{canAttack: true}
 	ai := NewAttackable(owner, &recordingMove{}, strike)
 	ai.AddDamageHate(target, 0, 20)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 20})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target}, Weight: 20})
 
 	if err := ai.Think(); err != nil {
 		t.Fatalf("Think() error: %v", err)
@@ -261,7 +261,7 @@ func TestAttackableThinkFromIdleLeavesQueuedAttackForRunAI(t *testing.T) {
 	if strike.doAttackCalls != 0 {
 		t.Fatalf("DoAttack calls after Think = %d, want 0", strike.doAttackCalls)
 	}
-	if !ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if !ai.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("attack desire dropped by Think, want it still queued")
 	}
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
@@ -339,8 +340,8 @@ func TestFolkCastBreakClosesDesireWithoutReselecting(t *testing.T) {
 	if got := r.f.cast.desires.Len(); got != 2 {
 		t.Fatalf("desires = %d after the break, want 2", got)
 	}
-	if d, _ := r.f.cast.desires.Peek(); d.Skill.ID != 2 {
-		t.Fatalf("heaviest desire after the break = skill %d, want 2: the broken cast's desire is closed", d.Skill.ID)
+	if d, _ := r.f.cast.desires.Peek(); d.Action.(ai.CastAction).Skill.ID != 2 {
+		t.Fatalf("heaviest desire after the break = skill %d, want 2: the broken cast's desire is closed", d.Action.(ai.CastAction).Skill.ID)
 	}
 
 	r.tick(t)

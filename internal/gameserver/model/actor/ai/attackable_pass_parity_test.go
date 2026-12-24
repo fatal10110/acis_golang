@@ -8,25 +8,18 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/skill"
 )
 
-// lostTargetDesires queues, for each kind aimed at a creature, a desire on
-// target outweighing a follow desire on other.
-var lostTargetDesires = []struct {
-	name  string
-	queue func(brain *Attackable, target *fakeActor)
-	kind  Intention
+// lostTargetActions makes, for each kind aimed at a creature, an action on
+// target.
+var lostTargetActions = []struct {
+	name string
+	on   func(target *fakeActor) Action
 }{
-	{"attack", func(b *Attackable, target *fakeActor) {
-		b.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 100, MoveToTarget: true})
-	}, IntentionAttack},
-	{"cast", func(b *Attackable, target *fakeActor) {
-		b.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 100})
-	}, IntentionCast},
-	{"follow", func(b *Attackable, target *fakeActor) {
-		b.AddFollowDesire(target, 100)
-	}, IntentionFollow},
-	{"flee", func(b *Attackable, target *fakeActor) {
-		b.Desires().AddOrUpdate(&Desire{Kind: IntentionFlee, FinalTarget: target, Distance: 500, Weight: 100})
-	}, IntentionFlee},
+	{"attack", func(target *fakeActor) Action { return AttackAction{Target: target, MoveToTarget: true} }},
+	{"cast", func(target *fakeActor) Action {
+		return CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}
+	}},
+	{"follow", func(target *fakeActor) Action { return FollowAction{Target: target} }},
+	{"flee", func(target *fakeActor) Action { return FleeAction{Target: target, Distance: 500} }},
 }
 
 // lose takes target out of owner's reach: owner forgets it, or it dies.
@@ -44,7 +37,7 @@ func lose(owner, target *fakeActor, dead bool) {
 // next desire is taken up. It runs while the actor is out of control too,
 // and the continue pass, which never reads the queue, leaves it queued.
 func TestPruneDropsEveryDesireOnALostCreature(t *testing.T) {
-	for _, tc := range lostTargetDesires {
+	for _, tc := range lostTargetActions {
 		for _, dead := range []bool{false, true} {
 			how := "unknown"
 			if dead {
@@ -57,20 +50,16 @@ func TestPruneDropsEveryDesireOnALostCreature(t *testing.T) {
 					brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 					pastFirstCycle(t, brain)
 					brain.SetCastController(&recordingCast{disabled: true})
-					tc.queue(brain, target)
+					brain.Desires().AddOrUpdate(Desire{Action: tc.on(target), Weight: 100})
 					brain.AddFollowDesire(other, 1)
 					lose(owner, target, dead)
 					return brain, owner, target, other
 				}
-				probe := func(target *fakeActor) *Desire {
-					return &Desire{Kind: tc.kind, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}}
-				}
-
 				brain, _, target, _ := setup()
 				if err := brain.Think(); err != nil {
 					t.Fatalf("Think() error: %v", err)
 				}
-				if !brain.Desires().Has(probe(target)) {
+				if !brain.Desires().Has(tc.on(target)) {
 					t.Fatal("continue pass dropped the desire, want it left for desire selection")
 				}
 
@@ -78,7 +67,7 @@ func TestPruneDropsEveryDesireOnALostCreature(t *testing.T) {
 				if err := brain.RunAI(); err != nil {
 					t.Fatalf("RunAI() error: %v", err)
 				}
-				if brain.Desires().Has(probe(target)) {
+				if brain.Desires().Has(tc.on(target)) {
 					t.Fatal("desire on the lost creature still queued after desire selection")
 				}
 				if got := brain.CurrentIntention(); got != IntentionFollow || !sameCombatant(brain.TopDesireTarget(), other) {
@@ -90,7 +79,7 @@ func TestPruneDropsEveryDesireOnALostCreature(t *testing.T) {
 				if err := brain.TickThink(); err != nil {
 					t.Fatalf("TickThink() error: %v", err)
 				}
-				if brain.Desires().Has(probe(target)) {
+				if brain.Desires().Has(tc.on(target)) {
 					t.Fatal("desire on the lost creature still queued after an out-of-control cycle")
 				}
 			})
@@ -158,7 +147,7 @@ func TestContinueStepsCastWithoutDesire(t *testing.T) {
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	pastFirstCycle(t, brain)
 	brain.SetCastController(cast)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: ref, Weight: 10})
+	brain.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: ref}, Weight: 10})
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -193,9 +182,9 @@ func TestBackToPeaceKeepsScriptDesires(t *testing.T) {
 	attackUnlatched(t, brain, target)
 	brain.AddHate(target, 30)
 
-	curse := &Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 1_000_000}
-	flee := &Desire{Kind: IntentionFlee, FinalTarget: target, Distance: 500, Weight: 5}
-	walk := &Desire{Kind: IntentionMoveTo, Location: location.Location{X: 300}, Weight: 5}
+	curse := Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 1_000_000}
+	flee := Desire{Action: FleeAction{Target: target, Distance: 500}, Weight: 5}
+	walk := Desire{Action: MoveToAction{Location: location.Location{X: 300}}, Weight: 5}
 	brain.Desires().AddOrUpdate(curse)
 	brain.Desires().AddOrUpdate(flee)
 	brain.Desires().AddOrUpdate(walk)
@@ -207,12 +196,12 @@ func TestBackToPeaceKeepsScriptDesires(t *testing.T) {
 	if !brain.Threats().IsEmpty() || !brain.Hates().IsEmpty() {
 		t.Fatal("hate tables not cleared on the return to peace")
 	}
-	if brain.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if brain.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("attack desire on the stopped target still queued")
 	}
-	for _, d := range []*Desire{curse, flee, walk} {
-		if !brain.Desires().Has(d) {
-			t.Fatalf("%v desire dropped by the return to peace, want it kept", d.Kind)
+	for _, d := range []Desire{curse, flee, walk} {
+		if !brain.Desires().Has(d.Action) {
+			t.Fatalf("%v desire dropped by the return to peace, want it kept", d.Kind())
 		}
 	}
 	if got := brain.CurrentIntention(); got != IntentionAttack {
@@ -241,7 +230,7 @@ func TestCycleDecayRunsAfterTheCycleSelection(t *testing.T) {
 	owner, target := actor(1), actor(2)
 	brain := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	brain.AddDamageHate(target, 0, 100)
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 5, MoveToTarget: true})
+	brain.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target, MoveToTarget: true}, Weight: 5})
 	if err := brain.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
 	}

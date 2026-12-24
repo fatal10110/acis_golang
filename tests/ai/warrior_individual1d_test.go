@@ -262,9 +262,9 @@ func TestBerserkerAggressiveRoarsAsItsClanDies(t *testing.T) {
 		w.kill(t, w.spawn(t, unboundID, 1500, 100))
 		top := 0
 		for _, d := range b.AI().Desires().Snapshot() {
-			if d.Kind == actorai.IntentionCast && d.Skill.ID == furyID {
-				top = max(top, d.Skill.Level)
-				if d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != b.ObjectID() {
+			if d.Kind() == actorai.IntentionCast && d.Action.(actorai.CastAction).Skill.ID == furyID {
+				top = max(top, d.Action.(actorai.CastAction).Skill.Level)
+				if d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != b.ObjectID() {
 					t.Fatalf("fury desire %+v, want on itself, weight 1000000", d)
 				}
 			}
@@ -297,7 +297,7 @@ func TestHoldAggressiveWalksHomeWhenIdle(t *testing.T) {
 			}
 			w.ticks(t, 2)
 			d, ok := desire(n, actorai.IntentionMoveTo)
-			if moved && (!ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y) {
+			if moved && (!ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y) {
 				t.Fatalf("move desire = %+v (%v), want weight 30 to its spawn point %d,%d", d, ok, home.X, home.Y)
 			}
 			if !moved && ok {

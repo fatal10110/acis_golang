@@ -245,7 +245,7 @@ func TestRoyalRushHereticBombsFollowScriptEvents(t *testing.T) {
 		t.Fatalf("attack desire after event 10035 = %+v, want none", d)
 	}
 	home := script.NPCOf(n).SpawnLocation()
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after event 10035 = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 	w.sendEvent(t, n, 10033, 0, 0)
@@ -340,7 +340,7 @@ func TestRoyalRushHereticBombWalksHomeFromOutside(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 			}
 		})
@@ -357,7 +357,7 @@ func TestRoyalRushHereticBomb2WalksHomeWhenIdle(t *testing.T) {
 	home := script.NPCOf(n).SpawnLocation()
 	w.teleport(t, n, 200, 0)
 	w.ticks(t, 2)
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire = %+v (%v), want weight 30 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 	if d, ok := desire(n, actorai.IntentionWander); ok {
@@ -583,7 +583,7 @@ func TestTyrannoPrimevalBuffsItselfAtAnyHitPoints(t *testing.T) {
 	if c1 := script.NPCOf(n).Slot(script.SlotCreature1); c1 != nil {
 		t.Fatalf("c_ai1 after the buff = %v, want forgotten", c1)
 	}
-	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("attack desire after the buff = %+v (%v), want on the character", d, ok)
 	}
 }
@@ -620,14 +620,14 @@ func TestTyrannoPrimevalCaptureCycle(t *testing.T) {
 	w.ind5cIntoCombat(t, n)
 	w.draws.set(2)
 	w.ind5cLand(t, modelskill.Ref{ID: ind5cCaptureA, Level: 1}, n)
-	if d, ok := ind1Casts(n)[ind5cDebuff1]; !ok || d.Weight != 10000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != n.ObjectID() {
+	if d, ok := ind1Casts(n)[ind5cDebuff1]; !ok || d.Weight != 10000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != n.ObjectID() {
 		t.Fatalf("debuff 1 desire after the matching capture = %+v (%v), want on itself, weight 10000000", d, ok)
 	}
 	if got := ind1Slot(n, npc.IntQuest0); got != 1 {
 		t.Fatalf("capture stage after the matching capture = %d, want 1", got)
 	}
 	w.ind5cLand(t, modelskill.Ref{ID: ind5cCaptureB, Level: 1}, n)
-	if d, ok := ind1Casts(n)[ind5cCancelB]; !ok || d.Weight != 10000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != n.ObjectID() {
+	if d, ok := ind1Casts(n)[ind5cCancelB]; !ok || d.Weight != 10000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != n.ObjectID() {
 		t.Fatalf("cancel B desire after the wrong capture = %+v (%v), want on itself, weight 10000000", d, ok)
 	}
 	if c0 := script.NPCOf(n).Slot(script.SlotCreature0); c0 == nil || c0.ObjectID() != me {
@@ -753,7 +753,7 @@ func TestTyrannoPrimevalWalksHomeAndRebuffs(t *testing.T) {
 		t.Fatalf("i_ai3 after an idle cycle = %d, want 1", got)
 	}
 	ind5bWantCast(t, "after an idle cycle", n, ind5cSelfBuff1, n.ObjectID())
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire = %+v (%v), want weight 30 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 }

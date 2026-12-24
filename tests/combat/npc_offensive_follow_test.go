@@ -221,11 +221,11 @@ func TestIdleHoldDesireTargetFailsAggroScanWithoutChase(t *testing.T) {
 	monster := srv.SpawnMovingHostileNPCAt(t, "Monster", home, home)
 	drainUntilQuiet(t, c)
 
-	monster.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: player, Weight: 50})
+	monster.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.AttackAction{Target: player}, Weight: 50})
 	if got := monster.AI().CurrentIntention(); got != ai.IntentionIdle {
 		t.Fatalf("CurrentIntention() = %v, want %v", got, ai.IntentionIdle)
 	}
-	if _, ok := monster.AI().Desires().NonMovingAttack(player); !ok {
+	if !monster.AI().Desires().NonMovingAttack(player) {
 		t.Fatal("hold attack desire not queued")
 	}
 

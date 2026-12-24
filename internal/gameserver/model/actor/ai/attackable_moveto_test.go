@@ -289,7 +289,7 @@ func TestAttackableAIFollowArrivedSkipsSpawnHeadingAndOOTSweep(t *testing.T) {
 	target := actor(2)
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	pastFirstCycle(t, ai)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionFollow, FinalTarget: target, Weight: 5})
+	ai.Desires().AddOrUpdate(Desire{Action: FollowAction{Target: target}, Weight: 5})
 	if err := ai.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}
@@ -335,7 +335,7 @@ func TestAttackableAIAttackArrivedRestoresHeadingAndArmsOOTSweep(t *testing.T) {
 	}
 
 	fireOOTSweepAt(t, ai, owner, start.Add(91*time.Second), ootSweepInitialDelay)
-	if got := ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}); got {
+	if got := ai.Desires().Has(AttackAction{Target: target}); got {
 		t.Fatal("ATTACK arrival did not arm the OOT sweep")
 	}
 }

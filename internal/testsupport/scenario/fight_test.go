@@ -163,13 +163,13 @@ func TestDesireRendersEachKindsArguments(t *testing.T) {
 		d    actorai.Desire
 		want string
 	}{
-		{actorai.Desire{Kind: actorai.IntentionAttack, Weight: 136.36363636363635}, "attack(-)=136.36363636363635"},
-		{actorai.Desire{Kind: actorai.IntentionFlee, Distance: 150, Weight: 30}, "flee(-,150)=30"},
-		{actorai.Desire{Kind: actorai.IntentionCast, Skill: modelskill.Ref{ID: 4115, Level: 1}, MoveToTarget: true, Weight: 1e6}, "cast(-,4115,move)=1000000"},
-		{actorai.Desire{Kind: actorai.IntentionCast, Skill: modelskill.Ref{ID: 4114, Level: 1}, Weight: 1e6}, "cast(-,4114)=1000000"},
-		{actorai.Desire{Kind: actorai.IntentionMoveTo, Location: location.Location{X: 710, Y: 20, Z: -100}, Weight: 30}, "move_to(700,0,0)=30"},
-		{actorai.Desire{Kind: actorai.IntentionNothing, Timer: 40, Weight: 28.5}, "nothing(40)=28.5"},
-		{actorai.Desire{Kind: actorai.IntentionWander, Weight: 1}, "wander()=1"},
+		{actorai.Desire{Action: actorai.AttackAction{}, Weight: 136.36363636363635}, "attack(-)=136.36363636363635"},
+		{actorai.Desire{Action: actorai.FleeAction{Distance: 150}, Weight: 30}, "flee(-,150)=30"},
+		{actorai.Desire{Action: actorai.CastAction{Skill: modelskill.Ref{ID: 4115, Level: 1}, MoveToTarget: true}, Weight: 1e6}, "cast(-,4115,move)=1000000"},
+		{actorai.Desire{Action: actorai.CastAction{Skill: modelskill.Ref{ID: 4114, Level: 1}}, Weight: 1e6}, "cast(-,4114)=1000000"},
+		{actorai.Desire{Action: actorai.MoveToAction{Location: location.Location{X: 710, Y: 20, Z: -100}}, Weight: 30}, "move_to(700,0,0)=30"},
+		{actorai.Desire{Action: actorai.NothingAction{Timer: 40}, Weight: 28.5}, "nothing(40)=28.5"},
+		{actorai.Desire{Action: actorai.WanderAction{}, Weight: 1}, "wander()=1"},
 	} {
 		if got := r.desire(tc.d); got != tc.want || !validDesire(got) {
 			t.Errorf("desire %+v = %q (valid %v), want %q", tc.d, got, validDesire(got), tc.want)

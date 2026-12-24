@@ -241,8 +241,8 @@ func TestMedusaPoisonsHerMostHatedBelowAFifth(t *testing.T) {
 			if row.poison {
 				want[medusaPoisonID] = ind1Cast{w.player.ObjectID(), 1000000}
 				lines = []string{line}
-				if d := ind1Casts(n)[medusaPoisonID]; d.Skill.Level != 3 {
-					t.Errorf("poison level = %d, want 3", d.Skill.Level)
+				if d := ind1Casts(n)[medusaPoisonID]; d.Action.(actorai.CastAction).Skill.Level != 3 {
+					t.Errorf("poison level = %d, want 3", d.Action.(actorai.CastAction).Skill.Level)
 				}
 			}
 			w.wantCasts(t, "after the hit", n, want)
@@ -338,7 +338,7 @@ func TestRunAwayGolemRunsFromACloseAttacker(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Distance != 250 || d.Weight != 1000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if !ok || d.Action.(actorai.FleeAction).Distance != 250 || d.Weight != 1000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("flee desire = %+v (%v), want a 250 run from the character, weight 1000", d, ok)
 			}
 			if got := ind1Slot(n, script.SlotIntAI1); got != 0 {
@@ -466,7 +466,7 @@ func TestUseBowRunsFromACloseAttacker(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Distance != 250 || d.Weight != 100000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if !ok || d.Action.(actorai.FleeAction).Distance != 250 || d.Weight != 100000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("flee desire = %+v (%v), want a 250 run from the character, weight 100000", d, ok)
 			}
 			if got := ind1Slot(n, script.SlotIntAI2); got != 0 {
@@ -552,7 +552,7 @@ func TestUseBowNotFleeHealsItsClan(t *testing.T) {
 			w.hit(t, victim, 10)
 			casts := ind1Casts(member)
 			d, ok := casts[ind1cHealID]
-			if row.heal && (!ok || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != victim.ObjectID()) {
+			if row.heal && (!ok || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != victim.ObjectID()) {
 				t.Fatalf("heal desire of the member = %+v (%v), want weight 1000000 on the victim", d, ok)
 			}
 			if !row.heal && ok {

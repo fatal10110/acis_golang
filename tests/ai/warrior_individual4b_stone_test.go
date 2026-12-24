@@ -113,7 +113,7 @@ func TestPartyPrivatePhysicalStonePetrifiesAlliedCaster(t *testing.T) {
 		_, ok := castDesireOf(stone, petrifyID)
 		return ok
 	})
-	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v, want on the caster, weight 1000000", d)
 	}
 	if got := stone.AggroHate(w.player); got != 0 {

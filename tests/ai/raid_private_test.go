@@ -130,7 +130,7 @@ func TestRaidPrivateFollowsItsLiveMaster(t *testing.T) {
 
 	w.ticks(t, 2)
 	d, ok := desire(private, actorai.IntentionFollow)
-	if !ok || d.Weight != 5 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != leader.ObjectID() {
+	if !ok || d.Weight != 5 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != leader.ObjectID() {
 		t.Fatalf("raid private follow desire = %+v (%v), want its master with weight 5", d, ok)
 	}
 	if d, ok := desire(private, actorai.IntentionWander); ok {
@@ -142,7 +142,7 @@ func TestRaidPrivateFollowsItsLiveMaster(t *testing.T) {
 		private.AI().Desires().Clear()
 	})
 	w.ticks(t, 2)
-	if d, ok := desire(private, actorai.IntentionWander); !ok || d.Timer != 10 || d.Weight != 5 {
+	if d, ok := desire(private, actorai.IntentionWander); !ok || d.Action.(actorai.WanderAction).PeriodSeconds != 10 || d.Weight != 5 {
 		t.Fatalf("masterless raid private wander desire = %+v (%v), want timer 10, weight 5", d, ok)
 	}
 	if d, ok := desire(private, actorai.IntentionFollow); ok {
@@ -242,7 +242,7 @@ func TestRaidPrivateCursesOverLevelledAttacker(t *testing.T) {
 
 	w.hit(t, private, 10)
 	d, ok := desire(private, actorai.IntentionCast)
-	if !ok || d.Skill.ID != raidCurseID || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != raidCurseID || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("raid private cast desire = %+v (%v), want its raid curse on the character, weight 1000000", d, ok)
 	}
 	if got := private.AggroHate(w.player); got != 0 {

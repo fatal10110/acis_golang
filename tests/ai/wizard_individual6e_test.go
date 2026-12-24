@@ -351,7 +351,7 @@ func TestRoyalRushWizardDDMagic2HoldHoldsAndStrikes(t *testing.T) {
 		}
 		cycle(t, w.srv)
 	}
-	if d, ok := desire(idle, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(idle, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("idle hold wizard move desire = %+v (%v), want its spawn point %d,%d with weight 30", d, ok, home.X, home.Y)
 	}
 	if _, ok := desire(idle, actorai.IntentionWander); ok {
@@ -467,7 +467,7 @@ func TestWizardFiendArcherRunAwayShoots(t *testing.T) {
 		_, ok := desire(h, actorai.IntentionFlee)
 		return ok
 	})
-	if d, _ := desire(h, actorai.IntentionFlee); d.Weight != 1000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if d, _ := desire(h, actorai.IntentionFlee); d.Weight != 1000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("runner's flee desire after its cast = %+v, want one from the character, weight 1000", d)
 	}
 
@@ -559,7 +559,7 @@ func (w *individual6World) i6eFlee(t *testing.T, h *npc.Hostile) {
 	if got := h.Scratch().Int(npc.IntAI3); got != 1 {
 		t.Fatalf("runner int slot 3 after a hit below half HP = %d, want 1 (running)", got)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 2000 || d.Location.X != 240 || d.Location.Y != 20 || d.Location.Z != 30 {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 2000 || d.Action.(actorai.MoveToAction).Location.X != 240 || d.Action.(actorai.MoveToAction).Location.Y != 20 || d.Action.(actorai.MoveToAction).Location.Z != 30 {
 		t.Fatalf("running runner move desire = %+v (%v), want 240,20,30 with weight 2000", d, ok)
 	}
 	if _, ok := castDesireOf(h, i6eFiendID); ok {
@@ -576,7 +576,7 @@ func (w *individual6World) i6eArrive(t *testing.T, h *npc.Hostile, arrivalDraw i
 	if got := h.Scratch().Int(npc.IntAI3); got != 2 {
 		t.Fatalf("runner int slot 3 at its flee point = %d, want 2", got)
 	}
-	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Timer != 5 {
+	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("runner at its flee point wander desire = %+v (%v), want timer 5 and weight 50", d, ok)
 	}
 }
@@ -639,7 +639,7 @@ func TestWizardFiendArcherRunAwayHealsBeforeGoingHome(t *testing.T) {
 	}
 	w.onQueue(t, h, func() { h.SetHP(float64(h.MaxHP())) })
 	w.srv.Advance(t, time.Second)
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 5000 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 5000 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("healed runner move desire = %+v (%v), want its spawn point %d,%d with weight 5000", d, ok, home.X, home.Y)
 	}
 }

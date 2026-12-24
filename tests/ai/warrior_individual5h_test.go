@@ -366,7 +366,7 @@ func TestHereticCorpseZombiePhysicalSpecialFollowsScriptEvents(t *testing.T) {
 		t.Fatalf("attack desire after event 10035 = %+v, want none", d)
 	}
 	home := script.NPCOf(n).SpawnLocation()
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after event 10035 = %+v (%v), want weight 100 to its spawn point %d,%d", d, ok, home.X, home.Y)
 	}
 
@@ -466,7 +466,7 @@ func TestHereticCorpseZombiePhysicalSpecialHeadsHomeOutOfTerritory(t *testing.T)
 			t.Fatalf("%d: the walk ended inside the territory, want outside", row.id)
 		}
 		home := slices.ContainsFunc(n.AI().Desires().Snapshot(), func(d actorai.Desire) bool {
-			return d.Kind == actorai.IntentionMoveTo && d.Weight == 100 && d.Location.X == row.home.X && d.Location.Y == row.home.Y
+			return d.Kind() == actorai.IntentionMoveTo && d.Weight == 100 && d.Action.(actorai.MoveToAction).Location.X == row.home.X && d.Action.(actorai.MoveToAction).Location.Y == row.home.Y
 		})
 		if home == row.freed {
 			t.Fatalf("%d (i_ai4 set %v): desires outside its territory = %+v, want a walk home %v", row.id, row.freed, n.AI().Desires().Snapshot(), !row.freed)
@@ -517,7 +517,7 @@ func (w *ind1World) ind5hFlee(t *testing.T, h *npc.Hostile) {
 	if got := ind1Slot(h, script.SlotIntAI0); got != 1 {
 		t.Fatalf("runner i_ai0 after a hit below half HP = %d, want 1 (running)", got)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 2000 || d.Location.X != 240 || d.Location.Y != 20 || d.Location.Z != 30 {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 2000 || d.Action.(actorai.MoveToAction).Location.X != 240 || d.Action.(actorai.MoveToAction).Location.Y != 20 || d.Action.(actorai.MoveToAction).Location.Z != 30 {
 		t.Fatalf("running runner move desire = %+v (%v), want 240,20,30 with weight 2000", d, ok)
 	}
 	ind5bNoCast(t, "the run", h, ind5hStrike)
@@ -532,7 +532,7 @@ func (w *ind1World) ind5hArrive(t *testing.T, h *npc.Hostile, arrivalDraw int) {
 	if got := ind1Slot(h, script.SlotIntAI0); got != 2 {
 		t.Fatalf("runner i_ai0 at its flee point = %d, want 2", got)
 	}
-	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Timer != 5 {
+	if d, ok := desire(h, actorai.IntentionWander); !ok || d.Weight != 50 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("runner at its flee point wander desire = %+v (%v), want timer 5 and weight 50", d, ok)
 	}
 }
@@ -595,7 +595,7 @@ func TestRunAwayPhysicalSpecialHealsBeforeGoingHome(t *testing.T) {
 	}
 	w.ind5hSetHP(t, h, 1)
 	w.srv.Advance(t, time.Second)
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 50000 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 50000 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("healed runner move desire = %+v (%v), want its spawn point %d,%d with weight 50000", d, ok, home.X, home.Y)
 	}
 }

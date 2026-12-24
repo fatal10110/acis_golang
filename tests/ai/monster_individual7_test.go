@@ -291,7 +291,7 @@ func TestLV3DaggerHuntsForItsPlayer(t *testing.T) {
 	if got := w.attackWeight(dagger); got != 450 {
 		t.Fatalf("dagger attack desire after the hit = %v, want 200 + 125 + 125", got)
 	}
-	if d, ok := castDesireOf(dagger, ind7Special1); !ok || d.Weight != 1000 || d.FinalTarget.ObjectID() != me {
+	if d, ok := castDesireOf(dagger, ind7Special1); !ok || d.Weight != 1000 || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("first physical special desire = %+v (%v), want 1000 on the character", d, ok)
 	}
 	if !w.inWorld(dagger) {

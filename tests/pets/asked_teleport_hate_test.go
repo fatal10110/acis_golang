@@ -13,7 +13,7 @@ import (
 // wantsToAttack reports whether h holds an attack desire on object id.
 func wantsToAttack(h *npc.Hostile, id int32) bool {
 	return slices.ContainsFunc(h.AI().Desires().Snapshot(), func(d ai.Desire) bool {
-		return d.Kind == ai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == id
+		return d.Kind() == ai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == id
 	})
 }
 

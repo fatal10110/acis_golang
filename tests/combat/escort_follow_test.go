@@ -68,7 +68,7 @@ func TestLooseFollowStepHoldsInsideAndStopsAtItsRadius(t *testing.T) {
 			if got := hostile.AI().CurrentIntention(); got != wantIntention {
 				t.Fatalf("CurrentIntention() = %v, want %v", got, wantIntention)
 			}
-			follow := &ai.Desire{Kind: ai.IntentionFollow, FinalTarget: victim}
+			follow := ai.FollowAction{Target: victim}
 			if held := hostile.AI().Desires().Has(follow); held == tc.fakeDeath {
 				t.Fatalf("follow desire queued = %v, want %v", held, !tc.fakeDeath)
 			}

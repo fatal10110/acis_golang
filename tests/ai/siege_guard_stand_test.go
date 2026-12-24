@@ -21,7 +21,7 @@ const (
 // it has one.
 func attackDesireOn(h *npc.Hostile, objectID int32) (actorai.Desire, bool) {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == objectID {
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == objectID {
 			return d, true
 		}
 	}
@@ -33,7 +33,7 @@ func attackDesireOn(h *npc.Hostile, objectID int32) (actorai.Desire, bool) {
 func (w *warriorWorld) holdsAttack(t *testing.T, name string, h *npc.Hostile, weight float64) {
 	t.Helper()
 	d, ok := attackDesireOn(h, w.player.ObjectID())
-	if !ok || d.MoveToTarget || d.Weight != weight {
+	if !ok || actorai.MovesToTarget(d.Action) || d.Weight != weight {
 		t.Fatalf("%s attack desire = %+v, %v, want one on the character from where it stands, weight %v", name, d, ok, weight)
 	}
 }

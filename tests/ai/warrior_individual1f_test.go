@@ -333,7 +333,7 @@ func TestCast3SkillsMagical2StonePetrifiesAllies(t *testing.T) {
 			}
 			w.hit(t, allied, 10)
 			w.hit(t, allied, 10)
-			if d, ok := castDesireOf(allied, petrifyID); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if d, ok := castDesireOf(allied, petrifyID); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("petrify desire = %+v (%v), want on the character", d, ok)
 			}
 			for _, id := range []modelskill.ID{ind1fDD1ID, ind1fDD2ID, ind1fDebuffID} {
@@ -390,7 +390,7 @@ func TestCast3SkillsMagical2StonePetrifiesAlliedCaster(t *testing.T) {
 		_, ok := castDesireOf(stone, petrifyID)
 		return ok
 	})
-	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v, want on the caster, weight 1000000", d)
 	}
 	if got := stone.AggroHate(w.player); got != 0 {
@@ -615,7 +615,7 @@ func TestCast3SkillsMagical4HealsItselfWhenHurt(t *testing.T) {
 	n := w.spawn(t, magical4ID, 50, 0)
 	w.setHPShare(t, n, 0.5)
 	w.hit(t, n, 10)
-	if d, ok := castDesireOf(n, ind1fHealID); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != n.ObjectID() {
+	if d, ok := castDesireOf(n, ind1fHealID); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != n.ObjectID() {
 		t.Fatalf("heal desire = %+v (%v), want on itself", d, ok)
 	}
 	ind5bNoCast(t, "a hit at half its HP", n, ind1fBuffID)

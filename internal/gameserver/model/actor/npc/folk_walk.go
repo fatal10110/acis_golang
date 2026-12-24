@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
@@ -194,7 +195,7 @@ func (*folkMotion) OffensiveFollowLead() bool { return true }
 func (m *folkMotion) IntentionMovesToTarget() bool {
 	m.cast.currentMu.Lock()
 	defer m.cast.currentMu.Unlock()
-	return m.cast.current != nil && m.cast.current.MoveToTarget
+	return ai.MovesToTarget(m.cast.current)
 }
 
 // CanSee reports whether the NPC has line of sight to target.

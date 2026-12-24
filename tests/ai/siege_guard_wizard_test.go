@@ -120,7 +120,7 @@ func TestGludioWizardUseSkillShoutsAndCastsAtWhatItSees(t *testing.T) {
 	if got := shouts(t, frames, wizard.ObjectID()); !slices.Equal(got, []string{siegeShoutLordsOfDawn}) {
 		t.Fatalf("wizard shouts = %q, want %q", got, siegeShoutLordsOfDawn)
 	}
-	if d, ok := desire(wizard, actorai.IntentionAttack); !ok || d.Weight != 200 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := desire(wizard, actorai.IntentionAttack); !ok || d.Weight != 200 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("wizard attack desire = %+v, %v, want one on the character, weight 200", d, ok)
 	}
 	wantCasts(t, "after seeing the character", "wizard", wizard, map[modelskill.ID]int32{siegeDDMagicID: w.player.ObjectID()})

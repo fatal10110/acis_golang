@@ -465,32 +465,32 @@ func (r *run) desire(d actorai.Desire) string { return r.renderDesire(d, false) 
 // skill level after its id as <id>:<level>.
 func (r *run) renderDesire(d actorai.Desire, full bool) string {
 	var args []string
-	switch d.Kind {
-	case actorai.IntentionAttack:
-		args = []string{r.named(d.FinalTarget)}
-		if full && !d.MoveToTarget {
+	switch action := d.Action.(type) {
+	case actorai.AttackAction:
+		args = []string{r.named(action.Target)}
+		if full && !action.MoveToTarget {
 			args = append(args, "hold")
 		}
-	case actorai.IntentionFollow:
-		args = []string{r.named(d.FinalTarget)}
-	case actorai.IntentionFlee:
-		args = []string{r.named(d.FinalTarget), strconv.Itoa(d.Distance)}
-	case actorai.IntentionCast:
-		skill := strconv.Itoa(int(d.Skill.ID))
+	case actorai.FollowAction:
+		args = []string{r.named(action.Target)}
+	case actorai.FleeAction:
+		args = []string{r.named(action.Target), strconv.Itoa(action.Distance)}
+	case actorai.CastAction:
+		skill := strconv.Itoa(int(action.Skill.ID))
 		if full {
-			skill += ":" + strconv.Itoa(d.Skill.Level)
+			skill += ":" + strconv.Itoa(action.Skill.Level)
 		}
-		args = []string{r.named(d.FinalTarget), skill}
-		if d.MoveToTarget {
+		args = []string{r.named(action.Target), skill}
+		if action.MoveToTarget {
 			args = append(args, "move")
 		}
-	case actorai.IntentionMoveTo:
-		l := d.Location
+	case actorai.MoveToAction:
+		l := action.Location
 		args = []string{strconv.Itoa(l.X - r.origin.X), strconv.Itoa(l.Y - r.origin.Y), strconv.Itoa(l.Z - r.origin.Z)}
-	case actorai.IntentionNothing:
-		args = []string{strconv.Itoa(d.Timer)}
+	case actorai.NothingAction:
+		args = []string{strconv.Itoa(action.Timer)}
 	}
-	return fmt.Sprintf("%s(%s)=%s", d.Kind, strings.Join(args, ","), weight(d.Weight))
+	return fmt.Sprintf("%s(%s)=%s", d.Kind(), strings.Join(args, ","), weight(d.Weight))
 }
 
 // named renders a desire's creature by its role.

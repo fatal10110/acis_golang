@@ -60,7 +60,7 @@ func (w *warriorWorld) onQueue(t *testing.T, h *npc.Hostile, fn func()) {
 // desire returns h's queued desire of kind, and whether it has one.
 func desire(h *npc.Hostile, kind actorai.Intention) (actorai.Desire, bool) {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == kind {
+		if d.Kind() == kind {
 			return d, true
 		}
 	}
@@ -109,10 +109,10 @@ func TestWarriorHoldWalksBackToItsSpawnThenStands(t *testing.T) {
 	// An NPC first idles on its second cycle; the cycle after acts on what
 	// its hook queued.
 	w.ticks(t, 2)
-	if d, ok := desire(away, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != spawnX || d.Location.Y != spawnY {
+	if d, ok := desire(away, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != spawnX || d.Action.(actorai.MoveToAction).Location.Y != spawnY {
 		t.Fatalf("WarriorHold off its spawn point move desire = %+v (%v), want weight 30 to %d,%d", d, ok, spawnX, spawnY)
 	}
-	if d, ok := desire(home, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Timer != 40 {
+	if d, ok := desire(home, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Action.(actorai.NothingAction).Timer != 40 {
 		t.Fatalf("WarriorHold on its spawn point do-nothing desire = %+v (%v), want timer 40, weight 30", d, ok)
 	}
 	for _, h := range []*npc.Hostile{away, home} {
@@ -179,7 +179,7 @@ func TestWarriorPhysicalSpecialStrikesItsMostHated(t *testing.T) {
 
 	castOn := func(h *npc.Hostile) (actorai.Desire, bool) {
 		d, ok := desire(h, actorai.IntentionCast)
-		return d, ok && d.Skill.ID == physicalSpecialProbe && d.FinalTarget != nil && d.FinalTarget.ObjectID() == w.player.ObjectID()
+		return d, ok && d.Action.(actorai.CastAction).Skill.ID == physicalSpecialProbe && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == w.player.ObjectID()
 	}
 	w.hit(t, victim, 10)
 	if d, ok := castOn(victim); ok {
