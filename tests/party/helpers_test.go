@@ -10,6 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -109,23 +110,12 @@ func encodeExtendedInt(second uint16, v int32) []byte {
 
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo", reply[0])
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected", reply[0])
-	}
-	c.Send(encodeSingle(clientpackets.OpcodeEnterWorld))
+	flow.SelectCharacter(t, c)
+	c.Send(clientwire.EnterWorld())
 	drainFrames(t, c)
 }
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 // assertSilent asserts c receives nothing but the party's periodic
 // position reports.
@@ -138,24 +128,9 @@ func assertSilent(t *testing.T, c *testsupport.ScriptedClient, what string) {
 	}
 }
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "SystemMessage")
-	r := wire.NewReader(frame[1:])
-	if id := r.ReadInt32(); id != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", id, messageID)
-	}
-	if params := r.ReadInt32(); params != 0 {
-		t.Fatalf("system message %d params = %d, want 0", messageID, params)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 func assertSystemMessageText(t *testing.T, frame []byte, messageID int, text string) {
 	t.Helper()

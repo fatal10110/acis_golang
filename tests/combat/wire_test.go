@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -74,13 +75,7 @@ func encodeRequestRestartPoint(requestType int32) []byte {
 // flow's frames from a quiet stream.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo (%#x)", reply[0], serverpackets.OpcodeSSQInfo)
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected (%#x)", reply[0], serverpackets.OpcodeCharSelected)
-	}
+	flow.SelectCharacter(t, c)
 	c.Send(clientwire.EnterWorld())
 	readEnterWorldBurst(t, c)
 	drainUntilQuiet(t, c)
@@ -105,53 +100,17 @@ func readProtectedEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) {
 
 func readEnterWorldBurstOf(t *testing.T, c *testsupport.ScriptedClient, protected bool) {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	for i, opcode := range want {
-		var frame []byte
-		for {
-			frame = c.Read()
-			if frame == nil {
-				t.Fatalf("EnterWorld frame %d (want %#x) never arrived", i, opcode)
-			}
-			if frame[0] != serverpackets.OpcodeCharInfo && frame[0] != serverpackets.OpcodeRelationChanged {
-				break
-			}
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			if protected {
-				if frame := c.Read(); frame == nil || frame[0] != serverpackets.OpcodeUserInfo {
-					t.Fatalf("frame after EtcStatusUpdate = %x, want the spawn protection UserInfo", frame)
-				}
-			}
-			gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged)
-		}
-	}
+	flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
+		// Other players' spawn broadcasts can interleave whenever someone is
+		// already in the shared spawn region.
+		Skip:           []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged},
+		SkipBetween:    true,
+		SpawnProtected: protected,
+	})
 }
 
-// drainUntilQuiet consumes every frame the server has queued to the client
-// once it has caught up.
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
 // readUntil collects frames until one matches want, returning every frame
 // read including the match.
@@ -182,15 +141,7 @@ func logoutPersisted(t *testing.T, srv *gameservertest.Server, c *scriptedClient
 	srv.FlushPersistence(t)
 }
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if len(frame) == 0 {
-		t.Fatalf("%s frame never arrived", what)
-	}
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
 func wireReader(payload []byte) *wire.Reader {
 	return wire.NewReader(payload)

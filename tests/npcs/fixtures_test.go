@@ -14,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -107,13 +108,7 @@ func encodeAction(objectID int32, at location.Location, shift bool) []byte {
 
 func startInWorld(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient) {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo (%#x)", reply[0], serverpackets.OpcodeSSQInfo)
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected (%#x)", reply[0], serverpackets.OpcodeCharSelected)
-	}
+	flow.SelectCharacter(t, c)
 	enterWorld(t, srv, c)
 }
 
@@ -121,21 +116,13 @@ func startInWorld(t *testing.T, srv *gameservertest.Server, c *testsupport.Scrip
 // it started sent once the server has caught up.
 func enterWorld(t *testing.T, srv *gameservertest.Server, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes())
+	c.Send(clientwire.EnterWorld())
 	return srv.ReadQueued(t, c)
 }
 
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	drainFrames(t, c)
-}
+var drainUntilQuiet = flow.DrainFrames
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 // advanceUntilSwingLands lets time pass in short steps until cond holds,
 // for up to a minute: swings miss at random, so a landing hit can take more

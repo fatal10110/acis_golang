@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/dbtest"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -35,33 +36,7 @@ func encodeEnterWorld() []byte {
 // burst.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	frames := make([][]byte, 0, len(want))
-	for i, opcode := range want {
-		frame := c.Read()
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		frames = append(frames, frame)
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			ReadInitialCompass(t, c)
-		}
-	}
+	frames, _ := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{Compass: ReadInitialCompass})
 	return frames
 }
 

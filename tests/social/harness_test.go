@@ -8,6 +8,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
@@ -88,45 +89,21 @@ func (p *pair) setAccessLevel(t *testing.T, objID int32, level int) {
 
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	assertOpcode(t, c.Read(), serverpackets.OpcodeSSQInfo, "SSQInfo")
-	assertOpcode(t, c.Read(), serverpackets.OpcodeCharSelected, "CharSelected")
-	c.Send(wire.NewPacketWriter(clientpackets.OpcodeEnterWorld).Bytes())
+	flow.SelectCharacter(t, c)
+	c.Send(clientwire.EnterWorld())
 	return readEnterWorldBurst(t, c)
 }
 
+// readEnterWorldBurst consumes the EnterWorld reply burst and returns its
+// frames in wire order.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	frames := make([][]byte, 0, len(want))
-	for i, opcode := range want {
-		frame := c.Read()
-		for i == 0 && (frame[0] == serverpackets.OpcodeCharInfo || frame[0] == serverpackets.OpcodeRelationChanged) {
-			frame = c.Read()
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		frames = append(frames, frame)
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged)
-		}
-	}
+	frames, _ := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
+		// A client that already knows another player receives that player's
+		// CharInfo ahead of its own burst.
+		Skip: []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged},
+	})
 	return frames
 }
 
@@ -176,17 +153,9 @@ func encodeTradeRequest(objectID int32) []byte {
 	return w.Bytes()
 }
 
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 func assertSilent(t *testing.T, c *testsupport.ScriptedClient, what string) {
 	t.Helper()
@@ -195,25 +164,9 @@ func assertSilent(t *testing.T, c *testsupport.ScriptedClient, what string) {
 	}
 }
 
-func assertOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertOpcode = flow.AssertFrameOpcode
 
-// assertStaticSystemMessage asserts a parameterless SystemMessage.
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	assertOpcode(t, frame, serverpackets.OpcodeSystemMessage, "SystemMessage")
-	r := wire.NewReader(frame[1:])
-	if id := r.ReadInt32(); id != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", id, messageID)
-	}
-	if params := r.ReadInt32(); params != 0 {
-		t.Fatalf("system message %d params = %d, want 0", messageID, params)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 // assertSystemMessageText asserts a SystemMessage with one text param.
 func assertSystemMessageText(t *testing.T, frame []byte, messageID int, text string) {

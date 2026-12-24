@@ -7,6 +7,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
 	"github.com/fatal10110/acis_golang/shared/wire"
@@ -69,41 +70,16 @@ func encodeRequestChangeWaitType(stand bool) []byte {
 	return w.Bytes()
 }
 
+// readEnterWorldBurst consumes the EnterWorld reply burst and returns its
+// frames in wire order, followed by the zone code.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	frames := make([][]byte, 0, len(want))
-	var compass []byte
-	for i, opcode := range want {
-		frame := c.Read()
+	frames, compass := flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
 		// A client that already knows another player receives that player's
-		// CharInfo ahead of its own burst; skip those leading spawn frames.
-		for i == 0 && (frame[0] == serverpackets.OpcodeCharInfo || frame[0] == serverpackets.OpcodeRelationChanged) {
-			frame = c.Read()
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		frames = append(frames, frame)
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			compass = gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged)
-		}
-	}
+		// CharInfo ahead of its own burst.
+		Skip: []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged},
+	})
 	// Preserve the established burst indices used by other flow tests.
 	return append(frames, compass)
 }

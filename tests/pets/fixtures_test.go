@@ -15,6 +15,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
 	"github.com/fatal10110/acis_golang/internal/testsupport"
 	"github.com/fatal10110/acis_golang/internal/testsupport/clientwire"
+	"github.com/fatal10110/acis_golang/internal/testsupport/flow"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -366,60 +367,24 @@ func encodeRequestDropItem(objectID, count, x, y, z int32) []byte {
 // EnterWorld reply burst plus every trailing frame.
 func startInWorld(t *testing.T, c *testsupport.ScriptedClient) {
 	t.Helper()
-	c.Send(clientwire.RequestGameStart(0))
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeSSQInfo {
-		t.Fatalf("opcode = %#x, want SSQInfo (%#x)", reply[0], serverpackets.OpcodeSSQInfo)
-	}
-	if reply := c.Read(); reply[0] != serverpackets.OpcodeCharSelected {
-		t.Fatalf("opcode = %#x, want CharSelected (%#x)", reply[0], serverpackets.OpcodeCharSelected)
-	}
+	flow.SelectCharacter(t, c)
 	c.Send(clientwire.EnterWorld())
 	readEnterWorldBurst(t, c)
 	drainUntilQuiet(t, c)
 }
 
+// readEnterWorldBurst consumes the EnterWorld reply burst.
 func readEnterWorldBurst(t *testing.T, c *testsupport.ScriptedClient) {
 	t.Helper()
-	want := []byte{
-		serverpackets.OpcodeSendMacroList,
-		serverpackets.OpcodeExtended,
-		serverpackets.OpcodeHennaInfo,
-		serverpackets.OpcodeEtcStatusUpdate,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeSystemMessage,
-		serverpackets.OpcodeQuestList,
-		serverpackets.OpcodeSkillList,
-		serverpackets.OpcodeFriendList,
-		serverpackets.OpcodeUserInfo,
-		serverpackets.OpcodeItemList,
-		serverpackets.OpcodeShortCutInit,
-		serverpackets.OpcodeSkillCoolTime,
-		serverpackets.OpcodeActionFailed,
-	}
-	for i, opcode := range want {
-		var frame []byte
-		for {
-			frame = c.Read()
-			if frame == nil {
-				t.Fatalf("EnterWorld frame %d (want %#x) never arrived", i, opcode)
-			}
-			// Skip nearby CharInfo/NPCInfo (owner, pets, NPCs) interleaved ahead
-			// of this client's own EnterWorld burst.
-			if frame[0] != serverpackets.OpcodeCharInfo && frame[0] != serverpackets.OpcodeRelationChanged && frame[0] != serverpackets.OpcodeNPCInfo {
-				break
-			}
-		}
+	flow.ReadEnterWorldBurst(t, c, flow.EnterWorldBurst{
+		Compass: gameservertest.ReadInitialCompass,
 		// A weighted seed's load gauge lands between UserInfo and ItemList.
-		if opcode == serverpackets.OpcodeItemList {
-			frame = gameservertest.ReadLoginWeightRefresh(t, c, frame)
-		}
-		if frame[0] != opcode {
-			t.Fatalf("EnterWorld frame %d opcode = %#x, want %#x", i, frame[0], opcode)
-		}
-		if opcode == serverpackets.OpcodeEtcStatusUpdate {
-			gameservertest.ReadInitialCompass(t, c, serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged, serverpackets.OpcodeNPCInfo)
-		}
-	}
+		WeightRefresh: gameservertest.ReadLoginWeightRefresh,
+		// Nearby CharInfo/NPCInfo (owner, pets, NPCs) can interleave with this
+		// client's own burst.
+		Skip:        []byte{serverpackets.OpcodeCharInfo, serverpackets.OpcodeRelationChanged, serverpackets.OpcodeNPCInfo},
+		SkipBetween: true,
+	})
 }
 
 func mustRead(t *testing.T, c *testsupport.ScriptedClient, what string) []byte {
@@ -431,17 +396,9 @@ func mustRead(t *testing.T, c *testsupport.ScriptedClient, what string) []byte {
 	return frame
 }
 
-func drainUntilQuiet(t *testing.T, c *testsupport.ScriptedClient) {
-	t.Helper()
-	c.ReadQueued()
-}
+var drainUntilQuiet = flow.DrainFrames
 
-// drainFrames returns, in arrival order, every frame the server has queued to
-// the client that it has not read yet, once the server has caught up.
-func drainFrames(t *testing.T, c *testsupport.ScriptedClient) [][]byte {
-	t.Helper()
-	return c.ReadQueued()
-}
+var drainFrames = flow.DrainFrames
 
 func requireInventoryUpdateOrder(t *testing.T, frames [][]byte, what string, want ...byte) {
 	t.Helper()
@@ -486,28 +443,9 @@ func readUntilOpcode(t *testing.T, c *testsupport.ScriptedClient, want byte, wha
 	return nil
 }
 
-func assertFrameOpcode(t *testing.T, frame []byte, want byte, what string) {
-	t.Helper()
-	if frame[0] != want {
-		t.Fatalf("%s opcode = %#x, want %#x", what, frame[0], want)
-	}
-}
+var assertFrameOpcode = flow.AssertFrameOpcode
 
-// assertStaticSystemMessage asserts a parameterless SystemMessage id.
-func assertStaticSystemMessage(t *testing.T, frame []byte, messageID int) {
-	t.Helper()
-	assertFrameOpcode(t, frame, serverpackets.OpcodeSystemMessage, "SystemMessage")
-	r := wire.NewReader(frame[1:])
-	if id := r.ReadInt32(); id != int32(messageID) {
-		t.Fatalf("system message id = %d, want %d", id, messageID)
-	}
-	if params := r.ReadInt32(); params != 0 {
-		t.Fatalf("system message params = %d, want 0", params)
-	}
-	if err := r.Err(); err != nil {
-		t.Fatalf("read SystemMessage: %v", err)
-	}
-}
+var assertStaticSystemMessage = flow.AssertStaticSystemMessage
 
 // assertSystemMessageID asserts only a SystemMessage's id, for messages
 // whose parameter shape the scenario doesn't depend on.
