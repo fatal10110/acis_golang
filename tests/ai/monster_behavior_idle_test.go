@@ -61,18 +61,18 @@ func TestMonsterBehaviorIdles(t *testing.T) {
 			if ok != row.follow {
 				t.Fatalf("follow desire = %+v (%v), want one: %v", d, ok, row.follow)
 			}
-			if ok && (d.Weight != 5 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != leader.ObjectID()) {
+			if ok && (d.Weight != 5 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != leader.ObjectID()) {
 				t.Fatalf("follow desire = %+v, want the private's master with weight 5", d)
 			}
 			d, ok = desire(h, actorai.IntentionWander)
 			if ok != row.wander {
 				t.Fatalf("wander desire = %+v (%v), want one: %v", d, ok, row.wander)
 			}
-			if ok && (d.Timer != 5 || d.Weight != 5) {
-				t.Fatalf("wander desire = timer %v, weight %v; want 5, 5", d.Timer, d.Weight)
+			if ok && (d.Action.(actorai.WanderAction).PeriodSeconds != 5 || d.Weight != 5) {
+				t.Fatalf("wander desire = timer %v, weight %v; want 5, 5", d.Action.(actorai.WanderAction).PeriodSeconds, d.Weight)
 			}
 			if leader != nil {
-				if d, ok := desire(leader, actorai.IntentionWander); !ok || d.Timer != 5 || d.Weight != 5 {
+				if d, ok := desire(leader, actorai.IntentionWander); !ok || d.Action.(actorai.WanderAction).PeriodSeconds != 5 || d.Weight != 5 {
 					t.Fatalf("party leader wander desire = %+v (%v), want timer 5, weight 5", d, ok)
 				}
 			}

@@ -130,7 +130,7 @@ func TestRoyalRushAfflictBombCastsAndVanishes(t *testing.T) {
 	if got := ind8Slot(n, script.SlotIntAI0); got != 0 {
 		t.Fatalf("first int slot = %d, want plan 0", got)
 	}
-	if d, ok := desire(n, actorai.IntentionFollow); !ok || d.Weight != 100 || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := desire(n, actorai.IntentionFollow); !ok || d.Weight != 100 || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("follow desire after its look = %+v (%v), want weight 100 on the character", d, ok)
 	}
 
@@ -238,7 +238,7 @@ func TestRoyalRushAfflictFleesAndWanders(t *testing.T) {
 
 	w.hit(t, hit, 10)
 	d, ok := desire(hit, actorai.IntentionFlee)
-	if !ok || d.Weight != 100 || d.Distance != hit.Instance.MaxDriftRange() || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Weight != 100 || d.Action.(actorai.FleeAction).Distance != hit.Instance.MaxDriftRange() || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("flee desire after a hit = %+v (%v), want weight 100 over drift range %d from the character", d, ok, hit.Instance.MaxDriftRange())
 	}
 	if got := hit.AggroHate(w.player); got != 0 {
@@ -249,7 +249,7 @@ func TestRoyalRushAfflictFleesAndWanders(t *testing.T) {
 	}
 
 	w.ticks(t, 2)
-	if d, ok := desire(idle, actorai.IntentionWander); !ok || d.Weight != 5 || d.Timer != 5 {
+	if d, ok := desire(idle, actorai.IntentionWander); !ok || d.Weight != 5 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("idle watchman wander desire = %+v (%v), want timer 5, weight 5", d, ok)
 	}
 }

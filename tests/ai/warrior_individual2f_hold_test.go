@@ -148,7 +148,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveWalksBackToItsSpawn(t *testing.T) {
 	w.clear(t, n)
 
 	w.ticks(t, 2)
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location != home {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location != home {
 		t.Fatalf("off its spawn point move desire = %+v (%v), want weight 30 to %+v", d, ok, home)
 	}
 	if d, ok := desire(n, actorai.IntentionWander); ok {
@@ -158,7 +158,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveWalksBackToItsSpawn(t *testing.T) {
 	if got := positionOf(n); got != home {
 		t.Fatalf("it stands at %+v, want its spawn point %+v", got, home)
 	}
-	if d, ok := desire(n, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Timer != 40 {
+	if d, ok := desire(n, actorai.IntentionNothing); !ok || d.Weight != 30 || d.Action.(actorai.NothingAction).Timer != 40 {
 		t.Fatalf("on its spawn point do-nothing desire = %+v (%v), want timer 40, weight 30", d, ok)
 	}
 
@@ -172,7 +172,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveWalksBackToItsSpawn(t *testing.T) {
 	if got := positionOf(n); got.X != elsewhere.X || got.Y != elsewhere.Y {
 		t.Fatalf("it stands at %+v, want %+v", got, elsewhere)
 	}
-	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location != home {
+	if d, ok := desire(n, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location != home {
 		t.Fatalf("arrived elsewhere, move desire = %+v (%v), want weight 30 to %+v", d, ok, home)
 	}
 }
@@ -238,7 +238,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveAnswersHitsWhereItStands(t *testing
 			}
 			w.wantCasts(t, "after the hit", n, want)
 			for _, d := range ind1Casts(n) {
-				if d.MoveToTarget {
+				if actorai.MovesToTarget(d.Action) {
 					t.Errorf("cast desire %+v moves, want it held", d)
 				}
 			}
@@ -249,7 +249,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveAnswersHitsWhereItStands(t *testing
 			if got := member.AggroHate(w.player); got != 125 {
 				t.Fatalf("the member's hate after the call = %v, want 125", got)
 			}
-			if d, ok := desire(member, actorai.IntentionAttack); !ok || d.MoveToTarget {
+			if d, ok := desire(member, actorai.IntentionAttack); !ok || actorai.MovesToTarget(d.Action) {
 				t.Fatalf("the member's attack desire = %+v (%v), want one held", d, ok)
 			}
 		})
@@ -268,7 +268,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveAttacksWhatItSeesWhereItStands(t *t
 	w.clear(t, seer)
 	w.moveCharacter(t, seer, -150, 0)
 	w.ticks(t, 1)
-	if d, ok := desire(seer, actorai.IntentionAttack); !ok || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := desire(seer, actorai.IntentionAttack); !ok || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("attack desire of the character it sees = %+v (%v), want one held on the character", d, ok)
 	}
 	if got := seer.AggroHate(w.player); got != 50 {
@@ -320,7 +320,7 @@ func TestWarriorPhysicalSpecialStonePetrifiesAllies(t *testing.T) {
 				t.Fatalf("hate of an ally it sees = %v, want none", got)
 			}
 			w.hit(t, allied, 10)
-			if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("petrify desire = %+v (%v), want on the character, weight 2000000", d, ok)
 			}
 			if got := allied.AggroHate(w.player); got != 0 {
@@ -354,7 +354,7 @@ func TestWarriorPhysicalSpecialStonePetrifiesAlliedCaster(t *testing.T) {
 		_, ok := castDesireOf(stone, petrifyID)
 		return ok
 	})
-	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v, want on the caster, weight 1000000", d)
 	}
 	if got := stone.AggroHate(w.player); got != 0 {
@@ -498,7 +498,7 @@ func TestWarriorPhysicalSpecialHoldAggressiveTurnsOnTheOwnerOfAKilledSummon(t *t
 			}
 			w.srv.Settle(t)
 			w.wantCasts(t, "after the kill", n, map[modelskill.ID]ind1Cast{ind2fSpecialSkill: {me, 1000000}})
-			if d, ok := desire(n, actorai.IntentionAttack); !ok || d.MoveToTarget || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+			if d, ok := desire(n, actorai.IntentionAttack); !ok || actorai.MovesToTarget(d.Action) || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 				t.Fatalf("attack desire = %+v (%v), want one held on the character", d, ok)
 			}
 		})

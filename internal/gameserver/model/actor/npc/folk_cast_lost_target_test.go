@@ -35,7 +35,7 @@ func TestFolkSummonFriendCastStepChecksTheWorldFirst(t *testing.T) {
 			}
 
 			r.f.cast.brain.Lock()
-			r.f.castOn(&ai.Desire{Kind: ai.IntentionCast, FinalTarget: r.target, Skill: modelskill.Ref{ID: 1403, Level: 1}})
+			r.f.castOn(ai.CastAction{Target: r.target, Skill: modelskill.Ref{ID: 1403, Level: 1}})
 			r.f.cast.brain.Unlock()
 
 			if got := len(r.castAI.casts) == 1; got != tc.wantCast {

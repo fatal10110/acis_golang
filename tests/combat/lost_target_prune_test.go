@@ -54,7 +54,7 @@ func TestFollowDesireOnATeleportedPlayerIsPruned(t *testing.T) {
 	if hostile.Knows(victim) {
 		t.Fatal("the monster still knows the player after the teleport, want it forgotten")
 	}
-	follow := &ai.Desire{Kind: ai.IntentionFollow, FinalTarget: victim}
+	follow := ai.FollowAction{Target: victim}
 	if !hostile.AI().Desires().Has(follow) {
 		t.Fatal("follow desire dropped before the next cycle, want the cycle's prune to drop it")
 	}

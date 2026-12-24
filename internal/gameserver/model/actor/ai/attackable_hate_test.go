@@ -34,7 +34,7 @@ func TestAttackableAISetBackToPeaceClearsCombatState(t *testing.T) {
 	if !ai.Hates().IsEmpty() {
 		t.Fatal("hate table not cleared")
 	}
-	if !ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if !ai.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("attack desire dropped by back to peace, want it kept")
 	}
 	if got := ai.CurrentIntention(); got != IntentionAttack {
@@ -143,8 +143,8 @@ func TestAttackableAIRandomizeHateDisplacesTargetAndRebuildsDesires(t *testing.T
 	if !ok {
 		t.Fatal("Desires().Peek() ok = false after RandomizeHate")
 	}
-	if desire.FinalTarget != low || desire.Weight != 225 {
-		t.Fatalf("top desire = (%v, %v), want (low, 225)", desire.FinalTarget, desire.Weight)
+	if desire.FinalTarget() != low || desire.Weight != 225 {
+		t.Fatalf("top desire = (%v, %v), want (low, 225)", desire.FinalTarget(), desire.Weight)
 	}
 	if got := ai.Desires().Len(); got != 2 {
 		t.Fatalf("desires len = %d, want 2 (requeued from threat table)", got)
@@ -165,7 +165,7 @@ func TestAttackableAIAddDamageHateSetsMoveToTarget(t *testing.T) {
 	if !ok {
 		t.Fatal("Desires().Peek() ok = false after AddDamageHate")
 	}
-	if !desire.MoveToTarget {
+	if !MovesToTarget(desire.Action) {
 		t.Fatal("AddDamageHate queued desire MoveToTarget = false, want true")
 	}
 }
@@ -184,11 +184,11 @@ func TestAttackableAIAddAttackDesireHoldSetsMoveToTarget(t *testing.T) {
 	if !ok {
 		t.Fatal("Desires().Peek() ok = false after AddAttackDesireHold")
 	}
-	if desire.MoveToTarget {
+	if MovesToTarget(desire.Action) {
 		t.Fatal("AddAttackDesireHold queued desire MoveToTarget = true, want false")
 	}
-	if desire.FinalTarget != target || desire.Weight != 10 {
-		t.Fatalf("hold desire = (%v, %v), want (target, 10)", desire.FinalTarget, desire.Weight)
+	if desire.FinalTarget() != target || desire.Weight != 10 {
+		t.Fatalf("hold desire = (%v, %v), want (target, 10)", desire.FinalTarget(), desire.Weight)
 	}
 }
 
@@ -214,7 +214,7 @@ func TestAttackableAIRandomizeHateRequeuesWithMoveToTarget(t *testing.T) {
 	if !ok {
 		t.Fatal("Desires().Peek() ok = false after RandomizeHate")
 	}
-	if !desire.MoveToTarget {
+	if !MovesToTarget(desire.Action) {
 		t.Fatal("RandomizeHate requeued desire MoveToTarget = false, want true")
 	}
 }

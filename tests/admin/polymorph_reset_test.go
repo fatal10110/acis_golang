@@ -84,7 +84,7 @@ func TestAdminPolymorphRerunsCreatedHooks(t *testing.T) {
 				t.Fatalf("created hooks at spawn = %d, want 1", got)
 			}
 			// A route desire stays queued for the NPC's life.
-			tc.desires(target).AddOrUpdate(&ai.Desire{Kind: ai.IntentionMoveRoute, RouteName: "reset_route", Weight: 1})
+			tc.desires(target).AddOrUpdate(ai.Desire{Action: ai.MoveRouteAction{Route: "reset_route"}, Weight: 1})
 
 			exchange(t, gm, encodeAction(target.ObjectID()))
 			exchange(t, gm, encodeBuildCmd("polymorph "+strconv.Itoa(polymorphNPCID)))

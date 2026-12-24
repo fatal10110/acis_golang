@@ -48,7 +48,7 @@ func TestWanderArrivalThenSleepExitTimesWanderFromPromotion(t *testing.T) {
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() after the wander arrival = %v, want %v kept", got, ai.IntentionWander)
 	}
-	if hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire still queued after the arrival")
 	}
 	drainUntilQuiet(t, c)

@@ -99,8 +99,8 @@ func (s *summonKillScene) kill(t *testing.T) {
 func (s *summonKillScene) attackDesire(t *testing.T) (weight float64, held, ok bool) {
 	t.Helper()
 	for _, d := range s.killer.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == s.owner.ObjectID() {
-			return d.Weight, !d.MoveToTarget, true
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == s.owner.ObjectID() {
+			return d.Weight, !actorai.MovesToTarget(d.Action), true
 		}
 	}
 	return 0, false, false

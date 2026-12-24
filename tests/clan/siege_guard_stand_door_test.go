@@ -113,7 +113,7 @@ func TestGludioStandGuardsTheGateFromItsPost(t *testing.T) {
 				t.Fatalf("standing guard hate of the golem after its hit = %v, want %v", got, 200+c.siegeGolem)
 			}
 			for _, d := range stand.AI().Desires().Snapshot() {
-				if d.Kind == actorai.IntentionAttack && d.MoveToTarget {
+				if d.Kind() == actorai.IntentionAttack && actorai.MovesToTarget(d.Action) {
 					t.Fatalf("standing guard attack desire %+v walks to its target, want it to stand", d)
 				}
 			}

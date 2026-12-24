@@ -306,7 +306,7 @@ func endNotices(t *testing.T, frames [][]byte) [][]string {
 // hasCastDesire reports whether h wants to cast skill id at target.
 func hasCastDesire(h *npc.Hostile, id int, target attackable.Combatant) bool {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast && int(d.Skill.ID) == id && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target.ObjectID() {
+		if d.Kind() == actorai.IntentionCast && int(d.Action.(actorai.CastAction).Skill.ID) == id && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target.ObjectID() {
 			return true
 		}
 	}

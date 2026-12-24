@@ -412,7 +412,7 @@ func TestFreyaGardenerForgetsWhomItDebuffed(t *testing.T) {
 		t.Fatalf("debuff MagicSkillUse targets = %v, want one on %d", got, me)
 	}
 	w.srv.AdvanceUntil(t, "the debuff cast ended", func() bool { return n.AggroHate(w.player) == 0 })
-	if d, ok := desire(n, actorai.IntentionAttack); ok && d.FinalTarget != nil && d.FinalTarget.ObjectID() == me {
+	if d, ok := desire(n, actorai.IntentionAttack); ok && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == me {
 		t.Fatalf("attack desire on the character after the debuff = %+v, want none", d)
 	}
 }
@@ -597,7 +597,7 @@ func TestPartyLeaderCannibaliAggressivaPullsItsAttacker(t *testing.T) {
 			// Pulled into its sight, the character also draws the 200 of
 			// its see-creature hook.
 			d, ok := desire(n, actorai.IntentionAttack)
-			if row.pull && (!ok || d.Weight < 100000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me) {
+			if row.pull && (!ok || d.Weight < 100000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me) {
 				t.Fatalf("attack desire after the pull = %+v (%v), want weight 100000 or more on the character", d, ok)
 			}
 			if !row.pull && ok {

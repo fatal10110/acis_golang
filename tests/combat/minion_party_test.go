@@ -33,10 +33,10 @@ func TestMinionAssistsMasterOnCombatDamage(t *testing.T) {
 	master.TakeDamage(30, attacker)
 
 	d, ok := minion.AI().Desires().Peek()
-	if !ok || d.Kind != ai.IntentionAttack || d.FinalTarget != attacker {
+	if !ok || d.Kind() != ai.IntentionAttack || d.FinalTarget() != attacker {
 		t.Fatalf("minion desire after master damage = (%v, %+v), want attack on attacker", ok, d)
 	}
-	if !d.MoveToTarget {
+	if !ai.MovesToTarget(d.Action) {
 		t.Fatal("moving party assist MoveToTarget = false, want true")
 	}
 }
@@ -103,10 +103,10 @@ func TestStationaryMinionHoldsAttackWhenPlayerInRange(t *testing.T) {
 	master.TakeDamage(30, player)
 
 	d, ok := minion.AI().Desires().Peek()
-	if !ok || d.Kind != ai.IntentionAttack || d.FinalTarget.ObjectID() != player.ObjectID() {
+	if !ok || d.Kind() != ai.IntentionAttack || d.FinalTarget().ObjectID() != player.ObjectID() {
 		t.Fatalf("minion desire after master damage = (%v, %+v), want hold attack on player", ok, d)
 	}
-	if d.MoveToTarget {
+	if ai.MovesToTarget(d.Action) {
 		t.Fatal("stationary party assist MoveToTarget = true, want false")
 	}
 	if got := d.Weight; got != 30 {

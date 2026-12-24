@@ -224,7 +224,7 @@ func TestWarriorUsePowershotAggressiveRunsFromACloseAttacker(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Distance != 250 || d.Weight != 10000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if !ok || d.Action.(actorai.FleeAction).Distance != 250 || d.Weight != 10000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("flee desire = %+v (%v), want a 250 run from the character, weight 10000", d, ok)
 			}
 			if got := ind1Slot(n, script.SlotIntAI2); got != 0 {
@@ -363,7 +363,7 @@ func TestWarriorPhysicalSpecialFollowingWalksToTheCaller(t *testing.T) {
 	w.draws.set(0, 10, 90)
 	w.sendEvent(t, n, 10019, w.player.ObjectID(), 0)
 	d, ok := desire(n, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 15 || d.Location.X != px-40 || d.Location.Y != py+40 || d.Location.Z != pz {
+	if !ok || d.Weight != 15 || d.Action.(actorai.MoveToAction).Location.X != px-40 || d.Action.(actorai.MoveToAction).Location.Y != py+40 || d.Action.(actorai.MoveToAction).Location.Z != pz {
 		t.Fatalf("move desire = %+v (%v), want weight 15 to %d,%d,%d", d, ok, px-40, py+40, pz)
 	}
 }

@@ -228,7 +228,7 @@ func assertWanderArrivalClearsDesire(t *testing.T, arrive func(*hostileHandle)) 
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() after Think = %v, want wander", got)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if !hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire missing after Think, want it queued before arrival")
 	}
 	assertStanceShown(t, c, "ChangeMoveType", hostile.ObjectID(), false)
@@ -245,7 +245,7 @@ func assertWanderArrivalClearsDesire(t *testing.T, arrive func(*hostileHandle)) 
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() after arrival = %v, want wander kept", got)
 	}
-	if hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire still queued after arrival")
 	}
 
@@ -255,7 +255,7 @@ func assertWanderArrivalClearsDesire(t *testing.T, arrive func(*hostileHandle)) 
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionIdle {
 		t.Fatalf("CurrentIntention() after arrival TickThink = %v, want idle (wander queued, not promoted)", got)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if !hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire missing after arrival TickThink")
 	}
 	if queued := c.ReadQueued(); len(queued) != 0 {
@@ -378,7 +378,7 @@ func TestMakerIdleWanderOutOfTerritoryKeepsWanderCurrent(t *testing.T) {
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() = %v, want wander kept current", got)
 	}
-	if hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire still queued after out-of-territory Think, want it dropped")
 	}
 	if got := hostile.AI().Desires().Len(); got != 0 {
@@ -399,7 +399,7 @@ func TestMakerIdleWanderOutOfTerritoryKeepsWanderCurrent(t *testing.T) {
 	}
 	walk := readUntil(t, c, serverpackets.OpcodeChangeMoveType, "idle walk stance")
 	assertChangeMoveType(t, walk[len(walk)-1], hostile.ObjectID(), false)
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionWander}) {
+	if !hostile.AI().Desires().Has(ai.WanderAction{}) {
 		t.Fatal("wander desire not queued again after the event runAI idled")
 	}
 	if hostile.IsMoving() {

@@ -93,8 +93,8 @@ func wantCastList(t *testing.T, when string, h *npc.Hostile, want ...ind4cCast) 
 	t.Helper()
 	var got []ind4cCast
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast && d.FinalTarget != nil {
-			got = append(got, ind4cCast{d.Skill.ID, d.FinalTarget.ObjectID(), d.Weight})
+		if d.Kind() == actorai.IntentionCast && d.FinalTarget() != nil {
+			got = append(got, ind4cCast{d.Action.(actorai.CastAction).Skill.ID, d.FinalTarget().ObjectID(), d.Weight})
 		}
 	}
 	order := func(a, b ind4cCast) int {
@@ -745,7 +745,7 @@ func wantSocial(t *testing.T, when string, h *npc.Hostile, weight float64) {
 		}
 		return
 	}
-	if !ok || d.ItemObjectID != 3 || d.Timer != 100 || d.Weight != weight {
+	if !ok || d.Action.(actorai.SocialAction).ID != 3 || d.Action.(actorai.SocialAction).HoldMillis != 100 || d.Weight != weight {
 		t.Fatalf("%s: social desire = %+v (%v), want social 3 for 100 with weight %v", when, d, ok, weight)
 	}
 }

@@ -471,7 +471,7 @@ func TestWizardBaseCastsItsSpecialSkillWhenHurt(t *testing.T) {
 			w.hit(t, h, 1)
 			frames := w.srv.ReadQueued(t, w.srv.Client)
 			d, ok := desire(h, actorai.IntentionCast)
-			if ok != row.cast || (ok && (d.Skill.ID != wizardSpecialID || d.Weight != 1000000 || d.FinalTarget.ObjectID() != h.ObjectID())) {
+			if ok != row.cast || (ok && (d.Action.(actorai.CastAction).Skill.ID != wizardSpecialID || d.Weight != 1000000 || d.FinalTarget().ObjectID() != h.ObjectID())) {
 				t.Fatalf("cast desire = %+v (%v), want the special skill on itself at 1000000: %v", d, ok, row.cast)
 			}
 			if got, want := len(sayLines(frames, h)), btoi(row.cast); got != want {
@@ -544,7 +544,7 @@ func TestWizardBaseStunsTheFoeItIsMadeFor(t *testing.T) {
 		t.Fatalf("%d privates, want 1", len(got))
 	}
 	d, ok := desire(got[0], actorai.IntentionCast)
-	if !ok || d.Skill.ID != wizardStunID || d.Weight != 1000000 || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.ID != wizardStunID || d.Weight != 1000000 || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("cast desire = %+v (%v), want 4663 on the character at 1000000", d, ok)
 	}
 	if got := hateOf(got[0], w.player); got != 500 {
@@ -597,7 +597,7 @@ func TestWizardActsOutAtPeaceByItsTimer(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.ItemObjectID != row.social || d.Timer != row.timer || d.Weight != 50 {
+			if !ok || d.Action.(actorai.SocialAction).ID != row.social || d.Action.(actorai.SocialAction).HoldMillis != row.timer || d.Weight != 50 {
 				t.Fatalf("social desire = %+v (%v), want social %d for %d with weight 50", d, ok, row.social, row.timer)
 			}
 		})
@@ -726,7 +726,7 @@ func TestWizardBaseTransformsWhenHurtAtItsStep(t *testing.T) {
 				t.Fatalf("successor's step = %d, want %d", got, row.step+1)
 			}
 			d, ok := desire(next, actorai.IntentionCast)
-			if !ok || d.Skill.ID != wizardStunID || d.Weight != 1000000 || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if !ok || d.Action.(actorai.CastAction).Skill.ID != wizardStunID || d.Weight != 1000000 || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("successor's cast desire = %+v (%v), want 4663 on the character at 1000000", d, ok)
 			}
 			if got := hateOf(next, w.player); got != 500 {

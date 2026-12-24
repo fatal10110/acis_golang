@@ -117,7 +117,7 @@ func (w *individual5World) skillHit(t *testing.T, h *npc.Hostile, def modelskill
 // one.
 func castDesireOf(h *npc.Hostile, id modelskill.ID) (actorai.Desire, bool) {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionCast && d.Skill.ID == id {
+		if d.Kind() == actorai.IntentionCast && d.Action.(actorai.CastAction).Skill.ID == id {
 			return d, true
 		}
 	}
@@ -188,7 +188,7 @@ func TestTreasureChestKeysAndBomb(t *testing.T) {
 	w.ticks(t, 2)
 	w.hit(t, bomb, 10)
 	d, ok := castDesireOf(bomb, treasureBombID)
-	if !ok || d.Skill.Level != 3 || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Action.(actorai.CastAction).Skill.Level != 3 || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("chest cast desire after a plain hit = %+v (%v), want the level 3 treasure bomb on the character, weight 1000000", d, ok)
 	}
 	if bomb.Dead() || !w.inWorld(bomb) {
@@ -240,10 +240,10 @@ func TestTreasureChestMimicAnswersKeys(t *testing.T) {
 
 	before := mimic.AggroHate(w.player)
 	w.skillHit(t, mimic, modelskill.Definition{ID: unlockID, Level: 1})
-	if d, ok := castDesireOf(mimic, mimicWrathID); !ok || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != mimic.ObjectID() {
+	if d, ok := castDesireOf(mimic, mimicWrathID); !ok || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != mimic.ObjectID() {
 		t.Fatalf("mimic wrath desire = %+v (%v), want on itself, weight 1000000", d, ok)
 	}
-	if d, ok := castDesireOf(mimic, mimicStrikeID); !ok || d.Skill.Level != 25 || d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := castDesireOf(mimic, mimicStrikeID); !ok || d.Action.(actorai.CastAction).Skill.Level != 25 || d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("mimic strong attack desire = %+v (%v), want level 25 on the character, weight 1000000", d, ok)
 	}
 	if got, want := mimic.AggroHate(w.player)-before, 1.0/37*100; got < want-0.01 || got > want+0.01 {
@@ -385,9 +385,9 @@ func TestBerserkerRoarsAsItsClanDies(t *testing.T) {
 		}
 		top := 0
 		for _, d := range b.AI().Desires().Snapshot() {
-			if d.Kind == actorai.IntentionCast && d.Skill.ID == furyID {
-				top = max(top, d.Skill.Level)
-				if d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != b.ObjectID() {
+			if d.Kind() == actorai.IntentionCast && d.Action.(actorai.CastAction).Skill.ID == furyID {
+				top = max(top, d.Action.(actorai.CastAction).Skill.Level)
+				if d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != b.ObjectID() {
 					t.Fatalf("fury desire %+v, want on itself, weight 1000000", d)
 				}
 			}
@@ -424,7 +424,7 @@ func TestBerserkerPhysicalSpecialStrikesAndRoars(t *testing.T) {
 
 	on := func(h *npc.Hostile, id modelskill.ID, target int32) bool {
 		d, ok := castDesireOf(h, id)
-		return ok && d.Weight == 1000000 && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target
+		return ok && d.Weight == 1000000 && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target
 	}
 	w.hit(t, victim, 10)
 	if _, ok := castDesireOf(victim, berserkerPSProbe); ok {
@@ -483,7 +483,7 @@ func TestStoneBerserkerPetrifiesAlliedPlayers(t *testing.T) {
 		t.Fatalf("Ketra berserker hate of a Ketra ally it sees = %v, want none", got)
 	}
 	w.hit(t, allied, 10)
-	if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v (%v), want on the character, weight 2000000", d, ok)
 	}
 	if got := allied.AggroHate(w.player); got != 0 {
@@ -579,7 +579,7 @@ func TestStoneBerserkerPetrifiesAlliedCaster(t *testing.T) {
 		_, ok := castDesireOf(stone, petrifyID)
 		return ok
 	})
-	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v, want on the caster, weight 1000000", d)
 	}
 	if got := stone.AggroHate(w.player); got != 0 {

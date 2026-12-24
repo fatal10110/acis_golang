@@ -111,7 +111,7 @@ func (w *ind7World) rhwFlee(t *testing.T, when string, h *npc.Hostile, want bool
 		}
 		return
 	}
-	if !ok || d.Weight != 100000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if !ok || d.Weight != 100000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Errorf("%s: flee desire %+v (%v), want from the character at 100000000", when, d, ok)
 	}
 }
@@ -173,7 +173,9 @@ func TestRaidPrivateHealerBuffsAndRunsAfterHealing(t *testing.T) {
 	t.Parallel()
 	w := bootRhw(t, raidBoot{})
 	w.draws.set(1)
-	master := w.spawn(t, rhwMasterID, 400, 0)
+	// The healer follows its master between casts: beside it, however long
+	// they take, it stays within 200 of the character.
+	master := w.spawn(t, rhwMasterID, 100, 50)
 	quiet := w.raise(t, master, rhwHealerID, 3000, 0, script.Params{})
 	w.srv.Advance(t, 2*time.Second)
 	w.ticks(t, 1)
@@ -185,7 +187,7 @@ func TestRaidPrivateHealerBuffsAndRunsAfterHealing(t *testing.T) {
 	buffer := w.raise(t, master, rhwHealerID, 3000, 100, script.Params{})
 	w.srv.AdvanceUntil(t, "the self range buff", func() bool {
 		d, ok := ind1Casts(buffer)[rhwRangeBuff]
-		return (ok && d.Weight == 1000000 && d.FinalTarget.ObjectID() == buffer.ObjectID()) || buffer.CastingNow()
+		return (ok && d.Weight == 1000000 && d.FinalTarget().ObjectID() == buffer.ObjectID()) || buffer.CastingNow()
 	})
 
 	w.draws.set(1)

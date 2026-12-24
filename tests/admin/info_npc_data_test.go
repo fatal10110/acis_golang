@@ -448,8 +448,8 @@ func TestAdminInfoNpcFolkDesiresAndTreePages(t *testing.T) {
 	exchange(t, gm, encodeAction(grocer.ObjectID()))
 	grocer.Desires().Clear()
 	assertInfoPage(t, gm, "info desire", defaultPage(t, "This NPC's Desires are empty.<br>"+refresh))
-	grocer.Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionSocial, Weight: 50})
-	grocer.Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionNothing, Weight: 2.5})
+	grocer.Desires().AddOrUpdate(ai.Desire{Action: ai.SocialAction{}, Weight: 50})
+	grocer.Desires().AddOrUpdate(ai.Desire{Action: ai.NothingAction{}, Weight: 2.5})
 	assertInfoPage(t, gm, "info desire", defaultPage(t, refresh+
 		`<br><table width="280"><tr><td><font color="LEVEL">Type</font></td><td><font color="LEVEL">Weight</font></td></tr>`+
 		`<tr><td>SOCIAL</td><td>50.0</td></tr><tr><td>NOTHING</td><td>2.5</td></tr>`+

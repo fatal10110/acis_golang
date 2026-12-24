@@ -340,7 +340,7 @@ func TestWizardHereticDDMagic2CurseEngagesAndAnswersCalls(t *testing.T) {
 		t.Fatalf("int slot 4 after event 10035 = %d, want 0", got)
 	}
 	d, ok := desire(n, actorai.IntentionMoveTo)
-	if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+	if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 		t.Fatalf("move desire after event 10035 = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 	}
 
@@ -421,7 +421,7 @@ func TestWizardHereticDDMagic2CurseWalksHomeFromOutside(t *testing.T) {
 				}
 				return
 			}
-			if !ok || d.Weight != 100 || d.Location.X != home.X || d.Location.Y != home.Y {
+			if !ok || d.Weight != 100 || d.Action.(actorai.MoveToAction).Location.X != home.X || d.Action.(actorai.MoveToAction).Location.Y != home.Y {
 				t.Fatalf("move desire after arriving outside = %+v (%v), want its spawn point %d,%d with weight 100", d, ok, home.X, home.Y)
 			}
 		})

@@ -130,7 +130,7 @@ func behaviorPrivate() *npc.Template {
 // one.
 func attackOn(h *npc.Hostile, target attackable.Combatant) (actorai.Desire, bool) {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target.ObjectID() {
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target.ObjectID() {
 			return d, true
 		}
 	}
@@ -169,8 +169,8 @@ func TestWarriorBehaviorAttacksByItsMovingAttack(t *testing.T) {
 			if ok != row.want {
 				t.Fatalf("attack desire on the character = %+v (%v), want one: %v", d, ok, row.want)
 			}
-			if ok && (d.Weight != 100 || d.MoveToTarget != row.moves) {
-				t.Fatalf("attack desire = weight %v, move to target %v; want 100, %v", d.Weight, d.MoveToTarget, row.moves)
+			if ok && (d.Weight != 100 || actorai.MovesToTarget(d.Action) != row.moves) {
+				t.Fatalf("attack desire = weight %v, move to target %v; want 100, %v", d.Weight, actorai.MovesToTarget(d.Action), row.moves)
 			}
 		})
 	}
@@ -276,7 +276,7 @@ func TestMonsterBehaviorShortRangedMonsterRunsFromItsAttacker(t *testing.T) {
 			if ok != row.runs {
 				t.Fatalf("attacker %d away: flee desire = %+v (%v), want one: %v", row.away, d, ok, row.runs)
 			}
-			if ok && (d.Weight != 10000000 || d.Distance != 200 || d.FinalTarget.ObjectID() != w.player.ObjectID()) {
+			if ok && (d.Weight != 10000000 || d.Action.(actorai.FleeAction).Distance != 200 || d.FinalTarget().ObjectID() != w.player.ObjectID()) {
 				t.Fatalf("flee desire = %+v, want from the character, 200 (the shipped drift range) far, weight 10000000", d)
 			}
 		})

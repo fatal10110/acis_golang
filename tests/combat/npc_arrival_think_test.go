@@ -71,7 +71,7 @@ func TestArrivalLeavesQueuedAttackForNextRunAI(t *testing.T) {
 	if got := hostile.Move().FollowMode(); got != move.FollowNone {
 		t.Fatalf("FollowMode() after arrival = %v, want none", got)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim}) {
+	if !hostile.AI().Desires().Has(ai.AttackAction{Target: victim}) {
 		t.Fatal("attack desire dropped on arrival, want it still queued")
 	}
 	for _, frame := range c.ReadQueued() {

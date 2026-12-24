@@ -140,7 +140,7 @@ func TestHostileMoveToItsStandingPositionFinishesInPlace(t *testing.T) {
 	if x, y, z := walker.Position(); (location.Location{X: x, Y: y, Z: z}) != here || walker.Heading() != home.Heading {
 		t.Fatalf("walker at %d,%d,%d heading %d, want its spawn point %+v", x, y, z, walker.Heading(), home)
 	}
-	walk := &ai.Desire{Kind: ai.IntentionMoveTo, Location: here}
+	walk := ai.MoveToAction{Location: here}
 
 	n.AddMoveToDesire(home, 1e6)
 	runAICycle(t, srv)

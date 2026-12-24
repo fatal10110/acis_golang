@@ -507,7 +507,7 @@ func TestZakenEscapesAQuarterByDay(t *testing.T) {
 			if got := zakenDest(h); got != room3 {
 				t.Errorf("Instant Move point = %v, want room 3's corner %v", got, room3)
 			}
-			if d, ok := castDesireOf(h, zakenInstantMove); !ok || d.Weight != 10000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != h.ObjectID() {
+			if d, ok := castDesireOf(h, zakenInstantMove); !ok || d.Weight != 10000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != h.ObjectID() {
 				t.Fatalf("Instant Move desire = %+v, want on itself at 10000000", d)
 			}
 			w.until(t, "Instant Move", func() bool {

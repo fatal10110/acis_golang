@@ -284,8 +284,8 @@ func fzSong(f *npc.Hostile, skill string) string {
 func fzSocials(h *npc.Hostile) []string {
 	var out []string
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionSocial {
-			out = append(out, fmt.Sprintf("%d/%d=%v", d.ItemObjectID, d.Timer, d.Weight))
+		if d.Kind() == actorai.IntentionSocial {
+			out = append(out, fmt.Sprintf("%d/%d=%v", d.Action.(actorai.SocialAction).ID, d.Action.(actorai.SocialAction).HoldMillis, d.Weight))
 		}
 	}
 	slices.Sort(out)

@@ -21,7 +21,7 @@ func TestAttackableAIIdleQueuesWanderAndWalks(t *testing.T) {
 		t.Fatalf("CurrentIntention() after idle abort = %v, want idle", got)
 	}
 	got, ok := ai.Desires().Peek()
-	if !ok || got.Kind != IntentionWander || got.Timer != 5 || got.Weight != 5 {
+	if !ok || got.Kind() != IntentionWander || got.Action.(WanderAction).PeriodSeconds != 5 || got.Weight != 5 {
 		t.Fatalf("queued wander = (%v %+v), want timer 5 weight 5", ok, got)
 	}
 	if owner.wanderCalls != 0 {
@@ -43,7 +43,7 @@ func TestAttackableAIFirstTickDoesNotPromoteWander(t *testing.T) {
 	owner := actor(1)
 	owner.moveSpeed = 40
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionWander, Timer: 5, Weight: 5})
+	ai.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: 5}, Weight: 5})
 
 	if err := ai.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
@@ -54,7 +54,7 @@ func TestAttackableAIFirstTickDoesNotPromoteWander(t *testing.T) {
 	if owner.wanderCalls != 0 {
 		t.Fatalf("wander move = %d on first TickThink, want 0", owner.wanderCalls)
 	}
-	if !ai.Desires().Has(&Desire{Kind: IntentionWander}) {
+	if !ai.Desires().Has(WanderAction{}) {
 		t.Fatal("wander desire dropped on first TickThink, want it kept")
 	}
 
@@ -76,7 +76,7 @@ func TestAttackableAIFirstTickPromotesWhenAttackQueued(t *testing.T) {
 	strike := &recordingAttack{canAttack: true}
 	ai := NewAttackable(owner, &recordingMove{}, strike)
 	ai.Threats().AddDamage(target, 0, 10)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target}, Weight: 10})
 
 	if err := ai.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
@@ -97,8 +97,8 @@ func TestAttackableAIFirstTickPromotesHighestWeightWhenAttackOpensGate(t *testin
 	strike := &recordingAttack{canAttack: true}
 	ai := NewAttackable(owner, &recordingMove{}, strike)
 	ai.Threats().AddDamage(target, 0, 1)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 1})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionWander, Timer: 5, Weight: 100})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target}, Weight: 1})
+	ai.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: 5}, Weight: 100})
 
 	if err := ai.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
@@ -124,8 +124,8 @@ func TestAttackableAIFirstTickPromotesAfterAttackDesirePruned(t *testing.T) {
 	owner.known = map[int32]bool{target.ObjectID(): false}
 	owner.moveSpeed = 40
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 10})
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionWander, Timer: 5, Weight: 5})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target}, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: 5}, Weight: 5})
 
 	if err := ai.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
@@ -136,7 +136,7 @@ func TestAttackableAIFirstTickPromotesAfterAttackDesirePruned(t *testing.T) {
 	if owner.wanderCalls != 1 {
 		t.Fatalf("wander move = %d, want 1", owner.wanderCalls)
 	}
-	if ai.Desires().Has(&Desire{Kind: IntentionAttack, FinalTarget: target}) {
+	if ai.Desires().Has(AttackAction{Target: target}) {
 		t.Fatal("ATTACK desire still queued after the lost-target prune")
 	}
 }
@@ -148,7 +148,7 @@ func TestAttackableAIDoesNotPromoteWhileCasting(t *testing.T) {
 	ai := NewAttackable(owner, &recordingMove{}, &recordingAttack{})
 	ai.SetCastController(cast)
 	ai.lifeTime.Store(1)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionWander, Timer: 5, Weight: 5})
+	ai.Desires().AddOrUpdate(Desire{Action: WanderAction{PeriodSeconds: 5}, Weight: 5})
 
 	if err := ai.TickThink(); err != nil {
 		t.Fatalf("TickThink() error: %v", err)
@@ -265,7 +265,7 @@ func TestAttackableAIIdleSkipsAbortWhileCasting(t *testing.T) {
 	cast := &recordingCast{canAttempt: true, canCast: true, casting: true}
 	ai := NewAttackable(owner, move, strike)
 	ai.SetCastController(cast)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionCast, FinalTarget: target, Skill: skill.Ref{ID: 4, Level: 1}, Weight: 10})
+	ai.Desires().AddOrUpdate(Desire{Action: CastAction{Target: target, Skill: skill.Ref{ID: 4, Level: 1}}, Weight: 10})
 	if err := ai.RunAI(); err != nil {
 		t.Fatalf("RunAI() error: %v", err)
 	}

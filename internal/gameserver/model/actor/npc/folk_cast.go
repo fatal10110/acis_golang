@@ -89,10 +89,10 @@ type folkCast struct {
 	// with, set once by Attach.
 	hallBuffs HallBuffs
 
-	// currentMu guards current, the desire the AI last acted on (nil when
+	// currentMu guards current, the action the AI last took up (nil when
 	// idle): a cast break from another actor's queue closes it.
 	currentMu sync.Mutex
-	current   *ai.Desire
+	current   ai.Action
 
 	// skillMu guards disabledSkills, read from the queues of the casts
 	// that check the reuse.
@@ -139,9 +139,9 @@ func (f *Folk) AddCastDesire(target attackable.Combatant, ref modelskill.Ref, we
 	if final == nil {
 		return
 	}
-	f.cast.desires.AddOrUpdate(&ai.Desire{
-		Kind: ai.IntentionCast, FinalTarget: final, Skill: ref,
-		MoveToTarget: moveToTarget, Weight: weight, QueuedAt: f.now(),
+	f.cast.desires.AddOrUpdate(ai.Desire{
+		Action: ai.CastAction{Target: final, Skill: ref, MoveToTarget: moveToTarget},
+		Weight: weight, QueuedAt: f.now(),
 	})
 }
 
@@ -157,7 +157,7 @@ func (f *Folk) AbortCast() {
 		f.cast.brain.Lock()
 		defer f.cast.brain.Unlock()
 		f.cast.desires.Clear()
-		f.setCurrentDesire(nil)
+		f.setCurrentAction(nil)
 		f.cast.onRoute, f.cast.acting = false, false
 		f.fight.next, f.fight.latched = nil, nil
 		f.cast.lifeTime.Store(0)
@@ -243,7 +243,7 @@ func (f *Folk) runAILocked(updateTick bool) {
 		f.cast.desires.DecreaseWeightByType(ai.IntentionAttack, folkAttackHateDecay)
 		f.cast.desires.DecreaseWeightByType(ai.IntentionCast, castDesireDecay)
 		f.cast.desires.DecreaseWeightByType(ai.IntentionNothing, nothingDesireDecay)
-		if cur := f.currentDesire(); cur != nil && (cur.Kind == ai.IntentionAttack || cur.Kind == ai.IntentionCast) {
+		if cur := f.CurrentIntention(); cur == ai.IntentionAttack || cur == ai.IntentionCast {
 			f.forceRunStance()
 		}
 		f.cast.step = 0
@@ -255,11 +255,12 @@ func (f *Folk) runAILocked(updateTick bool) {
 // or that is dead.
 func (f *Folk) pruneDesires() {
 	castAI := f.cast.castAI
-	f.cast.desires.RemoveIf(func(d *ai.Desire) bool {
-		if castAI != nil && d.Kind == ai.IntentionCast && (d.Weight <= 0 || !castAI.MeetsHPMPDisabled(d.FinalTarget, d.Skill)) {
+	f.cast.desires.RemoveIf(func(d ai.Desire) bool {
+		if cast, ok := d.Action.(ai.CastAction); ok && castAI != nil && (d.Weight <= 0 || !castAI.MeetsHPMPDisabled(cast.Target, cast.Skill)) {
 			return true
 		}
-		return d.FinalTarget != nil && (!f.Knows(d.FinalTarget) || d.FinalTarget.AlikeDead())
+		target := d.FinalTarget()
+		return target != nil && (!f.Knows(target) || target.AlikeDead())
 	})
 }
 
@@ -267,34 +268,30 @@ func (f *Folk) pruneDesires() {
 // folkAttackDesireRange from f, measured in 3D.
 func (f *Folk) pruneFarAttacks() {
 	from := f.location()
-	f.cast.desires.RemoveIf(func(d *ai.Desire) bool {
-		return d.Kind == ai.IntentionAttack && d.FinalTarget != nil && from.Distance3D(combatantLocation(d.FinalTarget)) > folkAttackDesireRange
+	f.cast.desires.RemoveIf(func(d ai.Desire) bool {
+		attack, ok := d.Action.(ai.AttackAction)
+		return ok && attack.Target != nil && from.Distance3D(combatantLocation(attack.Target)) > folkAttackDesireRange
 	})
 }
 
 // fleeHeld reports whether f flees on a desire still queued: the one it
-// took the flee up from, same target, start and distance.
+// took the flee up from.
 func (f *Folk) fleeHeld() bool {
-	cur := f.currentDesire()
-	if cur == nil || cur.Kind != ai.IntentionFlee {
-		return false
-	}
-	return f.cast.desires.AnyMatch(func(d *ai.Desire) bool {
-		return d.Kind == ai.IntentionFlee && d.Equal(cur) && d.Location == cur.Location && d.Distance == cur.Distance
-	})
+	flee, ok := f.currentAction().(ai.FleeAction)
+	return ok && f.cast.desires.HoldsFlee(flee)
 }
 
 // selectDesire takes up the latched attack or the heaviest desire, or idles
 // an f that has neither (see runAI).
 func (f *Folk) selectDesire() {
-	desire := f.fight.latched
-	if desire == nil {
+	next := f.fight.latched
+	if next == nil {
 		if d, ok := f.cast.desires.Peek(); ok {
-			desire = d
+			next = d.Action
 		}
 	}
-	if desire == nil {
-		f.setCurrentDesire(nil)
+	if next == nil {
+		f.setCurrentAction(nil)
 		if f.cast.acting {
 			f.cast.acting = false
 			f.cancelFollow()
@@ -306,35 +303,36 @@ func (f *Folk) selectDesire() {
 	if f.inHitAnimation() {
 		return
 	}
-	if cur := f.currentDesire(); cur != nil && cur.Kind == ai.IntentionWander && desire.Kind == ai.IntentionWander {
+	kind := next.Kind()
+	if kind == ai.IntentionWander && f.CurrentIntention() == ai.IntentionWander {
 		return
 	}
-	if desire.Kind == ai.IntentionAttack && (f.fight.lastKind == ai.IntentionIdle || f.fight.lastKind == ai.IntentionWander) {
-		f.fight.latched = desire
+	if kind == ai.IntentionAttack && (f.fight.lastKind == ai.IntentionIdle || f.fight.lastKind == ai.IntentionWander) {
+		f.fight.latched = next
 	} else {
 		f.fight.latched = nil
 	}
-	f.fight.lastKind = desire.Kind
+	f.fight.lastKind = kind
 	f.cast.acting = true
-	if desire.Kind == ai.IntentionMoveRoute {
+	if walk, ok := next.(ai.MoveRouteAction); ok {
 		f.cancelFollow()
 		f.fight.next = nil
-		f.setCurrentDesire(nil)
-		f.thinkMoveRoute(desire.RouteName)
+		f.setCurrentAction(nil)
+		f.thinkMoveRoute(walk.Route)
 		return
 	}
 	f.leaveRoute()
-	f.doIntention(desire)
+	f.doIntention(next)
 }
 
-// doIntention makes d f's current intention and takes its step: any follow
-// under way is dropped, and so is an attack put aside for the end of a
+// doIntention makes action f's current intention and takes its step: any
+// follow under way is dropped, and so is an attack put aside for the end of a
 // swing.
-func (f *Folk) doIntention(d *ai.Desire) {
+func (f *Folk) doIntention(action ai.Action) {
 	f.cancelFollow()
 	f.fight.next = nil
-	f.setCurrentDesire(d)
-	f.act(d)
+	f.setCurrentAction(action)
+	f.act(action)
 }
 
 // thinkIdle is what an NPC with nothing left to do does: it stops any walk,
@@ -357,7 +355,7 @@ func (f *Folk) thinkIdle() {
 // loses weight and stays queued while f lives, so f walks the route
 // whenever nothing outweighs it.
 func (f *Folk) AddMoveRouteDesire(name string, weight float64) {
-	f.cast.desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionMoveRoute, RouteName: name, Weight: weight, QueuedAt: f.now()})
+	f.cast.desires.AddOrUpdate(ai.Desire{Action: ai.MoveRouteAction{Route: name}, Weight: weight, QueuedAt: f.now()})
 }
 
 // StartRoute puts f on the route named name at once, as its AI does when it
@@ -391,12 +389,12 @@ func (f *Folk) leaveRoute() {
 
 // thinkCast acts on a cast desire; a clan hall manager's support magic on
 // a player goes through supportCast.
-func (f *Folk) thinkCast(d *ai.Desire) {
-	if f.castsSupport(d) {
-		f.supportCast(d)
+func (f *Folk) thinkCast(cast ai.CastAction) {
+	if f.castsSupport(cast) {
+		f.supportCast(cast)
 		return
 	}
-	f.castOn(d)
+	f.castOn(cast)
 }
 
 // castOn acts on a cast desire: f closes in on a target out of the
@@ -405,9 +403,9 @@ func (f *Folk) thinkCast(d *ai.Desire) {
 // for a cast long enough to show, and when the final gates refuse turns
 // toward its target instead. A target no longer in f's world is given up,
 // and so is one f does not know, unless the skill is SUMMON_FRIEND.
-func (f *Folk) castOn(d *ai.Desire) {
+func (f *Folk) castOn(cast ai.CastAction) {
 	castAI := f.cast.castAI
-	target, ref := d.FinalTarget, d.Skill
+	target, ref := cast.Target, cast.Skill
 	if !f.inWorld(target) {
 		return
 	}
@@ -517,15 +515,16 @@ func (f *Folk) broadcastMoveToPawn(target attackable.Combatant) {
 	f.emit(event.MoveToPawn{TargetID: target.ObjectID(), Distance: int(origin.Distance3D(dest)), Origin: origin})
 }
 
-func (f *Folk) currentDesire() *ai.Desire {
+// currentAction returns the action f's AI last took up, nil when it idles.
+func (f *Folk) currentAction() ai.Action {
 	f.cast.currentMu.Lock()
 	defer f.cast.currentMu.Unlock()
 	return f.cast.current
 }
 
-func (f *Folk) setCurrentDesire(d *ai.Desire) {
+func (f *Folk) setCurrentAction(action ai.Action) {
 	f.cast.currentMu.Lock()
-	f.cast.current = d
+	f.cast.current = action
 	f.cast.currentMu.Unlock()
 }
 
@@ -539,9 +538,7 @@ func (f *Folk) castFinished(e event.CastFinished) {
 	cur := f.cast.current
 	f.cast.current = nil
 	f.cast.currentMu.Unlock()
-	if cur != nil {
-		f.cast.desires.RemoveIf(cur.Equal)
-	}
+	f.cast.desires.RemoveRequest(cur)
 	raiseSkillFinished(f.scripts, f, e)
 	if !e.Interrupted {
 		f.runAI(false)

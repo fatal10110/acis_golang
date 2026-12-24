@@ -114,7 +114,7 @@ func TestStunnedMonsterTakesLatchOnFirstPassAfterStun(t *testing.T) {
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionWander {
 		t.Fatalf("CurrentIntention() while stunned = %v, want %v kept", got, ai.IntentionWander)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim}) {
+	if !hostile.AI().Desires().Has(ai.AttackAction{Target: victim}) {
 		t.Fatal("attack desire left the queue while stunned, want it kept")
 	}
 	assertNoAttackFrame(t, srv, "while stunned")

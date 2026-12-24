@@ -230,7 +230,7 @@ func (w *warriorWorld) spawnSeen(t *testing.T, id int32, at location.Location) (
 func wantCast(t *testing.T, name string, h *npc.Hostile, id modelskill.ID, target attackable.Combatant, weight float64, moving bool) {
 	t.Helper()
 	d, ok := castDesireOf(h, id)
-	if !ok || d.Weight != weight || d.MoveToTarget != moving || d.FinalTarget == nil || d.FinalTarget.ObjectID() != target.ObjectID() {
+	if !ok || d.Weight != weight || actorai.MovesToTarget(d.Action) != moving || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != target.ObjectID() {
 		t.Fatalf("%s cast desire of %d = %+v, %v, want one on %d, weight %v, moving %v", name, id, d, ok, target.ObjectID(), weight, moving)
 	}
 }

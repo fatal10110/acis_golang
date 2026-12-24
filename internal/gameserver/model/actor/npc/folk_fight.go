@@ -61,11 +61,11 @@ type folkFight struct {
 	// next is the attack the AI goes on with once the swing in flight ends:
 	// the attack step meeting a swing still in flight sets it, taking up a
 	// desire clears it.
-	next *ai.Desire
+	next ai.Action
 	// latched is the attack desire selection took up just after a wander or
 	// before any other desire: the next selection takes it up again, even
 	// once its desire has left the queue, and then clears it.
-	latched *ai.Desire
+	latched ai.Action
 	// lastKind is the kind of the desire selection last took up,
 	// IntentionIdle before the first one.
 	lastKind ai.Intention
@@ -144,25 +144,14 @@ func (f *Folk) attackFinished() {
 // thinkCurrent takes one more step of the current intention: an NPC that
 // idles idles again, opening the no-desire point.
 func (f *Folk) thinkCurrent() {
-	cur := f.currentDesire()
+	cur := f.currentAction()
 	if cur == nil {
 		if !f.cast.acting {
 			f.thinkIdle()
 		}
 		return
 	}
-	switch cur.Kind {
-	case ai.IntentionAttack:
-		f.thinkAttack(cur)
-	case ai.IntentionCast:
-		f.thinkCast(cur)
-	case ai.IntentionFollow:
-		f.thinkFollow(cur)
-	case ai.IntentionMoveTo:
-		f.thinkMoveTo(cur)
-	case ai.IntentionPickUp:
-		f.thinkPickUp(cur)
-	}
+	f.step(cur)
 }
 
 // AddAttackDesire asks f to attack target with weight, closing in on it,
@@ -191,7 +180,10 @@ func (f *Folk) addAttackDesire(target attackable.Combatant, damage int, weight f
 	if target == nil {
 		return
 	}
-	f.cast.desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: target, MoveToTarget: moveToTarget, Weight: weight, QueuedAt: f.now()})
+	f.cast.desires.AddOrUpdate(ai.Desire{
+		Action: ai.AttackAction{Target: target, MoveToTarget: moveToTarget},
+		Weight: weight, QueuedAt: f.now(),
+	})
 	if _, ok := f.fight.aggro.MostHated(); !ok {
 		f.runAI(false)
 	}
@@ -204,7 +196,7 @@ func (f *Folk) AddFollowDesire(target attackable.Combatant, weight float64) {
 	if target == nil {
 		return
 	}
-	f.cast.desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionFollow, FinalTarget: target, Weight: weight, QueuedAt: f.now()})
+	f.cast.desires.AddOrUpdate(ai.Desire{Action: ai.FollowAction{Target: target}, Weight: weight, QueuedAt: f.now()})
 }
 
 // AddFleeDesire asks f to run distance away from target with weight,
@@ -217,7 +209,10 @@ func (f *Folk) AddFleeDesire(target attackable.Combatant, distance int, weight f
 	if target == nil || f.MovementDisabled() {
 		return
 	}
-	f.cast.desires.AddOrUpdate(&ai.Desire{Kind: ai.IntentionFlee, FinalTarget: target, Location: f.location(), Distance: distance, Weight: weight, QueuedAt: f.now()})
+	f.cast.desires.AddOrUpdate(ai.Desire{
+		Action: ai.FleeAction{Target: target, Start: f.location(), Distance: distance},
+		Weight: weight, QueuedAt: f.now(),
+	})
 }
 
 // ClearDesires drops every desire f holds, whatever its kind. Safe from
@@ -284,12 +279,12 @@ func (f *Folk) reduceAggro(amount float64) {
 // still known, closes in on it; in reach, a swing or a bow's reuse in
 // flight puts the attack aside for when it ends, and otherwise f stops and
 // swings when the attack gate allows it.
-func (f *Folk) thinkAttack(d *ai.Desire) {
+func (f *Folk) thinkAttack(cur ai.AttackAction) {
 	a := f.fight.attack
 	if a == nil || f.denyAIAction() {
 		return
 	}
-	target := d.FinalTarget
+	target := cur.Target
 	if target == nil || !f.Knows(target) {
 		return
 	}
@@ -297,7 +292,7 @@ func (f *Folk) thinkAttack(d *ai.Desire) {
 		return
 	}
 	if (f.AttackType() == item.WeaponBow && a.BowCoolingDown()) || a.AttackingNow() {
-		f.fight.next = d
+		f.fight.next = cur
 		return
 	}
 	if !a.CanAttack(target) {
@@ -323,28 +318,28 @@ func (f *Folk) offensiveFollow(target attackable.Combatant, attackRange int) boo
 // straight away from where the target stands now. It does not move when it
 // cannot, flees from itself, has a distance under 10, or already stands its
 // distance or more from where the flee was queued.
-func (f *Folk) thinkFlee(d *ai.Desire) {
+func (f *Folk) thinkFlee(flee ai.FleeAction) {
 	if f.motion == nil || f.MovementDisabled() {
 		return
 	}
-	target := d.FinalTarget
-	if target == nil || target.ObjectID() == f.ObjectID() || d.Distance < 10 {
+	target := flee.Target
+	if target == nil || target.ObjectID() == f.ObjectID() || flee.Distance < 10 {
 		return
 	}
 	from := f.location()
-	if from.Distance2D(d.Location) >= float64(d.Distance) {
+	if from.Distance2D(flee.Start) >= float64(flee.Distance) {
 		return
 	}
 	f.forceRunStance()
 	tx, ty, _ := target.Position()
-	_, _ = f.motion.ctl.MoveToLocation(from.FleeFrom(tx, ty, d.Distance))
+	_, _ = f.motion.ctl.MoveToLocation(from.FleeFrom(tx, ty, flee.Distance))
 }
 
 // thinkFollow is the follow step, taken every second AI tick: f switches
 // to its run stance and, when it can act and move, follows its target
 // loosely. A target gone, dead or f itself drops the desire; a follower
 // whose path finding keeps failing jumps next to its target.
-func (f *Folk) thinkFollow(d *ai.Desire) {
+func (f *Folk) thinkFollow(follow ai.FollowAction) {
 	if f.cast.step%2 == 0 {
 		return
 	}
@@ -352,9 +347,9 @@ func (f *Folk) thinkFollow(d *ai.Desire) {
 	if f.denyAIAction() || f.motion == nil || f.MovementDisabled() {
 		return
 	}
-	target := d.FinalTarget
+	target := follow.Target
 	if target == nil || target.ObjectID() == f.ObjectID() || target.Dead() {
-		f.cast.desires.RemoveIf(d.Equal)
+		f.cast.desires.RemoveRequest(follow)
 		return
 	}
 	if f.motion.GeoPathFailCount() >= folkFollowGeoFailLimit {

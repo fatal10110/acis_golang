@@ -452,7 +452,7 @@ func TestCast3SkillsApproachStonePetrifiesAllies(t *testing.T) {
 				t.Fatalf("hate of an ally it sees = %v, want none", got)
 			}
 			w.hit(t, allied, 10)
-			if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+			if d, ok := castDesireOf(allied, petrifyID); !ok || d.Weight != 2000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 				t.Fatalf("petrify desire = %+v (%v), want on the character, weight 2000000", d, ok)
 			}
 			if d, ok := castDesireOf(allied, ind1cSpecialID); ok {
@@ -507,7 +507,7 @@ func TestCast3SkillsApproachStonePetrifiesAlliedCaster(t *testing.T) {
 		_, ok := castDesireOf(stone, petrifyID)
 		return ok
 	})
-	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() {
+	if d, _ := castDesireOf(stone, petrifyID); d.Weight != 1000000 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() {
 		t.Fatalf("petrify desire = %+v, want on the caster, weight 1000000", d)
 	}
 	if got := stone.AggroHate(w.player); got != 0 {

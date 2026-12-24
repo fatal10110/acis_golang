@@ -125,7 +125,7 @@ func TestPrimevalRoamerBuffsOnceLow(t *testing.T) {
 	if got := slotID(n, script.SlotCreature1); got != 0 {
 		t.Fatalf("c_ai1 after the buff = %d, want none", got)
 	}
-	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != me {
+	if d, ok := desire(n, actorai.IntentionAttack); !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != me {
 		t.Fatalf("attack desire after the buff = %+v (%v), want the character", d, ok)
 	}
 	w.clearDesires(t, n)
@@ -229,7 +229,7 @@ func TestPrimevalRoamerResetsAndWalksHomeWhenIdle(t *testing.T) {
 				t.Fatalf("i_ai2, i_ai3 when idle = %d, %d, want 0, 1", a2, a3)
 			}
 			d, ok := desire(n, actorai.IntentionMoveTo)
-			home := ok && d.Weight == 30 && d.Location.X == x && d.Location.Y == y
+			home := ok && d.Weight == 30 && d.Action.(actorai.MoveToAction).Location.X == x && d.Action.(actorai.MoveToAction).Location.Y == y
 			if home != row.walks {
 				t.Fatalf("move desire when idle = %+v (%v), want a walk home with weight 30: %v", d, ok, row.walks)
 			}
@@ -248,7 +248,7 @@ func TestPrimevalRoamerWalkerWalksItsRoute(t *testing.T) {
 		t.Fatalf("created i_ai3 = %d, want 1", got)
 	}
 	d, ok := desire(n, actorai.IntentionMoveRoute)
-	if !ok || d.RouteName != "primeval_02" || d.Weight != 50 {
+	if !ok || d.Action.(actorai.MoveRouteAction).Route != "primeval_02" || d.Weight != 50 {
 		t.Fatalf("route desire once created = %+v (%v), want primeval_02 with weight 50", d, ok)
 	}
 }

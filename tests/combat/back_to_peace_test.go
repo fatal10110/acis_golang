@@ -26,7 +26,7 @@ func TestHateRunningOutKeepsTheAttackDesire(t *testing.T) {
 	if _, ok := hostile.AI().Threats().MostHated(); ok || !hostile.AI().Threats().IsEmpty() {
 		t.Fatal("threat table not cleared once the hate ran out")
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim}) {
+	if !hostile.AI().Desires().Has(ai.AttackAction{Target: victim}) {
 		t.Fatal("attack desire dropped by the return to peace, want it kept")
 	}
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionAttack {
@@ -66,7 +66,7 @@ func TestScriptDesireSurvivesTheReturnToPeace(t *testing.T) {
 	t.Parallel()
 	srv, hostile, victim, _ := startHostileAttack(t, 300, 0)
 	script.NewNPC(hostile).AddFleeDesire(script.PlayerOf(victim), 300, 1)
-	flee := &ai.Desire{Kind: ai.IntentionFlee, FinalTarget: victim}
+	flee := ai.FleeAction{Target: victim}
 	if !hostile.AI().Desires().Has(flee) {
 		t.Fatal("flee desire not queued")
 	}
@@ -116,7 +116,7 @@ func TestInactiveRegionLeavesTheWalkAlone(t *testing.T) {
 	if got := hostile.AI().CurrentIntention(); got != ai.IntentionMoveTo {
 		t.Fatalf("CurrentIntention() after the region slept = %v, want %v", got, ai.IntentionMoveTo)
 	}
-	if !hostile.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionMoveTo, Location: far}) {
+	if !hostile.AI().Desires().Has(ai.MoveToAction{Location: far}) {
 		t.Fatal("walk desire dropped when the region slept, want it kept")
 	}
 }

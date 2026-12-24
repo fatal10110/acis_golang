@@ -9,7 +9,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
-	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/commons/rnd"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	"github.com/fatal10110/acis_golang/shared/model/skill"
@@ -213,48 +212,13 @@ type CastController interface {
 	Stop()
 }
 
-type intention struct {
-	target attackable.Combatant
-	// object is a summon interact intention's target, a world object that
-	// is no creature.
-	object world.Tracked
-	skill  skill.Ref
-	// loc is a walk's destination, or where a flee started.
-	loc location.Location
-	// route is a route walk's route name.
-	route string
-	// heading is the facing of a standing walk destination (see standing).
-	heading int32
-	// timer is a wander's chain period in seconds, or a social's hold in
-	// milliseconds.
-	timer int32
-	// distance is how far a flee runs from its start.
-	distance int32
-	// itemObjectID is a pick-up's item, or a social's animation id.
-	itemObjectID int32
-	kind         Intention
-	// ctrl is a summon cast's CTRL (forced-use) modifier.
-	ctrl bool
-	// shift is a summon command's SHIFT (hold) modifier: the summon does not
-	// walk to the target.
-	shift bool
-	// standing marks a walk's destination as a creature's position or spawn
-	// point, faced at heading (Desire.Standing).
-	standing bool
-	// moveToTarget is an attack or cast intention's desire to close in on
-	// its target; every other kind never moves toward one.
-	moveToTarget bool
-	// walking marks a summon pick-up whose walk to its item is under way.
-	walking bool
-}
-
 // pendingIntentions are an Attackable's attack latch and queued next
 // intention. Most actors never set either, so the pair is made on the first
 // set of a non-idle intention and kept for the loop's life; a nil pair reads
 // as both unset.
 type pendingIntentions struct {
-	latched intention
-	next    intention
+	latched Action
+	next    Action
 }
 
 // Attackable drives one hostile NPC's combat and wander intentions.
@@ -300,12 +264,13 @@ type Attackable struct {
 	// with parts builds it on first use, as attack.
 	cast atomic.Pointer[CastController]
 
-	// currentMovesToTarget mirrors current.moveToTarget for the movement
+	// currentMovesToTarget mirrors MovesToTarget(current) for the movement
 	// controller, which reads it while Think holds mu.
 	currentMovesToTarget atomic.Bool
 
-	mu      sync.Mutex
-	current intention
+	mu sync.Mutex
+	// current is the intention the loop acts on, nil for idle.
+	current Action
 	// pending holds the queued next intention and the attack latch (see
 	// pendingIntentions), nil until one is first set.
 	pending *pendingIntentions
@@ -407,7 +372,6 @@ func newAttackable(actor AttackableActor, move AttackableMoveController) *Attack
 	return &Attackable{
 		actor:          actor,
 		move:           move,
-		current:        intention{kind: IntentionIdle},
 		now:            actor.Now,
 		randomWalkRate: defaultRandomWalkRate,
 		roll:           rnd.Get,
@@ -618,12 +582,9 @@ func (a *Attackable) addAttackDesireNoAggro(attacker attackable.Combatant, hate 
 }
 
 func (a *Attackable) queueAttackDesireOnly(attacker attackable.Combatant, hate float64, moveToTarget bool) {
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:         IntentionAttack,
-		FinalTarget:  attacker,
-		Weight:       hate,
-		QueuedAt:     a.now(),
-		MoveToTarget: moveToTarget,
+	a.Desires().AddOrUpdate(Desire{
+		Action: AttackAction{Target: attacker, MoveToTarget: moveToTarget},
+		Weight: hate, QueuedAt: a.now(),
 	})
 }
 
@@ -639,22 +600,21 @@ const defaultRandomWalkRate = 30
 // one whose move controller reports the destination unreachable, drops the
 // request.
 func (a *Attackable) AddMoveToDesire(loc location.Location, weight float64) bool {
-	return a.addMoveToDesire(&Desire{Kind: IntentionMoveTo, Location: loc, Weight: weight})
+	return a.addMoveToDesire(MoveToAction{Location: loc}, weight)
 }
 
 // AddMoveToPositionDesire is AddMoveToDesire to a creature's position or
 // spawn point, facing heading: standing there, facing heading, the actor
 // finishes the walk without moving.
 func (a *Attackable) AddMoveToPositionDesire(loc location.Location, heading int, weight float64) bool {
-	return a.addMoveToDesire(&Desire{Kind: IntentionMoveTo, Location: loc, Standing: true, Heading: heading, Weight: weight})
+	return a.addMoveToDesire(MoveToAction{Location: loc, Standing: true, Heading: heading}, weight)
 }
 
-func (a *Attackable) addMoveToDesire(d *Desire) bool {
-	if a.actor.MovementDisabled() || !a.move.CanMoveTo(d.Location) {
+func (a *Attackable) addMoveToDesire(walk MoveToAction, weight float64) bool {
+	if a.actor.MovementDisabled() || !a.move.CanMoveTo(walk.Location) {
 		return false
 	}
-	d.QueuedAt = a.now()
-	a.Desires().AddOrUpdate(d)
+	a.Desires().AddOrUpdate(Desire{Action: walk, Weight: weight, QueuedAt: a.now()})
 	return true
 }
 
@@ -664,12 +624,7 @@ func (a *Attackable) AddFollowDesire(target attackable.Combatant, weight float64
 	if target == nil {
 		return
 	}
-	a.Desires().AddOrUpdate(&Desire{
-		Kind:        IntentionFollow,
-		FinalTarget: target,
-		Weight:      weight,
-		QueuedAt:    a.now(),
-	})
+	a.Desires().AddOrUpdate(Desire{Action: FollowAction{Target: target}, Weight: weight, QueuedAt: a.now()})
 }
 
 // thinkIdle aborts every action, goes idle and opens the no-desire point.
@@ -687,18 +642,18 @@ func (a *Attackable) idleStep(toIdle bool) {
 	}
 	a.actor.ForceWalkStance()
 	if toIdle {
-		a.setCurrent(intention{kind: IntentionIdle})
+		a.setCurrent(nil)
 	}
 	a.atHookPoint(HookNoDesire)
 }
 
-func (a *Attackable) thinkFollow() error {
+func (a *Attackable) thinkFollow(follow FollowAction) error {
 	if a.passStep%2 == 0 {
 		return nil
 	}
-	if a.actor.ThinkFollow(a.current.target, a.lastKind == IntentionFollow) {
-		a.desires.Load().Remove(IntentionFollow, a.current.target)
-		a.setCurrent(intention{kind: IntentionIdle})
+	if a.actor.ThinkFollow(follow.Target, a.lastKind == IntentionFollow) {
+		a.desires.Load().Remove(IntentionFollow, follow.Target)
+		a.setCurrent(nil)
 	}
 	return nil
 }
@@ -809,7 +764,7 @@ func (a *Attackable) reduceAllAggroHateLocked(amount float64) {
 func (a *Attackable) CurrentIntention() Intention {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.current.kind
+	return kindOf(a.current)
 }
 
 // CurrentIntentionMovesToTarget reports whether the current intention may
@@ -819,10 +774,10 @@ func (a *Attackable) CurrentIntentionMovesToTarget() bool {
 	return a.currentMovesToTarget.Load()
 }
 
-// setCurrent replaces the current intention. Callers hold mu.
-func (a *Attackable) setCurrent(next intention) {
+// setCurrent replaces the current intention, nil for idle. Callers hold mu.
+func (a *Attackable) setCurrent(next Action) {
 	a.current = next
-	a.currentMovesToTarget.Store(next.moveToTarget)
+	a.currentMovesToTarget.Store(MovesToTarget(next))
 }
 
 // TopDesireTarget is the final target of the desire desire selection last
@@ -849,10 +804,10 @@ func (a *Attackable) NextIntention() (Intention, attackable.Combatant, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	next := a.nextIntention()
-	if next.kind == IntentionIdle {
+	if next == nil {
 		return IntentionIdle, nil, false
 	}
-	return next.kind, next.target, true
+	return next.Kind(), finalTarget(next), true
 }
 
 // thinkMode selects which entry point a think pass serves.
@@ -941,7 +896,7 @@ func (a *Attackable) CleanupForSpawn() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.desires.Load().Clear()
-	a.setLatched(intention{})
+	a.setLatched(nil)
 	a.leaveRoute()
 	a.topDesireTarget = nil
 	a.socialHold = time.Time{}
@@ -963,10 +918,10 @@ func (a *Attackable) think(mode thinkMode) error {
 	}
 	// Only an actor idle when the pass starts repeats its idle step on a
 	// continue pass; one this pass drops to idle takes no step.
-	idleAtStart := a.current.kind == IntentionIdle
+	idleAtStart := a.current == nil
 	// The first-cycle promotion gate is decided before the see-creature
 	// point: an attack desire queued there does not open it.
-	instantRun := a.lifeTime.Load() == 0 && a.desires.Load().hasKind(IntentionAttack)
+	instantRun := a.lifeTime.Load() == 0 && a.desires.Load().HasKind(IntentionAttack)
 	if updateTick {
 		a.atHookPoint(HookSeeCreature)
 	}
@@ -990,7 +945,7 @@ func (a *Attackable) think(mode thinkMode) error {
 	// busy is whether the actor is doing something as desire selection
 	// starts. Selection never idles an intention whose desire left the
 	// queue: only the empty-queue idle and a promotion change it.
-	busy := a.current.kind != IntentionIdle
+	busy := a.current != nil
 	notCasting := !a.castingNow()
 	// canSelect is the first-cycle gate on every selection pass, on an event
 	// as on the periodic cycle: nothing is taken up before the first cycle
@@ -1079,21 +1034,14 @@ func (a *Attackable) think(mode thinkMode) error {
 // current with its own desire still queued. Neither holds the periodic
 // cycle's idle or a continue pass.
 //
-// The flee's own desire is the one it was taken up from: same target, start
-// and distance. A later flee from the same target, queued once the first
-// one's desire is gone, starts elsewhere and does not hold the selection, so
-// it can be taken up.
+// A later flee from the same target, queued once the current one's desire is
+// gone, does not hold the selection, so it can be taken up.
 func (a *Attackable) selectionHeld() bool {
 	if a.now().Before(a.socialHold) {
 		return true
 	}
-	if a.current.kind != IntentionFlee {
-		return false
-	}
-	return a.desires.Load().anyMatch(func(d *Desire) bool {
-		return d.Kind == IntentionFlee && sameCombatant(d.FinalTarget, a.current.target) &&
-			d.Location == a.current.loc && d.Distance == int(a.current.distance)
-	})
+	flee, ok := a.current.(FleeAction)
+	return ok && a.desires.Load().HoldsFlee(flee)
 }
 
 // idleAfterFinishedAttack is the finished attack's think on an in-control
@@ -1102,7 +1050,7 @@ func (a *Attackable) selectionHeld() bool {
 // wasIdle reports that the actor was idle when the pass started or that the
 // selection's empty-queue idle idled it.
 func (a *Attackable) idleAfterFinishedAttack(mode thinkMode, wasIdle bool) {
-	if mode == thinkAttackFinished && wasIdle && a.current.kind == IntentionIdle {
+	if mode == thinkAttackFinished && wasIdle && a.current == nil {
 		a.thinkIdle()
 	}
 }
@@ -1118,23 +1066,23 @@ func (a *Attackable) idleAfterFinishedAttack(mode thinkMode, wasIdle bool) {
 // An intention this pass dropped to idle takes no step. The continue pass
 // has no wander step.
 func (a *Attackable) continueCurrent(wasIdle bool) error {
-	switch a.current.kind {
-	case IntentionIdle:
+	switch cur := a.current.(type) {
+	case nil:
 		if wasIdle {
 			a.thinkIdle()
 		}
-	case IntentionAttack:
-		return a.thinkAttack()
-	case IntentionCast:
-		return a.thinkCast()
-	case IntentionFollow:
-		return a.thinkFollow()
-	case IntentionMoveTo:
-		a.thinkMoveTo()
-	case IntentionMoveRoute:
-		a.thinkMoveRoute()
-	case IntentionPickUp:
-		a.thinkPickUp()
+	case AttackAction:
+		return a.thinkAttack(cur)
+	case CastAction:
+		return a.thinkCast(cur)
+	case FollowAction:
+		return a.thinkFollow(cur)
+	case MoveToAction:
+		a.thinkMoveTo(cur)
+	case MoveRouteAction:
+		a.thinkMoveRoute(cur)
+	case PickUpAction:
+		a.thinkPickUp(cur)
 	}
 	return nil
 }
@@ -1150,56 +1098,56 @@ func (a *Attackable) promoteAndStep(mode thinkMode, canSelect bool) error {
 	if !promoted && mode != thinkAttackFinished {
 		return nil
 	}
-	switch a.current.kind {
-	case IntentionAttack:
+	switch cur := a.current.(type) {
+	case AttackAction:
 		a.lastDesire = IntentionAttack
-		return a.thinkAttack()
-	case IntentionCast:
+		return a.thinkAttack(cur)
+	case CastAction:
 		a.lastDesire = IntentionCast
-		return a.thinkCast()
-	case IntentionFollow:
+		return a.thinkCast(cur)
+	case FollowAction:
 		a.lastDesire = IntentionFollow
-		return a.thinkFollow()
-	case IntentionNothing:
+		return a.thinkFollow(cur)
+	case NothingAction:
 		// Doing nothing has no step: the actor keeps still while the
 		// desire outweighs the rest.
 		a.lastDesire = IntentionNothing
-	case IntentionFlee:
+	case FleeAction:
 		// A flee steps once, on the pass that promotes it; while its
 		// desire stays queued, the selection holds.
 		if !promoted {
 			return nil
 		}
-		a.thinkFlee()
+		a.thinkFlee(cur)
 		a.lastDesire = IntentionFlee
-	case IntentionSocial:
+	case SocialAction:
 		if !promoted {
 			return nil
 		}
-		a.thinkSocial()
+		a.thinkSocial(cur)
 		a.lastDesire = IntentionSocial
-	case IntentionWander:
+	case WanderAction:
 		// A wander steps only on the pass that promotes it; while it
 		// stays current, its chain fires on its own.
 		if !promoted || !a.currentQueued() {
 			return nil
 		}
-		a.thinkWander()
+		a.thinkWander(cur)
 		a.lastDesire = IntentionWander
-	case IntentionMoveTo:
+	case MoveToAction:
 		if !a.currentQueued() {
 			return nil
 		}
-		a.thinkMoveTo()
+		a.thinkMoveTo(cur)
 		a.lastDesire = IntentionMoveTo
-	case IntentionMoveRoute:
+	case MoveRouteAction:
 		if !promoted {
 			return nil
 		}
-		a.thinkMoveRoute()
+		a.thinkMoveRoute(cur)
 		a.lastDesire = IntentionMoveRoute
-	case IntentionPickUp:
-		a.thinkPickUp()
+	case PickUpAction:
+		a.thinkPickUp(cur)
 		a.lastDesire = IntentionPickUp
 	}
 	return nil
@@ -1210,7 +1158,7 @@ func (a *Attackable) promoteAndStep(mode thinkMode, canSelect bool) error {
 // queued desire, so one an arrival finished waits, still current, for the
 // idle or the next promotion instead of setting off again.
 func (a *Attackable) currentQueued() bool {
-	return a.desires.Load().Has(&Desire{Kind: a.current.kind, Location: a.current.loc})
+	return a.desires.Load().Has(a.current)
 }
 
 // idleOnEmptyQueue runs the event-driven empty-queue idle: once the first
@@ -1219,7 +1167,7 @@ func (a *Attackable) currentQueued() bool {
 // caller skips it while the actor is out of control. It reports whether it
 // did; the idle then takes no further step this pass.
 func (a *Attackable) idleOnEmptyQueue() bool {
-	if a.lifeTime.Load() == 0 || a.current.kind == IntentionIdle || a.hasLatch() || a.castingNow() {
+	if a.lifeTime.Load() == 0 || a.current == nil || a.hasLatch() || a.castingNow() {
 		return false
 	}
 	if _, ok := a.desires.Load().Peek(); ok {
@@ -1237,37 +1185,36 @@ func (a *Attackable) inHitAnimation() bool {
 
 // hasLatch reports whether a latched attack waits for the next pass.
 func (a *Attackable) hasLatch() bool {
-	return a.pending != nil && a.pending.latched.kind != IntentionIdle
+	return a.pending != nil && a.pending.latched != nil
 }
 
-// nextIntention returns the queued next intention, kind IntentionIdle for
-// none.
-func (a *Attackable) nextIntention() intention {
+// nextIntention returns the queued next intention, nil for none.
+func (a *Attackable) nextIntention() Action {
 	if a.pending == nil {
-		return intention{}
+		return nil
 	}
 	return a.pending.next
 }
 
-// setLatched sets the attack latch; an idle i clears it.
-func (a *Attackable) setLatched(i intention) {
-	if p := a.pendingFor(i); p != nil {
-		p.latched = i
+// setLatched sets the attack latch; nil clears it.
+func (a *Attackable) setLatched(next Action) {
+	if p := a.pendingFor(next); p != nil {
+		p.latched = next
 	}
 }
 
-// setNext sets the queued next intention; an idle i clears it.
-func (a *Attackable) setNext(i intention) {
-	if p := a.pendingFor(i); p != nil {
-		p.next = i
+// setNext sets the queued next intention; nil clears it.
+func (a *Attackable) setNext(next Action) {
+	if p := a.pendingFor(next); p != nil {
+		p.next = next
 	}
 }
 
-// pendingFor returns the pending pair a set of i writes to, making it for a
-// non-idle i; nil when the pair is unmade and i is idle, so the set changes
-// nothing.
-func (a *Attackable) pendingFor(i intention) *pendingIntentions {
-	if a.pending == nil && i.kind != IntentionIdle {
+// pendingFor returns the pending pair a set of next writes to, making it for
+// a non-nil next; nil when the pair is unmade and next is nil, so the set
+// changes nothing.
+func (a *Attackable) pendingFor(next Action) *pendingIntentions {
+	if a.pending == nil && next != nil {
 		a.pending = &pendingIntentions{}
 	}
 	return a.pending
@@ -1292,70 +1239,36 @@ func (a *Attackable) promoteNext() bool {
 	if !ok {
 		return false
 	}
-	if a.current.kind == IntentionWander && next.kind == IntentionWander {
+	kind := next.Kind()
+	if kindOf(a.current) == IntentionWander && kind == IntentionWander {
 		return false
 	}
-	if next.kind != IntentionMoveRoute {
+	if kind != IntentionMoveRoute {
 		a.leaveRoute()
 	}
-	if next.kind == IntentionAttack && (a.lastDesire == IntentionIdle || a.lastDesire == IntentionWander) {
+	if kind == IntentionAttack && (a.lastDesire == IntentionIdle || a.lastDesire == IntentionWander) {
 		a.setLatched(next)
 	} else {
-		a.setLatched(intention{})
+		a.setLatched(nil)
 	}
-	if !a.current.same(next) {
+	if !continues(a.current, next) {
 		a.move.CancelFollow()
-		a.setNext(intention{})
+		a.setNext(nil)
 	}
-	a.lastKind = a.current.kind
+	a.lastKind = kindOf(a.current)
 	a.setCurrent(next)
-	a.topDesireTarget = next.target
+	a.topDesireTarget = finalTarget(next)
 	return true
 }
 
-// same reports whether o is the same intention as i: same kind, aimed at
-// the same target with the same skill, or walking to the same location or
-// route.
-func (i intention) same(o intention) bool {
-	return i.kind == o.kind && sameCombatant(i.target, o.target) && i.skill == o.skill && i.loc == o.loc && i.itemObjectID == o.itemObjectID && i.route == o.route
-}
-
 // nextToDo returns the latched attack when one is set, else the heaviest
-// queued desire as an intention. ok is false when there is neither or the
-// heaviest desire's kind is not promotable.
-func (a *Attackable) nextToDo() (next intention, ok bool) {
+// queued desire's action. ok is false when there is neither.
+func (a *Attackable) nextToDo() (next Action, ok bool) {
 	if a.hasLatch() {
 		return a.pending.latched, true
 	}
 	desire, ok := a.desires.Load().Peek()
-	if !ok {
-		return intention{}, false
-	}
-	switch desire.Kind {
-	case IntentionAttack:
-		next = intention{kind: IntentionAttack, target: desire.FinalTarget, moveToTarget: desire.MoveToTarget}
-	case IntentionCast:
-		next = intention{kind: IntentionCast, target: desire.FinalTarget, skill: desire.Skill, moveToTarget: desire.MoveToTarget}
-	case IntentionFollow:
-		next = intention{kind: IntentionFollow, target: desire.FinalTarget}
-	case IntentionWander:
-		next = intention{kind: IntentionWander, timer: int32(desire.Timer)}
-	case IntentionNothing:
-		next = intention{kind: IntentionNothing, timer: int32(desire.Timer)}
-	case IntentionFlee:
-		next = intention{kind: IntentionFlee, target: desire.FinalTarget, loc: desire.Location, distance: int32(desire.Distance)}
-	case IntentionSocial:
-		next = intention{kind: IntentionSocial, itemObjectID: desire.ItemObjectID, timer: int32(desire.Timer)}
-	case IntentionPickUp:
-		next = intention{kind: IntentionPickUp, itemObjectID: desire.ItemObjectID}
-	case IntentionMoveTo:
-		next = intention{kind: IntentionMoveTo, loc: desire.Location, standing: desire.Standing, heading: int32(desire.Heading)}
-	case IntentionMoveRoute:
-		next = intention{kind: IntentionMoveRoute, route: desire.RouteName}
-	default:
-		return intention{}, false
-	}
-	return next, true
+	return desire.Action, ok
 }
 
 // Tick advances the AI clock. Every third step it marks the cycle's hate
@@ -1389,7 +1302,7 @@ func (a *Attackable) cycleDecayLocked() {
 	a.desires.Load().DecreaseWeightByType(IntentionAttack, attackHateDecay)
 	a.desires.Load().DecreaseWeightByType(IntentionCast, castDesireDecay)
 	a.desires.Load().DecreaseWeightByType(IntentionNothing, nothingDesireDecay)
-	if a.current.kind == IntentionAttack || a.current.kind == IntentionCast {
+	if kind := kindOf(a.current); kind == IntentionAttack || kind == IntentionCast {
 		a.actor.ForceRunStance()
 	}
 }
@@ -1500,29 +1413,32 @@ func (a *Attackable) sweepStaleThreats(seq uint64) {
 // target: a pick-up names its item by object id only, so the unknown-object
 // prune never drops one, and one whose item is gone stays queued.
 func (a *Attackable) pruneDesires(outOfControl bool) {
-	a.desires.Load().RemoveIf(func(d *Desire) bool {
-		if d.Kind != IntentionCast {
+	a.desires.Load().RemoveIf(func(d Desire) bool {
+		cast, ok := d.Action.(CastAction)
+		if !ok {
 			return false
 		}
 		if d.Weight <= 0 {
 			return true
 		}
-		cast := a.CastController()
-		return cast != nil && !cast.MeetsHPMPDisabled(d.FinalTarget, d.Skill)
+		control := a.CastController()
+		return control != nil && !control.MeetsHPMPDisabled(cast.Target, cast.Skill)
 	})
-	a.desires.Load().RemoveIf(func(d *Desire) bool {
-		return d.FinalTarget != nil && (!a.actor.Knows(d.FinalTarget) || d.FinalTarget.AlikeDead())
+	a.desires.Load().RemoveIf(func(d Desire) bool {
+		target := d.FinalTarget()
+		return target != nil && (!a.actor.Knows(target) || target.AlikeDead())
 	})
 	if outOfControl {
 		return
 	}
 	ox, oy, oz := a.actor.Position()
 	origin := location.Location{X: ox, Y: oy, Z: oz}
-	a.desires.Load().RemoveIf(func(d *Desire) bool {
-		if d.Kind != IntentionAttack || d.FinalTarget == nil {
+	a.desires.Load().RemoveIf(func(d Desire) bool {
+		attack, ok := d.Action.(AttackAction)
+		if !ok || attack.Target == nil {
 			return false
 		}
-		tx, ty, tz := d.FinalTarget.Position()
+		tx, ty, tz := attack.Target.Position()
 		return origin.Distance3D(location.Location{X: tx, Y: ty, Z: tz}) > attackDesireRange
 	})
 }
@@ -1533,12 +1449,12 @@ func (a *Attackable) pruneDesires(outOfControl bool) {
 // target the actor still knows is not lost: the follow and attack gates
 // refuse it. The return is any movement error from a synchronous call this
 // step made.
-func (a *Attackable) thinkAttack() error {
+func (a *Attackable) thinkAttack(cur AttackAction) error {
 	if a.actor.DenyAIAction() {
 		return nil
 	}
 
-	target := a.current.target
+	target := cur.Target
 	if a.targetLost(target, "") {
 		return nil
 	}
@@ -1573,7 +1489,7 @@ func (a *Attackable) thinkAttack() error {
 // warrant it, then the final cast attempt. It mirrors thinkAttack's shape
 // for skill casts instead of physical attacks; a lost target ends the step
 // with nothing changed, as there.
-func (a *Attackable) thinkCast() error {
+func (a *Attackable) thinkCast(cur CastAction) error {
 	cast := a.CastController()
 	if a.actor.DenyAIAction() || cast == nil {
 		return nil
@@ -1582,8 +1498,7 @@ func (a *Attackable) thinkCast() error {
 		return nil
 	}
 
-	target := a.current.target
-	ref := a.current.skill
+	target, ref := cur.Target, cur.Skill
 	if a.targetLost(target, cast.SkillType(ref)) {
 		return nil
 	}
@@ -1624,8 +1539,8 @@ func (a *Attackable) thinkCast() error {
 // teleport however many path-finding moves failed before. Standing on a
 // bare point already still walks there: a zero-length move that arrives on
 // the next move tick.
-func (a *Attackable) thinkMoveTo() {
-	if a.current.standing && a.standsOn(a.current.loc, int(a.current.heading)) {
+func (a *Attackable) thinkMoveTo(walk MoveToAction) {
+	if walk.Standing && a.standsOn(walk.Location, walk.Heading) {
 		a.atHookPoint(HookMoveFinished)
 		a.clearCurrentDesire()
 		return
@@ -1636,7 +1551,7 @@ func (a *Attackable) thinkMoveTo() {
 	if a.actor.MovementDisabled() {
 		return
 	}
-	_, err := a.move.MoveToLocation(a.current.loc)
+	_, err := a.move.MoveToLocation(walk.Location)
 	move.TraceError(a.log, a.actor.ObjectID(), "move to", err)
 }
 
@@ -1660,7 +1575,7 @@ func (a *Attackable) standsOn(loc location.Location, heading int) bool {
 func (a *Attackable) Arrived() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	switch a.current.kind {
+	switch kindOf(a.current) {
 	case IntentionFollow:
 		return
 	case IntentionMoveTo, IntentionFlee:
@@ -1683,61 +1598,57 @@ func (a *Attackable) ArrivedBlocked() {
 }
 
 func (a *Attackable) clearArrivalDesire() {
-	switch a.current.kind {
+	switch kindOf(a.current) {
 	case IntentionMoveTo, IntentionFlee, IntentionWander:
 		a.clearCurrentDesire()
 	}
 }
 
 func (a *Attackable) clearCurrentDesire() {
-	probe := &Desire{Kind: a.current.kind, Location: a.current.loc, FinalTarget: a.current.target, Skill: a.current.skill, ItemObjectID: a.current.itemObjectID, RouteName: a.current.route}
-	a.desires.Load().RemoveIf(func(d *Desire) bool { return d.Equal(probe) })
+	a.desires.Load().RemoveRequest(a.current)
 }
 
 // thinkFlee is the flee step: the actor runs, in run stance, its distance
 // straight away from where the target stands now. It does not move when it
 // cannot, flees from itself, has a distance under 10, or already stands its
 // distance or more from where the flee was queued.
-func (a *Attackable) thinkFlee() {
+func (a *Attackable) thinkFlee(flee FleeAction) {
 	if a.actor.MovementDisabled() {
 		return
 	}
-	target, distance := a.current.target, a.current.distance
+	target, distance := flee.Target, flee.Distance
 	if target == nil || target.ObjectID() == a.actor.ObjectID() || distance < 10 {
 		return
 	}
 	ox, oy, oz := a.actor.Position()
 	from := location.Location{X: ox, Y: oy, Z: oz}
-	if from.Distance2D(a.current.loc) >= float64(distance) {
+	if from.Distance2D(flee.Start) >= float64(distance) {
 		return
 	}
 	a.actor.ForceRunStance()
 	tx, ty, _ := target.Position()
-	_, err := a.move.MoveToLocation(from.FleeFrom(tx, ty, int(distance)))
+	_, err := a.move.MoveToLocation(from.FleeFrom(tx, ty, distance))
 	move.TraceError(a.log, a.actor.ObjectID(), "flee", err)
 }
 
 // thinkSocial is the social step: the desire leaves the queue, and an actor
 // still in control stops, plays the animation and holds desire selection for
 // the social's timer.
-func (a *Attackable) thinkSocial() {
+func (a *Attackable) thinkSocial(social SocialAction) {
 	a.clearCurrentDesire()
 	if a.actor.DenyAIAction() {
 		return
 	}
-	a.socialHold = a.now().Add(time.Duration(a.current.timer) * time.Millisecond)
+	a.socialHold = a.now().Add(time.Duration(social.HoldMillis) * time.Millisecond)
 	a.move.Stop()
-	a.actor.SocialAction(int(a.current.itemObjectID))
+	a.actor.SocialAction(int(social.ID))
 }
 
 // thinkWander is the wander step: the promotion of a WANDER desire and
 // each chain firing that rolled a miss. The first step after a desire of
 // another kind ends any running chain and walks at once; a later one
 // starts the chain, which waits the wander timer before its first roll.
-func (a *Attackable) thinkWander() {
-	if a.current.kind != IntentionWander {
-		return
-	}
+func (a *Attackable) thinkWander(wander WanderAction) {
 	a.actor.ForceWalkStance()
 	if a.actor.IsMoving() {
 		return
@@ -1747,19 +1658,19 @@ func (a *Attackable) thinkWander() {
 		a.doWanderMove()
 		return
 	}
-	a.scheduleWander()
+	a.scheduleWander(wander)
 }
 
 // scheduleWander arms the wander chain's next firing one wander timer from
 // now. A chain already pending is kept, so an actor runs one chain at most:
 // its firing comes first and would cancel the newer one anyway.
-func (a *Attackable) scheduleWander() {
+func (a *Attackable) scheduleWander(wander WanderAction) {
 	if a.wanderTask != nil {
 		return
 	}
 	a.wanderSeq++
 	seq := a.wanderSeq
-	a.wanderTask = a.actor.After(a.wanderDelay(), func() { a.fireWander(seq) })
+	a.wanderTask = a.actor.After(wanderDelay(wander), func() { a.fireWander(seq) })
 }
 
 // stopWanderChain cancels the wander chain's pending firing, if any.
@@ -1791,20 +1702,23 @@ func (a *Attackable) fireWander(seq uint64) {
 		return
 	}
 	if a.randomWalkRate > 0 && a.roll != nil && a.roll(100) < a.randomWalkRate {
-		if !a.actor.IsMoving() && a.current.kind == IntentionWander {
+		if !a.actor.IsMoving() && kindOf(a.current) == IntentionWander {
 			a.doWanderMove()
 		}
 		return
 	}
-	a.thinkWander()
+	if wander, ok := a.current.(WanderAction); ok {
+		a.thinkWander(wander)
+	}
 }
 
-func (a *Attackable) wanderDelay() time.Duration {
-	timer := a.current.timer
-	if timer <= 0 {
-		timer = defaultWanderTimer
+// wanderDelay is the time from one step of wander's chain to the next.
+func wanderDelay(wander WanderAction) time.Duration {
+	period := wander.PeriodSeconds
+	if period <= 0 {
+		period = defaultWanderTimer
 	}
-	return time.Duration(timer) * time.Second
+	return time.Duration(period) * time.Second
 }
 
 func (a *Attackable) doWanderMove() {

@@ -114,7 +114,7 @@ func ind5eHold(h *npc.Hostile, amount, scale float64) float64 {
 func ind5eWantHold(t *testing.T, w *ind1World, when string, h *npc.Hostile, want float64) {
 	t.Helper()
 	d, ok := desire(h, actorai.IntentionAttack)
-	if !ok || d.FinalTarget == nil || d.FinalTarget.ObjectID() != w.player.ObjectID() || d.Weight != want || d.MoveToTarget {
+	if !ok || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != w.player.ObjectID() || d.Weight != want || actorai.MovesToTarget(d.Action) {
 		t.Fatalf("%s: attack desire = %+v (%v), want weight %v on the character, holding its ground", when, d, ok, want)
 	}
 }

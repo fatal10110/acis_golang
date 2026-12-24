@@ -51,7 +51,7 @@ func TestNPCPickUpWaitsOutClaimedItem(t *testing.T) {
 	if _, ok := w.srv.State.Object(potion.ObjectID()); !ok {
 		t.Fatal("the claimed item left the world")
 	}
-	if !h.AI().Desires().Has(&actorai.Desire{Kind: actorai.IntentionPickUp, ItemObjectID: potion.ObjectID()}) {
+	if !h.AI().Desires().Has(actorai.PickUpAction{ItemObjectID: potion.ObjectID()}) {
 		t.Fatal("the pick-up desire of a claimed item left the queue")
 	}
 
@@ -129,7 +129,7 @@ func TestFolkPickUpOfGoneItem(t *testing.T) {
 	if len(framesOf(frames, serverpackets.OpcodeMoveToLocation, f.ObjectID())) != 0 {
 		t.Fatal("the NPC walked toward a gone item")
 	}
-	if !f.Desires().Has(&actorai.Desire{Kind: actorai.IntentionPickUp, ItemObjectID: potion.ObjectID()}) {
+	if !f.Desires().Has(actorai.PickUpAction{ItemObjectID: potion.ObjectID()}) {
 		t.Fatal("the pick-up desire of a gone item left the queue")
 	}
 }
@@ -160,7 +160,7 @@ func TestFolkPickUpGates(t *testing.T) {
 	if got := w.log.take(); len(got) != 0 {
 		t.Fatalf("an NPC out of reach told %q", got)
 	}
-	if !f.Desires().Has(&actorai.Desire{Kind: actorai.IntentionPickUp, ItemObjectID: potion.ObjectID()}) {
+	if !f.Desires().Has(actorai.PickUpAction{ItemObjectID: potion.ObjectID()}) {
 		t.Fatal("the pick-up desire left the queue")
 	}
 

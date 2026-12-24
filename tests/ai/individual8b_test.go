@@ -816,14 +816,14 @@ func TestWarriorPetForPCBuffsFeedsAndFollows(t *testing.T) {
 
 	w.ticks(t, 2)
 	move := ind8Desires(pet, actorai.IntentionMoveTo)
-	if want := (location.Location{X: w.at.X + 150, Y: w.at.Y, Z: w.at.Z}); len(move) != 1 || move[0].Location != want || move[0].Weight != 10000 {
+	if want := (location.Location{X: w.at.X + 150, Y: w.at.Y, Z: w.at.Z}); len(move) != 1 || move[0].Action.(actorai.MoveToAction).Location != want || move[0].Weight != 10000 {
 		t.Fatalf("idle move desires = %+v, want one to %+v with weight 10000", move, want)
 	}
 
 	w.draws.set(0)
 	w.srv.Advance(t, 5*time.Second)
 	casts := ind8Desires(pet, actorai.IntentionCast)
-	if len(casts) != 1 || casts[0].Skill != (modelskill.Ref{ID: ind8PetBuff1, Level: 1}) || casts[0].FinalTarget.ObjectID() != owner || casts[0].Weight != 1000000 {
+	if len(casts) != 1 || casts[0].Action.(actorai.CastAction).Skill != (modelskill.Ref{ID: ind8PetBuff1, Level: 1}) || casts[0].FinalTarget().ObjectID() != owner || casts[0].Weight != 1000000 {
 		t.Fatalf("cast desires 5 s on = %+v, want the first buff at the owner with weight 1000000", casts)
 	}
 
@@ -836,7 +836,7 @@ func TestWarriorPetForPCBuffsFeedsAndFollows(t *testing.T) {
 		t.Fatalf("beast lines as it ate = %q, want the 2029 line", got)
 	}
 	social := ind8Desires(pet, actorai.IntentionSocial)
-	if len(social) != 1 || social[0].ItemObjectID != 1 || social[0].Timer != ind8PetTakeSocial*1000/30 || social[0].Weight != 200 {
+	if len(social) != 1 || social[0].Action.(actorai.SocialAction).ID != 1 || social[0].Action.(actorai.SocialAction).HoldMillis != ind8PetTakeSocial*1000/30 || social[0].Weight != 200 {
 		t.Fatalf("social desires as it ate = %+v, want action 1 for %d ms with weight 200", social, ind8PetTakeSocial*1000/30)
 	}
 	w.srv.Advance(t, time.Minute)
@@ -851,7 +851,7 @@ func TestWarriorPetForPCBuffsFeedsAndFollows(t *testing.T) {
 	onHim, _ := w.tame(t, master, ind8CougarID, 0, 0)
 	w.ticks(t, 2)
 	move = ind8Desires(onHim, actorai.IntentionMoveTo)
-	if want := (location.Location{X: 0, Y: 0, Z: w.at.Z}); len(move) != 1 || move[0].Location != want {
+	if want := (location.Location{X: 0, Y: 0, Z: w.at.Z}); len(move) != 1 || move[0].Action.(actorai.MoveToAction).Location != want {
 		t.Fatalf("idle move desires of a beast on its owner = %+v, want one to %+v", move, want)
 	}
 	far, _ := w.tame(t, master, ind8CougarID, 0, 2100)
@@ -886,7 +886,7 @@ func TestWarriorPetForPCGuardsItsClan(t *testing.T) {
 	w.draws.set(0, 32, 33)
 	w.hit(t, mate, 10)
 	casts := ind8Desires(pet, actorai.IntentionCast)
-	if len(casts) != 1 || casts[0].Skill.ID != ind8PetDebuff1 || casts[0].FinalTarget.ObjectID() != mate.ObjectID() || casts[0].Weight != 1000000 {
+	if len(casts) != 1 || casts[0].Action.(actorai.CastAction).Skill.ID != ind8PetDebuff1 || casts[0].FinalTarget().ObjectID() != mate.ObjectID() || casts[0].Weight != 1000000 {
 		t.Fatalf("cast desires after the mate's hit = %+v, want the first debuff at the mate", casts)
 	}
 
@@ -895,7 +895,7 @@ func TestWarriorPetForPCGuardsItsClan(t *testing.T) {
 	w.draws.set(99, 99, 99, 19)
 	w.hit(t, mate, 10)
 	casts = ind8Desires(pet, actorai.IntentionCast)
-	if len(casts) != 2 || casts[1].Skill.ID != ind8PetHeal || casts[1].FinalTarget.ObjectID() != owner {
+	if len(casts) != 2 || casts[1].Action.(actorai.CastAction).Skill.ID != ind8PetHeal || casts[1].FinalTarget().ObjectID() != owner {
 		t.Fatalf("cast desires with the owner below half = %+v, want the heal at the owner added", casts)
 	}
 }
@@ -918,7 +918,7 @@ func (w *ind8World) hold(t *testing.T, id modelskill.ID) {
 func ind8Casts(h *npc.Hostile) []string {
 	var out []string
 	for _, d := range ind8Desires(h, actorai.IntentionCast) {
-		out = append(out, fmt.Sprintf("%d>%d", d.Skill.ID, d.FinalTarget.ObjectID()))
+		out = append(out, fmt.Sprintf("%d>%d", d.Action.(actorai.CastAction).Skill.ID, d.FinalTarget().ObjectID()))
 	}
 	slices.Sort(out)
 	return out

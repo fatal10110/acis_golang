@@ -82,8 +82,8 @@ func attackDesireWeights(t *testing.T, monster *npc.Hostile) map[int32]float64 {
 	out := map[int32]float64{}
 	onQueue(t, monster.Queue(), func() {
 		for _, d := range monster.AI().Desires().Snapshot() {
-			if d.Kind == ai.IntentionAttack && d.FinalTarget != nil {
-				out[d.FinalTarget.ObjectID()] = d.Weight
+			if d.Kind() == ai.IntentionAttack && d.FinalTarget() != nil {
+				out[d.FinalTarget().ObjectID()] = d.Weight
 			}
 		}
 	})
@@ -108,8 +108,8 @@ func TestRandomizeHateRebuildsEveryAttackDesireFromTheHateList(t *testing.T) {
 		monster.AddDamageHate(forgotten, 5, 0)
 		// Stale desires: one at a weight the hate no longer matches, one
 		// aimed at nothing on the hate list.
-		monster.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: hated, Weight: 7})
-		monster.AI().Desires().AddOrUpdate(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: monster, Weight: 9999})
+		monster.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.AttackAction{Target: hated}, Weight: 7})
+		monster.AI().Desires().AddOrUpdate(ai.Desire{Action: ai.AttackAction{Target: monster}, Weight: 9999})
 	})
 
 	if got := randomizeHate(t, monster); got != bystander.ObjectID() {
@@ -125,9 +125,9 @@ func TestRandomizeHateRebuildsEveryAttackDesireFromTheHateList(t *testing.T) {
 			t.Fatalf("attack desire of %d = %v (queued %v), want weight %v; all %v", id, w, ok, weight, got)
 		}
 	}
-	var top *ai.Desire
+	var top ai.Desire
 	onQueue(t, monster.Queue(), func() { top, _ = monster.AI().Desires().Peek() })
-	if top == nil || top.FinalTarget.ObjectID() != bystander.ObjectID() {
+	if top.FinalTarget() == nil || top.FinalTarget().ObjectID() != bystander.ObjectID() {
 		t.Fatalf("heaviest queued desire = %+v, want the attack on the bystander", top)
 	}
 }

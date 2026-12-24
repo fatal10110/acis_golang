@@ -236,7 +236,7 @@ func TestFolkStopHateDropsTheAttack(t *testing.T) {
 	if c, ok := r.f.MostHated(); !ok || c.ObjectID() != r.far.ObjectID() {
 		t.Fatalf("most hated = %v, %v, want the other target", c, ok)
 	}
-	if r.f.cast.desires.Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: r.near}) {
+	if r.f.cast.desires.Has(ai.AttackAction{Target: r.near}) {
 		t.Fatal("attack desire on the stopped target kept")
 	}
 	r.f.StopHate(r.far)

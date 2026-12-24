@@ -169,7 +169,7 @@ func (w *individual6World) setPlayerHP(t *testing.T, share float64) {
 // 1000000.
 func castOn(h *npc.Hostile, id modelskill.ID, target int32) bool {
 	d, ok := castDesireOf(h, id)
-	return ok && d.Weight == 1000000 && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target
+	return ok && d.Weight == 1000000 && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target
 }
 
 // harmlessSkill is a one-target offensive magic of id that deals no damage
@@ -656,7 +656,7 @@ func TestElcrokiGoesHomeWhenLeftAlone(t *testing.T) {
 	if got := [2]int32{h.Scratch().Int(npc.IntAI3), h.Scratch().Int(npc.IntAI4)}; got != [2]int32{0, 0} {
 		t.Fatalf("int slots 3 and 4 = %v, want 0 0", got)
 	}
-	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Location.X != spawnX || d.Location.Y != spawnY {
+	if d, ok := desire(h, actorai.IntentionMoveTo); !ok || d.Weight != 30 || d.Action.(actorai.MoveToAction).Location.X != spawnX || d.Action.(actorai.MoveToAction).Location.Y != spawnY {
 		t.Fatalf("Elcroki move desire = %+v (%v), want weight 30 to %d,%d", d, ok, spawnX, spawnY)
 	}
 }

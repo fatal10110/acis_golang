@@ -78,6 +78,27 @@ type SummonCastController interface {
 	CanCastPlayable(target attackable.Combatant, ref skill.Ref, ctrl bool) bool
 }
 
+// intention is what a summon does, or does next, by its owner's command or on
+// its own: a kind and the parameters that kind needs.
+type intention struct {
+	target attackable.Combatant
+	// object is an interact's target, a world object that is no creature.
+	object world.Tracked
+	skill  skill.Ref
+	// loc is a walk's destination.
+	loc location.Location
+	// itemObjectID is a pick-up's item.
+	itemObjectID int32
+	kind         Intention
+	// ctrl is a cast's CTRL (forced-use) modifier.
+	ctrl bool
+	// shift is a command's SHIFT (hold) modifier: the summon does not walk
+	// to the target.
+	shift bool
+	// walking marks a pick-up whose walk to its item is under way.
+	walking bool
+}
+
 // Summon drives one pet or servitor's owner-directed intentions.
 type Summon struct {
 	actor  SummonActor

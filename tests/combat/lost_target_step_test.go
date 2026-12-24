@@ -36,7 +36,7 @@ func TestAttackStepOnDeadVictimKeepsAttackAndHate(t *testing.T) {
 	if got := hostile.AggroHate(victim); got != hate {
 		t.Fatalf("hate on the dead victim after the step = %v, want %v kept", got, hate)
 	}
-	attack := &ai.Desire{Kind: ai.IntentionAttack, FinalTarget: victim}
+	attack := ai.AttackAction{Target: victim}
 	if !hostile.AI().Desires().Has(attack) {
 		t.Fatal("attack desire on the dead victim dropped by the step")
 	}

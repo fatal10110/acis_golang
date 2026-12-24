@@ -55,7 +55,7 @@ func TestAttackableAIWanderClearsWhenOutsideTerritoryAndNotReturning(t *testing.
 	if got := ai.CurrentIntention(); got != IntentionWander {
 		t.Fatalf("CurrentIntention() = %v, want wander kept current outside territory without return home", got)
 	}
-	if ai.Desires().Has(&Desire{Kind: IntentionWander}) {
+	if ai.Desires().Has(WanderAction{}) {
 		t.Fatal("wander desire still queued after out-of-territory thinkWander, want it dropped")
 	}
 	if got := ai.Desires().Len(); got != 0 {
@@ -302,7 +302,7 @@ func TestAttackableWanderFirstStepAfterOtherDesireCancelsChain(t *testing.T) {
 	brain, owner, _, _ := wanderArrivedThenPromoted(t, time.Unix(1_000, 0))
 	running := owner.pendingTimers()[0]
 
-	brain.Desires().AddOrUpdate(&Desire{Kind: IntentionMoveTo, Location: location.Location{X: 100, Y: 100}, Weight: 1_000})
+	brain.Desires().AddOrUpdate(Desire{Action: MoveToAction{Location: location.Location{X: 100, Y: 100}}, Weight: 1_000})
 	if err := brain.RunAI(); err != nil {
 		t.Fatalf("move-to RunAI() error: %v", err)
 	}
@@ -345,7 +345,7 @@ func TestAttackableWanderBackToPeaceKeepsChain(t *testing.T) {
 	if got := brain.CurrentIntention(); got != IntentionWander {
 		t.Fatalf("CurrentIntention() after back to peace = %v, want %v kept", got, IntentionWander)
 	}
-	if !brain.Desires().Has(&Desire{Kind: IntentionWander}) {
+	if !brain.Desires().Has(WanderAction{}) {
 		t.Fatal("wander desire dropped by back to peace, want it kept")
 	}
 }
@@ -408,7 +408,7 @@ func TestAttackableThinkDuringWanderTakesNoStep(t *testing.T) {
 	walks, stances := owner.wanderCalls, owner.walkStanceCalls
 
 	ai.AddDamageHate(target, 0, 20)
-	ai.Desires().AddOrUpdate(&Desire{Kind: IntentionAttack, FinalTarget: target, Weight: 20})
+	ai.Desires().AddOrUpdate(Desire{Action: AttackAction{Target: target}, Weight: 20})
 	if err := ai.Think(); err != nil {
 		t.Fatalf("Think() error: %v", err)
 	}

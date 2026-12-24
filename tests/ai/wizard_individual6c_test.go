@@ -164,7 +164,7 @@ func TestPartyPrivateWizardFollowsItsLeaderAndOutlivesIt(t *testing.T) {
 	}
 
 	w.ticks(t, 2)
-	if d, ok := desire(private, actorai.IntentionFollow); !ok || d.Weight != 50 || d.FinalTarget == nil || d.FinalTarget.ObjectID() != leader.ObjectID() {
+	if d, ok := desire(private, actorai.IntentionFollow); !ok || d.Weight != 50 || d.FinalTarget() == nil || d.FinalTarget().ObjectID() != leader.ObjectID() {
 		t.Fatalf("private follow desire = %+v (%v), want its leader with weight 50", d, ok)
 	}
 	w.srv.Advance(t, 10*time.Second)
@@ -179,7 +179,7 @@ func TestPartyPrivateWizardFollowsItsLeaderAndOutlivesIt(t *testing.T) {
 	}
 	w.onQueue(t, private, func() { private.AI().Desires().Clear() })
 	w.ticks(t, 2)
-	if d, ok := desire(private, actorai.IntentionWander); !ok || d.Weight != 5 || d.Timer != 5 {
+	if d, ok := desire(private, actorai.IntentionWander); !ok || d.Weight != 5 || d.Action.(actorai.WanderAction).PeriodSeconds != 5 {
 		t.Fatalf("masterless private wander desire = %+v (%v), want timer 5, weight 5", d, ok)
 	}
 	for range 2 {
@@ -631,7 +631,7 @@ func TestPartyLeaderWizardSaintAnswersHits(t *testing.T) {
 // none.
 func i6cAttackWeight(h *npc.Hostile, target int32) float64 {
 	for _, d := range h.AI().Desires().Snapshot() {
-		if d.Kind == actorai.IntentionAttack && d.FinalTarget != nil && d.FinalTarget.ObjectID() == target {
+		if d.Kind() == actorai.IntentionAttack && d.FinalTarget() != nil && d.FinalTarget().ObjectID() == target {
 			return d.Weight
 		}
 	}

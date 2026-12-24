@@ -94,7 +94,7 @@ func TestHostileMoveToOnItsOwnPointWalksAZeroLengthMove(t *testing.T) {
 	if !walker.AI().AddMoveToDesire(here, 1e6) {
 		t.Fatal("AddMoveToDesire() = false, want the walk queued")
 	}
-	walk := &ai.Desire{Kind: ai.IntentionMoveTo, Location: here}
+	walk := ai.MoveToAction{Location: here}
 	point := func(f []byte, at int) location.Location {
 		v := func(i int) int { return int(int32(binary.LittleEndian.Uint32(f[at+4*i:]))) }
 		return location.Location{X: v(0), Y: v(1), Z: v(2)}
@@ -150,7 +150,7 @@ func TestHostileMoveToOnItsOwnPointWalksAZeroLengthMove(t *testing.T) {
 	if walker.Move().Moving() {
 		t.Fatal("still moving after the second arrival")
 	}
-	if !walker.AI().Desires().Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: m}) {
+	if !walker.AI().Desires().Has(ai.AttackAction{Target: m}) {
 		t.Fatal("the hook's attack desire on the machine is gone")
 	}
 }

@@ -92,10 +92,10 @@ func TestDesireInFullPinsTheLevelAndTheHold(t *testing.T) {
 		d           actorai.Desire
 		full, short string
 	}{
-		{actorai.Desire{Kind: actorai.IntentionCast, Skill: modelskill.Ref{ID: 4115, Level: 3}, MoveToTarget: true, Weight: 5}, "cast(-,4115:3,move)=5", "cast(-,4115,move)=5"},
-		{actorai.Desire{Kind: actorai.IntentionAttack, Weight: 7}, "attack(-,hold)=7", "attack(-)=7"},
-		{actorai.Desire{Kind: actorai.IntentionAttack, MoveToTarget: true, Weight: 7}, "attack(-)=7", "attack(-)=7"},
-		{actorai.Desire{Kind: actorai.IntentionFlee, Distance: 9, Weight: 1}, "flee(-,9)=1", "flee(-,9)=1"},
+		{actorai.Desire{Action: actorai.CastAction{Skill: modelskill.Ref{ID: 4115, Level: 3}, MoveToTarget: true}, Weight: 5}, "cast(-,4115:3,move)=5", "cast(-,4115,move)=5"},
+		{actorai.Desire{Action: actorai.AttackAction{}, Weight: 7}, "attack(-,hold)=7", "attack(-)=7"},
+		{actorai.Desire{Action: actorai.AttackAction{MoveToTarget: true}, Weight: 7}, "attack(-)=7", "attack(-)=7"},
+		{actorai.Desire{Action: actorai.FleeAction{Distance: 9}, Weight: 1}, "flee(-,9)=1", "flee(-,9)=1"},
 	} {
 		if full, short := r.renderDesire(tc.d, true), r.renderDesire(tc.d, false); full != tc.full || short != tc.short || !validDesire(full) {
 			t.Errorf("desire %+v = %q in full, %q short (valid %v), want %q and %q", tc.d, full, short, validDesire(full), tc.full, tc.short)

@@ -76,7 +76,7 @@ func TestFolkMoveToOnItsOwnPointWalksAZeroLengthMove(t *testing.T) {
 	if !f.AddMoveToDesire(here, 1e6) {
 		t.Fatal("AddMoveToDesire() = false, want the walk queued")
 	}
-	walk := &ai.Desire{Kind: ai.IntentionMoveTo, Location: here}
+	walk := ai.MoveToAction{Location: here}
 	assertZeroLengthMove := func(what string, frames [][]byte, want int) {
 		t.Helper()
 		moves := framesOf(frames, serverpackets.OpcodeMoveToLocation, f.ObjectID())
@@ -119,7 +119,7 @@ func TestFolkMoveToOnItsOwnPointWalksAZeroLengthMove(t *testing.T) {
 	if f.IsMoving() {
 		t.Fatal("still moving after the second arrival")
 	}
-	if !f.Desires().Has(&ai.Desire{Kind: ai.IntentionAttack, FinalTarget: m}) {
+	if !f.Desires().Has(ai.AttackAction{Target: m}) {
 		t.Fatal("the hook's attack desire on the machine is gone")
 	}
 }
