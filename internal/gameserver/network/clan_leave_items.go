@@ -64,6 +64,21 @@ func (l *GameClientLink) leaveClan(live *livePlayer, cl *clan.Clan, m clan.Membe
 	live.SendFrame(serverpackets.FramePledgeShowMemberListDeleteAll())
 }
 
+// leaveThen posts leave, which takes member out of its clan (leaveClan), to
+// member's queue and runs after behind it there: what after sends follows
+// every frame of the leave, and no queue waits for another. after runs even
+// when leave panics, and at once, on the calling queue, when member's queue
+// takes no more tasks: member is leaving the world, its removal already
+// stored, and its leave is dropped with it.
+func leaveThen(member *livePlayer, leave, after func()) {
+	if !postLive(member, func() {
+		defer after()
+		leave()
+	}) {
+		after()
+	}
+}
+
 // unequipAbsentLeaver moves the equipped circlet of cl's castle and the
 // Lord's Crown of m, a member leaving cl out of the world, back to its
 // inventory, on its persistence lane behind its removal row. A clan without a

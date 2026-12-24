@@ -22,18 +22,14 @@ func (l *GameClientLink) graduateFromAcademy(live *livePlayer, classID int) {
 		return
 	}
 	cl, name, points := g.Clan, live.CharacterName(), g.Points
-	// The members are told directly, from this queue, ahead of what leaving
-	// shows them of live: frames posted to their queues could be overtaken
-	// by it. They are posted only when the score crossed 0, to stay behind
-	// the skill changes posted there.
+	// The members are told from this queue, ahead of what leaving and the
+	// occupation change show them of live. A score that crossed 0 posted
+	// skill changes to their queues: these notices, and all live broadcasts
+	// after them, follow those there (clanBacklog).
 	members := l.onlineClanMembers(cl, 0)
 	tellMembers := func(send func(frameReceiver)) {
 		for _, member := range members {
-			if g.Crossed != 0 {
-				send(queuedMember{actor: live, member: member})
-			} else {
-				send(member)
-			}
+			send(backlogReceiver{live: live, mate: member})
 		}
 	}
 	broadcastFrame(func() wire.Frame {

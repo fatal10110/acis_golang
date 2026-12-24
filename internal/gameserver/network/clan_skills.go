@@ -131,7 +131,7 @@ func (l *GameClientLink) broadcastLiveFrameAfterClanQueued(live *livePlayer, cl 
 		for o := range l.world.KnownPlayers(live) {
 			if viewer, ok := o.(*livePlayer); ok && cl.IsMember(viewer.ObjectID()) {
 				send(queuedMember{actor: live, member: viewer})
-			} else if receiver, ok := o.(frameReceiver); ok {
+			} else if receiver, ok := viewerOf(live, o); ok {
 				send(receiver)
 			}
 		}
@@ -253,11 +253,12 @@ func (s clanEvents) Emit(ev event.Event) {
 // showReputationChange shows the clan's online members its new reputation,
 // on their own queues. The member whose action moved the score gets its
 // part inline, ahead of the others' when the same action took it off the
-// roster; unless the score crossed 0, the others then get it at once too,
-// since what the member shows of itself as it leaves is sent directly and
-// must not overtake it. A member who died to move it runs behind its
-// killer's queue: it gets the header in place, but skills that change with
-// the score go through its own queue like any other member's.
+// roster; the others then get theirs ahead of what the member shows of
+// itself as it leaves: at once, or, when the score crossed 0, on their own
+// queues with the member's broadcasts behind it (clanBacklog). A member who
+// died to move it runs behind its killer's queue: it gets the header in
+// place, but skills that change with the score go through its own queue like
+// any other member's.
 func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
 	cl, ok := l.clanService().Table().Get(e.ClanID)
 	if !ok {
@@ -287,12 +288,16 @@ func (l *GameClientLink) showReputationChange(e event.ClanReputationChanged) {
 	// off or on, loses or regains them and gets its skill list, then the
 	// clan's header.
 	for _, member := range l.onlineClanMembers(cl, 0) {
-		onMemberQueue(actor, member, func() {
-			if !cl.IsMember(member.ObjectID()) {
-				return
+		show := func() {
+			if cl.IsMember(member.ObjectID()) {
+				l.showReputationCrossing(member, cl, e.Crossed)
 			}
-			l.showReputationCrossing(member, cl, e.Crossed)
-		})
+		}
+		if e.ActorLeft && actor != nil {
+			actor.clanBacklog.start(member, show)
+		} else {
+			onMemberQueue(actor, member, show)
+		}
 	}
 }
 
