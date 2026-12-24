@@ -683,6 +683,7 @@ func (m *mdamMarkerTarget) ReduceHP(float64, attackable.Combatant, modelskill.De
 func TestAIControllerCastSkipsEffectsForFusionSkill(t *testing.T) {
 	clock := newCastClock()
 	actor := scalingActor()
+	actor.kind = modelactor.KindNPC
 	ctrl := NewController(actor, nil, clock.q)
 
 	ref := modelskill.Ref{ID: scalingDef.ID, Level: scalingDef.Level}

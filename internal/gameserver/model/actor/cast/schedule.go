@@ -30,11 +30,9 @@ type Hooks struct {
 // Schedule advances an already-started cast (see Start) through its Launch,
 // Hit and Finish phases on plan's timers, invoking hooks along the way.
 //
-// A skill cast triggered directly by a network packet handler replays this
-// timeline itself, packet by packet, driven by the client's own round trip.
-// An AI/NPC cast has no packet round trip to pace it, so it drives the same
-// timeline through Schedule instead. Interrupting the cast (Stop, Interrupt,
-// InterruptOnDamage) cancels any timer Schedule has pending.
+// Interrupting the cast (Stop, Interrupt, InterruptOnDamage) cancels any
+// timer Schedule has pending. A cast that lands a skill goes through
+// ScheduleLanding, which is Schedule with the hooks every caster shares.
 func (c *Controller) Schedule(plan Plan, hooks Hooks) {
 	c.mu.Lock()
 	if !c.casting {
@@ -75,33 +73,29 @@ const signetFinishDelay = 400 * time.Millisecond
 
 // ScheduleSignetCast advances a SIGNET_CASTTIME cast, whose effect already
 // landed when it started, on the fusion-cast timeline. At plan.LaunchDelay
-// launch broadcasts the launch over the targets it resolves and returns how
-// many there were; the caster then charges its shots again and pays the
-// final MP, and the cast finishes signetFinishDelay later. A caster short of
-// that MP is reported to failed and the cast stops. There is no range, sight
-// or peace-zone recheck at launch, no HP cost and no charge step.
-func (c *Controller) ScheduleSignetCast(plan Plan, launch func() int, failed func(error)) {
+// its launch is resolved and broadcast as an ordinary cast's, with no range,
+// sight or peace-zone recheck; the caster then charges its shots again and
+// pays the final MP, and the cast finishes signetFinishDelay later. A caster
+// short of that MP is reported to l's Failed and the cast stops. There is no
+// HP cost, no charge step and no hit, so l's Refused and Landed never run.
+func (c *Controller) ScheduleSignetCast(plan Plan, l Landing) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.casting {
 		return
 	}
 	seq := c.castSeq
-	c.scheduleLocked(plan.LaunchDelay, func() { c.runSignetLaunch(seq, launch, failed) })
+	c.scheduleLocked(plan.LaunchDelay, func() { c.runSignetLaunch(seq, l) })
 }
 
-func (c *Controller) runSignetLaunch(seq uint64, launch func() int, failed func(error)) {
+func (c *Controller) runSignetLaunch(seq uint64, l Landing) {
 	if !c.stillCasting(seq) {
 		return
 	}
 	def, casting := c.CurrentSkill()
-	n := 0
-	if launch != nil {
-		n = launch()
-	}
-	c.SetLaunchTargets(n)
+	c.launch(l)
 	if !casting {
-		// The cast ended after the check above; launch still ran.
+		// The cast ended after the check above; the launch still ran.
 		return
 	}
 	if physical, magic := def.UsesSoulShot(), def.UsesSpiritShot(); physical || magic {
@@ -112,8 +106,8 @@ func (c *Controller) runSignetLaunch(seq uint64, launch func() int, failed func(
 	}
 	if mp := c.mpCost(def); mp > 0 {
 		if mp > c.mp() {
-			if failed != nil {
-				failed(ErrNotEnoughMP)
+			if l.Failed != nil {
+				l.Failed(ErrNotEnoughMP)
 			}
 			c.Stop()
 			return

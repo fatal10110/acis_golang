@@ -11,12 +11,12 @@ type summonStatusRefresher interface {
 	UpdateStatus()
 }
 
-// RefreshSummonTargets republishes the status of every summon among a
+// refreshSummonTargets republishes the status of every summon among a
 // player cast's affected targets. A player's hit runs it after its charge
 // step and before the skill's effects land, so the owner's pet window and
 // the observers are refreshed ahead of whatever the skill then changes.
 // Only a player caster's hit does this; an NPC's or a summon's does not.
-func RefreshSummonTargets(affected []skilltarget.Actor) {
+func refreshSummonTargets(affected []skilltarget.Actor) {
 	for _, target := range affected {
 		if target == nil || target.Kind() != actor.KindSummon {
 			continue
