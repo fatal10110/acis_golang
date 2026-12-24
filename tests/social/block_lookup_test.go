@@ -3,7 +3,6 @@ package social
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/network/clientpackets"
@@ -41,12 +40,9 @@ func TestBlockLookupHoldsNoQueue(t *testing.T) {
 	defer unlock()
 
 	p.alice.Send(encodeBlock(clientpackets.BlockAdd, "Bobby"))
-	awaitLookupOnLock(t, p)
-	ran := make(chan struct{})
-	if !p.srv.PlayerQueue(t, p.bobbyID).Post(func() { close(ran) }) {
-		t.Fatal("Bobby's queue refused the probe")
-	}
-	<-ran
+	// The server's name lookup.
+	p.srv.AwaitLockWait(t, "SELECT obj_Id, char_name")
+	p.srv.AwaitQueueRuns(t, p.bobbyID)
 
 	unlock()
 	assertSystemMessageText(t, p.alice.Read(), serverpackets.SystemMessageS1AddedToYourIgnoreList, "Bobby")
@@ -54,26 +50,5 @@ func TestBlockLookupHoldsNoQueue(t *testing.T) {
 	assertSilent(t, p.alice, "blocker after the notice")
 	if !p.srv.Relations.IsBlocked(p.aliceID, p.bobbyID) {
 		t.Fatal("the block did not land")
-	}
-}
-
-// awaitLookupOnLock returns once the server's name lookup is waiting on the
-// characters table lock, failing the test if it never gets there.
-func awaitLookupOnLock(t *testing.T, p *pair) {
-	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		if time.Now().After(deadline) {
-			t.Fatal("the name lookup never waited on the characters table lock")
-		}
-		var n int
-		if err := p.srv.DB.QueryRowContext(context.Background(),
-			`SELECT COUNT(*) FROM information_schema.PROCESSLIST
-			  WHERE db = DATABASE() AND state LIKE 'Waiting for table%' AND info LIKE 'SELECT obj_Id, char_name%'`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		if n > 0 {
-			return
-		}
 	}
 }

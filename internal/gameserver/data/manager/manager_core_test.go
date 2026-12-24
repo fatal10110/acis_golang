@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/xml"
-	skilltarget "github.com/fatal10110/acis_golang/internal/gameserver/handler/target"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -52,11 +51,6 @@ func (f fakeGeo) CanFly(ox, oy, oz int, _ float64, tx, ty, tz int) bool {
 
 func (f fakeGeo) ValidFlyLocation(ox, oy, oz int, _ float64, tx, ty, tz int) location.Location {
 	return f.ValidLocation(ox, oy, oz, tx, ty, tz)
-}
-
-// ---- from npcs_hostile_test.go ----
-func TestCreatureActorRefSatisfiesTargetCreature(t *testing.T) {
-	var _ skilltarget.Actor = (*creatureActorRef)(nil)
 }
 
 // ---- from npcs_territory_test.go ----

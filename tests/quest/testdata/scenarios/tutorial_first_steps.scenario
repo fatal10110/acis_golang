@@ -6,7 +6,10 @@
 # onAdvEvent UC), replay the reference trace and restate tutorial_script_test.go
 # (TestNewCharacterTutorialFirstSteps), which stays the primary check; the guide a character
 # lacks is given in TestTutorialFirstStepGivesAMissingGuide.
+# The last silent step comes 1 s short of the 10 s step, on the driven clock only: the wall
+# clock also counts the run's own work since the enter world.
 trace internal/gameserver/script/testdata/oracle/scenarios/tutorial_first_steps.golden
+driven
 character Newbie 1
 script script.feature.Tutorial
 item 5588

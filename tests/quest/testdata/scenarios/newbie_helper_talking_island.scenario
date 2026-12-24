@@ -11,7 +11,10 @@
 # onAdvEvent, onTimer, onMyDying; Tutorial.java CE6353; ItemInstance.pickupMe) and restate
 # newbie_helper_test.go (TestNewbieHelperRecommendationShotsAndRadar), which stays the primary
 # check.
+# The last silent step comes 1 s short of the 30 s voice, on the driven clock only: the wall
+# clock also counts the run's own work since the talk.
 trace internal/gameserver/script/testdata/oracle/scenarios/newbie_helper_talking_island.golden
+driven
 character Fighter 1
 random always 0
 quest Tutorial <state>=STARTED onlyone=1

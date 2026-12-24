@@ -157,6 +157,8 @@ type run struct {
 	// traceHeard those the reference's NPCs heard in each traced step.
 	heard     heardEvents
 	traceSeen []traceSeen
+	// walked holds the NPCs' walks a walk step may find already over.
+	walked walks
 	// makerSent records the script events the npcmakers are sent, for the
 	// step that caused them to take.
 	makerSent makerEvents
@@ -310,6 +312,7 @@ func Run(t *testing.T, sc *Scenario, cfg Config) {
 	r := &run{
 		sc: sc, pages: loadPages(t, sc.Pages), roles: map[int32]string{}, objs: map[string]int32{}, npcs: map[string]NPC{},
 		live: map[string]*npc.Hostile{}, makers: map[string]*spawn.Maker{}, grounds: map[int32]bool{},
+		walked: walks{},
 	}
 	r.rd = newRenderer(r.roles)
 	r.rd.nameTemplates(sc.NPCs)
@@ -990,6 +993,7 @@ func (r *run) step(t *testing.T, i int, st Step) {
 	case "cast":
 		frames = r.cast(t, st.Args[0], st.Args[1])
 	case "jump":
+		r.walked.spend(r.objs[st.Args[0]])
 		r.jump(t, st.Args)
 	case "away":
 		r.away(t)
@@ -1066,6 +1070,7 @@ func (r *run) step(t *testing.T, i int, st Step) {
 		r.setPlayer(t)
 	}
 	frames = append(frames, r.srv.ReadQueued(t, c)...)
+	r.walked.note(st.Verb, frames)
 	r.answerApart(c, false)
 	r.drainMembers(t)
 	others, err := r.othersSent(t, c)

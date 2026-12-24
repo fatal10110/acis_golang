@@ -2,6 +2,9 @@
 # of the hit on the servant wants to attack the character by the damage dealt. Its 3001 timer, first
 # after 1 s, takes it back home (a DeleteObject for the character, who is 2000 away) when it stands
 # out of its territory.
+# The jump must come before that first second ends, on the driven clock only: the wall clock
+# also counts the run's own work since the servant appeared.
+driven
 character Hunter 20
 random always 0
 script script.ai.individual.DefaultNpc
