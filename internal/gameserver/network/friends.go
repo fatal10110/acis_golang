@@ -170,7 +170,7 @@ func (l *GameClientLink) handleRequestFriendInvite(live *livePlayer, req clientp
 	// The invitation takes the target's request slot, shared with every
 	// other kind of request; only the target being busy refuses it there.
 	if refusal == relation.InviteAllowed &&
-		l.tradeBook().Invite(request.KindFriend, live.ObjectID(), target.ObjectID(), false).Status == request.RequestStarted {
+		l.trades.Invite(request.KindFriend, live.ObjectID(), target.ObjectID(), false).Status == request.RequestStarted {
 		target.SendFrame(serverpackets.FrameFriendAddRequest(live.CharacterName()))
 		return
 	}
@@ -210,7 +210,7 @@ func friendInviteRefusalMessage(refusal relation.InviteRefusal, name string) wir
 // character is stored: the returned lookup reads that name off the queue
 // and sends live's notices; see whenLiveStaged.
 func (l *GameClientLink) beginAnswerFriendInvite(live *livePlayer, req clientpackets.RequestAnswerFriendInvite) func(context.Context) {
-	inv, ok := l.tradeBook().TakeRequest(request.KindFriend, live.ObjectID())
+	inv, ok := l.trades.TakeRequest(request.KindFriend, live.ObjectID())
 	if !ok {
 		return nil
 	}

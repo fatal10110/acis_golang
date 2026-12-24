@@ -25,6 +25,15 @@ type partyView = party.View[*livePlayer]
 // duelRegistry holds the duels live players fight.
 type duelRegistry = duel.Manager[*livePlayer]
 
+// Duels holds the duels live players fight, for the client link that runs
+// them.
+type Duels struct {
+	registry *duelRegistry
+}
+
+// NewDuels returns no duel yet.
+func NewDuels() *Duels { return &Duels{registry: duel.NewManager[*livePlayer]()} }
+
 var _ duel.Player = (*livePlayer)(nil)
 
 // requestDuelStart challenges the named player to a duel, or its party to
@@ -48,7 +57,7 @@ func (l *GameClientLink) requestDuelStart(live *livePlayer, req clientpackets.Re
 		return
 	}
 	if !req.Party {
-		if l.tradeBook().ProcessingRequest(target.ObjectID()) {
+		if l.trades.ProcessingRequest(target.ObjectID()) {
 			live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1IsBusyTryLater, target.CharacterName()))
 			return
 		}
@@ -69,7 +78,7 @@ func (l *GameClientLink) requestDuelStart(live *livePlayer, req clientpackets.Re
 		return
 	}
 	leader := targetParty.Leader
-	if l.tradeBook().ProcessingRequest(leader.ObjectID()) {
+	if l.trades.ProcessingRequest(leader.ObjectID()) {
 		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1IsBusyTryLater, leader.CharacterName()))
 		return
 	}
@@ -86,7 +95,7 @@ func (l *GameClientLink) requestDuelStart(live *livePlayer, req clientpackets.Re
 // that became busy since it was checked is reported busy and challenged by
 // no one.
 func (l *GameClientLink) challengeToDuel(live, target *livePlayer, kind request.RequestKind) bool {
-	if l.tradeBook().Invite(kind, live.ObjectID(), target.ObjectID(), false).Status != request.RequestStarted {
+	if l.trades.Invite(kind, live.ObjectID(), target.ObjectID(), false).Status != request.RequestStarted {
 		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1IsBusyTryLater, target.CharacterName()))
 		return false
 	}
@@ -145,10 +154,10 @@ func (l *GameClientLink) prepareDuelParties(a, b []*livePlayer) {
 // asked for, whatever kind the answer names.
 func (l *GameClientLink) requestDuelAnswerStart(live *livePlayer, req clientpackets.RequestDuelAnswerStart) {
 	party := false
-	requesterID, ok := l.tradeBook().TakeInvite(request.KindDuel, live.ObjectID())
+	requesterID, ok := l.trades.TakeInvite(request.KindDuel, live.ObjectID())
 	if !ok {
 		party = true
-		if requesterID, ok = l.tradeBook().TakeInvite(request.KindPartyDuel, live.ObjectID()); !ok {
+		if requesterID, ok = l.trades.TakeInvite(request.KindPartyDuel, live.ObjectID()); !ok {
 			return
 		}
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/castlemanor"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
 	"github.com/fatal10110/acis_golang/internal/gameserver/clanhall"
+	"github.com/fatal10110/acis_golang/internal/gameserver/craft"
 	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
@@ -20,18 +21,22 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fishchamp"
+	"github.com/fatal10110/acis_golang/internal/gameserver/gatekeeper"
 	"github.com/fatal10110/acis_golang/internal/gameserver/hero"
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
 	"github.com/fatal10110/acis_golang/internal/gameserver/loginlink"
 	"github.com/fatal10110/acis_golang/internal/gameserver/lottery"
 	"github.com/fatal10110/acis_golang/internal/gameserver/merchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/move"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/pet"
+	"github.com/fatal10110/acis_golang/internal/gameserver/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
 	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
+	"github.com/fatal10110/acis_golang/internal/gameserver/request"
 	"github.com/fatal10110/acis_golang/internal/gameserver/roster"
 	"github.com/fatal10110/acis_golang/internal/gameserver/schemebuffer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
@@ -44,6 +49,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/petition"
 	"github.com/fatal10110/acis_golang/internal/gameserver/social/relation"
+	"github.com/fatal10110/acis_golang/internal/gameserver/symbolmaker"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/wedding"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -146,6 +152,15 @@ type LinkDeps struct {
 	Reloads          network.DataReloads
 	LoginStatus      *loginlink.Status
 	Shutdown         *shutdown.Countdown
+
+	Inventory  *inventory.Service
+	Trades     *request.Book
+	Parties    *network.Parties
+	Duels      *network.Duels
+	Craft      *craft.Service
+	Symbols    *symbolmaker.Service
+	Gatekeeper *gatekeeper.Service
+	Multisell  *multisell.Service
 }
 
 // NewGameClientLinkConfig returns the game client link's configuration.
@@ -161,7 +176,14 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		LoginLink:     d.Links.ForClients,
 		Roster:        d.Roster,
 		Subclasses:    d.Subclasses,
-		Recipes:       d.Data.Recipes,
+		Inventory:     d.Inventory,
+		Trades:        d.Trades,
+		Parties:       d.Parties,
+		Duels:         d.Duels,
+		Craft:         d.Craft,
+		Symbols:       d.Symbols,
+		Gatekeeper:    d.Gatekeeper,
+		Multisell:     d.Multisell,
 		Merchant:      d.Shops,
 		Multisells:    d.Data.Multisells,
 		Templates:     d.Data.Players,
@@ -217,9 +239,6 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Scripts:          d.Scripts,
 		Journals:         d.Journals,
 		Memos:            d.Memos,
-		Teleports:        d.Data.Teleports,
-		InstantTeleports: d.Data.InstantTeleports,
-		FreeTeleport:     d.Gameplay.FreeTeleport,
 		ClassMaster:      d.Gameplay.ClassMaster,
 		Log:              d.Log,
 

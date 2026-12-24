@@ -25,7 +25,6 @@ import (
 	datacache "github.com/fatal10110/acis_golang/internal/gameserver/data/cache"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	"github.com/fatal10110/acis_golang/internal/gameserver/derby"
-	"github.com/fatal10110/acis_golang/internal/gameserver/duel"
 	enchantflow "github.com/fatal10110/acis_golang/internal/gameserver/enchant"
 	"github.com/fatal10110/acis_golang/internal/gameserver/fence"
 	"github.com/fatal10110/acis_golang/internal/gameserver/festival"
@@ -55,7 +54,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/zone"
 	"github.com/fatal10110/acis_golang/internal/gameserver/multisell"
 	"github.com/fatal10110/acis_golang/internal/gameserver/olympiad"
-	"github.com/fatal10110/acis_golang/internal/gameserver/party"
 	"github.com/fatal10110/acis_golang/internal/gameserver/partymatch"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
@@ -84,9 +82,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/henna"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelmultisell "github.com/fatal10110/acis_golang/shared/model/multisell"
-	"github.com/fatal10110/acis_golang/shared/model/recipe"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
-	"github.com/fatal10110/acis_golang/shared/model/travel"
 	"github.com/rs/zerolog"
 )
 
@@ -248,7 +244,9 @@ type PlayerConfig struct {
 	// level every new character is granted.
 	DefaultAccessLevel int
 	// CraftingDisabled is players.properties CraftingEnabled inverted, so
-	// the zero value keeps crafting on as the shipped config does.
+	// the zero value keeps crafting on as the shipped config does. //reload
+	// config switches the craft service by it; at boot the service comes
+	// with the switch already set.
 	CraftingDisabled bool
 	// ManufactureDelay is the reuse delay between two crafts on one client
 	// session.
@@ -282,7 +280,8 @@ type PlayerConfig struct {
 	SubclassWithoutQuests bool
 	// KeepMaintainedIngredients is players.properties BlacksmithUseRecipes
 	// inverted, so the zero value takes every ingredient as the shipped
-	// config does.
+	// config does. //reload config switches the multisell service by it; at
+	// boot the service comes with the switch already set.
 	KeepMaintainedIngredients bool
 	// KillRewards, when set, are the kill reward settings to put in force
 	// whole with the rest: the rates, the auto-loot, the party range party
@@ -588,12 +587,28 @@ type GameClientLinkConfig struct {
 	// Subclasses writes the subclass rows a village master's subclass
 	// commands add and replace.
 	Subclasses subclassStore
-	// Recipes is the loaded recipe table; nil loads none, so every recipe
-	// request is dropped.
-	Recipes  *recipe.Table
-	Merchant *merchant.Service // nil: every buylist is unknown
-	// Multisells is the loaded multisell table; nil loads none, so no list
-	// opens.
+	// Inventory moves, splits and destroys the items players own. Required.
+	Inventory *invops.Service
+	// Trades holds the direct trades and every pending request between two
+	// players: trade, party, command channel, party room, duel and friend
+	// invitations. Required.
+	Trades *request.Book
+	// Parties holds the parties and command channels the players form.
+	// Required.
+	Parties *Parties
+	// Duels holds the duels the players fight. Required.
+	Duels *Duels
+	// Craft runs the recipe books and the workshops. Required.
+	Craft *craft.Service
+	// Symbols draws and deletes henna symbols. Required.
+	Symbols *symbolmaker.Service
+	// Gatekeeper answers the destinations civilian NPCs offer. Required.
+	Gatekeeper *gatekeeper.Service
+	// Multisell runs the multisell exchanges. Required.
+	Multisell *multisell.Service
+	Merchant  *merchant.Service // nil: every buylist is unknown
+	// Multisells is the table Multisell sells from, which //reload
+	// multisell swaps; nil logs the gap and answers ActionFailed.
 	Multisells    *modelmultisell.Table
 	Templates     *player.TemplateTable
 	ItemTemplates *item.Table
@@ -681,16 +696,7 @@ type GameClientLinkConfig struct {
 	// Wyvern is the npcs.properties wyvern ride settings; nil reads their
 	// defaults.
 	Wyvern *npc.WyvernRules
-	// Teleports and InstantTeleports are the destinations civilian NPCs
-	// offer; nil offers none. FreeTeleport is npcs.properties FreeTeleport:
-	// when true, no destination is charged for. TeleportClock is the local
-	// wall clock the weekend half-price hours are read from; nil means
-	// time.Now.
-	Teleports        travel.TeleportTable
-	InstantTeleports travel.InstantTable
-	FreeTeleport     bool
-	TeleportClock    func() time.Time
-	Log              zerolog.Logger
+	Log    zerolog.Logger
 	// Now supplies the clock packet accounting uses to bucket received
 	// frames into flood windows; nil means time.Now.
 	Now func() time.Time
@@ -699,10 +705,6 @@ type GameClientLinkConfig struct {
 	// ServerClose. It is read before every wait for the next frame; nil, or
 	// a value not above zero, means 15 minutes.
 	ReadIdleTimeout func() time.Duration
-	// TradeClock times every pending request out (direct trade, party,
-	// command channel, party room and friend invitations, and the marriage
-	// requests of the default wedding manager); nil means time.Now.
-	TradeClock func() time.Time
 	// Relations holds the friend and block lists; nil starts with none and
 	// keeps what changes in memory only.
 	Relations *relation.Manager
@@ -721,9 +723,6 @@ type GameClientLinkConfig struct {
 	// Petitions holds the petitions players send the game masters; nil
 	// starts with none and refuses every new one.
 	Petitions *petition.Manager
-	// CraftRoll supplies craft success rolls in [0,n); nil falls back to
-	// the random source.
-	CraftRoll func(n int) int
 	// OlympiadDraw supplies the dice of the Olympiad's draws and of the
 	// spot its competitors return to in [0,n); nil falls back to the
 	// random source.
@@ -887,6 +886,14 @@ func (cfg *GameClientLinkConfig) missingService() string {
 		{"SevenSigns", cfg.SevenSigns == nil},
 		{"Festival", cfg.Festival == nil},
 		{"ClanHallFunctions", cfg.ClanHallFunctions == nil},
+		{"Inventory", cfg.Inventory == nil},
+		{"Trades", cfg.Trades == nil},
+		{"Parties", cfg.Parties == nil},
+		{"Duels", cfg.Duels == nil},
+		{"Craft", cfg.Craft == nil},
+		{"Symbols", cfg.Symbols == nil},
+		{"Gatekeeper", cfg.Gatekeeper == nil},
+		{"Multisell", cfg.Multisell == nil},
 	} {
 		if s.missing {
 			return s.name
@@ -964,11 +971,11 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		showSummonCrest:  cfg.ShowSummonCrest,
 		wyvern:           wyvernRules(cfg.Wyvern),
 		fishing:          fishingDeps{table: cfg.Fish, roll: cfg.FishingRoll},
-		inventory:        invops.NewService(cfg.IDs),
-		trades:           request.NewBook(cfg.TradeClock),
-		parties:          party.NewRegistry[*livePlayer](cfg.TradeClock),
+		inventory:        cfg.Inventory,
+		trades:           cfg.Trades,
+		parties:          cfg.Parties.registry,
 		rooms:            partymatch.NewRegistry[*livePlayer](),
-		duels:            duel.NewManager[*livePlayer](),
+		duels:            cfg.Duels.registry,
 		relations:        cfg.Relations,
 		characters:       cfg.Characters,
 		characterEdits:   cfg.CharacterEdits,
@@ -1019,16 +1026,14 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.recommendations = cfg.Recommendations
 	link.quests, link.scripts, link.journals = cfg.Quests, cfg.Scripts, cfg.Journals
 	link.memos = cfg.Memos
-	link.symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, link.inventory, link.nextObjectID)
-	link.gatekeeper = gatekeeper.NewService(cfg.Teleports, cfg.InstantTeleports, cfg.FreeTeleport, cfg.TeleportClock)
-	link.gatekeeper.SetCastleSieges(link.castleBesieged)
-	link.gatekeeper.SetGnosisFollower(cfg.SevenSigns.GnosisFollower)
+	link.symbols = cfg.Symbols
+	link.gatekeeper = cfg.Gatekeeper
 	signsCfg := signspriest.DefaultConfig()
 	if cfg.SignsPriest != nil {
 		signsCfg = *cfg.SignsPriest
 	}
 	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
-	link.craft = craft.NewService(cfg.Recipes, link.inventory, !cfg.PlayerConfig.CraftingDisabled, link.nextObjectID, cfg.CraftRoll)
+	link.craft = cfg.Craft
 	link.augment = newAugmentService(cfg)
 	link.board = communityBoard{cfg: cfg.Board, mail: cfg.Mailbox, forums: cfg.Forums, favorites: cfg.Favorites, serverNews: cfg.ShowServerNews}
 	link.schemeBuffer = cfg.SchemeBuffer
@@ -1047,7 +1052,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	link.castleManor = cfg.CastleManor
 	link.sieges = cfg.Sieges
 	link.multisells = cfg.Multisells
-	link.multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, link.nextObjectID, link.clans)
+	link.multisell = cfg.Multisell
 	if link.roster != nil {
 		clans, couples, schemes := link.clans, link.wedding, link.schemeBuffer
 		link.roster.SetSettlePurge(link.settlePurge)

@@ -21,20 +21,21 @@ import (
 // gets a matching line, so this list fails until someone has decided the
 // field for both.
 var linkConfigFields = []string{
-	"Flow", "Belongings", "Combat", "Summoning", "Enchanting", "LoginLink", "Roster", "Subclasses", "Recipes", "Merchant",
+	"Flow", "Belongings", "Combat", "Summoning", "Enchanting", "LoginLink", "Roster", "Subclasses", "Merchant",
 	"Multisells", "Templates", "ItemTemplates", "HTML", "Crests", "Skills", "Spellbooks", "SkillTrees",
 	"CursedRuntime", "World", "NPCs", "Doors", "Geo", "GeoBugs", "Zones", "IDs", "Fences", "Effects", "Positions", "GameClock",
 	"SevenSigns", "Festival", "SignsPriest", "Water", "ShadowItems", "Persist", "ItemWrites", "PersistWait", "CharacterSaves",
 	"PlayerSaves",
 	"Olympiad", "Heroes", "RaidPoints", "Queues", "Restarts", "ClanHallData", "CastleData", "Observers", "Levels", "Admin",
-	"PlayerConfig", "DisableRaidCurse", "ShowNPCCrest", "ShowSummonCrest", "Wyvern", "Teleports", "InstantTeleports",
-	"FreeTeleport", "TeleportClock", "Log", "Now", "ReadIdleTimeout", "TradeClock", "Relations", "Characters", "AccessLevels",
-	"CharacterEdits", "Punishments", "Petitions", "CraftRoll", "OlympiadDraw", "Fish", "FishingRoll", "Augmentations",
+	"PlayerConfig", "DisableRaidCurse", "ShowNPCCrest", "ShowSummonCrest", "Wyvern",
+	"Log", "Now", "ReadIdleTimeout", "Relations", "Characters", "AccessLevels",
+	"CharacterEdits", "Punishments", "Petitions", "OlympiadDraw", "Fish", "FishingRoll", "Augmentations",
 	"AugmentationChances", "AugmentRoll", "Manor", "Macros", "Bookmarks", "Recommendations", "Quests", "Scripts", "Journals",
 	"Memos", "GMAudit", "ItemLog", "Chat", "Clans", "Castles", "CastleManor", "Sieges", "Board", "Mailbox", "Forums",
 	"Favorites", "ShowServerNews", "Announcements", "ClassMaster", "SchemeBuffer", "Wedding", "Lottery", "ClanHallFunctions",
 	"ClanHalls", "FishingChampionship", "Derby", "Boats", "Reloads", "KillRewards", "Events", "QuestRates", "BossZones",
 	"Shutdown", "LoginStatus",
+	"Inventory", "Trades", "Parties", "Duels", "Craft", "Symbols", "Gatekeeper", "Multisell",
 }
 
 // TestLinkConfigFieldsAreDecidedForBoot fails when network.GameClientLinkConfig

@@ -6,7 +6,6 @@ package network
 
 import (
 	"testing"
-	"time"
 
 	"github.com/rs/zerolog"
 
@@ -47,7 +46,6 @@ func newDirectTradeFixture(t *testing.T) (*GameClientLink, *gamesql.ItemStore, *
 		ItemTemplates: testItemTemplates(),
 		ItemWrites:    persist.NewOrder(),
 		IDs:           ids,
-		TradeClock:    time.Now,
 		Log:           zerolog.Nop(),
 	})
 	return link, store, firstCap, secondCap, first, second

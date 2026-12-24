@@ -35,7 +35,7 @@ func (l *GameClientLink) requestAskJoinChannel(live *livePlayer, req clientpacke
 	if !l.commandChannelAuthority(live, false) {
 		return
 	}
-	if l.tradeBook().Invite(request.KindCommandChannel, live.ObjectID(), targetLeader.ObjectID(), false).Status != request.RequestStarted {
+	if l.trades.Invite(request.KindCommandChannel, live.ObjectID(), targetLeader.ObjectID(), false).Status != request.RequestStarted {
 		live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1IsBusyTryLater, targetLeader.CharacterName()))
 		return
 	}
@@ -48,7 +48,7 @@ func (l *GameClientLink) requestAskJoinChannel(live *livePlayer, req clientpacke
 // either side no longer leading as it did at the invitation, nothing
 // answers and no Strategy Guide is spent.
 func (l *GameClientLink) requestAcceptJoinChannel(live *livePlayer, req clientpackets.Response) {
-	requesterID, ok := l.tradeBook().TakeInvite(request.KindCommandChannel, live.ObjectID())
+	requesterID, ok := l.trades.TakeInvite(request.KindCommandChannel, live.ObjectID())
 	if !ok {
 		return
 	}

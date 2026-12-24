@@ -8,18 +8,15 @@ import (
 
 // LootChannel implements killreward.LootChannels: the command channel the
 // player's party is in, held by identity.
-func (l *GameClientLink) LootChannel(playerID int32) (killreward.LootChannel, bool) {
-	if l == nil || l.parties == nil {
-		return nil, false
-	}
-	ref, ok := l.parties.ChannelRef(playerID)
+func (p *Parties) LootChannel(playerID int32) (killreward.LootChannel, bool) {
+	ref, ok := p.registry.ChannelRef(playerID)
 	if !ok {
 		return nil, false
 	}
 	return lootChannel{ref: ref}, true
 }
 
-// lootChannel is one command channel of the link's registry; equal values
+// lootChannel is one command channel of the registry; equal values
 // are the same channel.
 type lootChannel struct {
 	ref party.ChannelRef[*livePlayer]

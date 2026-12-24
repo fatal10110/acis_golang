@@ -3,7 +3,6 @@ package network
 import (
 	"context"
 	"slices"
-	"time"
 
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -49,13 +48,6 @@ func (l *GameClientLink) boundOffer(live *livePlayer, offer request.Offer) reque
 	return func(objectID int32) bool { return slices.Contains(ids, objectID) }
 }
 
-func (l *GameClientLink) tradeBook() *request.Book {
-	if l.trades == nil {
-		l.trades = request.NewBook(time.Now)
-	}
-	return l.trades
-}
-
 func (l *GameClientLink) handleTradeRequest(live *livePlayer, req clientpackets.TradeRequest) {
 	if live == nil || l.world == nil {
 		return
@@ -94,7 +86,7 @@ func (l *GameClientLink) handleTradeRequest(live *livePlayer, req clientpackets.
 
 	// The target's block settings refuse only once neither side is busy.
 	blocked := l.blockRefusal(live, target)
-	switch l.tradeBook().RequestUnless(live.ObjectID(), target.ObjectID(), blocked != 0, live.accessLevel()).Status {
+	switch l.trades.RequestUnless(live.ObjectID(), target.ObjectID(), blocked != 0, live.accessLevel()).Status {
 	case request.RequestNotAuthorized:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
 		return
@@ -131,7 +123,7 @@ func (l *GameClientLink) handleAnswerTradeRequest(live *livePlayer, req clientpa
 	if live == nil {
 		return
 	}
-	result := l.tradeBook().Answer(live.ObjectID(), req.Response == 1, live.accessLevel())
+	result := l.trades.Answer(live.ObjectID(), req.Response == 1, live.accessLevel())
 	if result.Status == request.AnswerNotAuthorized {
 		// A refused answer leaves the request pending: the requester stays
 		// busy until the request expires, exactly as when the answer never
@@ -148,7 +140,7 @@ func (l *GameClientLink) handleAnswerTradeRequest(live *livePlayer, req clientpa
 	requester, requesterOnline := l.livePlayerByID(result.RequesterID)
 	if !requesterOnline {
 		if result.Status == request.AnswerAccepted {
-			l.tradeBook().Cancel(live.ObjectID())
+			l.trades.Cancel(live.ObjectID())
 		}
 		live.SendFrame(serverpackets.FrameSendTradeDone(false))
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetNotFound))
@@ -165,7 +157,7 @@ func (l *GameClientLink) handleAnswerTradeRequest(live *livePlayer, req clientpa
 	// Accepting opens the trade at any distance; the interaction radius is
 	// enforced on confirm and at settlement only.
 	if !l.tradePartnerLive(requester, live) {
-		l.tradeBook().Cancel(live.ObjectID())
+		l.trades.Cancel(live.ObjectID())
 		live.SendFrame(serverpackets.FrameSendTradeDone(false))
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageTargetNotFound))
 		return
@@ -191,7 +183,7 @@ func (l *GameClientLink) handleAddTradeItem(live *livePlayer, req clientpackets.
 	if live == nil {
 		return
 	}
-	session, ok := l.tradeBook().Session(live.ObjectID())
+	session, ok := l.trades.Session(live.ObjectID())
 	if !ok {
 		return
 	}
@@ -226,7 +218,7 @@ func (l *GameClientLink) handleAddTradeItem(live *livePlayer, req clientpackets.
 		l.cancelTradeByID(live.ObjectID())
 		return
 	}
-	result := l.tradeBook().AddItem(live.ObjectID(), live.Inventory(), l.boundItems(live, live.Inventory()), req.ObjectID, int(req.Count), live.accessLevel())
+	result := l.trades.AddItem(live.ObjectID(), live.Inventory(), l.boundItems(live, live.Inventory()), req.ObjectID, int(req.Count), live.accessLevel())
 	switch result.Status {
 	case request.AddNotAuthorized:
 		// The access refusal follows the presence check and cancels the
@@ -291,7 +283,7 @@ func (l *GameClientLink) handleTradeDone(ctx context.Context, live *livePlayer, 
 		return
 	}
 
-	session, ok := l.tradeBook().Session(live.ObjectID())
+	session, ok := l.trades.Session(live.ObjectID())
 	if !ok {
 		return
 	}
@@ -350,7 +342,7 @@ func (l *GameClientLink) handleTradeDone(ctx context.Context, live *livePlayer, 
 		l.cancelActiveEnchant(partner)
 	}
 
-	result := l.tradeBook().Confirm(live.ObjectID(), live.accessLevel())
+	result := l.trades.Confirm(live.ObjectID(), live.accessLevel())
 	switch result.Status {
 	case request.DoneNotAuthorized:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotAuthorizedToDoThat))
@@ -465,7 +457,7 @@ func (l *GameClientLink) holdsActiveRequester(live *livePlayer) bool {
 }
 
 func (l *GameClientLink) cancelTradeByID(playerID int32) {
-	result := l.tradeBook().Cancel(playerID)
+	result := l.trades.Cancel(playerID)
 	if result.Status != request.CancelDone {
 		return
 	}
