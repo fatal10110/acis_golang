@@ -127,15 +127,15 @@ func applyEffectsResult(handlers EffectHandlers, caster skilltarget.Actor, resol
 	return dispatchEffects(handlers, caster, affected, def, item)
 }
 
-// resolveLaunchTargets resolves def's affected set at an AI cast's launch,
-// for a caller that broadcasts it (MagicSkillLaunched) and then reuses that
-// exact list, not a fresh resolution, when Hit dispatches effects. The target
-// conditions are not judged again here: a playable caster's were checked
-// when the cast committed, with its CTRL state, and an NPC caster's are never
-// checked. ok is true whenever def's target handler ran, even when it found
-// no target; it is false for an unresolvable caster or selection or a target
-// type with no registered handler.
-func resolveLaunchTargets(handlers EffectHandlers, caster skilltarget.Actor, resolved Target, def modelskill.Definition) (affected []skilltarget.Actor, ok bool) {
+// resolveLaunchTargets resolves def's affected set at a cast's launch, which
+// broadcasts it (MagicSkillLaunched) and then reuses that exact list, not a
+// fresh resolution, when its hit dispatches effects. The target conditions
+// are not judged again here: a playable caster's were checked when the cast
+// committed, with its CTRL state, and an NPC caster's are never checked. ok
+// is true whenever def's target handler ran, even when it found no target;
+// it is false for an unresolvable caster or selection or a target type with
+// no registered handler.
+func resolveLaunchTargets(handlers EffectHandlers, caster skilltarget.Actor, resolved Target, def *modelskill.Definition) (affected []skilltarget.Actor, ok bool) {
 	if caster == nil || handlers.Targets == nil {
 		return nil, false
 	}
@@ -147,7 +147,7 @@ func resolveLaunchTargets(handlers EffectHandlers, caster skilltarget.Actor, res
 	if !ok {
 		return nil, false
 	}
-	return handler.Targets(caster, selected, &def), true
+	return handler.Targets(caster, selected, def), true
 }
 
 // ApplyResolvedEffectsResult dispatches def's effects to affected — an

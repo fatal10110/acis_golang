@@ -12,7 +12,6 @@ import (
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/skill/conditions"
-	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
 // useItemAICast runs each non-instant item-carried skill through the same
@@ -192,71 +191,18 @@ func (l *GameClientLink) beginItemAICast(live *livePlayer, inv *itemcontainer.In
 		if errors.Is(err, errSiegeCastRefused) {
 			return nil, true, false
 		}
-		// A nextActionAttack skill refused at its cost and condition checks
-		// still hands on to the attack, after the refusal's own packets.
-		if started.CanCastFailure {
-			defer live.attackAfterCast(started.Definition, castCombatant(started.Target), false, false)
-		}
-		if started.CanCastFailure && magicCastFailureReasonOnly(err) {
-			sendMagicCastFailureReason(live, started.Definition, err)
-			return nil, true, false
-		}
-		if errors.Is(err, actorcast.ErrInvalidTarget) && started.Rejection != skilltarget.CastRejectNone {
-			sendTargetCastRejection(live, started.Rejection, started.Definition)
-			return nil, true, false
-		}
-		if errors.Is(err, actorcast.ErrInvalidTarget) && started.Target == nil {
-			// No final target: the request is dropped with ActionFailed
-			// alone.
-			sendMagicActionFailed(live)
-			return nil, true, false
-		}
-		sendMagicCastFailure(live, started.Definition, err)
+		refuseCastStart(live, started, err, false)
 		return nil, true, false
 	}
-	target := started.Target
-	plan := started.Plan
 
+	l.broadcastCastUse(live, started)
 	if carrier == nil {
-		l.broadcastCastStart(live, target, def, plan)
-	} else {
-		casterObject := skillCastObject(live)
-		targetObject := skillCastObject(target)
-		l.broadcastLiveFrame(live, func() wire.Frame {
-			return serverpackets.FrameMagicSkillUse(
-				casterObject,
-				targetObject,
-				int32(def.ID),
-				int32(def.Level),
-				millis(plan.HitTime),
-				millis(plan.ReuseDelay),
-				false,
-			)
-		})
+		sendUseS1(live, def)
 	}
-	if plan.GaugeDuration > 0 {
-		live.SendFrame(serverpackets.FrameSetupGauge(serverpackets.GaugeBlue, millis(plan.GaugeDuration), millis(plan.GaugeDuration)))
-	}
-	sendSkillItemCharge(live, def, plan.ItemCharge)
+	sendCastGauge(live, started)
 
-	handlers := l.castEffects()
-	payload := l.castCarrierPayload(carrier)
-	var affected []skilltarget.Actor
-	return func() {
-		controller.Schedule(plan, actorcast.Hooks{
-			Launch: func() bool {
-				var ok bool
-				affected, ok = l.launchCastTargets(live, target, def)
-				return ok
-			},
-			Hit: func() {
-				l.applyItemCastHit(live, handlers, affected, def, payload)
-			},
-			Failed: func(err error) {
-				sendMagicCastFailureReason(live, def, err)
-			},
-		})
-	}, false, false
+	landing := l.playerLanding(live, started, l.castCarrierPayload(carrier))
+	return func() { controller.ScheduleLanding(started.Plan, landing) }, false, false
 }
 
 // finishDeferredItemAICast runs the queued item cast, if any, and reports

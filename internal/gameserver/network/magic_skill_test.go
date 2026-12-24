@@ -143,7 +143,7 @@ func TestSkillMessageOrderThroughCastAdapters(t *testing.T) {
 				CastRange: 40, CanBeReflected: true, Effects: []modelskill.EffectTemplate{{Name: "Stun", Time: 10}},
 			}
 			skills := handlerskill.NewDefaultRegistryWithSignet(nil, true, nil, handlerskill.SignetDeps{})
-			// Production cubic fire and applyCastHit stream through the
+			// Production cubic fire and a landing cast stream through the
 			// player's message sink rather than flushing after the handler.
 			sink := link.playerMessageSink(live, nil)
 			var result actorcast.EffectResult

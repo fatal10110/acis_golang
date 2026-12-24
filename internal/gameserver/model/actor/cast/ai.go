@@ -279,9 +279,8 @@ func (a *AIController) meets(target attackable.Combatant, ref modelskill.Ref, ga
 // while a cast is in flight, for an NPC as for any creature). Casters without
 // observers to notify report nil.
 type AICaster interface {
-	LaunchCaster
+	LandingCaster
 	BroadcastSkillUse(targetID int32, targetX, targetY, targetZ int, skillID, level int32, hitTime, reuseDelay int)
-	BroadcastSkillLaunched(skillID, level int32, targetIDs []int32)
 }
 
 // Cast starts the cast against target and schedules its Launch, Hit and
@@ -329,62 +328,20 @@ func (a *AIController) cast(target attackable.Combatant, ref modelskill.Ref, sta
 		int(plan.HitTime/time.Millisecond), int(plan.ReuseDelay/time.Millisecond))
 	a.controller.emit(event.CastStarted{Skill: def})
 
-	// launchTargets is resolved once, in the Launch hook, and reused
-	// unchanged by Hit: the launch assigns the target list once and the
-	// hit timer's skill call reads it again rather than re-deriving it.
-	// That keeps the MagicSkillLaunched broadcast and the
-	// effect-affected set as one snapshot instead of two independent
-	// resolutions 400ms apart.
-	var launchTargets []skilltarget.Actor
-	// launchRan is true once the launch's target handler ran, even when it
-	// found no target: such a cast still runs its skill handler, with no
-	// targets.
-	var launchRan bool
-
-	a.controller.Schedule(plan, Hooks{
-		Launch: func() bool {
-			if reason := RevalidateLaunch(a.caster, castTarget, def); reason != LaunchAbortNone {
-				if reason != LaunchAbortTargetLost {
-					a.fail(&LaunchError{Reason: reason}, def)
-				}
-				return false
+	a.controller.ScheduleLanding(plan, Landing{
+		Caster:        a.caster,
+		Target:        castTarget,
+		Skill:         def,
+		Effects:       a.effects,
+		NeedsPresence: a.hitNeedsPresence,
+		Refused: func(reason LaunchAbortReason) {
+			// A lost target is told to no one.
+			if reason != LaunchAbortTargetLost {
+				a.fail(&LaunchError{Reason: reason}, def)
 			}
-			launchTargets, launchRan = resolveLaunchTargets(a.effects, a.caster, castTarget, *def)
-			a.controller.SetLaunchTargets(len(launchTargets))
-			var first attackable.Combatant
-			if len(launchTargets) > 0 {
-				first, _ = launchTargets[0].(attackable.Combatant)
-			}
-			a.controller.setLaunchFirst(first)
-			// The target list is recomputed at the launch timer and that
-			// full set is broadcast; when resolution finds no affected
-			// targets, the empty list is broadcast as-is
-			// (no skip, no synthesized fallback target) — the wire
-			// builder already writes that form (0,0) unconditionally.
-			targetIDs := make([]int32, len(launchTargets))
-			for i, t := range launchTargets {
-				targetIDs[i] = t.ObjectID()
-			}
-			a.caster.BroadcastSkillLaunched(int32(def.ID), int32(def.Level), targetIDs)
-			return true
 		},
-		Hit: func() {
-			// FUSION is dispatched to the fusion cast path only for player
-			// casters; for any other creature that path is an empty stub —
-			// non-player creatures cannot use FUSION or SIGNETS. AIController
-			// drives every non-player-initiated cast, so it must skip
-			// FUSION here rather than let it reach fusionHandler, which
-			// has no caster-type gate of its own.
-			if def.SkillType == modelskill.SkillTypeFusion || !launchRan {
-				return
-			}
-			// Off the grid, an object knows nothing, itself included.
-			if a.hitNeedsPresence && !a.caster.Knows(a.caster) {
-				return
-			}
-			ApplyResolvedEffectsResult(a.effects, a.caster, launchTargets, *def)
-			a.controller.emit(event.SkillLanded{})
-		},
+		// The skill's messages already went through the effects' sink.
+		Landed: func(EffectResult) { a.controller.emit(event.SkillLanded{}) },
 		Failed: func(err error) { a.fail(err, def) },
 	})
 }
