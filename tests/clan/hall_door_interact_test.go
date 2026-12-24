@@ -278,8 +278,8 @@ func TestHallDoorInteractWalksToGate(t *testing.T) {
 		t.Fatalf("first answer = %#x, want ActionFailed", first[0])
 	}
 	question := gateQuestion(serverpackets.ConfirmDlgOpenGate)
-	deadline := gameservertest.BootTime().Add(20 * time.Second)
-	for gameservertest.BootTime().Before(deadline) {
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
 		frame := w.c.ReadWithTimeout(time.Second)
 		if frame == nil {
 			continue

@@ -102,10 +102,10 @@ func TestLocCommand(t *testing.T) {
 // before 6:00 and the day message (927) after.
 func TestTimeCommand(t *testing.T) {
 	t.Parallel()
-	before := task.NewGameClock(time.Now)
 	srv, _ := bootUserCommands(t)
+	before := task.NewGameClock(srv.Now)
 	frames := userCommandFrames(t, srv.Client, cmdTime)
-	after := task.NewGameClock(time.Now)
+	after := task.NewGameClock(srv.Now)
 	if len(frames) != 1 || frames[0][0] != serverpackets.OpcodeSystemMessage {
 		t.Fatalf("/time = %x, want one SystemMessage", opcodes(frames))
 	}

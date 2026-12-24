@@ -80,8 +80,12 @@ func (c harnessClock) Now() time.Time {
 
 // Dated is the wall clock plus the time Advance let pass. It feeds the
 // respawn task, whose deadlines the NPC population takes from time.Now
-// itself, so they still run out as Advance moves.
+// itself, so they still run out as Advance moves. On the real pool it is
+// the wall clock alone.
 func (c harnessClock) Dated() time.Time {
+	if c.inline == nil {
+		return time.Now()
+	}
 	return time.Now().Add(c.Now().Sub(c.start))
 }
 

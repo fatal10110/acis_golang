@@ -65,7 +65,10 @@ Rules:
   depends on the day the tests run: date the rows and fixtures a subsystem compares with its clock
   by `BootTime` before the boot and `Server.Now` after it. `time.Now` is for the values production
   itself reads from the wall clock (clan and alliance penalties, character deletion, playtime,
-  item entry times, NPC respawn deadlines).
+  item entry times, NPC respawn deadlines, a corpse's age). A value production dates by `time.Now`
+  and a subsystem then compares with its own clock (a dissolution a player requests, which sieges,
+  halls and auctions check) is already past on the fixed start: start that test at the wall clock,
+  `WithDrivenClockStart(time.Now())`.
   `ACIS_SIM_EXECUTOR=pool` runs the same suite on the real pool, where those calls wait for real,
   except that a single `Advance` over 30 s skips the rest of its test there (the inline pass pins
   long timers); `WithRealPool()` pins one test there (pool task-panic recovery, the slow-task

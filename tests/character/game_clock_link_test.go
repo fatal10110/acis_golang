@@ -10,7 +10,7 @@ import (
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
-// clockLinkStart is a driven start whose in-game time is 05:00, the last
+// clockLinkStart is an instant whose in-game time is 05:00, the last
 // night hour: the in-game clock runs six times faster than real time from
 // the local midnight before its start, so 50 real minutes after midnight
 // read 300 in-game minutes. Nothing here reads the wall clock.
@@ -51,19 +51,20 @@ func selectGameTime(t *testing.T, srv *gameservertest.Server) int32 {
 	return charSelectedGameTime(t, srv.Client.Read())
 }
 
-// bootClockLink boots one character on a driven clock at clockLinkStart.
+// bootClockLink boots one character with the in-game clock started at
+// clockLinkStart, on the real pool too.
 func bootClockLink(t *testing.T) *gameservertest.Server {
 	t.Helper()
 	return gameservertest.Boot(t,
 		gameservertest.WithCharacter("Newbie", 5, 0),
 		gameservertest.WithWantChars(1),
-		gameservertest.WithDrivenClockStart(clockLinkStart),
+		gameservertest.WithGameClockNow(func() time.Time { return clockLinkStart }),
 	)
 }
 
 // TestGameClockLinkReadsTheBootClock pins that the network link reads the
 // same in-game clock the harness drives: /time and CharSelected report the
-// driven start, and CrossDayNight moves both together, whatever the wall
+// start it was given, and CrossDayNight moves both together, whatever the wall
 // clock reads.
 func TestGameClockLinkReadsTheBootClock(t *testing.T) {
 	t.Parallel()

@@ -43,6 +43,30 @@ func TestSubsystemClocksAllFollowTheHarnessClock(t *testing.T) {
 	}
 }
 
+// TestPoolSubsystemClocksReadTheWallClock pins that on the real pool every
+// subsystem reads the wall clock, however long ago the server booted. Only
+// the clocks the harness moves alone stand still, at the boot instant.
+func TestPoolSubsystemClocksReadTheWallClock(t *testing.T) {
+	clock := newHarnessClock(t, true, time.Time{})
+	clock.start = clock.start.Add(-time.Hour)
+	clocks := reflect.ValueOf(subsystemClocks(clock, newTaskClocks(clock)))
+	for i := range clocks.NumField() {
+		name := clocks.Type().Field(i).Name
+		before := time.Now()
+		got := clocks.Field(i).Interface().(func() time.Time)()
+		switch name {
+		case "Autosave", "DoorTimers", "DoorRegen":
+			if !got.Equal(clock.start) {
+				t.Errorf("%s reads %v, want the boot instant %v", name, got, clock.start)
+			}
+		default:
+			if got.Before(before) || got.After(time.Now()) {
+				t.Errorf("%s reads %v, want the wall clock (%v)", name, got, before)
+			}
+		}
+	}
+}
+
 // TestOwnClockLeadsTheHarnessClock pins a task clock the harness moves
 // alone: it keeps its lead as the harness clock moves on, and moves nothing
 // else.
