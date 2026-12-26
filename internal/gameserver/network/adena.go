@@ -2,7 +2,6 @@ package network
 
 import (
 	invops "github.com/fatal10110/acis_golang/internal/gameserver/inventory"
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -39,9 +38,9 @@ func spendAdena(live *livePlayer, count int) (*item.Instance, bool) {
 	return res.Item, ok
 }
 
-// takeAdena takes count adena from inv without a notice, reporting false,
-// taking none, when inv holds less. A count of 0 or less takes nothing.
-func takeAdena(inv *itemcontainer.Inventory, count int) bool {
-	_, ok := inv.PayAdena(count)
+// takeAdena takes count adena from live without a notice, reporting false,
+// taking none, when live holds less. A count of 0 or less takes nothing.
+func takeAdena(live *livePlayer, count int) bool {
+	_, ok := live.inventoryService().Pay(live.Inventory(), count)
 	return ok
 }

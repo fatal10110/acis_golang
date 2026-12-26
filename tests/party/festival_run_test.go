@@ -69,12 +69,13 @@ func festivalTemplates() *npc.Table {
 }
 
 // festivalItems are the shared item catalog plus the blue seal stone and
-// the blood offering.
+// the blood offering, a quest item: its owner may not destroy it, the
+// festival does.
 func festivalItems() *item.Table {
-	stack := func(id int32, name string) *item.Template {
-		return &item.Template{ID: id, Name: name, Kind: item.KindEtcItem, Duration: -1, Stackable: true, Destroyable: true, EtcItem: &item.EtcItemDetail{}}
+	stack := func(id int32, name string, typ item.EtcItemType) *item.Template {
+		return &item.Template{ID: id, Name: name, Kind: item.KindEtcItem, Duration: -1, Stackable: true, Destroyable: true, EtcItem: &item.EtcItemDetail{Type: typ}}
 	}
-	return item.NewTable(append(gameservertest.ItemTemplates().All(), stack(blueStoneID, "Blue Seal Stone"), stack(festival.BloodOfferingID, "Blood Offering")))
+	return item.NewTable(append(gameservertest.ItemTemplates().All(), stack(blueStoneID, "Blue Seal Stone", item.EtcItemNone), stack(festival.BloodOfferingID, "Blood Offering", item.EtcItemQuest)))
 }
 
 // festivalTimers is the festival's clock and timers, fired by hand: each

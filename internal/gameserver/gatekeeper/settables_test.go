@@ -14,7 +14,7 @@ import (
 func TestSetTablesReplacesTheDestinations(t *testing.T) {
 	old := travel.InstantTable{7: {{X: 1, Y: 1, Z: 1}}}
 	fresh := travel.InstantTable{7: {{X: 2, Y: 2, Z: 2}}, 8: {{X: 3, Y: 3, Z: 3}}}
-	s := NewService(travel.TeleportTable{}, old, true, nil)
+	s := NewService(travel.TeleportTable{}, old, nil, true, nil)
 
 	var wg sync.WaitGroup
 	wg.Add(1)
