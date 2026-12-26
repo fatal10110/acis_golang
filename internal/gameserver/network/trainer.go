@@ -2,6 +2,7 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	skillstate "github.com/fatal10110/acis_golang/internal/gameserver/skill"
@@ -30,7 +31,7 @@ func (l *GameClientLink) currentTrainer(live *livePlayer) (*npc.Folk, bool) {
 // sendNoSkillsPage opens trainer f's page saying it teaches live nothing.
 func (l *GameClientLink) sendNoSkillsPage(live *livePlayer, f *npc.Folk) {
 	pages := l.pages()
-	page := f.NoSkillsPage(pages)
+	page := speaker(f).NoSkillsPage(pages)
 	l.sendFilePage(live, f.ObjectID(), pages.file, page, 0)
 }
 
@@ -67,7 +68,7 @@ func (l *GameClientLink) showEnchantSkillList(live *livePlayer, f *npc.Folk) {
 		return
 	}
 	if tier, _ := player.ClassLevel(live.ClassID()); tier < skillstate.EnchantMinClassLevel {
-		sendValidatedHTML(live, f.ObjectID(), npc.ThirdClassRequiredPage, 0)
+		sendValidatedHTML(live, f.ObjectID(), dialog.ThirdClassRequiredPage, 0)
 		return
 	}
 	nodes := skillstate.EnchantSkillsFor(live.Character, l.skillTrees, l.skills)
