@@ -53,7 +53,7 @@ type Session struct {
 
 	// evicted is closed, once, when Close evicts the session: a kick, an
 	// account takeover or a duplicate selection. A player still lingering
-	// after its connection ended then leaves at once (awaitDetachDelay).
+	// after its connection ended then leaves at once (armDetachDelay).
 	evicted   chan struct{}
 	evictOnce sync.Once
 }

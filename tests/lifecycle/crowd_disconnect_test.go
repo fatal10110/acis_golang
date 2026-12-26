@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -44,10 +45,8 @@ func TestDroppedConnectionInCrowdKeepsWatcherFrameOrder(t *testing.T) {
 	if err := leaver.Close(); err != nil {
 		t.Fatal(err)
 	}
-	srv.AdvanceUntil(t, "dropped player out of the world", func() bool {
-		_, ok := srv.State.Player(leaverID)
-		return !ok
-	})
+	srv.AwaitClientDropped(t, leaverID)
+	srv.Advance(t, 100*time.Millisecond)
 	srv.AwaitConnectionEnded(t, leaver)
 
 	for i, w := range watchers {
