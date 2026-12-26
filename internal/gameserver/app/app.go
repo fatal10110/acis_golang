@@ -37,7 +37,7 @@ var boot = fx.Provide(NewBootContext)
 
 // stores provides the persistence stores over the game database.
 var stores = fx.Provide(
-	gamesql.NewCharacterStore,
+	NewCharacterStore,
 	gamesql.NewItemStore,
 	gamesql.NewShortcutStore,
 	gamesql.NewHennaStore,

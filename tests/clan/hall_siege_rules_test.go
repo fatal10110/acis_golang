@@ -209,14 +209,13 @@ func TestHallSiegeAttackersRestoredAtBind(t *testing.T) {
 // stored with the owner, the lease columns untouched.
 func TestHallSiegeDateSetAnewAtBoot(t *testing.T) {
 	t.Parallel()
-	// The hall rows are restored before the halls run on a clock of their
-	// own, so the date is set from time.Now: the harness clock starts there
-	// too, or the siege would be years past and begin at once.
-	before := time.Now()
-	w := bootHallSiege(t, hallSiegeSetup{owned: true, endDate: 1, extra: []gameservertest.Option{
-		gameservertest.WithDrivenClockStart(before),
-	}})
-	after := time.Now()
+	// The restore reads the clock before anything moves it.
+	before := gameservertest.BootTime()
+	w := bootHallSiege(t, hallSiegeSetup{owned: true, endDate: 1})
+	after := before
+	if !w.srv.DrivesClock() {
+		after = w.srv.Now()
+	}
 	owner, paidUntil, endDate := w.hallRow(t)
 	if owner != int64(holdersClanID) || paidUntil != hallPaidUntil {
 		t.Fatalf("hall row = owner %#x, paidUntil %d", owner, paidUntil)

@@ -88,7 +88,7 @@ func TestPartySweepFollowsTheSpoilTurn(t *testing.T) {
 	if !mob.TakeDamage(1_000_000, killer) {
 		t.Fatal("lethal hit did not kill the monster")
 	}
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(s.srv.Now().Add(time.Minute))
 	s.quiet(t)
 
 	s.caster.Send(encodeRequestMagicSkillUse(sweeperSkillID, false, false))
@@ -144,7 +144,7 @@ func TestPartySweepWithoutSpoilRuleKeepsItAll(t *testing.T) {
 	if !mob.TakeDamage(1_000_000, killer) {
 		t.Fatal("lethal hit did not kill the monster")
 	}
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(s.srv.Now().Add(time.Minute))
 	s.quiet(t)
 
 	s.caster.Send(encodeRequestMagicSkillUse(sweeperSkillID, false, false))

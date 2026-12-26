@@ -378,7 +378,7 @@ func TestFarmMakerFollowsTheHallEvents(t *testing.T) {
 	at := location.Location{X: 100, Y: 100, Z: 30}
 	if err := store.SaveStates(context.Background(), map[string]*spawn.State{
 		"farm_alive": {Name: "farm_alive", Status: spawn.StatusAlive, CurrentHP: 40, CurrentMP: 10, Location: at},
-		"farm_dead":  {Name: "farm_dead", Status: spawn.StatusDead, Location: at, RespawnTime: time.Now().Add(time.Hour).UnixMilli()},
+		"farm_dead":  {Name: "farm_dead", Status: spawn.StatusDead, Location: at, RespawnTime: gameservertest.BootTime().Add(time.Hour).UnixMilli()},
 	}); err != nil {
 		t.Fatalf("seed spawn data: %v", err)
 	}

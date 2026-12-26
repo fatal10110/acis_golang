@@ -262,7 +262,7 @@ func (ss *sieges) prepareLocked(st *hallSiege, o hallOwner, fx *sim.Effects, del
 func (ss *sieges) startLocked(st *hallSiege, fx *sim.Effects) {
 	id := st.id()
 	if len(st.attackers) == 0 && id != FortressOfResistance {
-		ss.withOwner(id, func(o hallOwner) { ss.updateNextSiegeLocked(st, o) })
+		ss.withOwner(id, func(o hallOwner) { ss.updateNextSiegeLocked(st, sim.ClockNow(ss.queue), o) })
 		ss.armPrepareLocked(st)
 		ss.setSiege(func() { st.status = siege.StatusRegistrationOpened })
 		ss.announceLocked(fx, siege.Message{ID: siege.MsgSiegeCanceledNoInterest, CastleID: int(id)})
@@ -307,7 +307,7 @@ func (ss *sieges) endLocked(st *hallSiege, o hallOwner, fx *sim.Effects, winnerI
 	ss.announceLocked(fx, siege.Message{ID: MsgSiegeFinished, CastleID: int(id)})
 	ss.setSiege(func() { st.accomplished = false })
 	fx.Add(func() { s.withBattlefield(func(f *zone.Siege) { f.SetActive(false) }) })
-	ss.updateNextSiegeLocked(st, o)
+	ss.updateNextSiegeLocked(st, sim.ClockNow(ss.queue), o)
 	ss.respawnDoorsLocked(st, fx)
 	ss.banishLocked(st, fx, o.OwnerID())
 	ss.releaseAttackersLocked(st, fx, o.OwnerID(), true)
@@ -352,8 +352,8 @@ func (ss *sieges) releaseAttackersLocked(st *hallSiege, fx *sim.Effects, ownerID
 
 // updateNextSiegeLocked sets st's next siege date from now and stores the
 // hall's row.
-func (ss *sieges) updateNextSiegeLocked(st *hallSiege, o hallOwner) {
-	next := NextSiegeDate(sim.ClockNow(ss.queue), st.data.ScheduleConfig).UnixMilli()
+func (ss *sieges) updateNextSiegeLocked(st *hallSiege, now time.Time, o hallOwner) {
+	next := NextSiegeDate(now, st.data.ScheduleConfig).UnixMilli()
 	ss.setSiege(func() { st.next = next })
 	o.Store()
 }
@@ -396,10 +396,10 @@ func (ss *sieges) resolveClans(ids []int32) []*clan.Clan {
 // restoreDateLocked sets the next siege date of o's hall hallID from next,
 // its stored row's, at boot: a date already passed is set anew from now and
 // the row stored.
-func (ss *sieges) restoreDateLocked(hallID int32, next int64, o hallOwner) {
+func (ss *sieges) restoreDateLocked(hallID int32, next int64, now time.Time, o hallOwner) {
 	st := ss.byID[hallID]
-	if next-ss.nowLocked() < 0 {
-		ss.updateNextSiegeLocked(st, o)
+	if next < now.UnixMilli() {
+		ss.updateNextSiegeLocked(st, now, o)
 		return
 	}
 	ss.setSiege(func() { st.next = next })

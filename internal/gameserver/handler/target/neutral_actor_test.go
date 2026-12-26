@@ -42,7 +42,7 @@ func (neutralActor) IsPet() bool { return false }
 
 func (neutralActor) HasCorpse() bool { return false }
 
-func (neutralActor) CorpseDeadline() (time.Time, bool) { return time.Time{}, false }
+func (neutralActor) CorpseLeft() (time.Duration, bool) { return 0, false }
 func (neutralActor) CorpseTime() time.Duration         { return 0 }
 func (neutralActor) Spoiled() bool                     { return false }
 

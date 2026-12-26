@@ -126,6 +126,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 			GroundItems:      groundItems,
 			InventoryUpdates: inventoryUpdates,
 			ItemInstances:    itemInstances,
+			ItemEntries:      v.Clocks.ItemEntries,
 		},
 		Combat: network.CombatConfig{
 			PvPFlags: v.PvPFlags,

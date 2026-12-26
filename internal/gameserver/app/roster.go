@@ -40,6 +40,12 @@ type ObjectIDs interface {
 // NewObjectIDs returns the server's object id allocator.
 func NewObjectIDs(ids *idfactory.Allocator) ObjectIDs { return ids }
 
+// NewCharacterStore returns the characters table, starting the playtime of
+// the characters it reads on the playtime clock.
+func NewCharacterStore(db *sql.DB, clocks Clocks) *gamesql.CharacterStore {
+	return gamesql.NewCharacterStoreWithClock(db, clocks.Playtime)
+}
+
 // NewRosterStore returns the characters table the roster reads and writes.
 func NewRosterStore(store *gamesql.CharacterStore) roster.CharacterStore { return store }
 

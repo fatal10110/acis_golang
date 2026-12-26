@@ -328,6 +328,7 @@ func (l *GameClientLink) applyStoredEdit(edit invops.ItemEdit) (invops.Character
 	}
 	rows = slices.DeleteFunc(rows, func(inst *item.Instance) bool { return inst == nil || !carried(inst.Location) })
 	inv := itemcontainer.NewPlayerInventoryWithDelivery(id, l.itemTemplates, nil, l.itemPersister(id))
+	inv.SetEntryClock(l.belongings.itemEntries)
 	inv.Restore(l.restoreRows(id, rows, carried))
 	removed, changeErr := l.applyStoredChange(inv, name, edit)
 	// What the restore merged, or the edit changed and did not write, stays

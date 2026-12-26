@@ -80,7 +80,7 @@ func groundsHalls(t *testing.T, start time.Time) (*Halls, *clan.Table) {
 		bidAt: map[int32]int32{},
 	}
 	hs := NewHalls(data, clans, nil, store, nil, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	return hs, clans

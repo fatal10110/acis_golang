@@ -143,6 +143,7 @@ type LinkDeps struct {
 	Fleet            *boat.Fleet
 	HallFunctions    *clanhall.Functions
 	Halls            *clanhall.Halls
+	Clocks           Clocks
 	Log              zerolog.Logger
 	BossZones        *gamesql.BossZoneStore
 	Links            *LoginLinks
@@ -307,6 +308,7 @@ func (d *LinkDeps) belongingsConfig() network.BelongingsConfig {
 		GroundItems:      d.Ground,
 		InventoryUpdates: d.InventoryUpdates,
 		ItemInstances:    d.ItemInstances,
+		ItemEntries:      d.Clocks.ItemEntries,
 	}
 }
 

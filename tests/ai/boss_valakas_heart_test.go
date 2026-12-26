@@ -161,7 +161,7 @@ func volcanoHeartRow(value int) *spawn.State {
 // volcanoDeadValakas is a spawn_data row of Valakas dead for its whole
 // respawn.
 func volcanoDeadValakas() *spawn.State {
-	return &spawn.State{Name: valakasRow, Status: spawn.StatusDead, RespawnTime: time.Now().Add(100 * time.Hour).UnixMilli()}
+	return &spawn.State{Name: valakasRow, Status: spawn.StatusDead, RespawnTime: gameservertest.BootTime().Add(100 * time.Hour).UnixMilli()}
 }
 
 // volcanoState is what the live Heart holds: whether its row was loaded,

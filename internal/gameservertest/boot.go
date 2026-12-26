@@ -1631,23 +1631,6 @@ func (s *Server) PlayerInventory(tb testing.TB, objID int32) *itemcontainer.Inve
 	return s.onlineCharacter(tb, objID).Inventory()
 }
 
-// AgePlayerSession makes the live player's session d older. Playtime is
-// counted on the wall clock, which Advance does not move, so a suite ages the
-// session instead of waiting.
-func (s *Server) AgePlayerSession(tb testing.TB, objID int32, d time.Duration) {
-	tb.Helper()
-	c := s.onlineCharacter(tb, objID)
-	aged := make(chan struct{})
-	if !c.Queue().Post(func() {
-		now := time.Now()
-		c.SetOnlineTime(c.TotalOnlineTime(now), now.Add(-d))
-		close(aged)
-	}) {
-		tb.Fatalf("player %d's queue is closed", objID)
-	}
-	<-aged
-}
-
 // PlayerQueue returns the live player's actor queue so suites can park it on
 // a gate task and pin the order of work queued behind that gate.
 //

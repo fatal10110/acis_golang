@@ -6,6 +6,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
@@ -217,6 +218,16 @@ func (a *Actor) CorpseDeadline() (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return a.corpseDeadline, true
+}
+
+// CorpseLeft returns how long until a's corpse decays, on the clock of a's
+// queue, if a decay is pending.
+func (a *Actor) CorpseLeft() (time.Duration, bool) {
+	deadline, ok := a.CorpseDeadline()
+	if !ok {
+		return 0, false
+	}
+	return deadline.Sub(sim.ClockNow(a.Queue())), true
 }
 
 // CorpseTime is a's npc template corpse time: how long a servitor's corpse

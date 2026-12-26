@@ -15,11 +15,9 @@ import (
 // It is local time, as the calendars production reads are, and January is
 // clear of daylight saving changes.
 //
-// The year lies ahead of the wall clock for the production code that checks
-// an instant the server dated against time.Now itself (the saved reuse
-// timers a login restores, a corpse's age for the corpse skills): it finds
-// none of them expired, and leaves that to the harness clock. It also fits
-// the packets' 32-bit unix seconds.
+// The year lies ahead of the wall clock, so production code comparing an
+// instant of this clock with time.Now itself is years off and its test shows
+// it. It also fits the packets' 32-bit unix seconds.
 var drivenStart = time.Date(2036, time.January, 9, 14, 0, 0, 0, time.Local)
 
 // BootTime is what the clock of a server booted now starts from: a fixed
@@ -76,17 +74,6 @@ func (c harnessClock) Now() time.Time {
 		return time.Now()
 	}
 	return c.inline.Now()
-}
-
-// Dated is the wall clock plus the time Advance let pass. It feeds the
-// respawn task, whose deadlines the NPC population takes from time.Now
-// itself, so they still run out as Advance moves. On the real pool it is
-// the wall clock alone.
-func (c harnessClock) Dated() time.Time {
-	if c.inline == nil {
-		return time.Now()
-	}
-	return time.Now().Add(c.Now().Sub(c.start))
 }
 
 // own returns a clock that follows c and that the harness also moves alone.

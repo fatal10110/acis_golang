@@ -69,7 +69,8 @@ func TestOnlineTimeAccruesAcrossSessions(t *testing.T) {
 	}
 
 	// A fresh connection re-loads the char list, so the seeded base is what
-	// the entering session restores.
+	// the entering session restores, and its playtime starts then.
+	started := srv.Now()
 	c := srv.DialClient(t, srv.Account(), 1)
 
 	c.Send(encodeRequestGameStart(0))
@@ -85,8 +86,8 @@ func TestOnlineTimeAccruesAcrossSessions(t *testing.T) {
 
 	// The session's own contribution to the playtime total has to cross a
 	// whole second.
-	const played = 90
-	srv.AgePlayerSession(t, objID, played*time.Second)
+	const played = 3
+	srv.Advance(t, played*time.Second)
 
 	c.Send(encodeSingleOpcode(clientpackets.OpcodeLogout))
 	if reply := c.Read(); reply[0] != serverpackets.OpcodeLeaveWorld {
@@ -98,6 +99,9 @@ func TestOnlineTimeAccruesAcrossSessions(t *testing.T) {
 	final := persistedOnlineTime(t, srv, objID)
 	if final < persisted+played {
 		t.Fatalf("onlinetime after logout = %d, want >= %d (session elapsed time added)", final, persisted+played)
+	}
+	if most := restoredPlaytime + int64(srv.Now().Sub(started)/time.Second); final > most {
+		t.Fatalf("onlinetime after logout = %d, want <= %d (what the server clock let pass)", final, most)
 	}
 }
 

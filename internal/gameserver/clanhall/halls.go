@@ -237,7 +237,7 @@ func NewHalls(data *hallmodel.Table, clans Clans, fns *Functions, store HallStor
 // siege date; one already passed is set anew from now and stored. An owner
 // that is not a clan leaves the hall free; the id factory already freed
 // such rows.
-func (hs *Halls) Restore(ctx context.Context) error {
+func (hs *Halls) Restore(ctx context.Context, now time.Time) error {
 	if hs == nil || hs.store == nil {
 		return nil
 	}
@@ -280,7 +280,7 @@ func (hs *Halls) Restore(ctx context.Context) error {
 		// anew at boot stores the hall's real owner (parity exception,
 		// #5022).
 		if h.data.IsSiegable() && h.auction == nil {
-			hs.sieges.restoreDateLocked(h.id(), row.EndDate, ownerOf{hs: hs, h: h})
+			hs.sieges.restoreDateLocked(h.id(), row.EndDate, now, ownerOf{hs: hs, h: h})
 		}
 	}
 	for _, b := range bids {

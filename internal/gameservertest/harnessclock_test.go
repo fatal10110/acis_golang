@@ -8,8 +8,7 @@ import (
 
 // TestSubsystemClocksAllFollowTheHarnessClock fails for a clock Boot leaves
 // unset or on the wall clock: every one moves by exactly what the driven
-// clock moved, but for the respawns', which also moves by the wall time that
-// passed.
+// clock moved.
 func TestSubsystemClocksAllFollowTheHarnessClock(t *testing.T) {
 	const step = 36 * time.Hour
 	clock := newHarnessClock(t, false, time.Time{})
@@ -31,12 +30,6 @@ func TestSubsystemClocksAllFollowTheHarnessClock(t *testing.T) {
 	clock.inline.Advance(step)
 	for i, at := range before {
 		name, moved := clocks.Type().Field(i).Name, read(i).Sub(at)
-		if name == "Respawn" {
-			if moved < step {
-				t.Errorf("%s moved %v, want at least %v", name, moved, step)
-			}
-			continue
-		}
 		if !at.Equal(BootTime()) || moved != step {
 			t.Errorf("%s read %v then moved %v, want %v then %v", name, at, moved, BootTime(), step)
 		}

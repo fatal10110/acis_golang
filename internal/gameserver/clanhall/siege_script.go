@@ -101,7 +101,7 @@ func (s *HallSiege) SetStatus(st siege.Status) {
 func (s *HallSiege) UpdateNextSiege() {
 	s.ss.mu.Lock()
 	defer s.ss.mu.Unlock()
-	s.ss.withOwner(s.st.id(), func(o hallOwner) { s.ss.updateNextSiegeLocked(s.st, o) })
+	s.ss.withOwner(s.st.id(), func(o hallOwner) { s.ss.updateNextSiegeLocked(s.st, sim.ClockNow(s.ss.queue), o) })
 }
 
 // WithRegistration runs register, one clan's registration with the siege from

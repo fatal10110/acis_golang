@@ -454,6 +454,8 @@ func (l *GameClientLink) restoreStorage(ctx context.Context, chars []*player.Cha
 		deposits:     map[int32]*itemcontainer.Freight{},
 		freightTowns: map[int32]int{},
 	}
+	st.warehouse.SetEntryClock(l.belongings.itemEntries)
+	st.freight.SetEntryClock(l.belongings.itemEntries)
 	st.warehouse.Restore(rows)
 	st.freight.Restore(rows)
 	c.AttachWarehouse(st.warehouse)
@@ -506,6 +508,7 @@ func (l *GameClientLink) restoreDepositedFreight(ctx context.Context, id int32) 
 		return nil
 	}
 	f := itemcontainer.NewFreightWithPersister(id, l.itemTemplates, l.itemPersister(id), l.depositFreightSlots)
+	f.SetEntryClock(l.belongings.itemEntries)
 	f.Restore(l.restoreRows(id, rows, func(loc item.Location) bool { return loc == item.LocationFreight }))
 	return f
 }
