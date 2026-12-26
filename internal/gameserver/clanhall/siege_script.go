@@ -219,6 +219,37 @@ func (s *HallSiege) After(d time.Duration, fn func()) *sim.Timer {
 	return q.After(max(d, 0), fn)
 }
 
+// AfterNotices runs rest, the rest of a script's step, on the halls' queue
+// once the siege's effects decided so far have run and every player has
+// taken what was posted to it. The effects decided after it, the rests of
+// later steps among them, wait for rest. It runs serialized with every siege
+// step, but a step decided meanwhile, an end included, may take its turn
+// first. Before the halls start, or once their queue closed, rest never
+// runs.
+func (s *HallSiege) AfterNotices(rest func()) {
+	ss := s.ss
+	s.decide(func(fx *sim.Effects) {
+		q := ss.queue
+		if q == nil {
+			return
+		}
+		ss.heardLocked(s.st, fx)
+		// The effects may run under stepMu, so rest takes it in a task of
+		// its own, which the effects behind wait for.
+		s.st.effects.AddWait(fx, q, func(then func()) {
+			ran := q.Post(func() {
+				defer then()
+				ss.stepMu.Lock()
+				defer ss.stepMu.Unlock()
+				rest()
+			})
+			if !ran {
+				then()
+			}
+		})
+	})
+}
+
 // MinClanLevel is the clan level the hall sieges ask of a clan
 // (ChSiegeClanMinLevel).
 func (s *HallSiege) MinClanLevel() int {

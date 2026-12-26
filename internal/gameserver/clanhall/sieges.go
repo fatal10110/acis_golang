@@ -38,8 +38,9 @@ type hallOwner interface {
 //
 // Locks, each taken before the ones after it:
 //
-//   - stepMu, held for a whole siege step, its script's override included; or
-//     a siege's registering, held for one clan's registration. The world
+//   - stepMu, held for a whole siege step, its script's override included,
+//     and for the rest of a script's step (HallSiege.AfterNotices); or a
+//     siege's registering, held for one clan's registration. The world
 //     effects of a step that wait for its notices, the script's NPC hooks
 //     among them, run later, on the queue, without it: those of one siege
 //     still run one at a time, in the order decided (hallSiege.effects);

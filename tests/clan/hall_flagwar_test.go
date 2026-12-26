@@ -168,6 +168,10 @@ type flagWarSetup struct {
 	items map[int32]int32
 	// slots is the inventory size of the Attacker; 0 for the shipped one.
 	slots int
+	// groundsAtFlags has the hall's grounds hold the flag points.
+	groundsAtFlags bool
+	// rand is every script draw; nil draws 0.
+	rand func(n int) int
 }
 
 // flagWarWorld is the Attacker, leading Besiegers, in the world beside
@@ -202,7 +206,11 @@ func bootFlagWar(t *testing.T, s flagWarSetup) *flagWarWorld {
 	}
 	field := zone.NewSiege(1, cuboid(t, -2000, 2000, -2000, 2000))
 	field.ResidenceID = int(bandit)
-	grounds := zone.NewClanHall(2, cuboid(t, 5000, 6000, 5000, 6000))
+	groundsForm := cuboid(t, 5000, 6000, 5000, 6000)
+	if s.groundsAtFlags {
+		groundsForm = cuboid(t, 81000, 85000, -18000, -15000)
+	}
+	grounds := zone.NewClanHall(2, groundsForm)
 	grounds.ResidenceID = int(bandit)
 	zones := zone.NewIndex()
 	zones.Add(field)
@@ -216,6 +224,10 @@ func bootFlagWar(t *testing.T, s flagWarSetup) *flagWarWorld {
 		s.seed = append(s.seed, "INSERT INTO character_quests (charId, name, var, value) SELECT obj_Id, '"+q504Name+"', '<state>', 'STARTED' FROM characters WHERE char_name = 'Attacker'",
 			"INSERT INTO character_quests (charId, name, var, value) SELECT obj_Id, '"+q504Name+"', '<cond>', '1' FROM characters WHERE char_name = 'Attacker'")
 	}
+	draw := s.rand
+	if draw == nil {
+		draw = func(int) int { return 0 }
+	}
 	w.srv = gameservertest.Boot(t,
 		gameservertest.WithCharacter("Attacker", 40, 0),
 		gameservertest.WithWantChars(1),
@@ -228,7 +240,7 @@ func bootFlagWar(t *testing.T, s flagWarSetup) *flagWarWorld {
 		gameservertest.WithMakers(script.MakerCatalog{"farm_maker": maker.Farm}),
 		gameservertest.WithNPCScripts(flagWarKinds(), listing, catalog),
 		gameservertest.WithItemTemplates(item.NewTable(append(gameservertest.ItemTemplates().All(), questItem(tarlkAmuletID), questItem(contestCertificateID), questItem(trophyID)))),
-		gameservertest.WithScriptRand(func(int) int { return 0 }),
+		gameservertest.WithScriptRand(draw),
 		gameservertest.WithReuseDelays(0, 0),
 		inventorySlotsOption(s.slots),
 		gameservertest.WithLog(zerolog.New(zerolog.NewTestWriter(t)).Level(zerolog.WarnLevel)),

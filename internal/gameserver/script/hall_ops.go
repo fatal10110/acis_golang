@@ -236,6 +236,23 @@ func (h *Hall) ArmStart(d time.Duration) { h.s.ArmStart(d) }
 // ArmEnd arms the siege's end after d, as the siege step armed last.
 func (h *Hall) ArmEnd(d time.Duration) { h.s.ArmEnd(d) }
 
+// AfterNotices runs rest, the rest of the step the script is running, once
+// every player has taken the notices and teleports posted before it: the
+// NPCs a step spawns or removes are shown directly and would overtake them.
+// rest runs later, on the halls' queue, as one invocation; the rests of one
+// siege run in the order they were handed over. No siege step runs beside
+// it, but one decided meanwhile, an end included, may run first: a rest
+// that no longer applies then checks InSiege. As in a step override,
+// EndSiege must not be called from it. Before the halls start rest never
+// runs.
+func (h *Hall) AfterNotices(rest func()) {
+	run := rest
+	if sc := h.sc; sc != nil {
+		run = func() { sc.runHall("rest of a step", rest) }
+	}
+	h.s.AfterNotices(run)
+}
+
 // PreviouslyOwned reports whether a clan owned the hall as the
 // registrations of its siege closed.
 func (h *Hall) PreviouslyOwned() bool { return h.s.PreviouslyOwned() }
