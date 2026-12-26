@@ -239,6 +239,19 @@ func ind1Skill(id modelskill.ID, castRange int, self bool) modelskill.Definition
 	return d
 }
 
+// longCasts gives the skills of defs among ids, every one when ids is
+// empty, a cast time no scenario lives through, and returns defs. The
+// desire that drives a cast leaves the queue as the cast ends, so a
+// scenario reading that desire on the wall clock has no deadline to meet.
+func longCasts(defs []modelskill.Definition, ids ...modelskill.ID) []modelskill.Definition {
+	for i := range defs {
+		if len(ids) == 0 || slices.Contains(ids, defs[i].ID) {
+			defs[i].HitTime = 600_000
+		}
+	}
+	return defs
+}
+
 // TestCorePrivatePremoCursesAndMutesOverLevelled ports CorePrivatePremo's
 // attacked and see-spell hooks. Against the level 20 character, a level 11
 // Premo (9 levels below, more than 8) wants to cast its raid curse on the
