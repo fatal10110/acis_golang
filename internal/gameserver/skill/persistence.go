@@ -50,7 +50,6 @@ type Persistence struct {
 	store  skillSaveStore
 	levels skillLevelStore
 	skills *modelskill.Table
-	now    func() time.Time
 	// worker runs character_skills writes on the character's lane, off the
 	// actor queue that learned the skill. A nil worker writes inline.
 	worker             *persist.Worker
@@ -70,7 +69,12 @@ type Persistence struct {
 // NewPersistence returns a lifecycle persistence component backed by store and
 // the loaded skill table.
 func NewPersistence(store skillSaveStore, skills *modelskill.Table, levels ...skillLevelStore) *Persistence {
-	return NewPersistenceWithClock(store, skills, time.Now, levels...)
+	p := &Persistence{store: store, skills: skills, log: zerolog.Nop()}
+	p.storeSkillCooltime.Store(true)
+	if len(levels) > 0 {
+		p.levels = levels[0]
+	}
+	return p
 }
 
 // NewPersistenceWithStoreSkillCooltime returns persistence configured for the
@@ -78,17 +82,6 @@ func NewPersistence(store skillSaveStore, skills *modelskill.Table, levels ...sk
 func NewPersistenceWithStoreSkillCooltime(store skillSaveStore, skills *modelskill.Table, enabled bool, levels ...skillLevelStore) *Persistence {
 	p := NewPersistence(store, skills, levels...)
 	p.SetStoreSkillCooltime(enabled)
-	return p
-}
-
-// NewPersistenceWithClock returns a lifecycle persistence component using now
-// as its time source.
-func NewPersistenceWithClock(store skillSaveStore, skills *modelskill.Table, now func() time.Time, levels ...skillLevelStore) *Persistence {
-	p := &Persistence{store: store, skills: skills, now: now, log: zerolog.Nop()}
-	p.storeSkillCooltime.Store(true)
-	if len(levels) > 0 {
-		p.levels = levels[0]
-	}
 	return p
 }
 
@@ -175,8 +168,7 @@ func (p *Persistence) snapshot(c *player.Character) SaveState {
 		return SaveState{}
 	}
 	classIndex := c.SkillSaveClassIndex()
-	// Reuse expiries and effect periods run on c's queue clock, so the save
-	// reads that clock rather than p.now.
+	// Reuse expiries and effect periods run on c's queue clock.
 	now := c.Now()
 	// Effects a login restored but has not replayed yet, when the session
 	// ends before entering the world, are saved back with the time since
@@ -285,10 +277,10 @@ func (p *Persistence) RestoreSkillState(ctx context.Context, c *player.Character
 		c.MarkSkillStateUnread(classIndex)
 		return fmt.Errorf("restore skill state for character %d: %w", c.ID, err)
 	}
-	// The rows are filtered on p.now; the timers kept carry their stored
-	// expiry and are checked on c's queue clock from then on, and the
-	// staged effects run from c's queue clock instant (stageSkillState).
-	p.stageSkillState(c, rows, p.currentTime(), c.Now())
+	// The rows are filtered on c's queue clock, which checks the timers kept
+	// and runs the staged effects from then on (stageSkillState).
+	now := c.Now()
+	p.stageSkillState(c, rows, now, now)
 	if _, err := p.store.DeleteByCharacter(ctx, c.ID, classIndex); err != nil {
 		return fmt.Errorf("clear restored skill state for character %d: %w", c.ID, err)
 	}
@@ -1407,13 +1399,6 @@ func (p *Persistence) definition(ref modelskill.Ref) (*modelskill.Definition, bo
 		return nil, false
 	}
 	return p.skills.Get(ref.ID, ref.Level)
-}
-
-func (p *Persistence) currentTime() time.Time {
-	if p != nil && p.now != nil {
-		return p.now()
-	}
-	return time.Now()
 }
 
 // StoreClassSkills writes levels to character_skills as charID's learned

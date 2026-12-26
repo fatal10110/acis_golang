@@ -38,13 +38,7 @@ type corpseDecay struct {
 
 func newCorpseDecay(t *testing.T) *corpseDecay {
 	t.Helper()
-	return newCorpseDecayAt(t, time.Unix(1_700_000_000, 0))
-}
-
-// newCorpseDecayAt is newCorpseDecay with its clock starting at start.
-func newCorpseDecayAt(t *testing.T, start time.Time) *corpseDecay {
-	t.Helper()
-	d := &corpseDecay{now: start}
+	d := &corpseDecay{now: time.Unix(1_700_000_000, 0)}
 	decay, err := task.NewDecay(d, d.clock)
 	if err != nil {
 		t.Fatalf("task.NewDecay: %v", err)
@@ -57,6 +51,13 @@ func (d *corpseDecay) clock() time.Time {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.now
+}
+
+// setNow sets the clock to now.
+func (d *corpseDecay) setNow(now time.Time) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.now = now
 }
 
 // Decay mirrors the production decay effect: the actor is looked up in the
@@ -524,7 +525,7 @@ func TestCorpseMobSkillsOnServitorCorpse(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			decay := newCorpseDecayAt(t, time.Now().Add(-tt.age))
+			decay := newCorpseDecay(t)
 			o := bootServitorOwnerWithSkills(t, []modelskill.Definition{tt.def}, gameservertest.WithDecay(decay.task))
 			decay.attach(o.srv.State)
 			servitor := o.summonServitor(t)
@@ -532,6 +533,7 @@ func TestCorpseMobSkillsOnServitorCorpse(t *testing.T) {
 			o.client.Send(clientwire.Action(servitor.ObjectID(), int32(x), int32(y), int32(z), false))
 			readUntilOpcode(t, o.client, serverpackets.OpcodeMyTargetSelected, "servitor selected")
 			drainUntilQuiet(t, o.client)
+			decay.setNow(o.srv.Now().Add(-tt.age))
 			o.killServitor(t, servitor)
 			if !servitor.HasCorpse() {
 				t.Fatal("dead servitor has no corpse awaiting its decay")

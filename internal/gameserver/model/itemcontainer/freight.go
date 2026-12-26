@@ -1,6 +1,8 @@
 package itemcontainer
 
 import (
+	"time"
+
 	"github.com/fatal10110/acis_golang/internal/commons/hashorder"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
@@ -29,6 +31,9 @@ func NewFreightWithPersister(ownerID int32, templates *item.Table, persist item.
 
 // OwnerID returns the owning character's object id.
 func (f *Freight) OwnerID() int32 { return f.container.OwnerID() }
+
+// SetEntryClock is Container.SetEntryClock of the freight's items.
+func (f *Freight) SetEntryClock(now func() time.Time) { f.container.SetEntryClock(now) }
 
 // Items returns the items of every town, in the order of Container.Items.
 func (f *Freight) Items() []*item.Instance { return f.container.Items() }
@@ -175,7 +180,7 @@ func (t TownFreight) Add(inst *item.Instance) (result *item.Instance, absorbed b
 // The caller holds the container's mu.
 func (t TownFreight) enterLocked(inst *item.Instance) {
 	inst.BindPersister(t.container.persist)
-	inst.EnterContainer(t.container.ownerID, t.container.location, max(t.town, 0), nowMillis())
+	inst.EnterContainer(t.container.ownerID, t.container.location, max(t.town, 0), t.container.nowMillis())
 	t.container.putLocked(inst)
 }
 

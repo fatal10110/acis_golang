@@ -51,7 +51,7 @@ func TestLeaseRestoresWarehouseOutsideTheLock(t *testing.T) {
 
 	log := &crashLog{}
 	hs := NewHalls(crashHallData(t), crashClans(true), nil, &crashStore{base: base, log: log}, &fifoLanes{}, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	bank := &restoreProbeBank{crashBank: &crashBank{log: log, held: maps.Clone(base.adena)}, hs: hs}
@@ -84,7 +84,7 @@ func TestLeaseRetriesWhenWarehouseUnread(t *testing.T) {
 
 	log := &crashLog{}
 	hs := NewHalls(crashHallData(t), crashClans(true), nil, &crashStore{base: base, log: log}, &fifoLanes{}, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	bank := &restoreProbeBank{crashBank: &crashBank{log: log, held: maps.Clone(base.adena)}, hs: hs, failing: 1}

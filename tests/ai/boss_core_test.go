@@ -95,9 +95,9 @@ func TestCoreBringsItsPrivatesBack(t *testing.T) {
 	boss := w.spawn(t, coreID, 400, 0)
 	privates := privatesOf(t, boss, 2)
 
-	before := time.Now()
+	before := w.srv.Now()
 	w.kill(t, privates[0])
-	after := time.Now()
+	after := w.srv.Now()
 	key := w.armedPrivateRespawn(t)
 	deadline, ok := w.srv.RespawnDeadline(t, key)
 	if !ok {

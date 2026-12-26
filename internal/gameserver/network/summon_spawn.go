@@ -334,6 +334,7 @@ func (l *GameClientLink) newPetInventory(live *livePlayer) *itemcontainer.Invent
 		state:   l.world,
 		log:     l.log,
 	}, l.itemPersister(live.ObjectID()))
+	inv.SetEntryClock(l.belongings.itemEntries)
 	// The pet built around inv does not exist yet, so its records name the
 	// player it is called out for.
 	inv.SetItemLog(l.itemLog, func() string { return live.CharacterName() })

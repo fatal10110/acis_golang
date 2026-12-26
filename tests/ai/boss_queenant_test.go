@@ -240,9 +240,9 @@ func TestQueenAntBringsHerPrivatesBack(t *testing.T) {
 		npc   *npc.Hostile
 		delay time.Duration
 	}{{"nurse", nurses[0], 10 * time.Second}, {"larva", larvae[0], 319 * time.Second}} {
-		before := time.Now()
+		before := w.srv.Now()
 		w.kill(t, c.npc)
-		after := time.Now()
+		after := w.srv.Now()
 		var fresh []string
 		for _, key := range w.srv.ArmedPrivates() {
 			if !armed[key] {

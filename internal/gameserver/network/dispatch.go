@@ -1020,7 +1020,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	if cfg.SignsPriest != nil {
 		signsCfg = *cfg.SignsPriest
 	}
-	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
+	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg, cfg.Inventory)
 	link.craft = cfg.Craft
 	link.augment = newAugmentService(cfg)
 	link.board = communityBoard{cfg: cfg.Board, mail: cfg.Mailbox, forums: cfg.Forums, favorites: cfg.Favorites, serverNews: cfg.ShowServerNews}

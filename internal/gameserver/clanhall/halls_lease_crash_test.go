@@ -24,7 +24,7 @@ func settleLease(t *testing.T, data crashDB, at time.Time) crashDB {
 	t.Helper()
 	log := &crashLog{}
 	hs := NewHalls(crashHallData(t), crashClans(true), nil, &crashStore{base: data, log: log}, nil, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	loop := sim.NewInline(at)
@@ -41,7 +41,7 @@ func TestLeasePaymentSurvivesACrashAnywhere(t *testing.T) {
 	log := &crashLog{}
 	lanes := &fifoLanes{}
 	hs := NewHalls(crashHallData(t), crashClans(true), nil, &crashStore{base: base, log: log}, lanes, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	loop := sim.NewInline(start)
@@ -87,7 +87,7 @@ func TestLeasePaymentWhoseAdenaFailsToLandStoresNoTerm(t *testing.T) {
 	log := &crashLog{}
 	lanes := &fifoLanes{}
 	hs := NewHalls(crashHallData(t), crashClans(true), nil, &crashStore{base: base, log: log}, lanes, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	loop := sim.NewInline(start)

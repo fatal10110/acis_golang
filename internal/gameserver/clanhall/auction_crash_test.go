@@ -248,7 +248,7 @@ func settle(t *testing.T, data *hallmodel.Table, db crashDB, at time.Time) map[i
 	clans := crashClans(db.halls[crashHall].OwnerID == crashSellers)
 	log := &crashLog{}
 	hs := NewHalls(data, clans, nil, &crashStore{base: db, log: log}, nil, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	loop := sim.NewInline(at)
@@ -279,7 +279,7 @@ func crashEverywhere(t *testing.T, r crashRun) map[int32]int {
 	lanes := &fifoLanes{}
 	clans := crashClans(r.base.halls[crashHall].OwnerID == crashSellers)
 	hs := NewHalls(data, clans, nil, &crashStore{base: r.base, log: log}, lanes, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	loop := sim.NewInline(r.start)

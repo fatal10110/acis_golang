@@ -1,8 +1,6 @@
 package target
 
 import (
-	"time"
-
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
@@ -60,17 +58,11 @@ func undeadTargetKind(creature Actor) bool {
 	return false
 }
 
+// corpseTooOld reports a corpse past half its corpse time.
 func corpseTooOld(creature Actor) bool {
-	deadline, ok := creature.CorpseDeadline()
-	if !ok {
-		return false
-	}
+	left, ok := creature.CorpseLeft()
 	corpseTime := creature.CorpseTime()
-	if corpseTime <= 0 {
-		return false
-	}
-	cutoff := deadline.Add(-corpseTime / 2)
-	return !time.Now().Before(cutoff)
+	return ok && corpseTime > 0 && left <= corpseTime/2
 }
 
 func corpseAgeBypass(creature Actor) bool {

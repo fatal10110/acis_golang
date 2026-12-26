@@ -6,6 +6,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/ai"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/attackable"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 )
 
@@ -107,6 +108,16 @@ func (f *Folk) CorpseDeadline() (time.Time, bool) {
 	f.vitalsMu.Lock()
 	defer f.vitalsMu.Unlock()
 	return f.corpseDeadline, !f.corpseDeadline.IsZero()
+}
+
+// CorpseLeft returns how long until the NPC's corpse decays, on the clock
+// of its queue, if a decay is registered.
+func (f *Folk) CorpseLeft() (time.Duration, bool) {
+	deadline, ok := f.CorpseDeadline()
+	if !ok {
+		return 0, false
+	}
+	return deadline.Sub(sim.ClockNow(f.Queue())), true
 }
 
 // CorpseTime returns how long the template's corpse stays.

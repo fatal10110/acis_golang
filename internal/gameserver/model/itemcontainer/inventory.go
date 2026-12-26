@@ -3,6 +3,7 @@ package itemcontainer
 import (
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
@@ -344,6 +345,9 @@ func NewPetInventoryWithDelivery(ownerID int32, templates *item.Table, delivery 
 	return inv
 }
 
+// SetEntryClock is Container.SetEntryClock of the inventory's items.
+func (inv *Inventory) SetEntryClock(now func() time.Time) { inv.container.SetEntryClock(now) }
+
 // Add adds inst to the inventory and queues an added/modified notification.
 func (inv *Inventory) Add(inst *item.Instance) (result *item.Instance, absorbed bool) {
 	result, absorbed = inv.container.Add(inst)
@@ -402,7 +406,7 @@ func (inv *Inventory) Restore(items []*item.Instance) {
 	// stored time never outlives the session that wrote it and the whole
 	// restored set ties on it — leaving object id, descending, to order the
 	// list the player sees on login.
-	restoredAt := nowMillis()
+	restoredAt := inv.container.nowMillis()
 
 	for _, inst := range items {
 		if inst == nil {

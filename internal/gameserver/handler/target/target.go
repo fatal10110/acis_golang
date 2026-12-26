@@ -54,8 +54,10 @@ type Actor interface {
 
 	// HasCorpse reports a pending, lootable corpse.
 	HasCorpse() bool
-	// CorpseDeadline and CorpseTime drive the too-old corpse cutoff.
-	CorpseDeadline() (time.Time, bool)
+	// CorpseLeft is how long until the corpse decays, on the clock of the
+	// actor's queue; false when it has no decay pending. With CorpseTime it
+	// drives the too-old corpse cutoff.
+	CorpseLeft() (time.Duration, bool)
 	CorpseTime() time.Duration
 	// Spoiled and Seeded bypass the too-old corpse cutoff.
 	Spoiled() bool

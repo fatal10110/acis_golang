@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/clan"
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/event"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
@@ -40,17 +41,19 @@ type Clans interface {
 // Service applies the multisell rules against the loaded lists.
 type Service struct {
 	lists          *modelmultisell.Table
+	inventory      *inventory.Service
 	keepMaintained atomic.Bool
 	nextID         func() (int32, error)
 	clans          Clans
 }
 
-// NewService returns a Service over lists. keepMaintained is the
+// NewService returns a Service over lists, taking ingredients and handing
+// over products through inv. keepMaintained is the
 // BlacksmithUseRecipes switch inverted: when set, an ingredient marked
 // maintainIngredient is only checked for, once, and never taken. nextID
 // allocates the products' object ids; clans settles clan reputation.
-func NewService(lists *modelmultisell.Table, keepMaintained bool, nextID func() (int32, error), clans Clans) *Service {
-	s := &Service{lists: lists, nextID: nextID, clans: clans}
+func NewService(lists *modelmultisell.Table, inv *inventory.Service, keepMaintained bool, nextID func() (int32, error), clans Clans) *Service {
+	s := &Service{lists: lists, inventory: inv, nextID: nextID, clans: clans}
 	s.SetKeepMaintained(keepMaintained)
 	return s
 }
@@ -406,7 +409,7 @@ func (s *Service) takeIngredients(inv *itemcontainer.Inventory, list *modelmulti
 		tmpl, _ := inv.Templates().Get(first.TemplateID)
 		switch {
 		case tmpl == nil || tmpl.Stackable:
-			if !consume(inv, first, count, out) {
+			if !s.consume(inv, first, count, out) {
 				return nil, false
 			}
 		case list.MaintainEnchantment:
@@ -418,7 +421,7 @@ func (s *Service) takeIngredients(inv *itemcontainer.Inventory, list *modelmulti
 				if st := matching[i].Snapshot(); st.Augmentation != nil {
 					augmentations = append(augmentations, *st.Augmentation)
 				}
-				if !consume(inv, matching[i], 1, out) {
+				if !s.consume(inv, matching[i], 1, out) {
 					return nil, false
 				}
 			}
@@ -428,7 +431,7 @@ func (s *Service) takeIngredients(inv *itemcontainer.Inventory, list *modelmulti
 				if pick == nil {
 					return nil, false
 				}
-				if !consume(inv, pick, 1, out) {
+				if !s.consume(inv, pick, 1, out) {
 					return nil, false
 				}
 			}
@@ -477,13 +480,13 @@ func lowestEnchanted(items []*item.Instance) *item.Instance {
 // with NotEnoughItems, when inv no longer holds that many. A worn item is
 // never consumed: the ingredient check counts unworn items only, a stack
 // included, and the non-stackable picks skip worn ones.
-func consume(inv *itemcontainer.Inventory, inst *item.Instance, count int, out *Outcome) bool {
+func (s *Service) consume(inv *itemcontainer.Inventory, inst *item.Instance, count int, out *Outcome) bool {
 	st := inst.Snapshot()
 	if inv.ItemByObjectID(inst.ObjectID) != inst || st.Count < count || st.Equipped() {
 		out.Notices = append(out.Notices, NotEnoughItems{})
 		return false
 	}
-	if inv.DestroyItem(inst, count) == nil {
+	if _, ok := s.inventory.Take(inv, inst, count); !ok {
 		out.Notices = append(out.Notices, NotEnoughItems{})
 		return false
 	}
@@ -505,7 +508,7 @@ func (s *Service) giveProducts(c *player.Character, inv *itemcontainer.Inventory
 		count := p.Count * amount
 		if p.Stackable() {
 			// Joins a held stack, or starts one.
-			_, _ = inv.AddCreated(p.ItemID, count, nextID)
+			_, _ = s.inventory.Give(inv, p.ItemID, count, nextID)
 		} else {
 			for i := range count {
 				var marks itemcontainer.Marks
@@ -516,7 +519,7 @@ func (s *Service) giveProducts(c *player.Character, inv *itemcontainer.Inventory
 					}
 				}
 				// Every id was reserved before the price was taken.
-				_, _ = inv.AddMarked(p.ItemID, marks, nextID)
+				_, _ = s.inventory.GiveMarked(inv, p.ItemID, marks, nextID)
 			}
 		}
 		switch {

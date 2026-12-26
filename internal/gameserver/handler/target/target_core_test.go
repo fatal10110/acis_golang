@@ -657,8 +657,6 @@ func TestFrontAreaKeepsAimedTargetAndFiltersSplashByCasterHeading(t *testing.T) 
 func TestCorpseMobHandlerCastConditions(t *testing.T) {
 	caster := &targetActor{id: 1, kind: actor.KindPlayer}
 	handler := mustHandler(t, NewRegistry(knownList{}), modelskill.TargetCorpseMob)
-	now := time.Now()
-
 	tests := []struct {
 		name    string
 		target  *targetActor
@@ -669,16 +667,16 @@ func TestCorpseMobHandlerCastConditions(t *testing.T) {
 		{"no corpse", &targetActor{id: 2, kind: actor.KindNPC}, &modelskill.Definition{}, false, CastRejectInvalidTarget},
 		{"pet corpse", &targetActor{id: 3, kind: actor.KindSummon, pet: true, corpse: true}, &modelskill.Definition{}, false, CastRejectInvalidTarget},
 		{"servitor corpse", &targetActor{id: 14, kind: actor.KindSummon, corpse: true}, &modelskill.Definition{}, true, CastRejectNone},
-		{"too old servitor corpse", &targetActor{id: 15, kind: actor.KindSummon, corpse: true, corpseDeadline: now.Add(time.Second), corpseTime: 8 * time.Second}, &modelskill.Definition{}, false, CastRejectCorpseTooOld},
+		{"too old servitor corpse", &targetActor{id: 15, kind: actor.KindSummon, corpse: true, corpseLeft: time.Second, corpseTime: 8 * time.Second}, &modelskill.Definition{}, false, CastRejectCorpseTooOld},
 		{"mob corpse, default skill", &targetActor{id: 4, kind: actor.KindNPC, corpse: true}, &modelskill.Definition{}, true, CastRejectNone},
 		{"harvest on monster corpse", &targetActor{id: 5, kind: actor.KindNPC, corpse: true, monster: true}, &modelskill.Definition{SkillType: "HARVEST"}, true, CastRejectNone},
 		{"harvest on attackable guard corpse", &targetActor{id: 6, kind: actor.KindNPC, corpse: true}, &modelskill.Definition{SkillType: "HARVEST"}, false, CastRejectHarvestNotMonster},
 		{"sweep on spoiled monster corpse", &targetActor{id: 7, kind: actor.KindNPC, corpse: true, monster: true, spoiled: true, spoiler: 1}, &modelskill.Definition{SkillType: "SWEEP"}, true, CastRejectNone},
 		{"sweep on attackable guard corpse", &targetActor{id: 8, kind: actor.KindNPC, corpse: true}, &modelskill.Definition{SkillType: "SWEEP"}, false, CastRejectSweepNotMonster},
-		{"fresh mob corpse", &targetActor{id: 10, kind: actor.KindNPC, corpse: true, corpseDeadline: now.Add(10 * time.Second), corpseTime: 8 * time.Second}, &modelskill.Definition{}, true, CastRejectNone},
-		{"too old mob corpse", &targetActor{id: 11, kind: actor.KindNPC, corpse: true, corpseDeadline: now.Add(time.Second), corpseTime: 8 * time.Second}, &modelskill.Definition{}, false, CastRejectCorpseTooOld},
-		{"spoiled old mob corpse bypasses age cutoff", &targetActor{id: 12, kind: actor.KindNPC, corpse: true, corpseDeadline: now.Add(time.Second), corpseTime: 8 * time.Second, spoiled: true}, &modelskill.Definition{}, true, CastRejectNone},
-		{"seeded old mob corpse bypasses age cutoff", &targetActor{id: 13, kind: actor.KindNPC, corpse: true, corpseDeadline: now.Add(time.Second), corpseTime: 8 * time.Second, seeded: true}, &modelskill.Definition{}, true, CastRejectNone},
+		{"fresh mob corpse", &targetActor{id: 10, kind: actor.KindNPC, corpse: true, corpseLeft: 10 * time.Second, corpseTime: 8 * time.Second}, &modelskill.Definition{}, true, CastRejectNone},
+		{"too old mob corpse", &targetActor{id: 11, kind: actor.KindNPC, corpse: true, corpseLeft: time.Second, corpseTime: 8 * time.Second}, &modelskill.Definition{}, false, CastRejectCorpseTooOld},
+		{"spoiled old mob corpse bypasses age cutoff", &targetActor{id: 12, kind: actor.KindNPC, corpse: true, corpseLeft: time.Second, corpseTime: 8 * time.Second, spoiled: true}, &modelskill.Definition{}, true, CastRejectNone},
+		{"seeded old mob corpse bypasses age cutoff", &targetActor{id: 13, kind: actor.KindNPC, corpse: true, corpseLeft: time.Second, corpseTime: 8 * time.Second, seeded: true}, &modelskill.Definition{}, true, CastRejectNone},
 	}
 
 	for _, tt := range tests {
@@ -1166,7 +1164,7 @@ type targetActor struct {
 	door               bool
 	playableCastDenied bool
 	olympiadStarted    bool
-	corpseDeadline     time.Time
+	corpseLeft         time.Duration
 	corpseTime         time.Duration
 	spoiled            bool
 	spoiler            int32
@@ -1270,9 +1268,7 @@ func (a *targetActor) CanCastOnPlayable(Actor, *modelskill.Definition, bool, boo
 
 func (a *targetActor) OlympiadStarted() bool { return a.olympiadStarted }
 
-func (a *targetActor) CorpseDeadline() (time.Time, bool) {
-	return a.corpseDeadline, !a.corpseDeadline.IsZero()
-}
+func (a *targetActor) CorpseLeft() (time.Duration, bool) { return a.corpseLeft, a.corpseLeft != 0 }
 
 func (a *targetActor) CorpseTime() time.Duration { return a.corpseTime }
 

@@ -67,7 +67,7 @@ func TestCancelSaleRefundsAndTellsBidders(t *testing.T) {
 		bidAt:    map[int32]int32{bidderClan: saleHall},
 	}
 	hs := NewHalls(data, clans, nil, store, nil, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	bank := &refundBank{returned: map[int32]int{}}

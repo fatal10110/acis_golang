@@ -161,11 +161,11 @@ func NewClanHallFunctions(restorer Restorer, db *sql.DB, worker *persist.Worker,
 // NewClanHalls restores the clan halls' owners, leases and auctions, and
 // the hall sieges' attackers and Rainbow Springs decrees, once the clans
 // own their halls, writing through the persistence worker.
-func NewClanHalls(restorer Restorer, db *sql.DB, worker *persist.Worker, data *Data, clans *clan.Service, fns *clanhall.Functions, log zerolog.Logger) (*clanhall.Halls, error) {
+func NewClanHalls(restorer Restorer, db *sql.DB, worker *persist.Worker, data *Data, clans *clan.Service, fns *clanhall.Functions, clocks Clocks, log zerolog.Logger) (*clanhall.Halls, error) {
 	store := gamesql.NewClanHallStore(db)
 	halls := clanhall.NewHalls(data.ClanHalls, clans.Table(), fns, store, worker, log)
 	err := restorer.Restore(func(ctx context.Context) error {
-		if err := halls.Restore(ctx); err != nil {
+		if err := halls.Restore(ctx, clocks.ClanHalls()); err != nil {
 			return fmt.Errorf("restore clan halls: %w", err)
 		}
 		if err := halls.RestoreSieges(ctx, store); err != nil {

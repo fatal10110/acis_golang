@@ -13,11 +13,6 @@ import (
 // needs a world id to be held.
 var errNoObjectID = errors.New("itemcontainer: zero object id")
 
-// nowMillis stamps an item as it enters a container. Containers order their
-// contents newest-first, so this is the ordering key, not just bookkeeping.
-// It is persisted with the item, so it stays on the wall clock.
-func nowMillis() int64 { return time.Now().UnixMilli() }
-
 // orderedItem is an instance paired with its ordering key, copied out once
 // so the comparison never re-reads live state.
 type orderedItem struct {
@@ -89,6 +84,9 @@ type Container struct {
 	// limit reports how many item stacks/instances the container may hold
 	// right now, nil for no limit. It is set once at construction.
 	limit func() int
+	// now stamps the items entering the container (nowMillis). It is set
+	// once, before the container is shared.
+	now func() time.Time
 
 	mu    sync.RWMutex
 	items map[int32]*item.Instance
@@ -102,16 +100,27 @@ type Container struct {
 }
 
 // NewContainer returns an empty container owned by ownerID, holding items
-// at location, resolving templates against templates.
+// at location, resolving templates against templates. Its items' entry times
+// are the wall clock's unless SetEntryClock gives another.
 func NewContainer(ownerID int32, location item.Location, templates *item.Table) *Container {
 	return &Container{
 		ownerID:    ownerID,
 		location:   location,
 		templates:  templates,
+		now:        time.Now,
 		items:      make(map[int32]*item.Instance),
 		byTemplate: make(map[int32][]*item.Instance),
 	}
 }
+
+// SetEntryClock stamps the items entering the container from now on with
+// now's time. Call it before the container is shared.
+func (c *Container) SetEntryClock(now func() time.Time) { c.now = now }
+
+// nowMillis stamps an item as it enters the container. Containers order
+// their contents newest-first, so this is the ordering key, not just
+// bookkeeping. It is persisted with the item.
+func (c *Container) nowMillis() int64 { return c.now().UnixMilli() }
 
 // putLocked makes inst the instance held under its object id. The caller
 // holds c.mu for writing.
@@ -373,7 +382,7 @@ func (c *Container) insertLocked(inst *item.Instance) {
 	// the one the item already carries in place: moving between containers
 	// never unregisters an item.
 	inst.BindPersister(c.persist)
-	inst.EnterContainer(c.ownerID, c.location, 0, nowMillis())
+	inst.EnterContainer(c.ownerID, c.location, 0, c.nowMillis())
 	c.putLocked(inst)
 }
 
@@ -664,7 +673,7 @@ func (c *Container) Restore(items []*item.Instance) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.clearLocked()
-	restoredAt := nowMillis()
+	restoredAt := c.nowMillis()
 	for _, inst := range items {
 		if inst == nil {
 			continue

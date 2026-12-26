@@ -183,10 +183,10 @@ func fillRequestServices(cfg *GameClientLinkConfig) {
 		cfg.Symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, cfg.Inventory, nextID)
 	}
 	if cfg.Gatekeeper == nil {
-		cfg.Gatekeeper = gatekeeper.NewService(nil, nil, false, nil)
+		cfg.Gatekeeper = gatekeeper.NewService(nil, nil, cfg.Inventory, false, nil)
 	}
 	if cfg.Multisell == nil {
-		cfg.Multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, nextID, cfg.Clans)
+		cfg.Multisell = multisell.NewService(cfg.Multisells, cfg.Inventory, cfg.PlayerConfig.KeepMaintainedIngredients, nextID, cfg.Clans)
 	}
 }
 

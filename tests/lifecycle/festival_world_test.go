@@ -18,11 +18,11 @@ import (
 )
 
 // bloodOfferingTemplates is the shared item catalog plus the blood
-// offering.
+// offering, a quest item: its owner may not destroy it, the festival does.
 func bloodOfferingTemplates() gameservertest.Option {
 	return gameservertest.WithItemTemplates(item.NewTable(append(gameservertest.ItemTemplates().All(), &item.Template{
 		ID: festival.BloodOfferingID, Name: "Blood Offering", Kind: item.KindEtcItem, Duration: -1,
-		Stackable: true, Destroyable: true, EtcItem: &item.EtcItemDetail{},
+		Stackable: true, Destroyable: true, EtcItem: &item.EtcItemDetail{Type: item.EtcItemQuest},
 	})))
 }
 

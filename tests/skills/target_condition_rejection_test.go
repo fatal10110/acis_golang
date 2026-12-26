@@ -61,20 +61,19 @@ func TestCorpseMobCastRejections(t *testing.T) {
 	t.Parallel()
 	harvest := sweeperSkill()
 	harvest.ID, harvest.SkillType = 432, "HARVEST"
-	fresh := func() time.Time { return time.Now().Add(time.Minute) }
-	old := func() time.Time { return time.Now().Add(time.Second) }
 	for _, tt := range []struct {
-		name     string
-		def      modelskill.Definition
-		kind     string
-		dead     bool
-		deadline func() time.Time
-		message  int
+		name string
+		def  modelskill.Definition
+		kind string
+		dead bool
+		// left is how long before its decay the corpse is cast on.
+		left    time.Duration
+		message int
 	}{
-		{"living target has no corpse", sweeperSkill(), "Monster", false, nil, serverpackets.SystemMessageInvalidTarget},
-		{"harvest on a guard corpse", harvest, "Guard", true, fresh, serverpackets.SystemMessageHarvestFailedSeedNotSown},
-		{"sweep on a guard corpse", sweeperSkill(), "Guard", true, fresh, serverpackets.SystemMessageSweeperFailedTargetNotSpoiled},
-		{"sweep on a too-old monster corpse", sweeperSkill(), "Monster", true, old, serverpackets.SystemMessageCorpseTooOldSkillNotUsed},
+		{"living target has no corpse", sweeperSkill(), "Monster", false, 0, serverpackets.SystemMessageInvalidTarget},
+		{"harvest on a guard corpse", harvest, "Guard", true, time.Minute, serverpackets.SystemMessageHarvestFailedSeedNotSown},
+		{"sweep on a guard corpse", sweeperSkill(), "Guard", true, time.Minute, serverpackets.SystemMessageSweeperFailedTargetNotSpoiled},
+		{"sweep on a too-old monster corpse", sweeperSkill(), "Monster", true, time.Second, serverpackets.SystemMessageCorpseTooOldSkillNotUsed},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			srv := bootTargetConditionCaster(t, tt.def)
@@ -85,7 +84,7 @@ func TestCorpseMobCastRejections(t *testing.T) {
 			targetHostile(t, c, mob.ObjectID())
 			if tt.dead {
 				mob.MarkDead()
-				mob.SetCorpseDeadline(tt.deadline())
+				mob.SetCorpseDeadline(srv.Now().Add(tt.left))
 			}
 			drainUntilQuiet(t, c)
 
@@ -110,7 +109,7 @@ func TestWalkingCorpseMobRejectionStopsMovement(t *testing.T) {
 	drainUntilQuiet(t, c)
 	targetHostile(t, c, mob.ObjectID())
 	mob.MarkDead()
-	mob.SetCorpseDeadline(time.Now().Add(time.Second))
+	mob.SetCorpseDeadline(srv.Now().Add(time.Second))
 	drainUntilQuiet(t, c)
 
 	c.Send(encodeWalk(200, 70, 30))

@@ -128,6 +128,7 @@ type graphValues struct {
 	PlayerSaves    *playersave.Service
 	Skills         *skillstate.Persistence
 
+	Clocks           app.Clocks
 	Executor         app.Executor
 	Ground           *task.GroundItems
 	ItemInstances    *task.ItemInstances
@@ -248,16 +249,19 @@ func subsystemClocks(clock harnessClock, own taskClocks) app.Clocks {
 		Autosave:     own.autosave.Now,
 		Walker:       clock.Now,
 		Decay:        clock.Now,
-		Respawn:      clock.Dated,
+		Respawn:      clock.Now,
 		DoorTimers:   own.doorTimers.Now,
 		DoorRegen:    own.doorRegen.Now,
 
 		Clans:         clock.Now,
+		ClanHalls:     clock.Now,
 		CursedWeapons: clock.Now,
 		Wedding:       clock.Now,
 		BuyLists:      clock.Now,
 		Requests:      clock.Now,
 		Teleports:     clock.Now,
+		Playtime:      clock.Now,
+		ItemEntries:   clock.Now,
 
 		SevenSigns: clock.Now,
 		Festival:   clock.Now,
@@ -267,8 +271,7 @@ func subsystemClocks(clock harnessClock, own taskClocks) app.Clocks {
 // taskSeams are Boot's decorations under the shared graph's characters and
 // timed tasks:
 //   - every task and subsystem reads the harness clock, the autosave and
-//     door tasks with the lead the harness gave them (taskClocks) and the
-//     respawns dated by the wall clock (harnessClock.Dated);
+//     door tasks with the lead the harness gave them (taskClocks);
 //   - an option replaces the clock of its own subsystem: WithWater,
 //     WithAttackStanceClock, WithClanClock, WithCursedWeaponClock,
 //     WithTradeClock (the requests between two players, marriage included),

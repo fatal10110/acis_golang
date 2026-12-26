@@ -48,11 +48,16 @@ type Clocks struct {
 	Autosave     func() time.Time
 	Walker       func() time.Time
 	Decay        func() time.Time
-	Respawn      func() time.Time
-	DoorTimers   func() time.Time
-	DoorRegen    func() time.Time
+	// Respawn dates the respawns the NPC population arms and stores, and
+	// runs them out in the respawn task.
+	Respawn    func() time.Time
+	DoorTimers func() time.Time
+	DoorRegen  func() time.Time
 
-	Clans         func() time.Time
+	Clans func() time.Time
+	// ClanHalls dates anew, as the halls are restored, the hall sieges whose
+	// stored date has passed. Once started the halls read their queue's clock.
+	ClanHalls     func() time.Time
 	CursedWeapons func() time.Time
 	Wedding       func() time.Time
 	BuyLists      func() time.Time
@@ -62,6 +67,12 @@ type Clocks struct {
 	// Teleports is the local wall clock the gatekeepers' weekend half-price
 	// hours are read from.
 	Teleports func() time.Time
+	// Playtime starts a character's session playtime as its row is read. Its
+	// saves count up to the clock of the character's queue.
+	Playtime func() time.Time
+	// ItemEntries stamps the items entering an inventory, a warehouse or a
+	// freight, which lists them latest first.
+	ItemEntries func() time.Time
 
 	// SevenSigns, when nil, reads the clock of the Seven Signs' queue.
 	SevenSigns func() time.Time
@@ -83,11 +94,14 @@ func NewClocks() Clocks {
 		DoorRegen:    time.Now,
 
 		Clans:         time.Now,
+		ClanHalls:     time.Now,
 		CursedWeapons: time.Now,
 		Wedding:       time.Now,
 		BuyLists:      time.Now,
 		Requests:      time.Now,
 		Teleports:     time.Now,
+		Playtime:      time.Now,
+		ItemEntries:   time.Now,
 
 		Festival: time.Now,
 	}

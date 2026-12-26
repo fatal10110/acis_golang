@@ -180,7 +180,7 @@ func (l *GameClientLink) requestBuySeed(live *livePlayer, req clientpackets.Requ
 	}
 	for _, r := range rows {
 		price := r.sp.Price * r.order.Count
-		if !r.sp.DecreaseAmount(r.order.Count) || !takeAdena(inv, int(price)) {
+		if !r.sp.DecreaseAmount(r.order.Count) || !takeAdena(live, int(price)) {
 			total -= int64(price)
 			continue
 		}
@@ -354,7 +354,7 @@ func destroyHeldObject(live *livePlayer, objectID int32, count int) bool {
 		return false
 	}
 	templateID := inst.Snapshot().TemplateID
-	if inv.DestroyItem(inst, count) == nil {
+	if _, ok := live.inventoryService().Take(inv, inst, count); !ok {
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotEnoughItems))
 		return false
 	}

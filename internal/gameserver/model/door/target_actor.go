@@ -57,7 +57,7 @@ func (o *Object) Undead() bool                         { return false }
 func (o *Object) Holy() bool                           { return false }
 func (o *Object) IsPet() bool                          { return false }
 func (o *Object) HasCorpse() bool                      { return false }
-func (o *Object) CorpseDeadline() (time.Time, bool)    { return time.Time{}, false }
+func (o *Object) CorpseLeft() (time.Duration, bool)    { return 0, false }
 func (o *Object) CorpseTime() time.Duration            { return 0 }
 func (o *Object) Spoiled() bool                        { return false }
 func (o *Object) Seeded() bool                         { return false }
