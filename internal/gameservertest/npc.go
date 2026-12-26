@@ -108,7 +108,7 @@ func (s *Server) killRewards() *killreward.Rewarder {
 		Parties:       s.rewardParties,
 		RaidKills:     s.raidKills,
 		Channels:      s.lootChannels,
-		CursedWeapons: s.cursedLink,
+		CursedWeapons: s.cursedDrops,
 	}, killreward.Env{World: s.State, IDs: s.ids, Items: s.itemTable, Ground: s.GroundItems})
 }
 

@@ -1,6 +1,7 @@
 // Package raidpoint owns the raid points players earn by killing raid and
 // grand bosses: each player's points per boss, the ranking built from their
-// totals, and their persistence in character_raid_points.
+// totals, and their persistence in character_raid_points. Kills credits a
+// kill to the players who earned it.
 //
 // The monthly reset that turns the best players' points into clan
 // reputation reads Winners, then wipes every point with CleanUp.

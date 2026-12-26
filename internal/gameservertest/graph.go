@@ -185,7 +185,9 @@ type graphValues struct {
 	Heroes        *hero.Manager
 	Olympiad      *olympiad.Olympiad
 	RaidPoints    *raidpoint.Points
+	RaidKills     *raidpoint.Kills
 	CursedWeapons *cursedweapon.Manager
+	CursedDrops   *cursedweapon.MonsterDrops
 	Merchant      *merchant.Service
 	BuyListStock  *merchant.Stock
 

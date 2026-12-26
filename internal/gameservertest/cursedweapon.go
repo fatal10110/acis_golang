@@ -1,20 +1,15 @@
 package gameservertest
 
-import (
-	"time"
+import "time"
 
-	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
-)
-
-// cursedLink is the game client link's part the cursed weapon fixtures
-// drive.
-type cursedLink interface {
-	DropCursedWeapon(killer *player.Character, dropperID int32, x, y, z int)
+// cursedTicker is the game client link's part that runs the cursed weapons'
+// timers.
+type cursedTicker interface {
 	TickCursedWeapons(now time.Time)
 }
 
 // TickCursedWeapons runs the cursed weapons' timers due by now, the way
 // the production ticker does.
 func (s *Server) TickCursedWeapons(now time.Time) {
-	s.cursedLink.TickCursedWeapons(now)
+	s.cursedTicker.TickCursedWeapons(now)
 }
