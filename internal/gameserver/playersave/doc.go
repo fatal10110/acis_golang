@@ -1,6 +1,6 @@
 // Package playersave writes a live player to the database: as the periodic
-// autosave does, and for the last time as its session ends. It decides what is
-// copied, on which persistence lane each write runs, in what order and under
+// autosave does, as it changes class, and for the last time as its session
+// ends. It decides what is copied, on which persistence lane each write runs, in what order and under
 // which timeout; its callers only say when.
 //
 // Rows are copied on the caller's queue, before the call returns: the
@@ -13,6 +13,11 @@
 //   - The player's lane, in game (Autosave, Store): the writes held for the
 //     player, the characters row marked online with its subclasses, then the
 //     skill state, in one job.
+//   - The player's lane, changing class (ChangeClass): the writes held for the
+//     player, the subclass added or replaced with its starting skills, the
+//     characters row and skill state of the class left, then the reads of the
+//     class switched to, in one job. While a held write still fails the job
+//     does nothing more and the change is refused.
 //   - The player's lane, leaving (Leave, then FlushBelongings): the writes held
 //     for the player and the characters row marked offline, in one job; the
 //     skill state; then the inventory, the warehouse and the freight, a job

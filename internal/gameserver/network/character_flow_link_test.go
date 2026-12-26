@@ -105,7 +105,8 @@ func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
 	if cfg.PlayerSaves == nil {
 		cfg.PlayerSaves = &playersave.Service{
 			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
-			Items: cfg.Belongings.ItemInstances, Lanes: cfg.Persist, Log: cfg.Log,
+			Items: cfg.Belongings.ItemInstances, Shortcuts: cfg.Belongings.Shortcuts, Hennas: cfg.Belongings.Hennas,
+			RecipeBooks: cfg.Belongings.RecipeBooks, Lanes: cfg.Persist, Log: cfg.Log,
 		}
 	}
 }
