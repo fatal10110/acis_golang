@@ -4,24 +4,23 @@ import "testing"
 
 // TestFolkMerchantKinds pins the civilian types a buylist purchase or
 // try-on may target: the merchant and every type built on it, the wyvern
-// manager included through the castle chamberlain, each with its -bought
-// page; a mercenary manager may buy but has no page, and a warehouse
-// keeper is no merchant.
+// manager included through the castle chamberlain. A mercenary manager is no
+// merchant but trades too, and a warehouse keeper does neither. Players may
+// sell to whoever trades.
 func TestFolkMerchantKinds(t *testing.T) {
 	for _, tc := range []struct {
 		kind      string
 		merchant  bool
 		mercenary bool
-		page      string
 	}{
-		{"Merchant", true, false, "data/html/merchant/30001-bought.htm"},
-		{"Fisherman", true, false, "data/html/fisherman/30001-bought.htm"},
-		{"CastleChamberlain", true, false, "data/html/merchant/30001-bought.htm"},
-		{"ClanHallManagerNpc", true, false, "data/html/merchant/30001-bought.htm"},
-		{"ManorManagerNpc", true, false, "data/html/merchant/30001-bought.htm"},
-		{"WyvernManagerNpc", true, false, "data/html/merchant/30001-bought.htm"},
-		{"MercenaryManagerNpc", false, true, ""},
-		{"WarehouseKeeper", false, false, ""},
+		{"Merchant", true, false},
+		{"Fisherman", true, false},
+		{"CastleChamberlain", true, false},
+		{"ClanHallManagerNpc", true, false},
+		{"ManorManagerNpc", true, false},
+		{"WyvernManagerNpc", true, false},
+		{"MercenaryManagerNpc", false, true},
+		{"WarehouseKeeper", false, false},
 	} {
 		inst, err := NewInstance(1, &Template{ID: 30001, TemplateID: 30001, Type: tc.kind, Level: 1, HPMax: 100})
 		if err != nil {
@@ -37,9 +36,8 @@ func TestFolkMerchantKinds(t *testing.T) {
 		if got := f.MercenaryManager(); got != tc.mercenary {
 			t.Errorf("%s: MercenaryManager() = %v, want %v", tc.kind, got, tc.mercenary)
 		}
-		page, ok := f.BoughtPage()
-		if page != tc.page || ok != (tc.page != "") {
-			t.Errorf("%s: BoughtPage() = %q, %v, want %q", tc.kind, page, ok, tc.page)
+		if got, want := f.BuysItems(), tc.merchant || tc.mercenary; got != want {
+			t.Errorf("%s: BuysItems() = %v, want %v", tc.kind, got, want)
 		}
 	}
 }
