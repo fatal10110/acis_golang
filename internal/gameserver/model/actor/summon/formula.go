@@ -222,13 +222,12 @@ func (a *Actor) MaxBuffCount() int {
 func (a *Actor) Playable() bool { return true }
 
 // Invul reports whether a is currently invulnerable: a source of its own is
-// active, or its owner has spawn protection. A teleport, which counts for
-// every other creature, does not count here (#5888).
+// active, it is teleporting, or its owner has spawn protection.
 func (a *Actor) Invul() bool {
 	if a == nil {
 		return false
 	}
-	if a.InvulSourceHeld() {
+	if a.Live.Invul() {
 		return true
 	}
 	owner := a.currentOwner()

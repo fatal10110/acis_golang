@@ -294,15 +294,6 @@ func (l *Live) Invul() bool {
 	return l.invul.Held() || l.teleporting.Load()
 }
 
-// InvulSourceHeld reports whether any invulnerability source is active,
-// leaving a teleport out.
-func (l *Live) InvulSourceHeld() bool {
-	if l == nil {
-		return false
-	}
-	return l.invul.Held()
-}
-
 // SetInvul sets or clears the direct (command or script) invulnerability
 // source and reports whether invulnerability changed. Other sources keep it
 // held.
