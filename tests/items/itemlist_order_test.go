@@ -2,6 +2,7 @@ package items
 
 import (
 	"testing"
+	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameservertest"
@@ -57,19 +58,18 @@ func TestItemListOrdersByEntryTimeThenObjectID(t *testing.T) {
 	drainUntilQuiet(t, c)
 	// The pickup below must stamp a later entry time than the login restore,
 	// or the two tie and the object-id tie-break hides whether the pickup
-	// refreshed it. Entry times are wall-clock milliseconds, which no clock of
-	// the harness moves, so the two swords still held are dated a second
-	// earlier instead, tied with each other as the restore left them.
-	inv := srv.PlayerInventory(t, objID)
-	restored := inv.ItemByObjectID(third).TimeValue()
-	for _, id := range []int32{second, third} {
-		inv.ItemByObjectID(id).SetTime(restored - 1000)
-	}
+	// refreshed it.
+	srv.Advance(t, time.Second)
+	dropped := srv.Now().UnixMilli()
 
 	c.Send(clientwire.Action(groundID, spawnX, spawnY, spawnZ, false))
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeActionFailed, "pickup pending-action release")
 	assertFrameOpcode(t, c.Read(), serverpackets.OpcodeGetItem, "GetItem")
 	drainUntilQuiet(t, c)
+	inv := srv.PlayerInventory(t, objID)
+	if at, now := inv.ItemByObjectID(first).TimeValue(), srv.Now().UnixMilli(); at < dropped || at > now {
+		t.Fatalf("picked up sword entered at %d, want an instant of the server clock in %d..%d", at, dropped, now)
+	}
 
 	c.Send(encodeRequestItemList())
 	assertItemListOrder(t, readItemList(t, c), []int32{first, third, second}, "ItemList after re-pickup")

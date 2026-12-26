@@ -46,6 +46,7 @@ func (l *GameClientLink) clanWarehouse(clanID int32) (*itemcontainer.Container, 
 func (l *GameClientLink) restoreClanWarehouse(ctx context.Context, clanID int32) (*itemcontainer.Container, error) {
 	return l.clanWarehouses.Restore(ctx, clanID, func(ctx context.Context) (*itemcontainer.Container, error) {
 		wh := itemcontainer.NewContainerWithPersister(clanID, item.LocationClanWarehouse, l.itemTemplates, l.itemPersister(clanID), l.clanWarehouseSlots)
+		wh.SetEntryClock(l.belongings.itemEntries)
 		if l.belongings.items != nil {
 			ctx, cancel := context.WithTimeout(ctx, clanWarehouseRestoreTimeout)
 			defer cancel()

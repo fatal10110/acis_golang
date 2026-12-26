@@ -87,7 +87,7 @@ func sweepSceneOf(t *testing.T, tmpl *npc.Template, spoilerFor func(srv *gameser
 		t.Fatal("lethal hit did not kill the monster")
 	}
 	// No corpse time schedules no decay; give the corpse a fresh deadline.
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(srv.Now().Add(time.Minute))
 	drainUntilQuiet(t, c)
 	return srv, objID, mob
 }

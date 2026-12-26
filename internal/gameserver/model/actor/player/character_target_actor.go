@@ -42,7 +42,7 @@ func (c *Character) Holy() bool                        { return false }
 func (c *Character) Unlockable() bool                  { return false }
 func (c *Character) IsPet() bool                       { return false }
 func (c *Character) HasCorpse() bool                   { return false }
-func (c *Character) CorpseDeadline() (time.Time, bool) { return time.Time{}, false }
+func (c *Character) CorpseLeft() (time.Duration, bool) { return 0, false }
 func (c *Character) CorpseTime() time.Duration         { return 0 }
 func (c *Character) Spoiled() bool                     { return false }
 func (c *Character) Seeded() bool                      { return false }

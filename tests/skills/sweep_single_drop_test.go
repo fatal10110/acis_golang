@@ -59,7 +59,7 @@ func sweepThreeWeapons(t *testing.T, opts ...gameservertest.Option) (*gameserver
 	if !mob.TakeDamage(1_000_000, killer) {
 		t.Fatal("lethal hit did not kill the monster")
 	}
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(srv.Now().Add(time.Minute))
 	drainUntilQuiet(t, c)
 
 	c.Send(encodeRequestMagicSkillUse(sweeperSkillID, false, false))

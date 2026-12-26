@@ -39,11 +39,20 @@ const characterColumns = `obj_Id, account_name, char_name,
 // CharacterStore reads and writes the characters table.
 type CharacterStore struct {
 	db *sql.DB
+	// now starts the playtime of the characters read.
+	now func() time.Time
 }
 
-// NewCharacterStore returns a CharacterStore backed by db.
+// NewCharacterStore returns a CharacterStore backed by db, starting the
+// playtime of the characters it reads on the wall clock.
 func NewCharacterStore(db *sql.DB) *CharacterStore {
-	return &CharacterStore{db: db}
+	return NewCharacterStoreWithClock(db, time.Now)
+}
+
+// NewCharacterStoreWithClock is NewCharacterStore with the playtime started
+// on now.
+func NewCharacterStoreWithClock(db *sql.DB, now func() time.Time) *CharacterStore {
+	return &CharacterStore{db: db, now: now}
 }
 
 // Create inserts c as a new characters row. It writes exactly the columns a
@@ -207,7 +216,7 @@ func onlineColumn(clientDetached bool) int {
 // ErrCharacterNotFound if no such row exists.
 func (s *CharacterStore) Get(ctx context.Context, objectID int32) (*player.Character, error) {
 	row := s.db.QueryRowContext(ctx, "SELECT "+characterColumns+" FROM characters WHERE obj_Id = ?", objectID)
-	c, err := scanCharacter(row)
+	c, err := scanCharacter(row, s.now())
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrCharacterNotFound
 	}
@@ -229,7 +238,7 @@ func (s *CharacterStore) ListByAccount(ctx context.Context, accountName string) 
 
 	out := []*player.Character{}
 	for rows.Next() {
-		c, err := scanCharacter(rows)
+		c, err := scanCharacter(rows, s.now())
 		if err != nil {
 			return nil, fmt.Errorf("list characters for %q: %w", accountName, err)
 		}
@@ -246,7 +255,8 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-func scanCharacter(row rowScanner) (*player.Character, error) {
+// scanCharacter reads one characters row, its playtime starting at now.
+func scanCharacter(row rowScanner, now time.Time) (*player.Character, error) {
 	var c player.Character
 	var sex byte
 	var race, classID int
@@ -299,7 +309,7 @@ func scanCharacter(row rowScanner) (*player.Character, error) {
 	c.RestorePunishment(punishLevel, punishTimer)
 	// The playtime clock starts at restore: every later save persists the
 	// restored base plus the elapsed session time.
-	c.SetOnlineTime(int64(onlineTime), time.Now())
+	c.SetOnlineTime(int64(onlineTime), now)
 	c.SetResourceValues(player.Resources{
 		MaxHP: maxHP, CurrentHP: curHP,
 		MaxCP: maxCP, CurrentCP: curCP,

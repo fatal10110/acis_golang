@@ -516,6 +516,7 @@ func (l *GameClientLink) settleLeftCorpseItems(actor *summon.Actor) {
 		// write still has to land.
 		petInv.ReleasePersistence()
 		carried := itemcontainer.NewPlayerInventory(ownerID, petInv.Templates())
+		carried.SetEntryClock(l.belongings.itemEntries)
 		for _, inst := range petInv.Items() {
 			st := inst.Snapshot()
 			if _, _, _, err := petInv.TransferItem(st.ObjectID, st.Count, carried, l.nextObjectID); err != nil {

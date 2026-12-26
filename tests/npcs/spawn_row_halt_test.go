@@ -28,7 +28,7 @@ func TestSpawnRowDeathSurvivesAStopWithoutTheShutdownSave(t *testing.T) {
 	})
 	onQueueOf(t, boss, func() { boss.Decay(srv.State, srv.NpcSpawns.RespawnHook(boss.ObjectID())) })
 	srv.Settle(t)
-	deadline, ok := srv.NpcSpawns.Spawns().RespawnDeadline(rowDBKey, time.Now())
+	deadline, ok := srv.NpcSpawns.Spawns().RespawnDeadline(rowDBKey, srv.Now())
 	if !ok {
 		t.Fatal("the dead boss's row waits for no respawn")
 	}
@@ -43,7 +43,7 @@ func TestSpawnRowDeathSurvivesAStopWithoutTheShutdownSave(t *testing.T) {
 
 	srv = bootRow(t, log)
 	expectLines(t, "restart", log.take(), []string{fmt.Sprintf("%d loaded=true value=3 memo=unset", rowBossID)})
-	if got, ok := srv.NpcSpawns.Spawns().RespawnDeadline(rowDBKey, time.Now()); !ok || !got.Equal(time.UnixMilli(deadline.UnixMilli())) {
+	if got, ok := srv.NpcSpawns.Spawns().RespawnDeadline(rowDBKey, srv.Now()); !ok || !got.Equal(time.UnixMilli(deadline.UnixMilli())) {
 		t.Fatalf("restored respawn deadline = %v (waiting %v), want %v", got, ok, deadline)
 	}
 }

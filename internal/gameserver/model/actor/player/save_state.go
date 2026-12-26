@@ -1,8 +1,6 @@
 package player
 
 import (
-	"time"
-
 	"github.com/fatal10110/acis_golang/shared/model/location"
 )
 
@@ -86,7 +84,7 @@ func (c *Character) SaveState() SaveState {
 		PvPKills:           progression.PvPKills,
 		PKKills:            progression.PKKills,
 		DeathPenaltyLevel:  c.DeathPenaltyLevel(),
-		OnlineTime:         c.TotalOnlineTime(time.Now()), // persisted wall-clock total, not a queue deadline
+		OnlineTime:         c.TotalOnlineTime(c.Now()),
 		Location:           at,
 		Heading:            c.CurrentHeading(),
 		Face:               face,

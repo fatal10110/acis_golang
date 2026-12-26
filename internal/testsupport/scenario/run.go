@@ -812,6 +812,15 @@ func (r *run) clockStart() time.Time {
 	return clockEpoch
 }
 
+// bootTime is what the server clock reads as the server boots: clockStart,
+// or the wall clock on the real pool.
+func (r *run) bootTime() time.Time {
+	if os.Getenv(gameservertest.SimExecutorEnv) == "pool" {
+		return time.Now()
+	}
+	return r.clockStart()
+}
+
 // objectRef resolves an NPC parameter or event argument: a number, the
 // character's object id or the object id of the NPC of a role.
 func (r *run) objectRef(t *testing.T, ref string) int32 {

@@ -711,7 +711,7 @@ func TestParentSpawnAllMakerBringsItsChildMakers(t *testing.T) {
 	rows := map[string]*spawn.State{
 		psaRowPriest: {Name: psaRowPriest, Status: spawn.StatusAlive, CurrentHP: 100, CurrentMP: 10, Location: at},
 		psaRowExtra:  {Name: psaRowExtra, Status: spawn.StatusAlive, CurrentHP: 100, CurrentMP: 10, Location: at},
-		psaRowDead:   {Name: psaRowDead, Status: spawn.StatusDead, Location: at, RespawnTime: time.Now().Add(time.Hour).UnixMilli()},
+		psaRowDead:   {Name: psaRowDead, Status: spawn.StatusDead, Location: at, RespawnTime: gameservertest.BootTime().Add(time.Hour).UnixMilli()},
 	}
 	if err := store.SaveStates(context.Background(), rows); err != nil {
 		t.Fatalf("seed spawn data: %v", err)

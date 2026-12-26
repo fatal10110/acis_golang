@@ -115,7 +115,7 @@ func TestClanBidWriteStaysInOrderAcrossHallLanes(t *testing.T) {
 	}
 	lanes := &heldLanes{lanes: map[int32][]func(){}}
 	hs := NewHalls(data, clans, nil, store, lanes, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	hs.Start(nil, adenaBank{}, nil, nil)

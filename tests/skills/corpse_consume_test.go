@@ -79,11 +79,12 @@ func (d *corpseRemovals) armed() []int32 {
 func corpseConsumeScene(t *testing.T, def modelskill.Definition, prepare func(mob *npc.Hostile, casterID int32), opts ...gameservertest.Option) (*gameservertest.Server, int32, *npc.Hostile, *task.Decay, *corpseRemovals) {
 	t.Helper()
 	removals := &corpseRemovals{}
-	decay, err := task.NewDecay(removals, time.Now)
+	var srv *gameservertest.Server
+	decay, err := task.NewDecay(removals, func() time.Time { return srv.Now() })
 	if err != nil {
 		t.Fatalf("task.NewDecay: %v", err)
 	}
-	srv := gameservertest.Boot(t, append([]gameservertest.Option{
+	srv = gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Caster", 20, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithSkills(skillPersistence(t, []modelskill.Definition{def})),
@@ -174,6 +175,26 @@ func TestCorpseSkillConsumesTheCorpse(t *testing.T) {
 				t.Fatalf("second corpse skill sent opcodes %x, want %x", got, want)
 			}
 		})
+	}
+}
+
+// TestCorpseAgesOnTheServerClock lets half a fresh corpse's 60 s pass on the
+// server clock: the corpse drain a fresh corpse takes is then refused with
+// CORPSE_TOO_OLD_SKILL_NOT_USED, and the corpse stays.
+func TestCorpseAgesOnTheServerClock(t *testing.T) {
+	t.Parallel()
+	srv, _, mob, _, _ := corpseConsumeScene(t, corpseDrainSkill(), nil)
+	c := srv.Client
+	if left, ok := mob.CorpseLeft(); !ok || left <= 30*time.Second || left > time.Minute {
+		t.Fatalf("fresh corpse decays in %v (pending %v), want within its 60 s and past half of them", left, ok)
+	}
+
+	srv.Advance(t, 30*time.Second)
+	drainUntilQuiet(t, c)
+	c.Send(encodeRequestMagicSkillUse(corpseDrainSkillID, false, false))
+	assertStaticSystemMessage(t, c.Read(), serverpackets.SystemMessageCorpseTooOldSkillNotUsed)
+	if mob.Decayed() || !mob.HasCorpse() {
+		t.Fatalf("refused corpse decayed = %v, corpse = %v; want it kept", mob.Decayed(), mob.HasCorpse())
 	}
 }
 

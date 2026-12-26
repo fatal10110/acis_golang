@@ -153,9 +153,9 @@ func TestNurka2BringsBackAFallenPrivate(t *testing.T) {
 	w, nurka := bootNurka2(t, 7*24*time.Hour, 300, true)
 	fallen := privatesOf(t, nurka, 4)[0]
 
-	before := time.Now()
+	before := w.srv.Now()
 	w.kill(t, fallen)
-	after := time.Now()
+	after := w.srv.Now()
 	key := w.armedPrivateRespawn(t)
 	deadline, ok := w.srv.RespawnDeadline(t, key)
 	if !ok {

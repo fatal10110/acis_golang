@@ -44,7 +44,7 @@ func (Actor) IsPet() bool { return false }
 
 func (Actor) HasCorpse() bool { return false }
 
-func (Actor) CorpseDeadline() (time.Time, bool) { return time.Time{}, false }
+func (Actor) CorpseLeft() (time.Duration, bool) { return 0, false }
 func (Actor) CorpseTime() time.Duration         { return 0 }
 func (Actor) Spoiled() bool                     { return false }
 

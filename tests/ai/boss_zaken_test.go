@@ -629,9 +629,9 @@ func TestZakenBringsBackADeadPrivate(t *testing.T) {
 	}
 	victim := w.liveNPCs(zakenCaptainID)[0]
 	home := positionOf(victim)
-	before := time.Now()
+	before := w.srv.Now()
 	w.kill(t, victim)
-	after := time.Now()
+	after := w.srv.Now()
 	if got := alive(); got != 35 {
 		t.Fatalf("live pirate captains after the death = %d, want 35", got)
 	}

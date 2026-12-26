@@ -3,6 +3,7 @@ package npc
 import (
 	"time"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/sim"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 )
 
@@ -125,6 +126,16 @@ func (h *Hostile) CorpseDeadline() (time.Time, bool) {
 	h.deathMu.Lock()
 	defer h.deathMu.Unlock()
 	return h.corpseDeadline, !h.corpseDeadline.IsZero()
+}
+
+// CorpseLeft returns how long until this corpse decays, on the clock of the
+// NPC's queue, if a decay is pending.
+func (h *Hostile) CorpseLeft() (time.Duration, bool) {
+	deadline, ok := h.CorpseDeadline()
+	if !ok {
+		return 0, false
+	}
+	return deadline.Sub(sim.ClockNow(h.Queue())), true
 }
 
 // CorpseTime returns this NPC template's normal corpse display duration.

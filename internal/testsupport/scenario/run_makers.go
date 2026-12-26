@@ -54,14 +54,14 @@ func (r *run) makerSpawnOptions(t *testing.T, makers script.MakerCatalog) []game
 }
 
 // seedSpawnRows saves the spawnrow lines' rows, as a server that stopped
-// left them. The spawns read the wall clock, so a dead row's respawn is that long after now.
+// left them: a dead row's respawn is that long after the boot.
 func (r *run) seedSpawnRows(t *testing.T, store *gamesql.SpawnStore) {
 	t.Helper()
 	states := map[string]*spawn.State{}
 	for _, row := range r.sc.SpawnRows {
 		st := spawn.NewState(row.Name)
 		if row.Dead {
-			st.SetRespawn(row.Respawn, time.Now())
+			st.SetRespawn(row.Respawn, r.bootTime())
 		} else {
 			st.Status, st.CurrentHP, st.CurrentMP = spawn.StatusAlive, 1000, 1000
 			st.Location = location.Location{X: row.X, Y: row.Y, Z: row.Z}
@@ -149,9 +149,9 @@ func (r *run) passRespawns(t *testing.T, d time.Duration) {
 		}
 		left, seen := r.respawnLeft[id]
 		if !seen {
-			// The armed delay is whole seconds from the wall clock, a few
-			// milliseconds ago.
-			r.respawnLeft[id] = (time.Until(deadline) + time.Second - 1).Truncate(time.Second)
+			// The armed delay is whole seconds from the server clock, at
+			// most a few milliseconds ago.
+			r.respawnLeft[id] = (deadline.Sub(r.srv.Now()) + time.Second - 1).Truncate(time.Second)
 			continue
 		}
 		if left -= d; left > 0 {

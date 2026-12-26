@@ -71,7 +71,7 @@ func harvestScene(t *testing.T, party bool, sowerID func(s *socialScene) int32) 
 	if !mob.TakeDamage(1_000_000, guard) {
 		t.Fatal("lethal hit did not kill the monster")
 	}
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(s.srv.Now().Add(time.Minute))
 	s.quiet(t)
 	return s, mob
 }

@@ -1,8 +1,6 @@
 package app
 
 import (
-	"time"
-
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
@@ -90,6 +88,7 @@ type NpcParts struct {
 	Effects      effect.Env
 	Queues       Executor
 	Gameplay     GameplayConfig
+	Clocks       Clocks
 	Log          zerolog.Logger
 }
 
@@ -155,7 +154,7 @@ func NewNpcs(parts NpcParts, host NpcHost) (*manager.Npcs, error) {
 		Items:               parts.Data.Items,
 		Ground:              parts.Ground,
 		Rewards:             host.Rewards,
-		Now:                 time.Now,
+		Now:                 parts.Clocks.Respawn,
 		Log:                 parts.Log,
 		CastDefs:            parts.Resources.Skills,
 		CastEffects:         link.HostileCastEffects(),

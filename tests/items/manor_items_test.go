@@ -131,7 +131,7 @@ func killForCorpse(t *testing.T, srv *gameservertest.Server, mob *npc.Hostile) {
 	if !mob.TakeDamage(1_000_000, guard) {
 		t.Fatal("lethal hit did not kill the monster")
 	}
-	mob.SetCorpseDeadline(time.Now().Add(time.Minute))
+	mob.SetCorpseDeadline(srv.Now().Add(time.Minute))
 	drainUntilQuiet(t, srv.Client)
 }
 

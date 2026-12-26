@@ -40,7 +40,7 @@ func TestInTownMatchesTownIgnoringCase(t *testing.T) {
 	clans.Restore(clan.Snapshot{Clans: []clan.Row{{ID: owner, Name: "Owner", Level: 4}}}, start, 1)
 	store := &laneStore{rows: []HallRow{{ID: 24, OwnerID: owner, PaidUntil: start.UnixMilli() + commons.WeekMs, Paid: true}}, bidAt: map[int32]int32{}}
 	hs := NewHalls(data, clans, nil, store, nil, zerolog.Nop())
-	if err := hs.Restore(context.Background()); err != nil {
+	if err := hs.Restore(context.Background(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 

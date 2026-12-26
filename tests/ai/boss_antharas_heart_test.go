@@ -220,7 +220,7 @@ func bootHeartLair(t *testing.T, lair string, rows map[string]*spawn.State, ston
 // holding value, or dead for its whole respawn when value is -1.
 func heartRow(row string, value int) *spawn.State {
 	if value == -1 {
-		return &spawn.State{Name: row, Status: spawn.StatusDead, RespawnTime: time.Now().Add(100 * time.Hour).UnixMilli()}
+		return &spawn.State{Name: row, Status: spawn.StatusDead, RespawnTime: gameservertest.BootTime().Add(100 * time.Hour).UnixMilli()}
 	}
 	return &spawn.State{Name: row, Status: spawn.StatusAlive, CurrentHP: 1000000, CurrentMP: 1 << 20, Location: antharasHome, DBValue: value}
 }
