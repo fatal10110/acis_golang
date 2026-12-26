@@ -188,7 +188,8 @@ model/actor/{npc,ai,cast}, model/zone and model/door import nothing from script.
   method logs and returns: an operation a script needs must exist for the NPC kinds the
   script is bound to. Since the freeze it grows only by helpers over operations it already
   has, each on an owner decision: `QuestState.SetInt`, `Script.RndBetween` and `NPC.CastByType`
-  (#4680). Content does not get the model constants and types re-exported.
+  (#4680), and `Hall.AfterNotices` (#5867). Content does not get the model constants and types
+  re-exported.
 
 ## 5. Where hooks run
 

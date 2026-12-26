@@ -444,9 +444,10 @@ func (w *War) start(s *script.Script, h *script.Hall) {
 
 // tryouts begins the tryouts: the outer doors close, the players in the
 // grounds of no clan or not registered are thrown out, the owner's are
-// gathered on its spawn points, the battlefield turns on, the warriors
-// stand by their flags and by the free ones, and the first phase lasts 20
-// minutes.
+// gathered on its spawn points, the battlefield turns on and the first
+// phase lasts 20 minutes. Once every player has taken its teleport the
+// warriors stand by their flags and by the free ones, unless the siege
+// ended meanwhile: its end found no warrior to take away.
 func (w *War) tryouts(s *script.Script, h *script.Hall) {
 	w.announce(script.SiegeMessage{ID: msgTryoutsBegun})
 	for _, door := range w.OuterDoors {
@@ -481,14 +482,20 @@ func (w *War) tryouts(s *script.Script, h *script.Hall) {
 		}
 	}
 	h.SetBattlefieldActive(true)
-	for _, e := range w.data.Entries() {
-		w.doSpawns(s, h, e.Key, e.Value, false, true)
-	}
-	w.sendMakerEvent(s, h, "onSiegeStart")
-	w.doClanlessNPCSpawns(s, false, true)
-	h.SetSiegeStatus(script.SiegeInProgress)
 	h.CancelSiegeTask()
 	h.ArmEnd(20 * 60 * 1000 * time.Millisecond)
+	// An end may run from here on: what it arms must not be cancelled above.
+	h.SetSiegeStatus(script.SiegeInProgress)
+	h.AfterNotices(func() {
+		if !h.InSiege() {
+			return
+		}
+		for _, e := range w.data.Entries() {
+			w.doSpawns(s, h, e.Key, e.Value, false, true)
+		}
+		w.sendMakerEvent(s, h, "onSiegeStart")
+		w.doClanlessNPCSpawns(s, false, true)
+	})
 }
 
 // end ends the siege: the hall's maker hears the end, the war's NPCs go,

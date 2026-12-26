@@ -393,7 +393,7 @@ func (c *chateau) setFinalAttackers(s *script.Script, h *script.Hall) {
 
 // siegeStart starts the game: the hall is freed, the chosen clans are told,
 // the siege is under way, its end is armed two minutes before its length
-// runs out and the arenas fill.
+// runs out and, once the clans heard it, the arenas fill.
 func (c *chateau) siegeStart(s *script.Script, h *script.Hall) {
 	if owner := h.OwnerID(); owner > 0 && s.Clan(owner) != nil {
 		h.Free()
@@ -401,7 +401,7 @@ func (c *chateau) siegeStart(s *script.Script, h *script.Hall) {
 	c.tell(h, false, script.SiegeMessage{ID: msgSiegeBegun, CastleID: int(rainbowSprings)})
 	h.SetSiegeStatus(script.SiegeInProgress)
 	c.arm(taskSiegeEnd, h, h.SiegeLength()-siegeEndMargin, func() { c.siegeEnd(s, h) })
-	c.spawnNPCs(s)
+	h.AfterNotices(func() { c.spawnNPCs(s) })
 }
 
 // spawnNPCs fills the arenas and the caretaker tells the players around it
@@ -413,16 +413,19 @@ func (c *chateau) spawnNPCs(s *script.Script) {
 	}
 }
 
-// siegeEnd ends the game as a draw: the chosen clans are told, the hall's
-// maker places its cleaners, the arenas empty, the registrations open for
-// the next siege date, every registration is dropped and the players left
-// on the battlefield go to town two minutes later.
+// siegeEnd ends the game as a draw: the chosen clans are told, the
+// registrations open for the next siege date, every registration is dropped
+// and the players left on the battlefield go to town two minutes later. Once
+// the clans heard it, and behind the filling of the arenas should it still
+// wait, the hall's maker places its cleaners and the arenas empty.
 func (c *chateau) siegeEnd(s *script.Script, h *script.Hall) {
 	c.tell(h, false, script.SiegeMessage{ID: msgSiegeDraw, CastleID: int(rainbowSprings)})
-	if !s.Spawner().SendMakerEvent(rainbowMakerName, makerEventSiegeEnd, 0, 0) {
-		panic("rainbowspringschateau: no npcmaker " + rainbowMakerName)
-	}
-	s.Spawner().StopSpawnTime(defendSpawnTime, "62")
+	h.AfterNotices(func() {
+		if !s.Spawner().SendMakerEvent(rainbowMakerName, makerEventSiegeEnd, 0, 0) {
+			panic("rainbowspringschateau: no npcmaker " + rainbowMakerName)
+		}
+		s.Spawner().StopSpawnTime(defendSpawnTime, "62")
+	})
 	h.UpdateNextSiege()
 	c.cancel(taskNextSiege)
 	c.arm(taskNextSiege, h, h.SiegeDate().Sub(s.Now()), func() { c.setFinalAttackers(s, h) })
