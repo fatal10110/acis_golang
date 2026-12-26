@@ -368,27 +368,19 @@ func TestHereticPriestTurnsOnWhatItCastAt(t *testing.T) {
 			h := w.spawn(t, hpPriestID, 1500, 0)
 			me := w.player.ObjectID()
 			// Seeing the character it wants its second physical special
-			// on it and to attack it, weight 200.
+			// on it, which it casts at once, and to attack it, weight 200.
 			frames := w.hpLookAt(t, h)
-			before, ok := desire(h, actorai.IntentionAttack)
-			if !ok {
-				t.Fatal("setup: no attack desire after it saw the character")
-			}
-			for i := 0; len(castsOf(frames, h, hpSpecial2ID)) == 0; i++ {
-				if i == 40 {
-					t.Fatal("no cast of the special within 40 AI cycles")
-				}
-				frames = append(frames, w.ticks(t, 1)...)
-				w.srv.Advance(t, 500*time.Millisecond)
-				frames = append(frames, w.srv.ReadQueued(t, w.srv.Client)...)
-			}
-			w.srv.Advance(t, 2*time.Second)
-			if got := castsOf(frames, h, hpSpecial2ID); got[0] != me {
+			if got := castsOf(frames, h, hpSpecial2ID); len(got) != 1 || got[0] != me {
 				t.Fatalf("casts of the special = %v, want one on the character", got)
 			}
+			// The cast is a chain of timers, each armed once the one before
+			// has run, so on the real pool it has no fixed end to wait for.
+			w.srv.AdvanceUntil(t, "the end of the cast", func() bool { return !h.CastingNow() })
+			w.srv.Settle(t)
+			const want = 200 + 100
 			d, ok := desire(h, actorai.IntentionAttack)
-			if !ok || d.FinalTarget().ObjectID() != me || d.Weight != before.Weight+100 {
-				t.Fatalf("attack desire after the cast = %+v (%v), want one on the character at %v", d, ok, before.Weight+100)
+			if !ok || d.FinalTarget().ObjectID() != me || d.Weight != want {
+				t.Fatalf("attack desire after the cast = %+v (%v), want one on the character at %v", d, ok, want)
 			}
 			if actorai.MovesToTarget(d.Action) == hold {
 				t.Fatalf("attack desire after the cast closes in = %v, want %v", actorai.MovesToTarget(d.Action), !hold)

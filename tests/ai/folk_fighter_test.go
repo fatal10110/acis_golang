@@ -53,6 +53,20 @@ func hitFolk(t *testing.T, srv *gameservertest.Server, f *npc.Folk, from attacka
 	srv.Settle(t)
 }
 
+// onFolkQueue runs fn on f's queue and waits for it.
+func onFolkQueue(t *testing.T, srv *gameservertest.Server, f *npc.Folk, fn func()) {
+	t.Helper()
+	done := make(chan struct{})
+	if !f.Queue().Post(func() {
+		defer close(done)
+		fn()
+	}) {
+		t.Fatal("the npc's queue is closed")
+	}
+	<-done
+	srv.Settle(t)
+}
+
 // attackTarget reads the main target id of an Attack frame.
 func attackTarget(f []byte) int32 { return int32(binary.LittleEndian.Uint32(f[5:9])) }
 
@@ -128,8 +142,12 @@ func TestFolkFleesFromItsAttacker(t *testing.T) {
 	}
 	srv, at := bootFolkDesires(t, script.Catalog{"ai.FolkCoward": coward})
 	player := characterOf(t, srv)
-	start := location.Location{X: at.X + 100, Y: at.Y, Z: at.Z}
-	f := srv.SpawnFolkNPCAt(t, folkFighterTemplate(folkOfferingID), start)
+	// Off the character's Y line, on which a flee goes nowhere and arrives
+	// 100ms later; quick, so that the run is short on the wall clock.
+	start := location.Location{X: at.X + 100, Y: at.Y + 50, Z: at.Z}
+	tmpl := folkFighterTemplate(folkOfferingID)
+	tmpl.RunSpeed = 300
+	f := srv.SpawnFolkNPCAt(t, tmpl, start)
 	id := f.ObjectID()
 	srv.ReadQueued(t, srv.Client)
 	cycle(t, srv)
@@ -138,22 +156,37 @@ func TestFolkFleesFromItsAttacker(t *testing.T) {
 
 	hitFolk(t, srv, f, player, 10)
 	srv.ReadQueued(t, srv.Client)
-	moves := framesOf(cycle(t, srv), serverpackets.OpcodeMoveToLocation, id)
+	// Both AI runs are one task of the NPC's queue, where its arrival runs
+	// too: on the wall clock the flee cannot end between them.
+	var fleeing, holding actorai.Intention
+	var running bool
+	onFolkQueue(t, srv, f, func() {
+		if err := f.TickThink(); err != nil {
+			t.Errorf("first AI run: %v", err)
+		}
+		fleeing, running = f.CurrentIntention(), f.Running()
+		f.AddDoNothingDesire(40, 1e6)
+		if err := f.TickThink(); err != nil {
+			t.Errorf("second AI run: %v", err)
+		}
+		holding = f.CurrentIntention()
+	})
+	moves := framesOf(srv.ReadQueued(t, srv.Client), serverpackets.OpcodeMoveToLocation, id)
 	want := start.FleeFrom(at.X, at.Y, 300)
+	if want == start {
+		t.Fatal("setup: the flee goes nowhere")
+	}
 	if len(moves) != 1 || moveDestination(moves[0]) != want {
 		t.Fatalf("flee frames = %d (%v), want one MoveToLocation to %+v", len(moves), moves, want)
 	}
-	if got := f.CurrentIntention(); got != actorai.IntentionFlee {
-		t.Fatalf("intention = %v, want flee", got)
+	if fleeing != actorai.IntentionFlee {
+		t.Fatalf("intention = %v, want flee", fleeing)
 	}
-	if !f.Running() {
+	if !running {
 		t.Fatal("the flee runs in walk stance, want run")
 	}
-
-	f.AddDoNothingDesire(40, 1e6)
-	cycle(t, srv)
-	if got := f.CurrentIntention(); got != actorai.IntentionFlee {
-		t.Fatalf("intention = %v while fleeing, want the flee to hold the selection", got)
+	if holding != actorai.IntentionFlee {
+		t.Fatalf("intention = %v while fleeing, want the flee to hold the selection", holding)
 	}
 	walkUntilArrived(t, srv, f)
 	if got, want := log.take(), []string{fmt.Sprintf("MOVE_TO_FINISHED at=%d,%d,%d", want.X, want.Y, want.Z)}; !slices.Equal(got, want) {

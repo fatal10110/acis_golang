@@ -185,7 +185,7 @@ type Actor struct {
 	// revived or not (MoveTo).
 	//
 	// The methods Actor declares over Live's answer differently for a
-	// summon: Invul, SilentMoving, SetImmobilized and SetImmobilizedSource.
+	// summon: Invul, SetImmobilized and SetImmobilizedSource.
 	*creature.Live
 
 	// pet is what only a pet has, nil for a servitor; immutable.

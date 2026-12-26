@@ -469,7 +469,9 @@ func TestWarriorPhysicalSpecialHoldAggressiveTurnsOnTheOwnerOfAKilledSummon(t *t
 			// 70 from it.
 			px, py, _ := w.srv.PlayerPosition(t, w.player.ObjectID())
 			n := w.spawn(t, ind2fHoldID, sx-px+30, sy-py)
-			w.srv.InstallNPCCastSeam(t, n, ind2fSkills())
+			// It casts its special as soon as it wants it, and the cast's
+			// end drops the desire: a long one keeps the answer readable.
+			w.srv.InstallNPCCastSeam(t, n, modelskill.NewTable(longCasts(ind2fSkillDefs(), ind2fSpecialSkill)))
 			me := w.player.ObjectID()
 			w.onQueue(t, n, func() {
 				n.AI().Desires().Clear()
@@ -480,18 +482,24 @@ func TestWarriorPhysicalSpecialHoldAggressiveTurnsOnTheOwnerOfAKilledSummon(t *t
 				}
 			})
 			w.ticks(t, 1)
-			// A whole swing or cast plays out within each second advanced
-			// between AI runs; the answer is checked before the next run
-			// decays its weight.
+			// A blow can miss, so an AI run follows each second advanced
+			// until it answers. The check and the run are one task of its
+			// queue, where it also answers: no run can come after the answer
+			// and decay its weight.
 			for i := 0; !hasCast(n, ind2fSpecialSkill); i++ {
 				if i == 30 {
 					t.Fatalf("no answer to the kill within 30 AI runs: servitor dead %v", servitor.Dead())
 				}
 				w.srv.Advance(t, time.Second)
-				w.srv.Settle(t)
-				if !hasCast(n, ind2fSpecialSkill) {
-					w.ticks(t, 1)
-				}
+				w.onQueue(t, n, func() {
+					if hasCast(n, ind2fSpecialSkill) {
+						return
+					}
+					n.Tick()
+					if err := n.TickThink(); err != nil {
+						t.Errorf("AI run: %v", err)
+					}
+				})
 			}
 			if !servitor.Dead() {
 				t.Fatal("it answered before the servitor died")

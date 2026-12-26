@@ -122,18 +122,11 @@ func (w *warriorWorld) spawnFolk(t *testing.T, id int32, dx, dy int) *npc.Folk {
 	return n.(*npc.Folk)
 }
 
-// onFolkQueue runs fn on f's queue and waits for it.
+// onFolkQueue is the onFolkQueue function in w's world, the frames it sent
+// the character dropped.
 func (w *warriorWorld) onFolkQueue(t *testing.T, f *npc.Folk, fn func()) {
 	t.Helper()
-	done := make(chan struct{})
-	if !f.Queue().Post(func() {
-		defer close(done)
-		fn()
-	}) {
-		t.Fatal("the npc's queue is closed")
-	}
-	<-done
-	w.srv.Settle(t)
+	onFolkQueue(t, w.srv, f, fn)
 	w.srv.ReadQueued(t, w.srv.Client)
 }
 
