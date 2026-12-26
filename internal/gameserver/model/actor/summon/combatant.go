@@ -34,9 +34,6 @@ func (a *Actor) FakeDeath() bool { return false }
 // RecentFakeDeath reports false: summons never feign death.
 func (a *Actor) RecentFakeDeath() bool { return false }
 
-// SilentMoving reports false: summons never move silently.
-func (a *Actor) SilentMoving() bool { return false }
-
 // SpawnProtected reports false: spawn protection is a player state.
 func (a *Actor) SpawnProtected() bool { return false }
 
