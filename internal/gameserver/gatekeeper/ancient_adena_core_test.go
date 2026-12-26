@@ -20,7 +20,7 @@ func TestAncientAdenaPrice(t *testing.T) {
 		{0, 0}, {1, 1}, {7, 11}, {15, 24}, {100, 160}, {333, 532}, {1250, 2000},
 	} {
 		dest := travel.Teleport{Kind: travel.KindStandard, PriceID: int(item.AncientAdenaID), PriceCount: tc.count}
-		s := NewService(nil, nil, false, func() time.Time { return saturdayNight })
+		s := NewService(nil, nil, nil, false, func() time.Time { return saturdayNight })
 		if got := s.price(dest, saturdayNight, 7); got != tc.surcharged {
 			t.Errorf("price(%d) without a follower rule = %d, want %d", tc.count, got, tc.surcharged)
 		}

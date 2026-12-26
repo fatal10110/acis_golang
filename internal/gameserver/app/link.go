@@ -82,7 +82,6 @@ type LinkDeps struct {
 	Scripts          *script.Registry
 	Journals         *script.Quests
 	Memos            *gamesql.MemoStore
-	Subclasses       *gamesql.SubclassStore
 	Shops            *merchant.Service
 	HTML             *datacache.HTML
 	Crests           *datacache.Crests
@@ -176,7 +175,6 @@ func NewGameClientLinkConfig(d LinkDeps) network.GameClientLinkConfig {
 		Effects:       d.EffectEnv,
 		LoginLink:     d.Links.ForClients,
 		Roster:        d.Roster,
-		Subclasses:    d.Subclasses,
 		Inventory:     d.Inventory,
 		Trades:        d.Trades,
 		Parties:       d.Parties,

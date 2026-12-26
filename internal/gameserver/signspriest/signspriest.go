@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/fatal10110/acis_golang/internal/commons/utf16"
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/itemcontainer"
 	"github.com/fatal10110/acis_golang/internal/gameserver/sevensigns"
 	"github.com/fatal10110/acis_golang/shared/model/item"
@@ -52,13 +53,15 @@ func DefaultConfig() Config {
 
 // Service runs the dialog against the Seven Signs state.
 type Service struct {
-	state *sevensigns.State
-	cfg   Config
+	state     *sevensigns.State
+	cfg       Config
+	inventory *inventory.Service
 }
 
-// New returns the dialog over state.
-func New(state *sevensigns.State, cfg Config) *Service {
-	return &Service{state: state, cfg: cfg}
+// New returns the dialog over state, taking and handing over items through
+// inv.
+func New(state *sevensigns.State, cfg Config, inv *inventory.Service) *Service {
+	return &Service{state: state, cfg: cfg, inventory: inv}
 }
 
 // Talker is what the dialog reads of, and changes on, the player sending a
@@ -649,11 +652,11 @@ func (h *handler) reduceAdena(count int, say bool) bool {
 		}
 		return false
 	}
-	taken, ok := inv.PayAdena(count)
-	if taken == nil {
+	paid, ok := h.s.inventory.Pay(inv, count)
+	if paid.Item == nil {
 		return ok
 	}
-	h.reply.Taken = append(h.reply.Taken, taken)
+	h.reply.Taken = append(h.reply.Taken, paid.Item)
 	if say {
 		h.notice(AdenaSpent{Count: count})
 	}
@@ -670,7 +673,7 @@ func (h *handler) reduceAncientAdena(count int) bool {
 	if count <= 0 {
 		return true
 	}
-	if inv.DestroyByTemplateID(item.AncientAdenaID, count) == nil {
+	if _, ok := h.s.inventory.TakeByTemplateID(inv, item.AncientAdenaID, count); !ok {
 		return false
 	}
 	h.notice(ItemsSpent{ItemID: item.AncientAdenaID, Count: count})
@@ -690,7 +693,11 @@ func (h *handler) destroyItems(itemID int32, count int, say bool) bool {
 	if inv != nil {
 		held = inv.ItemByTemplateID(itemID)
 	}
-	if held == nil || count < 0 || held.CountValue() < count || (count > 0 && inv.DestroyItem(held, count) == nil) {
+	ok := held != nil && count >= 0 && held.CountValue() >= count
+	if ok && count > 0 {
+		_, ok = h.s.inventory.Take(inv, held, count)
+	}
+	if !ok {
 		if say {
 			h.notice(NotEnoughItems{})
 		}
@@ -731,7 +738,7 @@ func (h *handler) add(itemID int32, count int) {
 	if inv == nil || count < 1 || h.t.NextID == nil {
 		return
 	}
-	_, _ = inv.AddCreated(itemID, count, h.t.NextID)
+	_, _ = h.s.inventory.Give(inv, itemID, count, h.t.NextID)
 }
 
 // isStone reports whether id is a seal stone.

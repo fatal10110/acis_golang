@@ -23,10 +23,13 @@ const (
 	// inGameTimeout bounds one in-game save, its characters row and skill
 	// state together, from when its job runs.
 	inGameTimeout = 5 * time.Second
+	// classChangeTimeout bounds the writes and reads of one class change
+	// together, from once the writes held for the player have landed.
+	classChangeTimeout = 5 * time.Second
 )
 
-// Service saves live players. A collaborator left nil saves nothing of its
-// own; a nil Lanes writes inline.
+// Service saves live players. A collaborator left nil saves and reads nothing
+// of its own; a nil Lanes writes inline.
 type Service struct {
 	Roster *roster.Roster
 	Skills *skillstate.Persistence
@@ -35,8 +38,15 @@ type Service struct {
 	Pets PetStore
 	// Items writes the items of a container for the last time.
 	Items *task.ItemInstances
-	Lanes *persist.Worker
-	Log   zerolog.Logger
+	// Subclasses writes the subclass a class change adds or replaces.
+	Subclasses SubclassStore
+	// Shortcuts, Hennas and RecipeBooks read what the class a change
+	// switches to keeps.
+	Shortcuts   ShortcutReader
+	Hennas      HennaReader
+	RecipeBooks RecipeBookReader
+	Lanes       *persist.Worker
+	Log         zerolog.Logger
 }
 
 // Player is a player in the world as a save copies it.

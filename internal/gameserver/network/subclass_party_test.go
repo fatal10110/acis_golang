@@ -5,6 +5,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/classchange"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
@@ -41,11 +42,11 @@ func TestClassSwitchRecalculatesPartyLevel(t *testing.T) {
 	if got := partyLevel(); got != 75 {
 		t.Fatalf("formed party level = %d, want 75", got)
 	}
-	link.switchClass(switcher, 1, classChangeRows{})
+	link.switchClass(switcher, 1, classchange.Rows{})
 	if got := partyLevel(); got != 52 {
 		t.Fatalf("party level after the switch to the level 40 subclass = %d, want 52", got)
 	}
-	link.switchClass(switcher, 0, classChangeRows{})
+	link.switchClass(switcher, 0, classchange.Rows{})
 	if got := partyLevel(); got != 75 {
 		t.Fatalf("party level after the switch back to the base class = %d, want 75", got)
 	}

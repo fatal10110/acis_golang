@@ -105,7 +105,8 @@ func fillBareConfig(t *testing.T, cfg *GameClientLinkConfig) {
 	if cfg.PlayerSaves == nil {
 		cfg.PlayerSaves = &playersave.Service{
 			Roster: cfg.Roster, Skills: cfg.Skills, Held: cfg.CharacterSaves, Pets: cfg.Summoning.Store,
-			Items: cfg.Belongings.ItemInstances, Lanes: cfg.Persist, Log: cfg.Log,
+			Items: cfg.Belongings.ItemInstances, Shortcuts: cfg.Belongings.Shortcuts, Hennas: cfg.Belongings.Hennas,
+			RecipeBooks: cfg.Belongings.RecipeBooks, Lanes: cfg.Persist, Log: cfg.Log,
 		}
 	}
 }
@@ -182,10 +183,10 @@ func fillRequestServices(cfg *GameClientLinkConfig) {
 		cfg.Symbols = symbolmaker.NewService(cfg.Belongings.HennaTable, cfg.Inventory, nextID)
 	}
 	if cfg.Gatekeeper == nil {
-		cfg.Gatekeeper = gatekeeper.NewService(nil, nil, false, nil)
+		cfg.Gatekeeper = gatekeeper.NewService(nil, nil, cfg.Inventory, false, nil)
 	}
 	if cfg.Multisell == nil {
-		cfg.Multisell = multisell.NewService(cfg.Multisells, cfg.PlayerConfig.KeepMaintainedIngredients, nextID, cfg.Clans)
+		cfg.Multisell = multisell.NewService(cfg.Multisells, cfg.Inventory, cfg.PlayerConfig.KeepMaintainedIngredients, nextID, cfg.Clans)
 	}
 }
 

@@ -59,15 +59,10 @@ func TestOustLingeringAcademyMember(t *testing.T) {
 		t.Fatal("the lingering recruit is still listed in the clan")
 	}
 
-	// The in-combat linger is 15 s, past AdvanceUntil's limit.
-	for start := w.leader.Now(); ; w.srv.Advance(t, 100*time.Millisecond) {
-		if _, ok := w.srv.State.Player(w.memberID); !ok {
-			break
-		}
-		if w.leader.Now().Sub(start) > 30*time.Second {
-			t.Fatal("the lingering recruit was still in the world 30 s later")
-		}
-	}
+	// The in-combat linger is 15 s; the detach it releases runs on the
+	// connection's own goroutine.
+	w.srv.Advance(t, 15*time.Second)
+	w.srv.AwaitConnectionEnded(t, w.member)
 	w.srv.FlushPersistence(t)
 	for column, want := range map[string]int64{"clanid": 0, "power_grade": 0, "subpledge": 0, "lvl_joined_academy": 0} {
 		if got := queryInt(t, w, `SELECT `+column+` FROM characters WHERE obj_Id = ?`, w.memberID); got != want {

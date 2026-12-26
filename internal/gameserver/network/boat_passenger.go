@@ -420,9 +420,11 @@ func (l *GameClientLink) collectFare(live *livePlayer, boatID int32, itemID int,
 	if live.BoatObjectID() != boatID {
 		return
 	}
-	if inv := live.Inventory(); inv != nil && inv.ItemCount(int32(itemID), -1, false) >= 1 && inv.DestroyByTemplateID(int32(itemID), 1) != nil {
-		live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageS1Disappeared, int32(itemID)))
-		return
+	if inv := live.Inventory(); inv != nil && inv.ItemCount(int32(itemID), -1, false) >= 1 {
+		if _, ok := l.inventory.TakeByTemplateID(inv, int32(itemID), 1); ok {
+			live.SendFrame(serverpackets.FrameSystemMessageItemName(serverpackets.SystemMessageS1Disappeared, int32(itemID)))
+			return
+		}
 	}
 	l.oustPassenger(live, oust)
 	live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageNotCorrectBoatTicket))

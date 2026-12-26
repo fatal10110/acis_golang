@@ -94,7 +94,7 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 	t, o, db, itemTemplates := b.t, b.o, b.db, b.itemTemplates
 	validator, state, levels := v.Sessions, v.State, v.Data.Levels
 	chars, items, shortcuts, hennas := v.Characters, v.Items, v.Shortcuts, v.Hennas
-	recipeBooks, subclasses, relations := v.RecipeBooks, v.Subclasses, v.Friends
+	recipeBooks, relations := v.RecipeBooks, v.Friends
 	crests, cursedState := b.crests, v.CursedWeapons
 	effectEnv, groundItems, clock, playerClock := v.EffectEnv, v.Ground, v.GameClock, v.PlayerClock
 	shadowItems, templates := v.ShadowItems, v.Data.Players
@@ -154,7 +154,6 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 		Effects:        effectEnv,
 		LoginLink:      b.loginLinkFunc,
 		Roster:         roster,
-		Subclasses:     subclasses,
 		Inventory:      v.Inventory,
 		Trades:         v.Trades,
 		Parties:        v.Parties,
@@ -255,14 +254,16 @@ func (b *bootLink) config(v graphValues, status *loginlink.Status, countdown *sh
 		gclConfig.Water = water
 	}
 	if o.subclassFault != nil {
-		gclConfig.Subclasses = faultySubclassStore{SubclassStore: subclasses, fault: o.subclassFault}
+		saves := *gclConfig.PlayerSaves
+		saves.Subclasses = faultySubclassStore{SubclassStore: v.Subclasses, fault: o.subclassFault}
+		gclConfig.PlayerSaves = &saves
 	}
 	if o.slowStores > 0 {
 		gclConfig.Belongings.Items = slowItemStore{ItemStore: items, delay: o.slowStores}
 		gclConfig.Belongings.Shortcuts = slowShortcutStore{ShortcutStore: shortcuts, delay: o.slowStores}
 		slowPets := slowPetStore{PetStore: petStore, delay: o.slowStores}
 		gclConfig.Summoning.Store = slowPets
-		saves := *v.PlayerSaves
+		saves := *gclConfig.PlayerSaves
 		saves.Pets = slowPets
 		gclConfig.PlayerSaves = &saves
 	}

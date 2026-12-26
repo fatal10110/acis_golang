@@ -67,10 +67,9 @@ func TestBossZoneDroppedConnectionKeepsPermission(t *testing.T) {
 	if err := srv.Client.Close(); err != nil {
 		t.Fatal(err)
 	}
-	srv.AdvanceUntil(t, "player left the world", func() bool {
-		_, ok := srv.State.Player(objID)
-		return !ok
-	})
+	srv.AwaitClientDropped(t, objID)
+	srv.Advance(t, 100*time.Millisecond)
+	srv.AwaitConnectionEnded(t, srv.Client)
 	if !slices.Contains(boss.AllowedPlayers(), objID) {
 		t.Fatal("player whose connection dropped inside the boss zone lost its entry permission")
 	}

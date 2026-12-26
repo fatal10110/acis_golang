@@ -110,13 +110,6 @@ type hennaStore interface {
 	Delete(ctx context.Context, ownerID int32, classIndex, slot int) error
 }
 
-// subclassStore is the character_subclasses persistence a class change
-// writes. Satisfied by *sql.SubclassStore.
-type subclassStore interface {
-	Insert(ctx context.Context, charID int32, sub player.SubClass) error
-	Replace(ctx context.Context, charID int32, sub player.SubClass) error
-}
-
 // recipeBookStore reads and writes the character_recipebook rows of one
 // player's recipe book.
 type recipeBookStore interface {
@@ -322,7 +315,6 @@ type GameClientLink struct {
 	clients       *ClientRegistry
 	loginLink     func() LoginLink
 	roster        *roster.Roster
-	subclasses    subclassStore
 	craft         *craft.Service
 	merchant      *merchant.Service
 	symbols       *symbolmaker.Service
@@ -584,9 +576,6 @@ type GameClientLinkConfig struct {
 	Enchanting EnchantingConfig
 	LoginLink  func() LoginLink
 	Roster     *roster.Roster
-	// Subclasses writes the subclass rows a village master's subclass
-	// commands add and replace.
-	Subclasses subclassStore
 	// Inventory moves, splits and destroys the items players own. Required.
 	Inventory *invops.Service
 	// Trades holds the direct trades and every pending request between two
@@ -657,8 +646,8 @@ type GameClientLinkConfig struct {
 	// CharacterSaves holds the character saves a session's end could not
 	// land and writes them again; nil drops a failed one, logged.
 	CharacterSaves *manager.CharacterSaves
-	// PlayerSaves writes players as they leave, and their departing pets and
-	// containers. Required.
+	// PlayerSaves writes players as they change class and as they leave, and
+	// their departing pets and containers. Required.
 	PlayerSaves *playersave.Service
 	// Olympiad holds the nobles' Olympiad records. Nil is tolerated
 	// (tests) and holds none.
@@ -920,7 +909,6 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 		clients:       NewClientRegistry(),
 		loginLink:     cfg.LoginLink,
 		roster:        cfg.Roster,
-		subclasses:    cfg.Subclasses,
 		merchant:      cfg.Merchant,
 		templates:     cfg.Templates,
 		itemTemplates: cfg.ItemTemplates,
@@ -1032,7 +1020,7 @@ func NewGameClientLink(cfg GameClientLinkConfig) (*GameClientLink, error) {
 	if cfg.SignsPriest != nil {
 		signsCfg = *cfg.SignsPriest
 	}
-	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg)
+	link.signsPriest = signspriest.New(cfg.SevenSigns, signsCfg, cfg.Inventory)
 	link.craft = cfg.Craft
 	link.augment = newAugmentService(cfg)
 	link.board = communityBoard{cfg: cfg.Board, mail: cfg.Mailbox, forums: cfg.Forums, favorites: cfg.Favorites, serverNews: cfg.ShowServerNews}

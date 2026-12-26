@@ -90,19 +90,20 @@ func bootGatekeeperWorld(t *testing.T, adena, tokens int32, free bool, clock *te
 }
 
 // bootTravelWorld enters the world holding held (template id to count),
-// next to the fixture gatekeeper offering teleports and instants.
-func bootTravelWorld(t *testing.T, teleports travel.TeleportTable, instants travel.InstantTable, free bool, clock *teleportClock, held map[int32]int32) (*folkWorld, *npc.Folk) {
+// next to the fixture gatekeeper offering teleports and instants, with extra
+// applied over the fixture's options.
+func bootTravelWorld(t *testing.T, teleports travel.TeleportTable, instants travel.InstantTable, free bool, clock *teleportClock, held map[int32]int32, extra ...gameservertest.Option) (*folkWorld, *npc.Folk) {
 	t.Helper()
 	pages := dialogPages()
 	pages["gatekeeper/30080.htm"] = gatekeeperPage
-	srv := gameservertest.Boot(t,
+	srv := gameservertest.Boot(t, append([]gameservertest.Option{
 		gameservertest.WithCharacter("Talker", playerLevel, 0),
 		gameservertest.WithWantChars(1),
 		gameservertest.WithHTMLPages(pages),
 		gameservertest.WithItemTemplates(travelTemplates()),
 		gameservertest.WithTeleports(teleports, instants, free, clock.now),
 		noBypassReuse,
-	)
+	}, extra...)...)
 	w := &folkWorld{srv: srv, c: srv.Client, player: srv.SoleObjectID(t)}
 	for _, id := range slices.Sorted(maps.Keys(held)) {
 		if held[id] > 0 {

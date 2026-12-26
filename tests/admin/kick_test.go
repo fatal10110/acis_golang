@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -46,22 +47,35 @@ func TestAdminKick(t *testing.T) {
 	}
 	assertStatic(t, frames[0], serverpackets.SystemMessageInvalidTarget)
 
+	// A kick closes the socket before the player leaves the world.
 	exchange(t, gm, encodeBuildCmd("kick first"))
 	expectKicked(t, first)
+	srv.AwaitConnectionEnded(t, first)
 
 	// An unknown name falls back to the selected player.
 	exchange(t, gm, encodeAction(secondID))
-	exchange(t, gm, encodeBuildCmd("kick Nobody"))
+	left := exchange(t, gm, encodeBuildCmd("kick Nobody"))
 	expectKicked(t, second)
+	srv.AwaitConnectionEnded(t, second)
+	// The selected player leaving clears the selection ahead of its
+	// DeleteObject (Creature.removeKnownObject, Creature.java:1794-1799;
+	// Player.setTarget, Player.java:2497-2508; Player.removeKnownObject,
+	// Player.java:6970-6976).
+	left = append(left, gm.ReadQueued()...)
+	if ops := testsupport.FrameOpcodes(left); !bytes.HasSuffix(ops, []byte{
+		serverpackets.OpcodeActionFailed, serverpackets.OpcodeTargetUnselected, serverpackets.OpcodeDeleteObject,
+	}) {
+		t.Fatalf("frames as the selected player left = %x, want them to end ActionFailed, TargetUnselected, DeleteObject", ops)
+	}
 
 	exchange(t, gm, encodeBuildCmd("kick all"))
 	expectKicked(t, third)
-	// Game masters stay. A kicked player leaves the world after its
-	// ServerClose, so its DeleteObject may still reach a GM late.
+	srv.AwaitConnectionEnded(t, third)
+	// Game masters stay.
 	drain(t, otherGM)
-	assertGMs(t, withoutDeletes(exchange(t, otherGM, encodeGmList())), "Admin", "OtherGM")
+	assertGMs(t, exchange(t, otherGM, encodeGmList()), "Admin", "OtherGM")
 	drain(t, gm)
-	assertGMs(t, withoutDeletes(exchange(t, gm, encodeGmList())), "Admin", "OtherGM")
+	assertGMs(t, exchange(t, gm, encodeGmList()), "Admin", "OtherGM")
 }
 
 // withoutDeletes drops the DeleteObject frames from frames.

@@ -425,7 +425,11 @@ func TestCast3SkillsMagical3DebuffsBlastsAndHolds(t *testing.T) {
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			w := bootIndividual1f(t, raidBoot{}, ind1fTemplate(magical3ID))
+			// The hit has it start one of the casts it wants, and that
+			// cast's end drops the desire: a long one is still in flight
+			// when the desires are read.
+			skills := gameservertest.WithNpcSpawnSkills(modelskill.NewTable(longCasts(ind1fDefs())))
+			w := bootIndividual1f(t, raidBoot{opts: []gameservertest.Option{skills}}, ind1fTemplate(magical3ID))
 			n := w.spawn(t, magical3ID, row.dist, 0)
 			ind5eHeld(t, "once created", n, false)
 			switch row.top {
