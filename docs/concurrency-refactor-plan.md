@@ -247,6 +247,8 @@ per actor (see its *Landed as* notes); Phase 5 is rescoped accordingly on #2273.
       trade).
     - `inGameTimeout` = 5 s (`playersave`): the autosave's characters row, position and skill
       state on the player's lane.
+    - `classChangeTimeout` = 5 s (`playersave`): a class change's subclass rows, the save of the
+      class left and the reads of the class switched to, on the player's lane.
     - `knownSkillWriteTimeout` = 2 s (`skill/persistence.go`): character_skills rows.
     - `petRestoreTimeout` = 5 s (`network/summon_spawn.go`): the pets-row read a summon cast
       queues on the collar's lane.

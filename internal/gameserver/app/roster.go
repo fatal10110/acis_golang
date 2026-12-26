@@ -67,10 +67,31 @@ func NewSkillPersistence(db *sql.DB, data *Data, gameplay GameplayConfig, worker
 	return skills, nil
 }
 
-// NewPlayerSaves returns what saves the players in the world and those
-// leaving it, with their pets and containers.
-func NewPlayerSaves(roster *roster.Roster, skills *skillstate.Persistence, held *manager.CharacterSaves, pets *gamesql.PetStore, items *task.ItemInstances, worker *persist.Worker, log zerolog.Logger) *playersave.Service {
-	return &playersave.Service{Roster: roster, Skills: skills, Held: held, Pets: pets, Items: items, Lanes: worker, Log: log}
+// PlayerSavesDeps is what NewPlayerSaves builds from.
+type PlayerSavesDeps struct {
+	fx.In
+
+	Roster      *roster.Roster
+	Skills      *skillstate.Persistence
+	Held        *manager.CharacterSaves
+	Pets        *gamesql.PetStore
+	Items       *task.ItemInstances
+	Worker      *persist.Worker
+	Log         zerolog.Logger
+	Subclasses  *gamesql.SubclassStore
+	Shortcuts   *gamesql.ShortcutStore
+	Hennas      *gamesql.HennaStore
+	RecipeBooks *gamesql.RecipeBookStore
+}
+
+// NewPlayerSaves returns what saves the players in the world, those changing
+// class and those leaving it, with their pets and containers.
+func NewPlayerSaves(d PlayerSavesDeps) *playersave.Service {
+	return &playersave.Service{
+		Roster: d.Roster, Skills: d.Skills, Held: d.Held, Pets: d.Pets, Items: d.Items,
+		Subclasses: d.Subclasses, Shortcuts: d.Shortcuts, Hennas: d.Hennas, RecipeBooks: d.RecipeBooks,
+		Lanes: d.Worker, Log: d.Log,
+	}
 }
 
 // ConfigureSkillPersistence gives skills the server's settings, its
