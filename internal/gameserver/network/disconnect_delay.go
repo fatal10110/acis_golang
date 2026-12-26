@@ -29,19 +29,22 @@ func detachDelay(leaving *livePlayer, lost bool) time.Duration {
 	return disconnectDelay
 }
 
-// awaitDetachDelay keeps leaving in the world for d, timed on its own queue's
-// clock. An eviction of session (a kick, an account takeover or a duplicate
-// selection of the character) or the server stopping cuts the wait short.
-func awaitDetachDelay(ctx context.Context, session *Session, leaving *livePlayer, d time.Duration) {
+// armDetachDelay starts the d leaving stays in the world for, timed on its
+// own queue's clock, and returns the wait for its end. An eviction of session
+// (a kick, an account takeover or a duplicate selection of the character) or
+// the server stopping cuts the wait short.
+func armDetachDelay(leaving *livePlayer, d time.Duration) (wait func(ctx context.Context, session *Session)) {
 	if d <= 0 {
-		return
+		return func(context.Context, *Session) {}
 	}
 	due := make(chan struct{})
 	timer := leaving.after(d, func() { close(due) })
-	defer timer.Stop()
-	select {
-	case <-due:
-	case <-session.evicted:
-	case <-ctx.Done():
+	return func(ctx context.Context, session *Session) {
+		defer timer.Stop()
+		select {
+		case <-due:
+		case <-session.evicted:
+		case <-ctx.Done():
+		}
 	}
 }

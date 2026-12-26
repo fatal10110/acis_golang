@@ -45,15 +45,10 @@ func TestAutosaveWhileLingeringStoresOnline2(t *testing.T) {
 		t.Fatalf("online after an autosave while lingering = %d, want 2", got)
 	}
 
-	// The in-combat linger is 15 s, past AdvanceUntil's limit.
-	for start := c.Now(); ; srv.Advance(t, 100*time.Millisecond) {
-		if _, ok := srv.State.Player(objID); !ok {
-			break
-		}
-		if c.Now().Sub(start) > 30*time.Second {
-			t.Fatal("the lingering player was still in the world 30 s later")
-		}
-	}
+	// The in-combat linger is 15 s; the detach it releases runs on the
+	// connection's own goroutine.
+	srv.Advance(t, 15*time.Second)
+	srv.AwaitConnectionEnded(t, c)
 	srv.FlushPersistence(t)
 	if got := storedOnline(t, srv, objID); got != 0 {
 		t.Fatalf("online after leaving = %d, want 0", got)

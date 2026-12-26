@@ -42,8 +42,8 @@ func bootInStanceObserved(t *testing.T) (*gameservertest.Server, *testsupport.Sc
 
 // watchLeave lets up to d pass, in steps of watchStep, and reports whether
 // observer was sent objID's DeleteObject by then. It fails on an
-// AutoAttackStop for objID ahead of it when stance is set. The steps let the
-// detach a due delay releases reach the observer before the next one.
+// AutoAttackStop for objID ahead of it when stance is set. With d zero it
+// only reads what was sent already.
 func watchLeave(t *testing.T, srv *gameservertest.Server, observer *testsupport.ScriptedClient, objID int32, d time.Duration, stance bool) bool {
 	t.Helper()
 	for passed := time.Duration(0); ; passed += watchStep {
@@ -67,6 +67,9 @@ func watchLeave(t *testing.T, srv *gameservertest.Server, observer *testsupport.
 	}
 }
 
+// combatLinger is how long a player dropped in attack stance stays.
+const combatLinger = 15 * time.Second
+
 // watchStep is how far watchLeave lets time pass between reads.
 const watchStep = 50 * time.Millisecond
 
@@ -77,6 +80,7 @@ func TestDroppedConnectionInStanceLingersUntilRelog(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
+	srv.AwaitClientDropped(t, objID)
 	if watchLeave(t, srv, observer, objID, 8*time.Second, true) {
 		t.Fatal("a player dropped in attack stance left before the 15 s linger")
 	}
@@ -87,7 +91,8 @@ func TestDroppedConnectionInStanceLingersUntilRelog(t *testing.T) {
 	// Logging the account back in evicts the lingering session: the
 	// character leaves at once, its stance dropped silently.
 	srv.DialClient(t, srv.Account(), 1)
-	if !watchLeave(t, srv, observer, objID, 2*time.Second, true) {
+	srv.AwaitConnectionEnded(t, c)
+	if !watchLeave(t, srv, observer, objID, 0, true) {
 		t.Fatal("observer never saw the evicted player leave")
 	}
 }
@@ -100,21 +105,22 @@ func TestDroppedConnectionInStanceLeavesAfterLinger(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for {
-		if _, ok := srv.State.Player(objID); !ok {
-			break
+	srv.AwaitClientDropped(t, objID)
+	srv.Advance(t, combatLinger-time.Millisecond)
+	if _, ok := srv.State.Player(objID); !ok {
+		// On the wall clock the sleep may run past the linger's end.
+		if stayed := observer.Now().Sub(dropped); stayed < combatLinger {
+			t.Fatalf("a player dropped in attack stance left after %v, want the 15 s linger", stayed)
 		}
-		if observer.Now().Sub(dropped) > 30*time.Second {
-			t.Fatal("a player dropped in attack stance was still in the world 30 s later")
-		}
-		srv.Advance(t, 100*time.Millisecond)
 	}
-	if stayed := observer.Now().Sub(dropped); stayed < 15*time.Second {
-		t.Fatalf("a player dropped in attack stance left after %v, want the 15 s linger", stayed)
+	srv.Advance(t, time.Millisecond)
+	srv.AwaitConnectionEnded(t, c)
+	if _, ok := srv.State.Player(objID); ok {
+		t.Fatal("a player dropped in attack stance was still in the world after the 15 s linger")
 	}
 	// The stance may run out on its own during the linger and send its own
 	// AutoAttackStop; only the DeleteObject matters here.
-	if !watchLeave(t, srv, observer, objID, 2*time.Second, false) {
+	if !watchLeave(t, srv, observer, objID, 0, false) {
 		t.Fatal("observer never saw the lingering player leave")
 	}
 }
@@ -126,11 +132,10 @@ func TestDroppedConnectionOutOfCombatLeavesAfterShortDelay(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	srv.AdvanceUntil(t, "dropped player out of the world", func() bool {
-		_, ok := srv.State.Player(objID)
-		return !ok
-	})
-	if !watchLeave(t, srv, observer, objID, time.Second, false) {
+	srv.AwaitClientDropped(t, objID)
+	srv.Advance(t, 100*time.Millisecond)
+	srv.AwaitConnectionEnded(t, c)
+	if !watchLeave(t, srv, observer, objID, 0, false) {
 		t.Fatal("observer never saw the dropped player leave")
 	}
 }

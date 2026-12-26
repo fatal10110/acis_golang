@@ -30,13 +30,13 @@ func TestReadFrameEOFLoggedOnlyAfterAuth(t *testing.T) {
 		t.Fatalf("pre-auth hang-up logged %d Read frame lines, want 0", n)
 	}
 
-	// Boot leaves Client authenticated at character select. It reads on the
-	// driven clock, which cannot see a hang-up the server has not answered,
-	// so wait for the log line itself.
+	// Boot leaves Client authenticated at character select. The driven clock
+	// does not wait for a hang-up to be read, so wait for the connection's
+	// end, which the log line precedes.
 	if err := srv.Client.Close(); err != nil {
 		t.Fatal(err)
 	}
-	srv.AdvanceUntil(t, "post-auth Read frame log", func() bool { return readFrameLines() > 0 })
+	srv.AwaitConnectionEnded(t, srv.Client)
 	if n := readFrameLines(); n != 1 {
 		t.Fatalf("post-auth hang-up logged %d Read frame lines, want 1", n)
 	}
@@ -82,7 +82,7 @@ func TestReadFramePartialFrameLogLevels(t *testing.T) {
 
 	// A 16-byte frame announced, three bytes sent.
 	hangUpMidFrame(srv.Client.Conn(), []byte{0x10, 0x00, 0x01, 0x02, 0x03})
-	srv.AdvanceUntil(t, "post-auth Read frame log", func() bool { return len(readFrameLines()) > 0 })
+	srv.AwaitConnectionEnded(t, srv.Client)
 	lines := readFrameLines()
 	if len(lines) != 1 {
 		t.Fatalf("post-auth mid-frame hang-up logged %q, want one line", lines)
@@ -134,8 +134,10 @@ func TestReadFrameResetLogLevels(t *testing.T) {
 	}
 
 	startInWorld(t, srv.Client)
+	objID := srv.SoleObjectID(t)
 	reset(srv.Client.Conn())
-	srv.AdvanceUntil(t, "in-world Read frame log", func() bool { return len(logLines(`"Read frame"`)) > 0 })
+	// The read is logged before the player starts to linger.
+	srv.AwaitClientDropped(t, objID)
 	lines := logLines(`"Read frame"`)
 	if len(lines) != 1 {
 		t.Fatalf("in-world reset logged %q, want one line", lines)
