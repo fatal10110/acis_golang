@@ -71,7 +71,7 @@ func (l *GameClientLink) requestSellItem(live *livePlayer, req clientpackets.Req
 		return
 	}
 	// The sold page is shown as read, never named as a set file.
-	if page, ok := f.SoldPage(l.pages()); ok {
+	if page, ok := speaker(f).SoldPage(l.pages()); ok {
 		sendFilledHTML(live, f.ObjectID(), page, 0)
 	}
 }

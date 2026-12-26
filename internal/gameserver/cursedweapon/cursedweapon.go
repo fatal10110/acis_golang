@@ -11,8 +11,8 @@
 // The package decides; the caller acts. Every transition is made under one
 // lock and reported as a value the caller applies to the players and the
 // world: a held weapon's end, the stage a kill reached, the holder its
-// remaining time is told to. The database rows are written here, on a
-// persistence lane.
+// remaining time is told to. MonsterDrops does so for a monster kill's drop.
+// The database rows are written here, on a persistence lane.
 package cursedweapon
 
 import (

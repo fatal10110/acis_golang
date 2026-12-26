@@ -1,8 +1,6 @@
 package network
 
 import (
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/castle"
@@ -148,12 +146,9 @@ func (l *GameClientLink) requestBuyItem(live *livePlayer, req clientpackets.Requ
 		taxedBy.RiseTaxRevenue(int64(commons.TruncInt32Sat(float64(res.Subtotal) * taxRate)))
 	}
 	if seller != nil {
-		if path, ok := seller.BoughtPage(); ok {
-			if page, ok := l.html.Get(path); ok {
-				id := seller.ObjectID()
-				// The page is shown as read, never named as a set file.
-				sendFilledHTML(live, id, strings.ReplaceAll(serverpackets.NpcHtmlBody(page), "%objectId%", strconv.Itoa(int(id))), 0)
-			}
+		// The page is shown as read, never named as a set file.
+		if page, ok := speaker(seller).BoughtPage(l.pages()); ok {
+			sendFilledHTML(live, seller.ObjectID(), page, 0)
 		}
 	}
 	inv.UpdateWeight()

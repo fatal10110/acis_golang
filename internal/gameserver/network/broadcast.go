@@ -2,6 +2,7 @@ package network
 
 import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
+	"github.com/fatal10110/acis_golang/internal/gameserver/world"
 	"github.com/fatal10110/acis_golang/shared/wire"
 )
 
@@ -19,6 +20,21 @@ func broadcastFrame(build func() wire.Frame, recipients func(func(frameReceiver)
 	f := newFanout(build)
 	defer f.release()
 	recipients(f.send)
+}
+
+// broadcastOnline sends the frame build makes to every player online in
+// state; a nil state has none.
+func broadcastOnline(state *world.State, build func() wire.Frame) {
+	if state == nil {
+		return
+	}
+	broadcastFrame(build, func(send func(frameReceiver)) {
+		for _, p := range state.Players() {
+			if listener, ok := p.(*livePlayer); ok {
+				send(listener)
+			}
+		}
+	})
 }
 
 // broadcastBuiltFrame hands every receiver recipients names its own copy of

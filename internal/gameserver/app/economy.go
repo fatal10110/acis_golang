@@ -37,7 +37,9 @@ var economy = fx.Provide(
 	NewHeroes,
 	NewOlympiad,
 	NewRaidPoints,
+	NewRaidKills,
 	NewCursedWeapons,
+	NewCursedDrops,
 	NewLotteryOptions,
 	NewLottery,
 	NewFishingChampionshipOptions,
@@ -72,6 +74,12 @@ func NewRaidPoints(db *sql.DB, worker *persist.Worker, log zerolog.Logger) *raid
 	return raidpoint.New(gamesql.NewRaidPointStore(db), worker, log)
 }
 
+// NewRaidKills returns the credit of raid and grand boss kills: raid points
+// to the killer's party, and entries in its nobles' hero diaries.
+func NewRaidKills(points *raidpoint.Points, parties *network.Parties, heroes *hero.Manager) *raidpoint.Kills {
+	return raidpoint.NewKills(points, parties, heroes)
+}
+
 // NewCursedWeapons returns the cursed weapons' lifecycle, persisting
 // through the gameserver database on worker's lanes, or nil when cursed
 // weapons are disabled. A former holder's release writes the holder's held
@@ -83,6 +91,13 @@ func NewCursedWeapons(db *sql.DB, data *Data, worker *persist.Worker, held *mana
 	weapons := cursedweapon.New(data.CursedWeapons, gamesql.NewCursedWeaponStore(db), worker, log, clocks.CursedWeapons)
 	weapons.SetHeldSaves(held)
 	return weapons
+}
+
+// NewCursedDrops returns the monster drops of weapons, landing by the NPCs'
+// geodata, numbered from opts and announced to every player in state. A nil
+// weapons drops none.
+func NewCursedDrops(weapons *cursedweapon.Manager, state *world.State, ground *task.GroundItems, resources NpcResources, data *Data, opts PlayerServiceOptions, log zerolog.Logger) *cursedweapon.MonsterDrops {
+	return cursedweapon.NewMonsterDrops(weapons, state, ground, resources.Geo, data.Items, opts.IDs.NextID, network.NewCursedDropAnnouncer(state), log)
 }
 
 // LotteryOptions adjust the lottery; the test harness replaces them.

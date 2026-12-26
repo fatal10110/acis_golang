@@ -11,9 +11,6 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/grounditem"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/party"
-	"github.com/fatal10110/acis_golang/internal/gameserver/task"
-	"github.com/fatal10110/acis_golang/shared/commons/rnd"
-	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 	"github.com/fatal10110/acis_golang/shared/network/wireconst"
@@ -21,15 +18,10 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Cursed weapon presentation: a weapon dropping from a monster turns every
-// sky red for cursedDropRedSky seconds and shakes the ground around it;
-// one going up a stage plays its holder's cursedRankUpSocial animation.
 const (
-	cursedDropRedSky         = 10
-	cursedDropQuakeIntensity = 14
-	cursedDropQuakeDuration  = 3
-	cursedDropOffset         = 70
-	cursedRankUpSocial       = wireconst.SocialActionCursedWeaponRankUp
+	// cursedRankUpSocial is the animation a holder plays when its weapon
+	// goes up a stage.
+	cursedRankUpSocial = wireconst.SocialActionCursedWeaponRankUp
 	// formalWearID is the formal wear a holder may not put on.
 	formalWearID = 6408
 	// cursedTickPeriod is how often the weapons' timers are checked.
@@ -37,18 +29,7 @@ const (
 )
 
 // toAllPlayers sends the frame build makes to every player in the world.
-func (l *GameClientLink) toAllPlayers(build func() wire.Frame) {
-	if l.world == nil {
-		return
-	}
-	broadcastFrame(build, func(send func(frameReceiver)) {
-		for _, p := range l.world.Players() {
-			if listener, ok := p.(*livePlayer); ok {
-				send(listener)
-			}
-		}
-	})
-}
+func (l *GameClientLink) toAllPlayers(build func() wire.Frame) { broadcastOnline(l.world, build) }
 
 // announceCursedRegion tells every player the region (x, y, z) lies in
 // and itemID's name, in system message id.
@@ -56,75 +37,6 @@ func (l *GameClientLink) announceCursedRegion(id int, x, y, z int, itemID int32)
 	l.toAllPlayers(func() wire.Frame {
 		return serverpackets.FrameSystemMessageParams(id, serverpackets.ZoneNameParam(x, y, z), serverpackets.ItemNameParam(itemID))
 	})
-}
-
-// DropCursedWeapon implements killreward.CursedWeaponDrops: killer's kill of
-// the monster dropperID at (x, y, z) may drop a cursed weapon not yet out.
-// One that drops lands near the monster, kept from the ground cleanup; every
-// sky turns red, the ground around it shakes, and every player hears in
-// which region, killer's, it dropped. One a game master ended or
-// reloaded before it was recorded on the ground leaves the world at once,
-// unseen by any pickup, and nothing more is told.
-func (l *GameClientLink) DropCursedWeapon(killer *player.Character, dropperID int32, x, y, z int) {
-	if l == nil || l.cursed == nil || killer == nil || l.belongings.groundItems == nil {
-		return
-	}
-	drop, ok := l.cursed.RollDrop(killer.Roll)
-	if !ok {
-		return
-	}
-	itemID := drop.ItemID
-	ground, ok := l.newCursedGroundItem(itemID)
-	if !ok {
-		// Nothing reached the world: the weapon goes back on the shelf.
-		l.cursed.Expire(itemID)
-		return
-	}
-	tx := x + rnd.GetRange(-cursedDropOffset, cursedDropOffset)
-	ty := y + rnd.GetRange(-cursedDropOffset, cursedDropOffset)
-	tz := z
-	if l.geo != nil {
-		at := l.geo.ValidLocation(x, y, z, tx, ty, tz)
-		tx, ty, tz = at.X, at.Y, at.Z
-	}
-	// Claimed until recorded: no pickup takes an item whose weapon ended
-	// before PlaceOnGround.
-	ground.Claim()
-	l.belongings.groundItems.Drop(ground, task.DropOptions{X: tx, Y: ty, Z: tz, DropperID: dropperID})
-	if !l.cursed.PlaceOnGround(drop, ground, location.Location{X: tx, Y: ty, Z: tz}) {
-		l.removeCursedGroundItem(ground.ObjectID(), true)
-		return
-	}
-	l.toAllPlayers(func() wire.Frame { return serverpackets.FrameExRedSky(cursedDropRedSky) })
-	l.toAllPlayers(func() wire.Frame {
-		return serverpackets.FrameEarthquake(tx, ty, tz, cursedDropQuakeIntensity, cursedDropQuakeDuration, false)
-	})
-	kx, ky, kz := killer.Position()
-	l.announceCursedRegion(serverpackets.SystemMessageS2WasDroppedInTheS1Region, kx, ky, kz, itemID)
-}
-
-// newCursedGroundItem creates one itemID as a ground item no cleanup
-// takes.
-func (l *GameClientLink) newCursedGroundItem(itemID int32) (*grounditem.Item, bool) {
-	if l.itemTemplates == nil || l.ids == nil {
-		return nil, false
-	}
-	tmpl, ok := l.itemTemplates.Get(itemID)
-	if !ok {
-		return nil, false
-	}
-	objectID, err := l.ids.NextID()
-	if err != nil {
-		l.log.Error().Err(err).Int32("item_id", itemID).Msg("cursed weapon: allocate object id")
-		return nil, false
-	}
-	ground, err := grounditem.New(item.Instance{ObjectID: objectID, TemplateID: itemID, Count: 1, Location: item.LocationVoid}, tmpl)
-	if err != nil {
-		l.log.Error().Err(err).Int32("item_id", itemID).Msg("cursed weapon: build ground item")
-		return nil, false
-	}
-	ground.SetDestroyProtected(true)
-	return ground, true
 }
 
 // obtainCursedWeapon makes live, which was just given itemID, its holder

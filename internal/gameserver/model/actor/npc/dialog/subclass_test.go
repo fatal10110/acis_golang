@@ -1,4 +1,4 @@
-package npc
+package dialog
 
 import (
 	"slices"
@@ -6,19 +6,6 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 )
-
-func villageMaster(t *testing.T, kind string) *Folk {
-	t.Helper()
-	inst, err := NewInstance(1, &Template{ID: 30704, TemplateID: 30704, Type: kind, Level: 1, HPMax: 100})
-	if err != nil {
-		t.Fatalf("%s: new instance: %v", kind, err)
-	}
-	f, err := NewFolk(inst)
-	if err != nil {
-		t.Fatalf("%s: new folk: %v", kind, err)
-	}
-	return f
-}
 
 // TestVillageMasterTeachesItsRaceAndLine pins which classes each master
 // handles: the generic one every class, the dark elf, dwarf and orc ones
@@ -63,7 +50,7 @@ func TestVillageMasterTeachesItsRaceAndLine(t *testing.T) {
 		{"VillageMasterMystic", []int{sorcerer, spellsinger, elementalMaster}, false},
 		{"VillageMasterPriest", []int{bishop, elvenElder, cardinal}, false},
 	} {
-		f := villageMaster(t, tc.kind)
+		f := newSpeaker(t, tc.kind, 30704)
 		for _, id := range all {
 			if got, want := f.Teaches(id), slices.Contains(tc.teaches, id); got != want {
 				t.Errorf("%s.Teaches(%d) = %v, want %v", tc.kind, id, got, want)
@@ -80,7 +67,7 @@ func TestVillageMasterTeachesItsRaceAndLine(t *testing.T) {
 // subclass is or upgrades from.
 func TestVillageMasterOffersTheSubclassesItTeaches(t *testing.T) {
 	const gladiator = 2
-	delf := villageMaster(t, "VillageMasterDElf")
+	delf := newSpeaker(t, "VillageMasterDElf", 30704)
 	if got, want := delf.AvailableSubclasses(gladiator, nil), []int{33, 34, 36, 37, 40, 41, 43}; !slices.Equal(got, want) {
 		t.Fatalf("dark elf master offers a Gladiator %v, want %v", got, want)
 	}
@@ -101,7 +88,7 @@ func TestVillageMasterOffersTheSubclassesItTeaches(t *testing.T) {
 	if got, want := delf.AvailableSubclasses(5, nil), []int{34, 36, 37, 40, 41, 43}; !slices.Equal(got, want) {
 		t.Fatalf("dark elf master offers a Paladin %v, want %v", got, want)
 	}
-	priest := villageMaster(t, "VillageMasterPriest")
+	priest := newSpeaker(t, "VillageMasterPriest", 30704)
 	if got, want := priest.AvailableSubclasses(gladiator, nil), []int{16, 17, 30}; !slices.Equal(got, want) {
 		t.Fatalf("priest master offers a Gladiator %v, want %v", got, want)
 	}

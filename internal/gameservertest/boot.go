@@ -1322,9 +1322,10 @@ type Server struct {
 	// CursedWeapons is the cursed weapons' lifecycle, over the default table
 	// or WithCursedWeapons'; nil with WithoutCursedWeapons.
 	CursedWeapons *cursedweapon.Manager
-	// cursedLink drops a monster kill's cursed weapon and runs the cursed
-	// weapons' timers.
-	cursedLink cursedLink
+	// cursedDrops drops a monster kill's cursed weapon.
+	cursedDrops killreward.CursedWeaponDrops
+	// cursedTicker runs the cursed weapons' timers.
+	cursedTicker cursedTicker
 	// itemEditor is the link the item API edits characters' items through.
 	itemEditor itemapi.Editor
 }
@@ -2605,7 +2606,8 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		DB:                  rowsDB,
 		RaidPoints:          raidPoints,
 		CursedWeapons:       cursedState,
-		cursedLink:          gcl,
+		cursedDrops:         graph.CursedDrops,
+		cursedTicker:        gcl,
 		itemEditor:          gcl,
 		Olympiad:            olympiadState,
 		Heroes:              heroes,
@@ -2640,7 +2642,7 @@ func Boot(t *testing.T, opts ...Option) *Server {
 		groundTaker:         gcl,
 		playerRules:         gcl.PlayerRules(),
 		rewardParties:       o.rewardParties(graph.Parties),
-		raidKills:           gcl,
+		raidKills:           graph.RaidKills,
 		lootChannels:        o.lootChannels(graph.Parties),
 		maxGeoPathFail:      o.maxGeoPathFailCount,
 		zones:               o.zones,

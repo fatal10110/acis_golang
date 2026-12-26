@@ -5,6 +5,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/internal/gameserver/classchange"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc"
+	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/npc/dialog"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
 	"github.com/fatal10110/acis_golang/internal/gameserver/playersave"
@@ -44,54 +45,55 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 	}
 	// A subclass command makes a registered noble ineligible to compete.
 	l.leaveOlympiadOnSubclass(live)
-	cmd := npc.ParseSubclassCommand(command)
+	cmd := dialog.ParseSubclassCommand(command)
 	subs := live.Subclasses()
 	base := live.BaseClassID()
+	master := speaker(f)
 	pages := l.pages()
 	var page string
 	switch cmd.Choice {
 	case 0:
-		page = f.SubclassPage(pages, "SubClass", "")
+		page = master.SubclassPage(pages, "SubClass", "")
 	case 1:
 		if !l.subclassMenuAllowed(live) {
 			return true
 		}
 		if len(subs) >= player.MaxSubclasses {
-			page = f.SubclassPage(pages, "SubClass_Fail", "")
+			page = master.SubclassPage(pages, "SubClass_Fail", "")
 			break
 		}
-		avail := f.AvailableSubclasses(base, subs)
+		avail := master.AvailableSubclasses(base, subs)
 		if len(avail) == 0 {
 			live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, noSubclassesText))
 			return true
 		}
-		page = f.SubclassPage(pages, "SubClass_Add", npc.SubclassAddList(avail))
+		page = master.SubclassPage(pages, "SubClass_Add", dialog.SubclassAddList(avail))
 	case 2:
 		if !l.subclassMenuAllowed(live) {
 			return true
 		}
 		if len(subs) == 0 {
-			page = f.SubclassPage(pages, "SubClass_ChangeNo", "")
+			page = master.SubclassPage(pages, "SubClass_ChangeNo", "")
 			break
 		}
-		if list := f.SubclassChangeList(base, subs); list != "" {
-			page = f.SubclassPage(pages, "SubClass_Change", list)
+		if list := master.SubclassChangeList(base, subs); list != "" {
+			page = master.SubclassPage(pages, "SubClass_Change", list)
 		} else {
-			page = f.SubclassPage(pages, "SubClass_ChangeNotFound", "")
+			page = master.SubclassPage(pages, "SubClass_ChangeNotFound", "")
 		}
 	case 3:
 		if len(subs) == 0 {
-			page = f.SubclassPage(pages, "SubClass_ModifyEmpty", "")
+			page = master.SubclassPage(pages, "SubClass_ModifyEmpty", "")
 			break
 		}
-		page = f.SubclassModifyPage(pages, subs)
+		page = master.SubclassModifyPage(pages, subs)
 	case 4:
 		if !l.subclassActionAllowed(live) {
 			return true
 		}
 		// every refusal reason answers the same page
-		if live.AddSubclassRefusal(subs, l.playerConfig().SubclassWithoutQuests) != player.SubclassAddAllowed || !f.ValidNewSubclass(base, subs, cmd.One) {
-			page = f.SubclassPage(pages, "SubClass_Fail", "")
+		if live.AddSubclassRefusal(subs, l.playerConfig().SubclassWithoutQuests) != player.SubclassAddAllowed || !master.ValidNewSubclass(base, subs, cmd.One) {
+			page = master.SubclassPage(pages, "SubClass_Fail", "")
 			break
 		}
 		return l.beginClassChange(live, &classChange{kind: playersave.ClassChangeAdd, index: len(subs) + 1, sub: player.NewSubClass(cmd.One, len(subs)+1, l.levels), folk: f})
@@ -100,7 +102,7 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 			return true
 		}
 		if live.ClassIndex() == cmd.One {
-			page = f.SubclassPage(pages, "SubClass_Current", "")
+			page = master.SubclassPage(pages, "SubClass_Current", "")
 			break
 		}
 		classID := base
@@ -111,7 +113,7 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 			}
 			classID = sub.ClassID
 		}
-		if !f.Teaches(classID) {
+		if !master.Teaches(classID) {
 			return true
 		}
 		live.EffectList().StopAll()
@@ -123,12 +125,12 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 		if _, held := live.Subclass(cmd.One); !held {
 			return true
 		}
-		avail := f.AvailableSubclasses(base, subs)
+		avail := master.AvailableSubclasses(base, subs)
 		if len(avail) == 0 {
 			live.SendFrame(serverpackets.FrameSystemMessageString(serverpackets.SystemMessageS1, noSubclassesText))
 			return true
 		}
-		page = f.SubclassPage(pages, "SubClass_ModifyChoice"+string(rune('0'+cmd.One)), npc.SubclassReplaceList(cmd.One, avail))
+		page = master.SubclassPage(pages, "SubClass_ModifyChoice"+string(rune('0'+cmd.One)), dialog.SubclassReplaceList(cmd.One, avail))
 	case 7:
 		if !l.subclassActionAllowed(live) {
 			return true
@@ -136,7 +138,7 @@ func (l *GameClientLink) subclassBypass(live *livePlayer, f *npc.Folk, command s
 		// The slot comes from a replace menu link and must be one live
 		// holds (#5063): replacing an empty slot would add a subclass past
 		// the add gates.
-		if _, held := live.Subclass(cmd.One); !held || !f.ValidNewSubclass(base, subs, cmd.Two) {
+		if _, held := live.Subclass(cmd.One); !held || !master.ValidNewSubclass(base, subs, cmd.Two) {
 			return true
 		}
 		return l.beginClassChange(live, &classChange{kind: playersave.ClassChangeReplace, index: cmd.One, sub: player.NewSubClass(cmd.Two, cmd.One, l.levels), folk: f})
@@ -299,7 +301,7 @@ func (l *GameClientLink) completeClassChange(live *livePlayer, ch *classChange, 
 		}
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageAddNewSubclass))
 		pages := l.pages()
-		page := ch.folk.SubclassPage(pages, name, "")
+		page := speaker(ch.folk).SubclassPage(pages, name, "")
 		l.sendFilePage(live, ch.folk.ObjectID(), pages.file, page, 0)
 	}
 }
