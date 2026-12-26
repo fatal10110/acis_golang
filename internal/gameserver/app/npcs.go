@@ -4,6 +4,7 @@ import (
 	"github.com/rs/zerolog"
 	"go.uber.org/fx"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/cursedweapon"
 	"github.com/fatal10110/acis_golang/internal/gameserver/data/manager"
 	gamesql "github.com/fatal10110/acis_golang/internal/gameserver/data/sql"
 	"github.com/fatal10110/acis_golang/internal/gameserver/killreward"
@@ -13,6 +14,7 @@ import (
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/spawn"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network"
 	"github.com/fatal10110/acis_golang/internal/gameserver/persist"
+	"github.com/fatal10110/acis_golang/internal/gameserver/raidpoint"
 	"github.com/fatal10110/acis_golang/internal/gameserver/script"
 	"github.com/fatal10110/acis_golang/internal/gameserver/skill/effect"
 	"github.com/fatal10110/acis_golang/internal/gameserver/task"
@@ -102,8 +104,8 @@ type NpcHost struct {
 	Spawner      *script.Spawner
 	AI           *task.AI
 	Decay        *task.Decay
-	// Rewards are the kill rewards, reading the players' parties and command
-	// channels, and reaching raid points and cursed weapons through the link.
+	// Rewards are the kill rewards, over the graph's own parties, raid kill
+	// credit and cursed weapon drops: none of them goes through the link.
 	Rewards killreward.Config
 	// Start brings the population up once it is wired: it spawns every "on
 	// start" spawn entry, each NPC's created script hooks running as it
@@ -112,14 +114,14 @@ type NpcHost struct {
 }
 
 // NewNpcHost returns the host of the NPC population over link, with the
-// kill rewards reading parties, reaching raid points and cursed weapons
-// through link, and every "on start" spawn entry spawned once the
-// population is wired.
-func NewNpcHost(link *network.GameClientLink, parties *network.Parties, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards killreward.Config) NpcHost {
+// kill rewards reading parties, crediting boss kills through raidKills and
+// dropping cursed weapons through cursedDrops, and every "on start" spawn
+// entry spawned once the population is wired.
+func NewNpcHost(link *network.GameClientLink, parties *network.Parties, raidKills *raidpoint.Kills, cursedDrops *cursedweapon.MonsterDrops, attackStance *task.AttackStance, makers *script.Makers, scripts *script.Registry, spawner *script.Spawner, ai *task.AI, decay *task.Decay, rewards killreward.Config) NpcHost {
 	rewards.Parties = parties
-	rewards.RaidKills = link
+	rewards.RaidKills = raidKills
 	rewards.Channels = parties
-	rewards.CursedWeapons = link
+	rewards.CursedWeapons = cursedDrops
 	return NpcHost{
 		Link: link, AttackStance: attackStance, Makers: makers, Scripts: scripts, Spawner: spawner,
 		AI: ai, Decay: decay, Rewards: rewards,
