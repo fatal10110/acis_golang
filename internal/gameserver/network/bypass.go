@@ -378,7 +378,7 @@ func (l *GameClientLink) hostileBypass(live *livePlayer, h *npc.Hostile, command
 // taken, then the notice naming live; the NPC casts the restore on its next
 // AI tick. A talker short of the fee is told so, and nothing else happens.
 func cpRecovery(live *livePlayer, f *npc.Folk) {
-	switch f.CPRecovery(live.Character) {
+	switch f.CPRecovery(live.Character, live.inventoryService()) {
 	case npc.CPRecoveryNotEnoughAdena:
 		live.SendFrame(serverpackets.FrameSystemMessage(serverpackets.SystemMessageYouNotEnoughAdena))
 	case npc.CPRecoveryPaid:

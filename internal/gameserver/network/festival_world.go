@@ -76,7 +76,9 @@ func (l *GameClientLink) clanNamed(name string) (*clan.Clan, bool) {
 func (l *GameClientLink) RemoveBloodOfferings(then func()) {
 	l.onEachLivePlayerThen(func(live *livePlayer) {
 		if inv := live.Inventory(); inv != nil {
-			inv.DestroyAll(inv.ItemByTemplateID(festival.BloodOfferingID))
+			if inst := inv.ItemByTemplateID(festival.BloodOfferingID); inst != nil {
+				l.inventory.Take(inv, inst, inst.CountValue())
+			}
 		}
 	}, then)
 }

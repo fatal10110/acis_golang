@@ -81,19 +81,20 @@ func (s State) playerRefusal() (msgs []Message, ok bool) {
 
 // Service performs augmentation steps on an inventory.
 type Service struct {
-	table   *augmentation.Table
-	chances augmentation.Chances
-	rnd     augmentation.Rand
+	table     *augmentation.Table
+	chances   augmentation.Chances
+	inventory *inventory.Service
+	rnd       augmentation.Rand
 	// skillLoaded reports whether a skill option's skill is in the skill
 	// table: an augmentation keeps no skill it cannot resolve.
 	skillLoaded func(id int32, level int) bool
 }
 
 // NewService returns an augmentation service rolling new augmentations
-// from table with chances, drawing from rnd. skillLoaded tells whether a
-// rolled skill exists.
-func NewService(table *augmentation.Table, chances augmentation.Chances, rnd augmentation.Rand, skillLoaded func(id int32, level int) bool) *Service {
-	return &Service{table: table, chances: chances, rnd: rnd, skillLoaded: skillLoaded}
+// from table with chances, drawing from rnd, and taking the materials
+// through inv. skillLoaded tells whether a rolled skill exists.
+func NewService(table *augmentation.Table, chances augmentation.Chances, inv *inventory.Service, rnd augmentation.Rand, skillLoaded func(id int32, level int) bool) *Service {
+	return &Service{table: table, chances: chances, inventory: inv, rnd: rnd, skillLoaded: skillLoaded}
 }
 
 // Check is the outcome of one confirmation step: the messages it answers
@@ -283,19 +284,19 @@ func (s *Service) Refine(req RefineRequest) Refined {
 	}
 	out.Persist = append(out.Persist, inventory.Update(target))
 	refinerOwner := refiner.Snapshot().OwnerID
-	consumed := inv.DestroyItem(refiner, 1)
-	if consumed == nil {
+	consumed, ok := s.inventory.Take(inv, refiner, 1)
+	if !ok {
 		out.Failed = true
 		return out
 	}
-	out.Persist = append(out.Persist, inventory.DestroyedOrUpdated(refinerOwner, consumed))
+	out.Persist = append(out.Persist, inventory.DestroyedOrUpdated(refinerOwner, consumed.Item))
 	gemstoneOwner := gemstone.Snapshot().OwnerID
-	consumed = inv.DestroyItem(gemstone, req.Count)
-	if consumed == nil {
+	consumed, ok = s.inventory.Take(inv, gemstone, req.Count)
+	if !ok {
 		out.Failed = true
 		return out
 	}
-	out.Persist = append(out.Persist, inventory.DestroyedOrUpdated(gemstoneOwner, consumed))
+	out.Persist = append(out.Persist, inventory.DestroyedOrUpdated(gemstoneOwner, consumed.Item))
 
 	rolled := s.table.Generate(ls.Level, ls.Grade, s.chances, s.rnd)
 	aug := item.Augmentation{Attributes: rolled.ID}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/fatal10110/acis_golang/shared/commons"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/shared/model/item"
 	"github.com/fatal10110/acis_golang/shared/model/location"
@@ -24,9 +25,10 @@ const ScatterRadius = 20
 // Service applies the teleport rules against the loaded destinations.
 type Service struct {
 	// tables are the destinations; //reload teleport swaps them.
-	tables atomic.Pointer[destinations]
-	free   bool
-	now    func() time.Time
+	tables    atomic.Pointer[destinations]
+	inventory *inventory.Service
+	free      bool
+	now       func() time.Time
 	// gnosis reports a talker who travels for an ancient adena price's
 	// base count; nil reports nobody.
 	gnosis func(objectID int32) bool
@@ -41,14 +43,15 @@ type destinations struct {
 	instants  travel.InstantTable
 }
 
-// NewService returns a Service over teleports and instants. free waives
-// every price (npcs.properties FreeTeleport). now supplies the local wall
-// clock the weekend half-price hours are read from; nil means time.Now.
-func NewService(teleports travel.TeleportTable, instants travel.InstantTable, free bool, now func() time.Time) *Service {
+// NewService returns a Service over teleports and instants, taking prices
+// through inv. free waives every price (npcs.properties FreeTeleport). now
+// supplies the local wall clock the weekend half-price hours are read from;
+// nil means time.Now.
+func NewService(teleports travel.TeleportTable, instants travel.InstantTable, inv *inventory.Service, free bool, now func() time.Time) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	s := &Service{free: free, now: now}
+	s := &Service{inventory: inv, free: free, now: now}
 	s.SetTables(teleports, instants)
 	return s
 }
@@ -159,7 +162,7 @@ func (s *Service) Teleport(c *player.Character, npcID, index int) Trip {
 	if s.free || t.PriceCount == 0 {
 		return trip
 	}
-	trip.Notices, trip.Depart = pay(c, int32(t.PriceID), s.price(t, s.now(), c.ID))
+	trip.Notices, trip.Depart = s.pay(c, int32(t.PriceID), s.price(t, s.now(), c.ID))
 	return trip
 }
 
@@ -194,18 +197,18 @@ func (s *Service) price(t travel.Teleport, now time.Time, talkerID int32) int {
 // pay takes count of itemID from c, reporting whether it did and what to
 // say about it. The check and the take are one step on c's own queue, so
 // nothing spent in between can buy a free trip.
-func pay(c *player.Character, itemID int32, count int) ([]any, bool) {
+func (s *Service) pay(c *player.Character, itemID int32, count int) ([]any, bool) {
 	inv := c.Inventory()
 	if itemID == item.AdenaID {
 		if inv == nil || count > inv.Adena() {
 			return []any{NotEnoughAdena{}}, false
 		}
-		if inv.DestroyByTemplateID(item.AdenaID, count) == nil {
+		if _, ok := s.inventory.Pay(inv, count); !ok {
 			return nil, false
 		}
 		return []any{AdenaSpent{Count: count}}, true
 	}
-	if inv == nil || inv.DestroyByTemplateID(itemID, count) == nil {
+	if _, ok := s.inventory.TakeByTemplateID(inv, itemID, count); !ok {
 		return []any{NotEnoughItems{}}, false
 	}
 	return []any{ItemsSpent{ItemID: itemID, Count: count}}, true

@@ -80,7 +80,8 @@ func (l *GameClientLink) festivalTalker(live *livePlayer) festival.GuideTalker {
 				return 0, false, false
 			}
 			count := inst.Snapshot().Count
-			return count, true, inv.DestroyItem(inst, count) != nil
+			_, taken := l.inventory.Take(inv, inst, count)
+			return count, true, taken
 		},
 	}
 	if l.sevenSigns != nil {

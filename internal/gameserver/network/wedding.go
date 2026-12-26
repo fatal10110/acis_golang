@@ -34,7 +34,7 @@ func (s weddingSpouse) Pay(count int) bool {
 	if inv == nil {
 		return false
 	}
-	if _, ok := inv.PayAdena(count); !ok {
+	if _, ok := s.inventoryService().Pay(inv, count); !ok {
 		return false
 	}
 	s.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageS1DisappearedAdena, int32(count)))

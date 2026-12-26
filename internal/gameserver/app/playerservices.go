@@ -73,14 +73,14 @@ func NewSymbolMaker(data *Data, inv *inventory.Service, opts PlayerServiceOption
 
 // NewGatekeeper returns the teleport rules over the loaded destinations,
 // closing those of a besieged castle and pricing by the Seven Signs.
-func NewGatekeeper(data *Data, gameplay GameplayConfig, clocks Clocks, sieges *siege.Engine, sevenSigns *sevensigns.State) *gatekeeper.Service {
-	s := gatekeeper.NewService(data.Teleports, data.InstantTeleports, gameplay.FreeTeleport, clocks.Teleports)
+func NewGatekeeper(data *Data, inv *inventory.Service, gameplay GameplayConfig, clocks Clocks, sieges *siege.Engine, sevenSigns *sevensigns.State) *gatekeeper.Service {
+	s := gatekeeper.NewService(data.Teleports, data.InstantTeleports, inv, gameplay.FreeTeleport, clocks.Teleports)
 	s.SetCastleSieges(sieges.Besieged)
 	s.SetGnosisFollower(sevenSigns.GnosisFollower)
 	return s
 }
 
 // NewMultisell returns the exchange rules over the loaded lists.
-func NewMultisell(data *Data, gameplay GameplayConfig, clans *clan.Service, opts PlayerServiceOptions) *multisell.Service {
-	return multisell.NewService(data.Multisells, !gameplay.BlacksmithUseRecipes, opts.IDs.NextID, clans)
+func NewMultisell(data *Data, inv *inventory.Service, gameplay GameplayConfig, clans *clan.Service, opts PlayerServiceOptions) *multisell.Service {
+	return multisell.NewService(data.Multisells, inv, !gameplay.BlacksmithUseRecipes, opts.IDs.NextID, clans)
 }

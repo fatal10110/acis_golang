@@ -1,6 +1,7 @@
 package npc
 
 import (
+	"github.com/fatal10110/acis_golang/internal/gameserver/inventory"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	modelskill "github.com/fatal10110/acis_golang/shared/model/skill"
 )
@@ -38,14 +39,14 @@ var arenaManagers = map[int]bool{
 // ArenaManager reports whether npcID is an arena manager that restores CP.
 func ArenaManager(npcID int) bool { return arenaManagers[npcID] }
 
-// CPRecovery takes the fee from talker, then has f cast its CP restore on
-// talker on its next AI tick.
-func (f *Folk) CPRecovery(talker *player.Character) CPRecoveryOutcome {
+// CPRecovery takes the fee from talker through items, then has f cast its CP
+// restore on talker on its next AI tick.
+func (f *Folk) CPRecovery(talker *player.Character, items *inventory.Service) CPRecoveryOutcome {
 	inv := talker.Inventory()
 	if inv == nil || inv.Adena() < CPRecoveryFee {
 		return CPRecoveryNotEnoughAdena
 	}
-	if _, ok := inv.PayAdena(CPRecoveryFee); !ok {
+	if _, ok := items.Pay(inv, CPRecoveryFee); !ok {
 		return CPRecoveryUnpaid
 	}
 	f.AddCastDesire(talker, arenaCPRecovery, cpRecoveryWeight, true, true)

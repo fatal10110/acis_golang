@@ -27,7 +27,7 @@ func newAugmentService(cfg GameClientLinkConfig) *augment.Service {
 		roll = rnd.GetRange
 	}
 	skills := cfg.Skills
-	return augment.NewService(cfg.Augmentations, cfg.AugmentationChances, roll, func(id int32, level int) bool {
+	return augment.NewService(cfg.Augmentations, cfg.AugmentationChances, cfg.Inventory, roll, func(id int32, level int) bool {
 		return skills != nil && skills.HasDefinition(modelskill.Ref{ID: modelskill.ID(id), Level: level})
 	})
 }
@@ -213,13 +213,13 @@ func (l *GameClientLink) cancelAugment(live *livePlayer, req clientpackets.Reque
 	var persist []invops.Persist
 	end := l.belongings.itemInstances.BeginOperation(inv.OwnerID())
 	defer end()
-	paid, ok := inv.PayAdena(check.Price)
+	paid, ok := l.inventory.Pay(inv, check.Price)
 	if !ok {
 		live.SendFrame(serverpackets.FrameExVariationCancelResult(0))
 		return
 	}
-	if paid != nil {
-		persist = append(persist, invops.DestroyedOrUpdated(adenaOwner, paid))
+	if paid.Item != nil {
+		persist = append(persist, invops.DestroyedOrUpdated(adenaOwner, paid.Item))
 		live.SendFrame(serverpackets.FrameSystemMessageNumber(serverpackets.SystemMessageS1DisappearedAdena, int32(check.Price)))
 	}
 	if inst.Equipped() {
