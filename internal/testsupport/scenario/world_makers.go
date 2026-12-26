@@ -25,7 +25,8 @@ type MakerSpawn struct {
 // SpawnRow is one spawnrow line: the spawn_data row Name as the server
 // left it, restored as the server boots. A row saved alive stands at X, Y,
 // Z; a Dead row is waiting for its respawn, Respawn after the server boots
-// (the spawns read the wall clock, so keep it well ahead).
+// on the server clock (the wall clock only on the real pool, so keep it well
+// ahead).
 type SpawnRow struct {
 	Name    string
 	Dead    bool

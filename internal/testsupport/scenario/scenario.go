@@ -144,7 +144,7 @@
 //	spawnrow <name> <alive|dead> <x> <y> <z> [respawn <seconds>]
 //	                                          optional, one per db name of a spawn: the spawn_data row the server saved last,
 //	                                          restored as it boots: alive at that position, or dead with its respawn that many
-//	                                          seconds after the server boots (the spawns read the wall clock; a dead row needs it); no row is a spawn
+//	                                          seconds after the server boots (on the server clock, the wall clock only on the real pool; a dead row needs it); no row is a spawn
 //	                                          never saved
 //	started <maker> <event> <int1> <int2>     optional, repeatable, with a spawn: a script event the makers sent each other as
 //	                                          the server started them, in order; none listed means none was sent; a traced

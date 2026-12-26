@@ -209,28 +209,15 @@ func TestHallSiegeAttackersRestoredAtBind(t *testing.T) {
 // stored with the owner, the lease columns untouched.
 func TestHallSiegeDateSetAnewAtBoot(t *testing.T) {
 	t.Parallel()
-	// The restore reads the clock before anything moves it.
-	before := gameservertest.BootTime()
 	w := bootHallSiege(t, hallSiegeSetup{owned: true, endDate: 1})
-	after := before
-	if !w.srv.DrivesClock() {
-		after = w.srv.Now()
-	}
 	owner, paidUntil, endDate := w.hallRow(t)
 	if owner != int64(holdersClanID) || paidUntil != hallPaidUntil {
 		t.Fatalf("hall row = owner %#x, paidUntil %d", owner, paidUntil)
 	}
-	// The date is set at some millisecond of the boot and keeps only that
-	// millisecond of it: look for the instant of the boot that yields it,
-	// instead of bounding it by two dates (which invert when the boot
-	// straddles a second).
-	setFromBoot := false
-	for ms := before.UnixMilli(); ms <= after.UnixMilli() && !setFromBoot; ms++ {
-		setFromBoot = clanhall.NextSiegeDate(time.UnixMilli(ms), []int{14, 0, 0, 12, 0}).UnixMilli() == endDate
-	}
-	if !setFromBoot || w.siege.Date() != endDate {
-		t.Fatalf("next siege date = %d (siege %d), want one set from a boot instant in %d..%d",
-			endDate, w.siege.Date(), before.UnixMilli(), after.UnixMilli())
+	// The restore reads the clock before anything moves it.
+	want := clanhall.NextSiegeDate(gameservertest.BootTime(), []int{14, 0, 0, 12, 0}).UnixMilli()
+	if endDate != want || w.siege.Date() != want {
+		t.Fatalf("next siege date = %d (siege %d), want %d", endDate, w.siege.Date(), want)
 	}
 }
 
