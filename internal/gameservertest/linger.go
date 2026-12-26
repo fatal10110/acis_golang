@@ -19,7 +19,12 @@ const dropNoticeTimeout = 10 * time.Second
 // The close is noticed on the connection's own goroutine, not on a timer,
 // and the client sent no frame for it, so Settle and AwaitHandled do not
 // cover it. This waits in wall time and lets no time pass on a driven clock,
-// so whatever delay the server then runs runs from the drop itself.
+// and the server arms the player's delay before it shows the client as
+// detached, so that delay runs from the drop itself.
+//
+// Once the delay has run out, the connection's goroutine still has to detach
+// the player: wait for that with AwaitConnectionEnded, not by moving the
+// clock on.
 func (s *Server) AwaitClientDropped(tb testing.TB, objID int32) {
 	tb.Helper()
 	for deadline := time.Now().Add(dropNoticeTimeout); ; {

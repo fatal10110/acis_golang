@@ -201,8 +201,11 @@ func closeOnShutdown(ctx context.Context, client *Client, conn *Conn) (stop func
 func (l *GameClientLink) endConnection(ctx context.Context, cs *connState) {
 	client := cs.client
 	if leaving := cmp.Or(cs.live, cs.entering); leaving != nil {
+		// The delay is armed before the session reads as ended: whoever sees
+		// the character linger can count on its delay running already.
+		awaitDelay := armDetachDelay(leaving, detachDelay(leaving, cs.lost))
 		leaving.sessionEnded.Store(true)
-		awaitDetachDelay(ctx, client.Session, leaving, detachDelay(leaving, cs.lost))
+		awaitDelay(ctx, client.Session)
 		var owners []int32
 		onLive(leaving, func() { owners = l.detachLivePlayer(leaving) })
 		_ = l.awaitPersistence(cs.conn, owners...)
