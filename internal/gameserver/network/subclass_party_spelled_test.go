@@ -6,6 +6,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/fatal10110/acis_golang/internal/gameserver/classchange"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/actor/player"
 	"github.com/fatal10110/acis_golang/internal/gameserver/model/shortcut"
 	"github.com/fatal10110/acis_golang/internal/gameserver/network/serverpackets"
@@ -54,7 +55,7 @@ func TestClassSwitchRefreshesPartyIcons(t *testing.T) {
 			}
 			switcherSkip, otherSkip := len(switcherOut.Frames()), len(otherOut.Frames())
 
-			link.switchClass(switcher, 1, classChangeRows{})
+			link.switchClass(switcher, 1, classchange.Rows{})
 
 			own := switcherOut.Frames()[switcherSkip:]
 			mate := otherOut.Frames()[otherSkip:]
